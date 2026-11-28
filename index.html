@@ -256,6 +256,7 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 .speed{display:flex;gap:4px}
 .speed .btn{min-height:32px;padding:3px 10px;font-size:13px}
 .speed .btn.locked{opacity:.65}
+.speed .pause-btn{margin-left:6px;min-width:36px;min-height:34px}
 .arena{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:linear-gradient(rgba(6,8,12,.26),rgba(6,8,12,.62)),var(--scene,none) center/cover no-repeat,linear-gradient(var(--a1),var(--a2));padding:14px 12px 12px;margin-bottom:10px}
 .arena.rage-active{box-shadow:inset 0 0 28px rgba(235,45,75,.38);border-color:#9e3348}
 .arena.rage-burst::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,60,80,.55),rgba(180,20,50,.35) 70%);pointer-events:none;z-index:5;animation:rageFlash .32s ease-out forwards}
@@ -982,6 +983,7 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
             <button class="btn" data-act="speed" data-v="1">×1</button>
             <button class="btn" data-act="speed" data-v="2">×2</button>
             <button class="btn" data-act="speed" data-v="4">×4</button>
+            <button class="btn pause-btn" id="btn-pause" data-act="pause" aria-pressed="false" aria-label="一時停止">⏸</button>
           </div>
         </div>
         <div class="arena" id="arena">
@@ -1059,7 +1061,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v135';
+const APP_VERSION = 'rogue-v136';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -4694,8 +4696,10 @@ function receiveItem(it) {
       if (old) { if (p.bag.length < cap) p.bag.push(old); else p.gold += sellValue(old); }
       return 'equipped';
     }
-    const better = accAutoSlot(p, it) >= 0;
-    if (G.autoSellRarity >= 0 && it.rarity <= G.autoSellRarity && !it.locked && !better) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
+    // 自動売却するのは「同じ種類を装備中で、それより強くない」ものだけ（違う種類・空き枠があるときは売らない）
+    const sameEq = accList(p).filter(x => x.kind === it.kind);
+    const weak = p.accs.every(Boolean) && sameEq.length > 0 && sameEq.every(x => gearScore(x) >= gearScore(it));
+    if (G.autoSellRarity >= 0 && it.rarity <= G.autoSellRarity && !it.locked && weak) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
     if (p.bag.length >= cap) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
     p.bag.push(it); return 'bag';
   }
@@ -5396,7 +5400,7 @@ function finishRun(result) {
     lvFrom: run.startLv, lvTo: p.lv, snap: run.snap || null, after: statSnap(p), kills: run.kills, part1End, ending, tower: towerRes, daily: dailyRes,
     abyss: run.abyss ? { lv: run.abyss.lv, coins: result === 'clear' ? run.abyss.dfA.coins : 0, mythicDrops: run.abyss.mythicDrops } : null
   };
-  G.run = null;
+  G.run = null; G.paused = false;
   if (typeof clearAllBattleFx === 'function') clearAllBattleFx();
   G.townView = 'plaza';  // 街帰還時は広場に戻る
   save(true);   // ダンジョン帰還は自動バックアップの区切り
@@ -5412,7 +5416,7 @@ function finishRun(result) {
 let loopTimer = null;
 function tick() {
   const run = G.run; if (!run) return;
-  if (G._titleUp || G._storyUp) return; // タイトル表示中は進めない
+  if (G._titleUp || G._storyUp || G.paused) return; // タイトル表示中・一時停止中は進めない
   if (run.introUntil && Date.now() < run.introUntil) return; // ボス登場演出中は戦闘を止める
   try {
     if (run.phase === 'next') nextFloor();
@@ -5431,7 +5435,7 @@ function tick() {
 }
 function ensureLoop() {
   clearTimeout(loopTimer); loopTimer = null;
-  if (G.noTimer) return;
+  if (G.noTimer || G.paused) return;
   if (G.run && G.view === 'dungeon' && !G.modalOpen && G.run.phase !== 'bless') {
     loopTimer = setTimeout(() => { loopTimer = null; tick(); ensureLoop(); }, Math.round(TICK_MS / G.opts.speed));
   }
@@ -5865,6 +5869,7 @@ const ACTS = {
   dangerCancel() { G._pendingRun = null; closeModal(); },
   dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) startRun(r.d, r.df); },
   speed(d) { const v = Number(d.v); if (speedLocked(v)) { openMonetShop(); return; } G.opts.speed = v; save(); renderBattle(); ensureLoop(); },
+  pause() { if (!G.run) return; G.paused = !G.paused; renderBattle(); ensureLoop(); toast(G.paused ? '⏸ 一時停止中（もう一度押すと再開）' : '▶ 再開しました'); },
   monetShop() { openMonetShop(); },
   monetBuy(d) { monetBuy(d.id); },
   monetRestore() { monetRestore(); },
@@ -7556,6 +7561,7 @@ function renderBattle() {
     ? `${esc(stTxt)} <button class="btn small" data-act="towerBlessList">✨祝福(${run.tower.blessings.length})</button>`
     : stTxt;
   document.querySelectorAll('.speed .btn').forEach(b => { const v = Number(b.dataset.v), lk = speedLocked(v); b.classList.toggle('on', v === G.opts.speed); b.classList.toggle('locked', lk); b.textContent = (lk ? '🔒' : '') + '×' + v; });
+  const pb = $('#btn-pause'); if (pb) { pb.textContent = G.paused ? '▶' : '⏸'; pb.classList.toggle('on', !!G.paused); pb.setAttribute('aria-pressed', String(!!G.paused)); pb.setAttribute('aria-label', G.paused ? '再開' : '一時停止'); }
   const as = $('#btn-autoskill'); as.innerHTML = `スキル自動<small>${G.opts.autoSkill ? 'ON' : 'OFF'}</small>`; as.classList.toggle('on', G.opts.autoSkill);
   const bh = $('#btn-pot-hp'), bm = $('#btn-pot-mp');
   bh.textContent = `生命の薬 ×${p.potions.hp}`; bh.disabled = p.potions.hp <= 0;
