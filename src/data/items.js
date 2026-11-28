@@ -27,6 +27,23 @@ const ARMOR_PROPS = {
   thorns: { name: '棘の鎧', desc: '受けたダメージの15%を敵に反射', defMult: 1 },
   regen:  { name: '再生',   desc: '毎ターン最大HPの3%回復', defMult: 1 }
 };
+// ---- アクセサリー（2枠・補助効果） ----
+const ACC_KINDS = {
+  hp:   { name: '生命の指輪',   short: '最大HP',     w: 30, cap: 1.0, base: [3, 4, 5, 6, 8, 10, 12, 15, 18] },
+  mp:   { name: '魔力の首飾り', short: '最大MP',     w: 25, cap: 1.0, base: [4, 5, 6, 8, 10, 12, 15, 18, 22] },
+  gold: { name: '黄金の腕輪',   short: '獲得ゴールド', w: 15, cap: 0.5, base: [2, 3, 4, 5, 6, 8, 10, 12, 15] },
+  exp:  { name: '叡智の耳飾り', short: '獲得EXP',    w: 15, cap: 0.5, base: [2, 3, 4, 5, 6, 8, 10, 12, 15] },
+  drop: { name: '幸運のお守り', short: '装備ドロップ率', w: 15, cap: 0.5, base: [2, 3, 4, 5, 6, 8, 10, 12, 15] }
+};
+const ACC_RMULT = [1.0, 1.2, 1.5, 2.0, 2.6];
+const ACC_MATS = ['', '木の', '銅の', '銀の', '金の', '星屑の', '竜玉の', '時渡りの', '機神の', '創世の'];
+const ACC_PROPS = {
+  bless:  { name: '祝福', desc: '主効果が1.25倍', mult: 1.25 },
+  vital:  { name: '活力', desc: '最大HP +3%', hp: 0.03 },
+  mystic: { name: '神秘', desc: '最大MP +3%', mp: 0.03 },
+  luck:   { name: '強運', desc: '装備ドロップ率 +3%', drop: 0.03 }
+};
+const ACC_SLOTS = 2;
 const WEAPON_BASE = [0, 6, 12, 20, 32, 50, 80, 125, 190, 280];
 const ARMOR_BASE  = [0, 3, 6, 10, 16, 25, 40, 62, 95, 140];
 const WEAPON_NAMES = ['', '見習いの剣', '鉄の剣', '鋼の長剣', '魔銀の大剣', '星砕きの聖剣', '竜殺しの大剣', '時渡りの剣', '魔王殺しの神剣', '創世の剣'];

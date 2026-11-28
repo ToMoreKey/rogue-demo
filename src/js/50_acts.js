@@ -94,12 +94,24 @@ const ACTS = {
       }, 600);
     }
   },
-  gearSlot(d) { G.gearSlot = d.slot === 'armor' ? 'armor' : 'weapon'; renderStatus(); },
+  gearSlot(d) { G.gearSlot = d.slot === 'armor' ? 'armor' : d.slot === 'acc' ? 'acc' : 'weapon'; renderStatus(); },
   equip(d) {
     const p = G.p, it = p.bag.find(x => x.id === Number(d.id)); if (!it) return;
     p.bag = p.bag.filter(x => x !== it);
-    if (p[it.slot]) p.bag.push(p[it.slot]);
-    p[it.slot] = it; (p.goalFlags = p.goalFlags || {}).equip = true; save(); renderAll();
+    if (it.slot === 'acc') {
+      p.accs = Array.isArray(p.accs) ? p.accs : [null, null];
+      let si = Number(d.si); if (!(si >= 0 && si < ACC_SLOTS)) si = accAutoSlot(p, it); if (si < 0) si = 0;
+      if (p.accs[si]) p.bag.push(p.accs[si]);
+      p.accs[si] = it;
+    } else {
+      if (p[it.slot]) p.bag.push(p[it.slot]);
+      p[it.slot] = it;
+    } (p.goalFlags = p.goalFlags || {}).equip = true; save(); renderAll();
+  },
+  unequipAcc(d) {
+    const p = G.p, si = Number(d.si), it = p.accs && p.accs[si]; if (!it) return;
+    if (p.bag.length >= (p.bagCap || BAG_CAP)) { toast('バッグがいっぱいです'); return; }
+    p.accs[si] = null; p.bag.push(it); save(); renderAll();
   },
   mEquip(d) {
     // 結果画面から装備を変更し、比較表示を更新する（スクロール位置は維持）

@@ -154,13 +154,16 @@ function save(milestone) {
 }
 function cleanItem(it) {
   if (!it || typeof it !== 'object') return null;
-  const slot = it.slot === 'weapon' || it.slot === 'armor' ? it.slot : null;
+  const slot = it.slot === 'weapon' || it.slot === 'armor' || it.slot === 'acc' ? it.slot : null;
   const star = Math.round(Number(it.star)), rarity = Math.round(Number(it.rarity)), roll = Number(it.roll);
   if (!slot || !(star >= 1 && star <= MAX_STAR) || !(rarity >= 0 && rarity <= MAX_RARITY) || !isFinite(roll)) return null;
-  const dict = slot === 'armor' ? ARMOR_PROPS : PROPS;
+  if (slot === 'acc' && !ACC_KINDS[it.kind]) return null;
+  const dict = slot === 'armor' ? ARMOR_PROPS : slot === 'acc' ? ACC_PROPS : PROPS;
   const rawPs = Array.isArray(it.props) && it.props.length ? it.props : (it.prop ? [it.prop] : []);
   const props = [...new Set(rawPs.filter(k => dict[k]))];
-  return { id: Number(it.id) || 0, slot, star, rarity, roll: clamp(roll, 0.5, 1), prop: props[0] || null, props, locked: !!it.locked };
+  const o = { id: Number(it.id) || 0, slot, star, rarity, roll: clamp(roll, 0.5, 1), prop: props[0] || null, props, locked: !!it.locked };
+  if (slot === 'acc') o.kind = it.kind;
+  return o;
 }
 function load() {
   try {
@@ -175,6 +178,7 @@ function load() {
     p.lv = num(s.lv, 1, 1, LV_CAP); p.exp = num(s.exp, 0); p.sp = num(s.sp, 0); p.gold = num(s.gold, 50); p.bank = num(s.bank, 0);
     p.bagCap = num(s.bagCap, BAG_CAP, BAG_CAP, MAX_BAG_CAP);
     p.weapon = cleanItem(s.weapon); p.armor = cleanItem(s.armor);
+    p.accs = [0, 1].map(i => { const a = Array.isArray(s.accs) ? cleanItem(s.accs[i]) : null; return a && a.slot === 'acc' ? a : null; });
     p.bag = Array.isArray(s.bag) ? s.bag.map(cleanItem).filter(Boolean).slice(0, p.bagCap) : [];
     p.cleared = {};
     if (s.cleared && typeof s.cleared === 'object') {
@@ -231,7 +235,7 @@ function load() {
         for (const [k, v] of Object.entries(s.dex.rewards)) if (v) p.dex.rewards[k] = true;
       }
     }
-    for (const it of [p.weapon, p.armor, ...p.bag]) recordDexItem(p, it);
+    for (const it of allGear(p)) recordDexItem(p, it);
     p.ach = {};
     if (s.ach && typeof s.ach === 'object') {
       for (const [k, v] of Object.entries(s.ach)) if (typeof v === 'string' && v) p.ach[k] = v;
@@ -318,7 +322,7 @@ function load() {
     if (s.stones && typeof s.stones === 'object') {
       for (const st of STONES) p.stones[st.id] = num(s.stones[st.id], 0, 0, 999);
     }
-    let id = 1; [p.weapon, p.armor, ...p.bag].forEach(it => { if (it) it.id = id++; }); p.nextId = id;
+    let id = 1; allGear(p).forEach(it => { it.id = id++; }); p.nextId = id;
     p.hp = clamp(num(s.hp, maxHp(p)), 1, maxHp(p)); p.mp = clamp(num(s.mp, maxMp(p)), 0, maxMp(p));
     G.p = p;
     if (migrated || !s.ach) checkAchievements(null, true);
