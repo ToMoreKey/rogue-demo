@@ -104,6 +104,16 @@ with sync_playwright() as pw:
       return { btn, unk0, all, unk1, rec: d && d.A && d.A.weapon_2, hasName: t1.includes('鉄の剣'), q: t0.includes('？？？'), bUnk, bAll }; }""")
     check('ドロップ一覧: 未入手は？？？・入手すると名前が出る・ダンジョンごとに別記録', r['btn'] and r['q'] and r['unk0'] == r['all'] and r['unk1'] == r['all'] - 1 and r['rec'] and r['hasName'] and r['bUnk'] == r['bAll'], r)
     pg.evaluate("() => { __rogue.closeModal(); }")
+    # 装備の説明画面
+    r = pg.evaluate("""() => { const R = __rogue; G.p.dex.drops = { A: { weapon_2: true, acc_3: true } }; R.openDgDrops('A');
+      const cell = document.querySelector('#m-sheet .dd-cell.tap'); cell.click(); const t = document.querySelector('#m-sheet').innerText;
+      const w = t.includes('鉄の剣') && t.includes('効果のしくみ') && t.includes('コモン') && t.includes('狂気');
+      document.querySelector('[data-act="gearInfoClose"]').click(); const back = document.querySelector('#m-sheet').innerText.includes('のドロップ');
+      document.querySelector('#m-sheet [data-act="gearInfo"][data-slot="acc"]').click(); const a = document.querySelector('#m-sheet').innerText;
+      const ai = a.includes('生命の指輪') && a.includes('上限');
+      document.querySelector('[data-act="gearInfoClose"]').click(); R.closeModal();
+      return { w, back, ai, p: ['weapon','armor'].every(s => [1,2,3,4,5,6,7,8,9].every(n => R.gearInfoHtml(s, n, 'hp').length > 200)) }; }""")
+    check('装備の説明: ドロップ一覧から開き、戻れる。全★に説明がある', r['w'] and r['back'] and r['ai'] and r['p'], r)
     # UI
     pg.evaluate("() => { G.run = null; G.paused = false; G.p.bag.push({ id: G.p.nextId++, slot: 'acc', kind: 'hp', star: 3, rarity: 1, roll: 0.9, prop: null, props: [], locked: false }); G.view = 'status'; G.statusTab = 'gear'; G.gearSlot = 'acc'; G.p.accs = [null, null]; __rogue.renderAll(); }")
     pg.wait_for_timeout(200)

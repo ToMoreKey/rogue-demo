@@ -236,6 +236,45 @@ function dgDropEntries(d) {
   sel.push({ cat: 'etc', items: etc });
   return sel;
 }
+// ---- 装備の詳細（説明）画面 ----
+function gearInfoHtml(slot, star, kind) {
+  const p = G.p;
+  let nm, flavor, ic, tbl = '', how = '', props = '';
+  const rows = fn => RARITY.map((r, i) => `<tr><td>${r.name}</td><td>${fn(i)}</td></tr>`).join('');
+  if (slot === 'weapon') {
+    nm = WEAPON_NAMES[star]; flavor = WEAPON_DESC[star]; ic = itemIcon({ slot, star });
+    tbl = rows(i => `攻撃力 +${Math.round(WEAPON_BASE[star] * RARITY[i].mult)}（品質100%）`);
+    how = '攻撃力 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。実際の攻撃は「基本ATK（8＋Lv×2）＋武器の攻撃力」にスキル・極意の倍率が掛かります。同じ★でもレア度と品質で強さが変わります。';
+    props = Object.values(PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">特性は武器のみ。ドロップ時に30%の確率で1つ付きます（★9神話は再鍛造で複数付くことも）。</p>';
+  } else if (slot === 'armor') {
+    nm = (star === 5 && ARMOR_STAR5_NAMES[p.skin]) || ARMOR_NAMES[star];
+    flavor = (star === 5 && ARMOR_STAR5_DESC[p.skin]) || ARMOR_DESC[star]; ic = itemIcon({ slot, star });
+    tbl = rows(i => `防御力 +${Math.round(ARMOR_BASE[star] * RARITY[i].mult)}（品質100%）`);
+    how = '防御力 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。実際の防御は「基本DEF（2＋Lv）＋防具の防御力」に極意の倍率が掛かります。受けるダメージは、防御が高いほど減ります。';
+    props = Object.values(ARMOR_PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">防具の特性は★9神話のドロップ品にだけ付きます。</p>';
+  } else if (kind === 'all') {
+    nm = ACC_MATS[star] + 'アクセサリー'; flavor = '宝箱から出る補助装備。種類ごとに効果が違い、2枠まで同時に装備できます。'; ic = itemIcon({ slot: 'acc', kind: 'hp', star });
+    how = '効果 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。装備中のアクセサリーの効果は足し算になり、種類ごとに合計の上限があります。';
+    tbl = Object.entries(ACC_KINDS).map(([kk, k]) => `<tr><td>${esc(k.name)}</td><td>${k.short} +${Math.round(k.base[star - 1] * 10) / 10}%〜+${Math.round(k.base[star - 1] * ACC_RMULT[4] * 10) / 10}%（上限 ${Math.round(k.cap * 100)}%）<br><span class="it-desc">${esc(ACC_DESC[kk])}</span></td></tr>`).join('');
+    props = Object.values(ACC_PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">特性はドロップ時に25%の確率で1つ付きます。</p>';
+  } else {
+    const k = ACC_KINDS[kind] || ACC_KINDS.hp;
+    nm = ACC_MATS[star] + k.name; flavor = ACC_DESC[kind] || ACC_DESC.hp; ic = itemIcon({ slot: 'acc', kind, star });
+    tbl = rows(i => `${k.short} +${Math.round(k.base[star - 1] * ACC_RMULT[i] * 10) / 10}%（品質100%）`);
+    how = `効果 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。装備中のアクセサリーの効果は足し算になり、${k.short}の合計は最大 +${Math.round(k.cap * 100)}% までです。2枠とも同じ種類でも構いません。`;
+    props = Object.values(ACC_PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">特性はドロップ時に25%の確率で1つ付きます。</p>';
+  }
+  return `<div class="gi-head"><span class="gi-ic">${ic}</span><div><b>${esc(nm)}</b><div class="it-star">${'★'.repeat(star)}</div></div></div>
+    <p class="gi-flavor">${esc(flavor)}</p>
+    <p class="slot-t">効果のしくみ</p><p class="sub" style="margin:0">${how}</p>
+    <p class="slot-t">${kind === 'all' ? '種類ごとの効果（コモン〜神話）' : 'レア度ごとの数値'}</p><table class="gi-tbl">${tbl}</table>
+    <p class="slot-t">つく特性</p>${props}`;
+}
+function openGearInfo(slot, star, kind, back) {
+  G._infoBack = back || null;
+  $('#m-sheet').innerHTML = `<h2 id="m-title">📖 装備の説明</h2><div class="stack" style="gap:8px">${gearInfoHtml(slot, Number(star), kind)}</div><div class="act"><button class="btn primary" data-act="gearInfoClose">${back ? '戻る' : '閉じる'}</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
 function dgDropCell(p, d, e) {
   const got = !!(p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]);
   if (!got) return `<div class="dd-cell unk"><span class="dd-q">？？？</span>${e.boss ? '<small>ボス限定</small>' : ''}</div>`;
@@ -244,7 +283,8 @@ function dgDropCell(p, d, e) {
   else if (e.slot) { ic = itemIcon({ slot: e.slot, star: e.star }); nm = e.slot === 'weapon' ? WEAPON_NAMES[e.star] : ((e.star === 5 && ARMOR_STAR5_NAMES[p.skin]) || ARMOR_NAMES[e.star]); }
   else if (e.stone) { ic = `<span class="it-ico" style="font-size:22px;color:${e.stone.color}">💎</span>`; nm = e.stone.name; }
   else { ic = `<span class="it-ico" style="font-size:22px">🧪</span>`; nm = e.potion; }
-  return `<div class="dd-cell">${ic}<span class="dd-nm">${esc(nm)}</span>${e.star ? `<small>★${e.star}${e.boss ? '・ボス' : ''}</small>` : ''}</div>`;
+  const tap = e.slot ? ` data-act="gearInfo" data-slot="${e.slot}" data-star="${e.star}" data-kind="${e.slot === 'acc' ? 'all' : 'hp'}" data-back="dg:${d.id}"` : '';
+  return `<${e.slot ? 'button type="button"' : 'div'} class="dd-cell${e.slot ? ' tap' : ''}"${tap}>${ic}<span class="dd-nm">${esc(nm)}</span>${e.star ? `<small>★${e.star}${e.boss ? '・ボス' : ''}</small>` : ''}${e.slot ? '<small class="dd-more">タップで説明</small>' : ''}</${e.slot ? 'button' : 'div'}>`;
 }
 function openDgDrops(id) {
   const d = dungeonOf(id), p = G.p; if (!d) return;
@@ -1019,26 +1059,8 @@ function renderBattle() {
   syncBuffAura();
   if (run.tower) {
     $('#b-title').textContent = `天蓋の塔　${Math.max(run.floor, 1)}F`;
-    let pips = '';
-    const f10 = ((Math.max(run.floor, 1) - 1) % 10) + 1;
-    for (let k = 1; k <= 10; k++) {
-      const isDone = k < f10 || (k === f10 && run.phase !== 'battle');
-      const isCur = !isDone && k === f10;
-      pips += `<i class="pip ${isDone ? 'done' : isCur ? 'cur' : ''} ${k === 10 ? 'boss' : ''}"></i>`;
-    }
-    $('#b-pips').innerHTML = pips;
   } else {
     $('#b-title').textContent = run.daily ? `🔔 鐘の試練「${run.daily.theme.name}」　${Math.min(Math.max(run.floor, 1), run.floors)} / ${run.floors}F` : `${run.d.id} ${run.d.name}（${run.df.name}）　${Math.min(Math.max(run.floor, 1), run.floors)} / ${run.floors}F`;
-    let pips = '';
-    const pipCount = Math.min(run.floors, 20);
-    for (let k = 1; k <= pipCount; k++) {
-      const fEnd = Math.round(k * run.floors / pipCount);
-      const fStart = Math.round((k - 1) * run.floors / pipCount) + 1;
-      const isDone = run.cleared >= fEnd;
-      const isCur = !isDone && run.floor >= fStart && run.floor <= fEnd;
-      pips += `<i class="pip ${isDone ? 'done' : isCur ? 'cur' : ''} ${k === pipCount ? 'boss' : ''}"></i>`;
-    }
-    $('#b-pips').innerHTML = pips;
   }
   $('#b-lv').textContent = p.lv;
   $('#b-php').style.width = clamp(p.hp / maxHp(p) * 100, 0, 100) + '%';
@@ -1280,14 +1302,14 @@ function itemCard(it, o = {}) {
   const isRec = o.showRec !== false && it.slot !== 'acc' && bestGearItem(G.p, it.slot) === it;
   const ps = itemProps(it);
   if (it.slot === 'acc') return `<div class="item r${it.rarity}">
-    <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}</span></div>
+    <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}</span><button type="button" class="gi-btn" data-act="gearInfo" data-slot="${it.slot}" data-star="${it.star}" data-kind="${it.kind || 'hp'}" aria-label="説明を見る">ⓘ</button></div>
     <div class="it-stat">${accText(it)}</div>
     <div class="it-meta"><span class="rc">${RARITY[it.rarity].name}</span><span>品質 ${Math.round(it.roll * 100)}%</span>${o.sell === false ? '' : `<span>売値 ${fmt(sellValue(it))}G</span>`}</div>
     ${ps.length ? `<div>${ps.map(k => { const pm = ACC_PROPS[k]; return pm ? `<div><span class="badge ${k}">${pm.name}</span> <span class="it-desc">${pm.desc}</span></div>` : ''; }).join('')}</div>` : ''}
     ${o.actions ? `<div class="it-act">${accEquipBtns(it)}<button class="btn small ${it.locked ? 'on' : ''}" data-act="lock" data-id="${it.id}" aria-pressed="${it.locked}">${it.locked ? 'ロック中' : 'ロック'}</button></div>` : ''}
   </div>`;
   return `<div class="item r${it.rarity}">
-    <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}</span></div>
+    <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}</span><button type="button" class="gi-btn" data-act="gearInfo" data-slot="${it.slot}" data-star="${it.star}" data-kind="${it.kind || 'hp'}" aria-label="説明を見る">ⓘ</button></div>
     <div class="it-stat">${isW ? '攻撃力' : '防御力'} +${pw}${o.statDelta ? statDeltaHtml(o.statDelta) : ''}${gp !== pw ? `<span class="it-desc">（実効 +${gp}）</span>` : ''}　<span class="it-desc">戦力 ${fmt(gp)}</span></div>
     <div class="it-meta"><span class="rc">${RARITY[it.rarity].name}</span><span>品質 ${Math.round(it.roll * 100)}%</span>${o.sell === false ? '' : `<span>売値 ${fmt(sellValue(it))}G</span>`}${isRec ? '<span class="badge rec">おすすめ</span>' : ''}${better ? '<span class="badge up">今の装備より強い</span>' : ''}</div>
     ${ps.length ? `<div>${ps.map(k => { const pm = propMeta(it.slot, k); return pm ? `<div><span class="badge ${k}">${pm.name}</span> <span class="it-desc">${pm.desc}</span></div>` : ''; }).join('')}${ps.includes('madness') ? '<div class="it-desc">※自動装備の対象外（手動で装備）</div>' : ''}</div>` : ''}
