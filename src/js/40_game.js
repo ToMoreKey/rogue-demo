@@ -16,8 +16,14 @@ function genItem(diff, boost = false, slot = null, maxStar = MAX_STAR, forceStar
   const p = G.p;
   const pairs = diff.stars.filter(([s]) => s <= maxStar);
   const star = forceStar || weighted(pairs.length ? pairs : [[maxStar, 100]]);
+  const sl = slot || weighted([['weapon', 40], ['armor', 40], ['acc', 20]]);
+  if (sl === 'acc') {
+    const kind = weighted(Object.keys(ACC_KINDS).map(k => [k, ACC_KINDS[k].w]));
+    const props = rnd() < 0.25 ? [pick(Object.keys(ACC_PROPS))] : [];
+    return mkItem(p, { slot: 'acc', kind, star, rarity: rollRarity(diff, boost), roll: Math.round((0.5 + rnd() * 0.5) * 100) / 100, props });
+  }
   const it = mkItem(p, {
-    slot: slot || (rnd() < 0.5 ? 'weapon' : 'armor'),
+    slot: sl,
     star,
     rarity: rollRarity(diff, boost),
     roll: Math.round((0.5 + rnd() * 0.5) * 100) / 100,
@@ -46,6 +52,19 @@ function receiveItem(it) {
   if (it.rarity >= 1) Sound.play('drop' + Math.min(4, it.rarity));
   recordDexItem(p, it);
   checkAchievements('item');
+  if (slot === 'acc') {
+    // アクセサリー: 自動装備ONなら、空き枠か同じ種類の弱い装備と入れ替える
+    const si = G.opts.autoEquip ? accAutoSlot(p, it) : -1;
+    if (si >= 0) {
+      const old = p.accs[si]; p.accs[si] = it;
+      if (old) { if (p.bag.length < cap) p.bag.push(old); else p.gold += sellValue(old); }
+      return 'equipped';
+    }
+    const better = accAutoSlot(p, it) >= 0;
+    if (G.autoSellRarity >= 0 && it.rarity <= G.autoSellRarity && !it.locked && !better) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
+    if (p.bag.length >= cap) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
+    p.bag.push(it); return 'bag';
+  }
   if (G.opts.autoEquip && !hasProp(it, 'madness') && gearScore(it) > gearScore(p[slot])) {
     const old = p[slot];
     p[slot] = it;
@@ -64,8 +83,30 @@ function receiveItem(it) {
   p.bag.push(it);
   return 'bag';
 }
+// アクセサリーを付ける枠: 空き枠を優先、なければ同じ種類で自分より弱いもの（なければ-1）
+function accAutoSlot(p, it) {
+  p.accs = Array.isArray(p.accs) ? p.accs : [null, null];
+  for (let i = 0; i < ACC_SLOTS; i++) if (!p.accs[i]) return i;
+  let bi = -1, bs = gearScore(it);
+  for (let i = 0; i < ACC_SLOTS; i++) { const c = p.accs[i]; if (c.kind === it.kind && gearScore(c) < bs) { bi = i; bs = gearScore(c); } }
+  return bi;
+}
+function equipBestAcc() {
+  const p = G.p; p.accs = Array.isArray(p.accs) ? p.accs : [null, null];
+  const all = [...p.accs.filter(Boolean), ...p.bag.filter(x => x.slot === 'acc')];
+  // 種類ごとの効果は足し算（上限あり）なので、スコア上位2つを選ぶ
+  all.sort((a, b) => gearScore(b) - gearScore(a));
+  const pick2 = all.slice(0, ACC_SLOTS);
+  const same = pick2.every(x => p.accs.includes(x)) && p.accs.filter(Boolean).length === pick2.length;
+  if (same) return 0;
+  const old = p.accs.filter(Boolean);
+  p.bag = p.bag.filter(x => !pick2.includes(x));
+  for (const o of old) if (!pick2.includes(o)) p.bag.push(o);
+  p.accs = [pick2[0] || null, pick2[1] || null];
+  return 1;
+}
 function equipBest() {
-  const p = G.p; let n = 0;
+  const p = G.p; let n = equipBestAcc();
   for (const slot of ['weapon', 'armor']) {
     const cur = p[slot];
     let best = cur && !hasProp(cur, 'madness') ? cur : null;
@@ -269,7 +310,7 @@ function runEvent() {
       addLog(`【${run.floor}F】回復の泉だ。HPとMPが全回復した！`, 'l-good');
     }
   } else {
-    const pool = [p.weapon, p.armor, ...p.bag].filter(Boolean);
+    const pool = allGear(p);
     addLog(`【${run.floor}F】鍛冶屋の祝福を受けた。`, 'l-good');
     if (!pool.length) addLog('強化できる装備がなかった。', 'l-sys');
     else {
@@ -286,7 +327,7 @@ function runEvent() {
 
 function logDrop(it, out) {
   const tail = out === 'equipped' ? '（装備した）' : out === 'sold' ? '（バッグがいっぱいで売却）' : '';
-  const stat = it.slot === 'weapon' ? `攻${gearPower(it)}` : `防${gearPower(it)}`;
+  const stat = it.slot === 'acc' ? accText(it) : it.slot === 'weapon' ? `攻${gearPower(it)}` : `防${gearPower(it)}`;
   const ps = itemProps(it).map(k => propMeta(it.slot, k)?.name).filter(Boolean);
   addLog(`入手：${itemName(it)} ★${it.star}${ps.length ? ' ［' + ps.join('・') + '］' : ''} ${stat}${tail}`, 'l-r' + it.rarity);
 }
@@ -517,8 +558,9 @@ function onKill() {
   const fxMs = killFx(en.boss);
   if (fxMs) run.introUntil = Date.now() + fxMs; // ボス撃破演出が終わるまでリザルト・次の階へ進まない
   recordDexEnemy(p, en.id, true);
-  const expGain = Math.round(en.exp * te.expMult * pb.expMult);
-  const goldGain = Math.round(en.gold * te.goldMult * pb.goldMult);
+  const ab = accBonus(p);
+  const expGain = Math.round(en.exp * te.expMult * pb.expMult * (1 + ab.exp));
+  const goldGain = Math.round(en.gold * te.goldMult * pb.goldMult * (1 + ab.gold));
   addLog(`${en.name}を倒した！ EXP+${expGain}　${goldGain}G`, 'l-gold');
   p.gold += goldGain; run.gold += goldGain;
   p.achStats = p.achStats || { totalGold: 0, blessings: 0, noDmgBoss: false };
@@ -567,7 +609,7 @@ function onKill() {
         logDrop(m9, out);
       }
     } else if (en.miniboss) drops.push(rollBossItem());
-    else if (rnd() < 0.3 * (ae ? ae.dropMult : 1)) drops.push(genItem(run.df, false, null, capStar));
+    else if (rnd() < 0.3 * (ae ? ae.dropMult : 1) * (1 + ab.drop)) drops.push(genItem(run.df, false, null, capStar));
     for (const it of drops) { const out = receiveItem(it); run.items.push(it); logDrop(it, out); }
     const r = rnd();
     if (r < 0.05) { p.potions.hp = Math.min(99, p.potions.hp + 1); run.potions.hp++; addLog('生命の薬を手に入れた！', 'l-good'); }
@@ -882,7 +924,7 @@ function resetAllTrees() {
 }
 function smithUpgrade(id) {
   const p = G.p;
-  const it = [p.weapon, p.armor, ...p.bag].find(x => x && x.id === Number(id));
+  const it = allGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   if (it.star >= SMITH_MAX_STAR) { toast('これ以上強化できません'); return; }
   const cost = smithCost(it);
@@ -906,9 +948,10 @@ function smithUpgrade(id) {
 }
 function smithReforge(id) {
   const p = G.p;
-  const it = [p.weapon, p.armor, ...p.bag].find(x => x && x.id === Number(id));
+  const it = allGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   const isMythic9 = it.rarity === 4 && it.star === 9;
+  if (it.slot === 'acc') { toast('アクセサリーは再鍛造できません'); return; }
   if (it.slot !== 'weapon' && !isMythic9) { toast('特性の付与は武器のみ行えます'); return; }
   const cost = reforgeCost(it);
   if (p.gold < cost) { toast(`所持金が足りません（${fmt(cost)}G必要）`); return; }
