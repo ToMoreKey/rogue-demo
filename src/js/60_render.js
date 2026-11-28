@@ -254,6 +254,8 @@ function openDgDrops(id) {
   $('#m-sheet').innerHTML = `<h2 id="m-title">📦 ダンジョン${d.id}「${esc(d.name)}」のドロップ</h2><p class="sub" style="margin:0">入手済み <b>${n} / ${all.length}</b>　（まだ手に入れていないものは「？？？」）</p><div class="stack" style="gap:10px;margin-top:8px">${secs}</div><div class="act"><button class="btn primary" data-act="dgDropsClose">閉じる</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }
+const PAUSE_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1" fill="currentColor"/><rect x="9.4" y="2" width="3.6" height="12" rx="1" fill="currentColor"/></svg>';
+const PLAY_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>';
 function renderDungeonSelect() {
   const p0 = G.p;
   const learnable = SK_ORDER.filter(id => !p0.skills[id] && p0.sp >= SK[id].sp);
@@ -1059,7 +1061,7 @@ function renderBattle() {
     ? `${esc(stTxt)} <button class="btn small" data-act="towerBlessList">✨祝福(${run.tower.blessings.length})</button>`
     : stTxt;
   document.querySelectorAll('.speed .btn').forEach(b => { const v = Number(b.dataset.v), lk = speedLocked(v); b.classList.toggle('on', v === G.opts.speed); b.classList.toggle('locked', lk); b.textContent = (lk ? '🔒' : '') + '×' + v; });
-  const pb = $('#btn-pause'); if (pb) { pb.textContent = G.paused ? '▶' : '⏸'; pb.classList.toggle('on', !!G.paused); pb.setAttribute('aria-pressed', String(!!G.paused)); pb.setAttribute('aria-label', G.paused ? '再開' : '一時停止'); }
+  const pb = $('#btn-pause'); if (pb) { pb.innerHTML = G.paused ? PLAY_SVG : PAUSE_SVG; pb.classList.toggle('on', !!G.paused); pb.setAttribute('aria-pressed', String(!!G.paused)); pb.setAttribute('aria-label', G.paused ? '再開' : '一時停止'); }
   const as = $('#btn-autoskill'); as.innerHTML = `スキル自動<small>${G.opts.autoSkill ? 'ON' : 'OFF'}</small>`; as.classList.toggle('on', G.opts.autoSkill);
   const bh = $('#btn-pot-hp'), bm = $('#btn-pot-mp');
   bh.textContent = `生命の薬 ×${p.potions.hp}`; bh.disabled = p.potions.hp <= 0;

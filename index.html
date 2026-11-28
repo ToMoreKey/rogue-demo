@@ -262,8 +262,9 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 .dd-cell small{font-size:10px;color:var(--muted,#9aa)}
 .speed .btn{min-height:32px;padding:3px 10px;font-size:13px}
 .speed .btn.locked{opacity:.65}
-.battle-head .pause-btn{min-width:40px;min-height:34px;padding:3px 10px;font-size:15px;flex:none}
-.battle-head .bh-ti{flex:1;min-width:0}
+.battle-head .pause-btn{order:1;min-width:44px;min-height:34px;padding:3px 10px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.battle-head .speed{order:2;margin-left:auto}
+.battle-head .bh-ti{order:3;flex:1 1 100%;min-width:0}
 .arena{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:linear-gradient(rgba(6,8,12,.26),rgba(6,8,12,.62)),var(--scene,none) center/cover no-repeat,linear-gradient(var(--a1),var(--a2));padding:14px 12px 12px;margin-bottom:10px}
 .arena.rage-active{box-shadow:inset 0 0 28px rgba(235,45,75,.38);border-color:#9e3348}
 .arena.rage-burst::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,60,80,.55),rgba(180,20,50,.35) 70%);pointer-events:none;z-index:5;animation:rageFlash .32s ease-out forwards}
@@ -640,6 +641,9 @@ body[data-view="help"]{--h1:#ffd05a;--h2:#4fd08a;--h3:#5aa6ee}
   .g-label{font-size:11px}
   .battle-head{flex-wrap:nowrap;gap:6px;margin-bottom:4px;align-items:center}
   .battle-head .b-title{font-size:13px;line-height:1.25}
+  .battle-head .bh-ti{order:0;flex:1 1 0}
+  .battle-head .speed{order:0;margin-left:0}
+  .battle-head .pause-btn{order:-1}
   .speed .btn{padding:3px 8px;min-height:30px}
   .arena{margin-bottom:4px}
   .log{height:64px;font-size:12px;padding:4px 8px;line-height:1.5}
@@ -985,7 +989,7 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
       <div id="dg-select" class="stack"><div id="dg-list" class="stack"></div></div>
       <div id="dg-battle" hidden>
         <div class="battle-head">
-          <button class="btn pause-btn" id="btn-pause" data-act="pause" aria-pressed="false" aria-label="一時停止">⏸</button>
+          <button class="btn pause-btn" id="btn-pause" data-act="pause" aria-pressed="false" aria-label="一時停止"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1" fill="currentColor"/><rect x="9.4" y="2" width="3.6" height="12" rx="1" fill="currentColor"/></svg></button>
           <div class="bh-ti"><div class="b-title" id="b-title"></div><div class="pips" id="b-pips"></div></div>
           <div class="speed" role="group" aria-label="戦闘速度">
             <button class="btn" data-act="speed" data-v="1">×1</button>
@@ -1068,7 +1072,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v137';
+const APP_VERSION = 'rogue-v138';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -6810,6 +6814,8 @@ function openDgDrops(id) {
   $('#m-sheet').innerHTML = `<h2 id="m-title">📦 ダンジョン${d.id}「${esc(d.name)}」のドロップ</h2><p class="sub" style="margin:0">入手済み <b>${n} / ${all.length}</b>　（まだ手に入れていないものは「？？？」）</p><div class="stack" style="gap:10px;margin-top:8px">${secs}</div><div class="act"><button class="btn primary" data-act="dgDropsClose">閉じる</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }
+const PAUSE_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1" fill="currentColor"/><rect x="9.4" y="2" width="3.6" height="12" rx="1" fill="currentColor"/></svg>';
+const PLAY_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>';
 function renderDungeonSelect() {
   const p0 = G.p;
   const learnable = SK_ORDER.filter(id => !p0.skills[id] && p0.sp >= SK[id].sp);
@@ -7615,7 +7621,7 @@ function renderBattle() {
     ? `${esc(stTxt)} <button class="btn small" data-act="towerBlessList">✨祝福(${run.tower.blessings.length})</button>`
     : stTxt;
   document.querySelectorAll('.speed .btn').forEach(b => { const v = Number(b.dataset.v), lk = speedLocked(v); b.classList.toggle('on', v === G.opts.speed); b.classList.toggle('locked', lk); b.textContent = (lk ? '🔒' : '') + '×' + v; });
-  const pb = $('#btn-pause'); if (pb) { pb.textContent = G.paused ? '▶' : '⏸'; pb.classList.toggle('on', !!G.paused); pb.setAttribute('aria-pressed', String(!!G.paused)); pb.setAttribute('aria-label', G.paused ? '再開' : '一時停止'); }
+  const pb = $('#btn-pause'); if (pb) { pb.innerHTML = G.paused ? PLAY_SVG : PAUSE_SVG; pb.classList.toggle('on', !!G.paused); pb.setAttribute('aria-pressed', String(!!G.paused)); pb.setAttribute('aria-label', G.paused ? '再開' : '一時停止'); }
   const as = $('#btn-autoskill'); as.innerHTML = `スキル自動<small>${G.opts.autoSkill ? 'ON' : 'OFF'}</small>`; as.classList.toggle('on', G.opts.autoSkill);
   const bh = $('#btn-pot-hp'), bm = $('#btn-pot-mp');
   bh.textContent = `生命の薬 ×${p.potions.hp}`; bh.disabled = p.potions.hp <= 0;
