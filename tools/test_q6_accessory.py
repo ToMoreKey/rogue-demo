@@ -77,8 +77,24 @@ with sync_playwright() as pw:
       const it9 = { id: p.nextId++, slot: 'acc', kind: 'hp', star: 9, rarity: 4, roll: 1, prop: null, props: [], locked: false }; p.bag.push(it9);
       const g0 = p.gold; R.smithReforge(it9.id); return [up, it9.props.length, p.gold === g0]; }""")
     check('鍛冶屋で★強化できる・再鍛造は不可', r == [4, 0, True], r)
+    # 自動売却: 空き枠・違う種類は売らない／同じ種類で弱いものだけ売る
+    r = pg.evaluate("""() => { const R = __rogue, p = G.p; G.autoSellRarity = 4; G.opts.autoEquip = false;
+      const mk = (kind, star, rarity) => ({ id: p.nextId++, slot: 'acc', kind, star, rarity, roll: 0.6, prop: null, props: [], locked: false });
+      p.bag = []; p.accs = [null, null];
+      const o1 = R.receiveItem(mk('hp', 1, 0));
+      p.accs = [mk('hp', 6, 2), mk('gold', 6, 2)];
+      const o2 = R.receiveItem(mk('mp', 1, 0));
+      const o3 = R.receiveItem(mk('hp', 1, 0));
+      const o4 = R.receiveItem(mk('hp', 8, 3));
+      G.autoSellRarity = -1; return [o1, o2, o3, o4]; }""")
+    check('自動売却: 空き枠・違う種類は売らず、同種で弱いものだけ売る', r == ['bag', 'bag', 'sold', 'bag'], r)
+    # 一時停止
+    r = pg.evaluate("""() => { const R = __rogue; G.p.bag = []; G.view = 'dungeon'; R.startRun('A', 'novice'); const f0 = G.run.floor; const btn = document.querySelector('#btn-pause');
+      R.ACTS.pause(); const on = [G.paused, btn.textContent]; const t0 = G.run.phase; for (let i = 0; i < 5; i++) R.tick(); const same = G.run.phase === t0 && G.run.floor === f0;
+      R.ACTS.pause(); return { on, same, off: [G.paused, btn.textContent] }; }""")
+    check('一時停止でtickが進まず、再開できる', r['on'] == [True, '▶'] and r['same'] and r['off'] == [False, '⏸'], r)
     # UI
-    pg.evaluate("() => { G.view = 'status'; G.statusTab = 'gear'; G.gearSlot = 'acc'; G.p.accs = [null, null]; __rogue.renderAll(); }")
+    pg.evaluate("() => { G.run = null; G.paused = false; G.p.bag.push({ id: G.p.nextId++, slot: 'acc', kind: 'hp', star: 3, rarity: 1, roll: 0.9, prop: null, props: [], locked: false }); G.view = 'status'; G.statusTab = 'gear'; G.gearSlot = 'acc'; G.p.accs = [null, null]; __rogue.renderAll(); }")
     pg.wait_for_timeout(200)
     h = pg.evaluate("() => document.body.innerText")
     check('装備画面にアクセサリー枠が出る', 'アクセ' in h and '枠1' in h and '枠2' in h and 'に装備' in h, h[:200])

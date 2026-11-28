@@ -60,8 +60,10 @@ function receiveItem(it) {
       if (old) { if (p.bag.length < cap) p.bag.push(old); else p.gold += sellValue(old); }
       return 'equipped';
     }
-    const better = accAutoSlot(p, it) >= 0;
-    if (G.autoSellRarity >= 0 && it.rarity <= G.autoSellRarity && !it.locked && !better) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
+    // 自動売却するのは「同じ種類を装備中で、それより強くない」ものだけ（違う種類・空き枠があるときは売らない）
+    const sameEq = accList(p).filter(x => x.kind === it.kind);
+    const weak = p.accs.every(Boolean) && sameEq.length > 0 && sameEq.every(x => gearScore(x) >= gearScore(it));
+    if (G.autoSellRarity >= 0 && it.rarity <= G.autoSellRarity && !it.locked && weak) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
     if (p.bag.length >= cap) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
     p.bag.push(it); return 'bag';
   }
@@ -762,7 +764,7 @@ function finishRun(result) {
     lvFrom: run.startLv, lvTo: p.lv, snap: run.snap || null, after: statSnap(p), kills: run.kills, part1End, ending, tower: towerRes, daily: dailyRes,
     abyss: run.abyss ? { lv: run.abyss.lv, coins: result === 'clear' ? run.abyss.dfA.coins : 0, mythicDrops: run.abyss.mythicDrops } : null
   };
-  G.run = null;
+  G.run = null; G.paused = false;
   if (typeof clearAllBattleFx === 'function') clearAllBattleFx();
   G.townView = 'plaza';  // 街帰還時は広場に戻る
   save(true);   // ダンジョン帰還は自動バックアップの区切り
@@ -778,7 +780,7 @@ function finishRun(result) {
 let loopTimer = null;
 function tick() {
   const run = G.run; if (!run) return;
-  if (G._titleUp || G._storyUp) return; // タイトル表示中は進めない
+  if (G._titleUp || G._storyUp || G.paused) return; // タイトル表示中・一時停止中は進めない
   if (run.introUntil && Date.now() < run.introUntil) return; // ボス登場演出中は戦闘を止める
   try {
     if (run.phase === 'next') nextFloor();
@@ -797,7 +799,7 @@ function tick() {
 }
 function ensureLoop() {
   clearTimeout(loopTimer); loopTimer = null;
-  if (G.noTimer) return;
+  if (G.noTimer || G.paused) return;
   if (G.run && G.view === 'dungeon' && !G.modalOpen && G.run.phase !== 'bless') {
     loopTimer = setTimeout(() => { loopTimer = null; tick(); ensureLoop(); }, Math.round(TICK_MS / G.opts.speed));
   }
