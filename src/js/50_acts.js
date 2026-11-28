@@ -70,6 +70,13 @@ const ACTS = {
   dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) startRun(r.d, r.df); },
   speed(d) { const v = Number(d.v); if (speedLocked(v)) { openMonetShop(); return; } G.opts.speed = v; save(); renderBattle(); ensureLoop(); },
   dgDrops(d) { openDgDrops(d.d); },
+  gearInfo(d) { const inModal = !$('#modal').hidden; openGearInfo(d.slot, d.star, d.kind, d.back || (inModal ? 'modal' : null)); },
+  gearInfoClose() {
+    const b = G._infoBack; G._infoBack = null;
+    if (b && b.startsWith('dg:')) openDgDrops(b.slice(3));
+    else if (b === 'modal' && G.last) openModal();
+    else closeModal();
+  },
   dgDropsClose() { closeModal(); },
   pause() { if (!G.run) return; G.paused = !G.paused; renderBattle(); ensureLoop(); toast(G.paused ? '⏸ 一時停止中（もう一度押すと再開）' : '▶ 再開しました'); },
   monetShop() { openMonetShop(); },

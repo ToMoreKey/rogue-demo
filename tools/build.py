@@ -20,6 +20,7 @@ JS_ORDER = [
     'js/00_util.js',
     'data/config.js',
     'data/items.js',
+    'data/gear_desc.js',
     'assets/item_icons.js',
     'data/skills.js',
     'data/char_trees.js',
