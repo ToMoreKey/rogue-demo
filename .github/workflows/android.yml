@@ -1,11 +1,17 @@
 # Android アプリ（AAB）を作る。手動実行（Actions → Build Android → Run workflow）。
-# 事前に GitHub の Settings → Secrets and variables → Actions に次を登録する（docs/native_release_guide.md 参照）:
+# APK（動作確認）: ブランチ apk-test に push、または Run workflow で build=apk。シークレット不要。
+# AAB（Play用）: build=aab。事前に GitHub の Settings → Secrets and variables → Actions に次を登録する（docs/native_release_guide.md 参照）:
 #   ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD / ADMOB_APP_ID
 # 注意: 作成者の環境では未検証。初回は失敗する可能性があるので、ログを見て直す。
 name: Build Android
 on:
+  push:
+    branches: [apk-test]        # このブランチに push すると、デバッグAPK（署名不要）を作る
   workflow_dispatch:
     inputs:
+      build:
+        description: 'apk=デバッグAPK（実機で動作確認・署名不要）/ aab=Play用（署名キー必要）'
+        default: 'apk'
       ref:
         description: 'ビルドするブランチ（本番は main）'
         default: 'main'
@@ -20,13 +26,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: '${{ inputs.ref }}' }
+        with: { ref: '${{ inputs.ref || github.ref }}' }
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - uses: actions/setup-java@v4
         with: { distribution: 'temurin', java-version: '17' }
-      - name: Make www (production build only)
-        run: python3 tools/make_native_www.py
+      - name: Production build + www
+        run: |
+          python3 tools/build.py
+          python3 tools/make_native_www.py
       - name: Install Capacitor
         working-directory: native
         run: |
@@ -41,14 +49,25 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          VCODE: ${{ inputs.version_code }}
-          VNAME: ${{ inputs.version_name }}
+          VCODE: ${{ inputs.version_code || '1' }}
+          VNAME: ${{ inputs.version_name || '1.0.0' }}
         run: |
           python3 ../tools/patch_android.py android
+      - name: Build debug APK
+        if: ${{ (inputs.build || 'apk') == 'apk' }}
+        working-directory: native/android
+        run: ./gradlew assembleDebug
       - name: Build AAB
+        if: ${{ (inputs.build || 'apk') == 'aab' }}
         working-directory: native/android
         run: ./gradlew bundleRelease
       - uses: actions/upload-artifact@v4
+        if: ${{ (inputs.build || 'apk') == 'apk' }}
+        with:
+          name: kanenari-debug-apk
+          path: native/android/app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        if: ${{ (inputs.build || 'apk') == 'aab' }}
         with:
           name: kanenari-aab
           path: native/android/app/build/outputs/bundle/release/*.aab
