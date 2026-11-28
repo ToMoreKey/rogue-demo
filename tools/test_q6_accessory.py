@@ -90,9 +90,9 @@ with sync_playwright() as pw:
     check('自動売却: 空き枠・違う種類は売らず、同種で弱いものだけ売る', r == ['bag', 'bag', 'sold', 'bag'], r)
     # 一時停止
     r = pg.evaluate("""() => { const R = __rogue; G.p.bag = []; G.view = 'dungeon'; R.startRun('A', 'novice'); const f0 = G.run.floor; const btn = document.querySelector('#btn-pause');
-      R.ACTS.pause(); const on = [G.paused, btn.textContent]; const t0 = G.run.phase; for (let i = 0; i < 5; i++) R.tick(); const same = G.run.phase === t0 && G.run.floor === f0;
-      R.ACTS.pause(); return { on, same, off: [G.paused, btn.textContent] }; }""")
-    check('一時停止でtickが進まず、再開できる', r['on'] == [True, '▶'] and r['same'] and r['off'] == [False, '⏸'], r)
+      R.ACTS.pause(); const on = [G.paused, btn.getAttribute('aria-label')]; const t0 = G.run.phase; for (let i = 0; i < 5; i++) R.tick(); const same = G.run.phase === t0 && G.run.floor === f0;
+      R.ACTS.pause(); return { on, same, off: [G.paused, btn.getAttribute('aria-label')] }; }""")
+    check('一時停止でtickが進まず、再開できる', r['on'] == [True, '再開'] and r['same'] and r['off'] == [False, '一時停止'], r)
     # ダンジョン別ドロップ一覧
     r = pg.evaluate("""() => { const R = __rogue; G.run = null; G.p.dex.drops = {}; G.p.bag = []; G.view = 'dungeon'; R.renderAll();
       const btn = !!document.querySelector('[data-act="dgDrops"][data-d="A"]');
