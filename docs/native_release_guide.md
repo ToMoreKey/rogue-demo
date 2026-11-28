@@ -11,6 +11,14 @@
 - **ブラウザ版（本番）は課金・広告が一切出ない**（×4も無料）。課金・広告はネイティブアプリ（Capacitor）だけ。
 - テスト版（/dev/）だけ、URL に `?monet=mock` を付けるとアプリ版相当（×4の鍵・購入・広告の疑似表示）を試せる（本番ビルドでは無効）。例: https://tomorekey.github.io/rogue-demo/dev/?monet=mock
 
+## 先にAPKで動作確認する（Play登録・署名キー不要）
+1. ブランチ `apk-test` に push すると、GitHub Actions（Build Android）がデバッグ APK を作る（Claude が実行できる）。または Actions → Build Android → Run workflow（build=apk）。
+2. 実行結果の画面（Actions → 該当の実行）の下部「Artifacts」から `kanenari-debug-apk` をダウンロード → zip を展開 → `app-debug.apk`。
+3. Android 実機に転送して開く（「提供元不明のアプリ」を許可）。
+4. APKで確認できること: 起動・画面の収まり・セーブ・テスト広告（Google のテスト用ID）・ショップ表示・×4の鍵。
+   **確認できないこと: 購入**（Play から入れたアプリでないと決済は通らない。購入は Play の内部テストで確認する）。
+5. ビルド実績: 2026-11-28 に Capacitor 7 + JDK 21 でデバッグAPKのビルドが成功（run 46146787247）。
+
 ## あなたがやること（順番）
 1. **Play デベロッパー登録**（$25）と本人確認。
 2. **AdMob に登録** → アプリを追加（Android）→ **アプリID**（`ca-app-pub-…~…`）と、**リワード広告ユニットID**（`ca-app-pub-…/…`）を控える。
