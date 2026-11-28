@@ -93,6 +93,17 @@ with sync_playwright() as pw:
       R.ACTS.pause(); const on = [G.paused, btn.textContent]; const t0 = G.run.phase; for (let i = 0; i < 5; i++) R.tick(); const same = G.run.phase === t0 && G.run.floor === f0;
       R.ACTS.pause(); return { on, same, off: [G.paused, btn.textContent] }; }""")
     check('一時停止でtickが進まず、再開できる', r['on'] == [True, '▶'] and r['same'] and r['off'] == [False, '⏸'], r)
+    # ダンジョン別ドロップ一覧
+    r = pg.evaluate("""() => { const R = __rogue; G.run = null; G.p.dex.drops = {}; G.p.bag = []; G.view = 'dungeon'; R.renderAll();
+      const btn = !!document.querySelector('[data-act="dgDrops"][data-d="A"]');
+      R.openDgDrops('A'); const t0 = document.querySelector('#m-sheet').innerText;
+      const unk0 = document.querySelectorAll('#m-sheet .dd-cell.unk').length, all = document.querySelectorAll('#m-sheet .dd-cell').length;
+      R.closeModal(); R.startRun('A', 'novice'); R.receiveItem({ id: 9999, slot: 'weapon', star: 2, rarity: 0, roll: 1, prop: null, props: [], locked: false });
+      const d = G.p.dex.drops; G.run = null; R.openDgDrops('A'); const unk1 = document.querySelectorAll('#m-sheet .dd-cell.unk').length, t1 = document.querySelector('#m-sheet').innerText;
+      R.openDgDrops('B'); const bUnk = document.querySelectorAll('#m-sheet .dd-cell.unk').length, bAll = document.querySelectorAll('#m-sheet .dd-cell').length;
+      return { btn, unk0, all, unk1, rec: d && d.A && d.A.weapon_2, hasName: t1.includes('鉄の剣'), q: t0.includes('？？？'), bUnk, bAll }; }""")
+    check('ドロップ一覧: 未入手は？？？・入手すると名前が出る・ダンジョンごとに別記録', r['btn'] and r['q'] and r['unk0'] == r['all'] and r['unk1'] == r['all'] - 1 and r['rec'] and r['hasName'] and r['bUnk'] == r['bAll'], r)
+    pg.evaluate("() => { __rogue.closeModal(); }")
     # UI
     pg.evaluate("() => { G.run = null; G.paused = false; G.p.bag.push({ id: G.p.nextId++, slot: 'acc', kind: 'hp', star: 3, rarity: 1, roll: 0.9, prop: null, props: [], locked: false }); G.view = 'status'; G.statusTab = 'gear'; G.gearSlot = 'acc'; G.p.accs = [null, null]; __rogue.renderAll(); }")
     pg.wait_for_timeout(200)

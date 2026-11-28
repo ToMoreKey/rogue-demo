@@ -234,6 +234,10 @@ function load() {
       if (s.dex.rewards && typeof s.dex.rewards === 'object') {
         for (const [k, v] of Object.entries(s.dex.rewards)) if (v) p.dex.rewards[k] = true;
       }
+      if (s.dex.drops && typeof s.dex.drops === 'object') {
+        p.dex.drops = {};
+        for (const [dk, dv] of Object.entries(s.dex.drops)) if (dv && typeof dv === 'object' && DUNGEONS.some(x => x.id === dk)) { p.dex.drops[dk] = {}; for (const [k, v] of Object.entries(dv)) if (v && /^(weapon|armor|acc)_[1-9]$|^stone_[a-z]+$|^potion_(hp|mp)$/.test(k)) p.dex.drops[dk][k] = true; }
+      }
     }
     for (const it of allGear(p)) recordDexItem(p, it);
     p.ach = {};

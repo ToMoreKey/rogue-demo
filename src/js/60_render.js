@@ -223,6 +223,37 @@ function dgBadge(p, d, goal) {
   if (n === 0) return rec + '<span class="dc-badge b-new">未踏破</span>';
   return rec + `<span class="dc-badge b-part">踏破 ${n}/${DIFFS.length}</span>`;
 }
+// ---- ダンジョン別ドロップ一覧 ----
+function dgDropEntries(d) {
+  const sel = [];
+  const all = [...new Set(DIFFS.flatMap(df => df.stars.map(a => a[0])))].filter(s => s <= (d.maxStar || MAX_STAR)).sort((a, b) => a - b);
+  const stars = [...all]; for (let s = (d.maxStar || MAX_STAR) + 1; s <= (d.bossMaxStar || 0); s++) stars.push(s);
+  for (const slot of ['weapon', 'armor', 'acc']) sel.push({ cat: slot, items: stars.map(s => ({ key: slot + '_' + s, slot, star: s, boss: s > (d.maxStar || MAX_STAR) })) });
+  const sid = ['D', 'E', 'F'].includes(d.id) ? 'stone_time' : ['H', 'I'].includes(d.id) ? 'stone_core' : d.id === 'O' ? 'stone_genesis' : (STONES.find(x => x.dId === d.id) || {}).id;
+  const etc = [];
+  if (sid) etc.push({ key: sid, stone: STONES.find(x => x.id === sid) });
+  etc.push({ key: 'potion_hp', potion: '生命の薬' }, { key: 'potion_mp', potion: '魔力の薬' });
+  sel.push({ cat: 'etc', items: etc });
+  return sel;
+}
+function dgDropCell(p, d, e) {
+  const got = !!(p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]);
+  if (!got) return `<div class="dd-cell unk"><span class="dd-q">？？？</span>${e.boss ? '<small>ボス限定</small>' : ''}</div>`;
+  let ic, nm;
+  if (e.slot === 'acc') { ic = `<span class="it-ico" style="font-size:22px">💍</span>`; nm = `${ACC_MATS[e.star].replace('の', '')}のアクセサリー`; }
+  else if (e.slot) { ic = itemIcon({ slot: e.slot, star: e.star }); nm = e.slot === 'weapon' ? WEAPON_NAMES[e.star] : ((e.star === 5 && ARMOR_STAR5_NAMES[p.skin]) || ARMOR_NAMES[e.star]); }
+  else if (e.stone) { ic = `<span class="it-ico" style="font-size:22px;color:${e.stone.color}">💎</span>`; nm = e.stone.name; }
+  else { ic = `<span class="it-ico" style="font-size:22px">🧪</span>`; nm = e.potion; }
+  return `<div class="dd-cell">${ic}<span class="dd-nm">${esc(nm)}</span>${e.star ? `<small>★${e.star}${e.boss ? '・ボス' : ''}</small>` : ''}</div>`;
+}
+function openDgDrops(id) {
+  const d = dungeonOf(id), p = G.p; if (!d) return;
+  const T = { weapon: '⚔️ 武器', armor: '🛡️ 防具', acc: '💍 アクセサリー', etc: '🎒 その他' };
+  const secs = dgDropEntries(d).map(c => `<div><p class="slot-t">${T[c.cat]}</p><div class="dd-grid">${c.items.map(e => dgDropCell(p, d, e)).join('')}</div></div>`).join('');
+  const all = dgDropEntries(d).flatMap(c => c.items), n = all.filter(e => p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]).length;
+  $('#m-sheet').innerHTML = `<h2 id="m-title">📦 ダンジョン${d.id}「${esc(d.name)}」のドロップ</h2><p class="sub" style="margin:0">入手済み <b>${n} / ${all.length}</b>　（まだ手に入れていないものは「？？？」）</p><div class="stack" style="gap:10px;margin-top:8px">${secs}</div><div class="act"><button class="btn primary" data-act="dgDropsClose">閉じる</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
 function renderDungeonSelect() {
   const p0 = G.p;
   const learnable = SK_ORDER.filter(id => !p0.skills[id] && p0.sp >= SK[id].sp);
@@ -253,6 +284,7 @@ function renderDungeonSelect() {
       <p class="dc-info">${dgUnlocked
         ? `全 <b>${sel.floors}階層</b>　ドロップ <b>★${lo}〜★${hi}${d.bossMaxStar && d.bossMaxStar > hi ? `（ボス★${d.bossMaxStar}）` : ''}</b>　推奨 <b>Lv${rec}</b>〜<br>踏破報酬 <b>${fmt(Math.round(sel.clearGold * DUNGEON_REWARD[d.id]))}G</b> ＋ <b>SP${sel.clearSp}</b>${(() => { const ri = DIFFS.findIndex(x => x.id === sel.id), rf = refPower(d, ri), v = powerVerdict(playerPower(p0), rf, p0.lv, rec); return `<br><span class="dc-pw v-${v.k}">目安戦闘力 <b>${fmt(rf)}</b>　あなた <b>${fmt(playerPower(p0))}</b>　<em>${v.label}</em>${v.lvLow ? `<br>推奨Lv${rec}／あなた Lv${p0.lv}（Lv不足）` : ''}</span>`; })()}`
         : `解放条件：ダンジョン${d.unlock.d}（${unlockReqDf}）をクリア`}</p>
+      ${dgUnlocked ? `<button class="btn wide" style="margin-bottom:6px" data-act="dgDrops" data-d="${d.id}">📦 ドロップ一覧</button>` : ''}
       <button class="btn primary wide" data-act="go" data-d="${d.id}" ${dgUnlocked ? '' : 'disabled'}>${dgUnlocked ? '挑戦する' : '🔒 未解放'}</button></div></article>`;
   }).join('') + dgSection('エンドコンテンツ', '塔・深淵') + (() => {
     const twUnlocked = !!(p0 && p0.ending);
