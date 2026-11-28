@@ -337,19 +337,17 @@ const ACTS = {
   debugAllGear() {
     if (!IS_DEV_BUILD) return;
     if (G.run) { toast('探索中は使えません'); return; }
-    const p = G.p; let n = 0;
+    const p = G.p, cnt = { weapon: 0, armor: 0, acc: 0 };
     // 全部入るようにバッグ容量を上限まで広げる（テスト用）
     p.bagCap = Math.max(p.bagCap || BAG_CAP, Math.min(MAX_BAG_CAP, p.bag.length + 2 * SMITH_MAX_STAR * 4 + Object.keys(ACC_KINDS).length * SMITH_MAX_STAR));
-    for (const slot of ['weapon', 'armor']) for (let star = 1; star <= SMITH_MAX_STAR; star++) for (let r = 0; r < 4; r++) {
-      if (p.bag.length >= (p.bagCap || BAG_CAP)) break;
-      p.bag.push(mkItem(p, { slot, star, rarity: r, roll: 1 })); n++;
+    const add = o => { if (p.bag.length >= p.bagCap) return; p.bag.push(mkItem(p, o)); cnt[o.slot]++; };
+    // ★ごとに 武器4 → 防具4 → アクセ5種 の順に追加（容量が足りなくても各種類が出るように）
+    for (let star = 1; star <= SMITH_MAX_STAR; star++) {
+      for (let r = 0; r < 4; r++) add({ slot: 'weapon', star, rarity: r, roll: 1 });
+      for (let r = 0; r < 4; r++) add({ slot: 'armor', star, rarity: r, roll: 1 });
+      Object.keys(ACC_KINDS).forEach((kind, k) => add({ slot: 'acc', kind, star, rarity: (star + k) % 4, roll: 1 }));
     }
-    // アクセサリー: 種類5 × ★1〜上限（レア度は★ごとに変えて品質100%）
-    for (const kind of Object.keys(ACC_KINDS)) for (let star = 1; star <= SMITH_MAX_STAR; star++) {
-      if (p.bag.length >= (p.bagCap || BAG_CAP)) break;
-      p.bag.push(mkItem(p, { slot: 'acc', kind, star, rarity: (star - 1) % 4, roll: 1 })); n++;
-    }
-    save(); toast(`テスト用装備を${n}個追加しました`); renderAll();
+    save(); toast(`テスト用装備を追加（武器${cnt.weapon}・防具${cnt.armor}・アクセ${cnt.acc}）`); renderAll();
   },
   openFxDebug() {
     if (!IS_DEV_BUILD) return;
