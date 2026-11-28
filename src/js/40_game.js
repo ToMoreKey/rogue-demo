@@ -47,8 +47,17 @@ function genMythic9(slot) {
   return mkItem(G.p, { slot: s, star: 9, rarity: 4, roll: Math.round((0.75 + rnd() * 0.25) * 100) / 100, props: ps });
 }
 // returns a short outcome string for the log: 'equipped' | 'bag' | 'sold'
+// ダンジョン別のドロップ記録（ダンジョン選択のドロップ一覧用）。通常ダンジョンの探索中のみ
+function recDungeonDrop(key) {
+  const r = G.run, p = G.p;
+  if (!r || !r.d || r.tower || r.abyss || r.daily || !p) return;
+  p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
+  const d = p.dex.drops = p.dex.drops || {};
+  (d[r.d.id] = d[r.d.id] || {})[key] = true;
+}
 function receiveItem(it) {
   const p = G.p, slot = it.slot, cap = p.bagCap || BAG_CAP;
+  recDungeonDrop(slot + '_' + it.star);
   if (it.rarity >= 1) Sound.play('drop' + Math.min(4, it.rarity));
   recordDexItem(p, it);
   checkAchievements('item');
@@ -614,27 +623,27 @@ function onKill() {
     else if (rnd() < 0.3 * (ae ? ae.dropMult : 1) * (1 + ab.drop)) drops.push(genItem(run.df, false, null, capStar));
     for (const it of drops) { const out = receiveItem(it); run.items.push(it); logDrop(it, out); }
     const r = rnd();
-    if (r < 0.05) { p.potions.hp = Math.min(99, p.potions.hp + 1); run.potions.hp++; addLog('生命の薬を手に入れた！', 'l-good'); }
-    else if (r < 0.10) { p.potions.mp = Math.min(99, p.potions.mp + 1); run.potions.mp++; addLog('魔力の薬を手に入れた！', 'l-good'); }
+    if (r < 0.05) { p.potions.hp = Math.min(99, p.potions.hp + 1); run.potions.hp++; recDungeonDrop('potion_hp'); addLog('生命の薬を手に入れた！', 'l-good'); }
+    else if (r < 0.10) { p.potions.mp = Math.min(99, p.potions.mp + 1); run.potions.mp++; recDungeonDrop('potion_mp'); addLog('魔力の薬を手に入れた！', 'l-good'); }
     // 強化石ドロップ（ダンジョンA→初級、B→中級、C→上級 8% ／ D〜Fボス80%・強敵40%→時の欠片 ／ H〜Iボス80%・強敵40%→機神の核）
     if ((en.boss || en.miniboss) && ['D', 'E', 'F'].includes(run.d.id)) {
       if (rnd() < (en.boss ? 0.8 : 0.4)) {
-        p.stones.stone_time = Math.min(999, (p.stones.stone_time || 0) + 1);
+        p.stones.stone_time = Math.min(999, (p.stones.stone_time || 0) + 1); recDungeonDrop('stone_time');
         addLog('時の欠片を手に入れた！', 'l-good');
       }
     } else if ((en.boss || en.miniboss) && ['H', 'I'].includes(run.d.id)) {
       if (rnd() < (en.boss ? 0.8 : 0.4)) {
-        p.stones.stone_core = Math.min(999, (p.stones.stone_core || 0) + 1);
+        p.stones.stone_core = Math.min(999, (p.stones.stone_core || 0) + 1); recDungeonDrop('stone_core');
         addLog('機神の核を手に入れた！', 'l-good');
       }
     } else if ((en.boss || en.miniboss) && run.d.id === 'O') {
       if (rnd() < (en.boss ? 0.8 : 0.4)) {
-        p.stones.stone_genesis = Math.min(999, (p.stones.stone_genesis || 0) + 1);
+        p.stones.stone_genesis = Math.min(999, (p.stones.stone_genesis || 0) + 1); recDungeonDrop('stone_genesis');
         addLog('創世の欠片を手に入れた！', 'l-good');
       }
     } else if (rnd() < 0.08) {
       const st = STONES.find(s => s.dId === run.d.id);
-      if (st) { p.stones[st.id] = Math.min(999, (p.stones[st.id] || 0) + 1); addLog(`${st.name}を手に入れた！`, 'l-good'); }
+      if (st) { p.stones[st.id] = Math.min(999, (p.stones[st.id] || 0) + 1); recDungeonDrop(st.id); addLog(`${st.name}を手に入れた！`, 'l-good'); }
     }
   }
   run.guard = 0;

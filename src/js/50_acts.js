@@ -69,6 +69,8 @@ const ACTS = {
   dangerCancel() { G._pendingRun = null; closeModal(); },
   dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) startRun(r.d, r.df); },
   speed(d) { const v = Number(d.v); if (speedLocked(v)) { openMonetShop(); return; } G.opts.speed = v; save(); renderBattle(); ensureLoop(); },
+  dgDrops(d) { openDgDrops(d.d); },
+  dgDropsClose() { closeModal(); },
   pause() { if (!G.run) return; G.paused = !G.paused; renderBattle(); ensureLoop(); toast(G.paused ? '⏸ 一時停止中（もう一度押すと再開）' : '▶ 再開しました'); },
   monetShop() { openMonetShop(); },
   monetBuy(d) { monetBuy(d.id); },
