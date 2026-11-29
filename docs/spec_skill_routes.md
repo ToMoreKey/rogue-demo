@@ -17,3 +17,9 @@ shuraSlash, thunderGod, holyBarrage, heavenLight, smite, assassinate, nightFall,
 - ルートBには一部の最高火力スキルが入らない（意図的な取捨選択）。
 - ツリーリセットはゴールド消費。
 - テスト: `tools/test_q4_routes.py`
+
+## 3ルート対応（v183）
+- ルート定義は `ROUTE_DEFS[キャラ][ツリー]` の `a / b / c`（`c` は任意）。`c` があるキャラはルートが3本になり、排他は3本間で成立する。他キャラも `c` を足すだけで3択にできる。
+- ダインのみ3ルート（ツリー9本）。他キャラは従来どおり2ルート（7本）。
+- `treeTotal` は共通+a+b+c の合計。ヘルプ文は「2〜3つのルート」。
+- テスト: `test_q4_routes`, `test_m1_male_chars`, `test_r1b`（ダインは9本/6ルート本を許容）、`test_m2_dain`。
