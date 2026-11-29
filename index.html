@@ -1077,7 +1077,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v175';
+const APP_VERSION = 'rogue-v176';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -10771,7 +10771,7 @@ const HAIR_CFG = {
   stella: { h: [[28, 58]],           s: [0.45, 1], l: [0.40, 0.86], y: 132 },
   silia:  { h: [[200, 290]],         s: [0.05, 0.38], l: [0.50, 0.93], y: 150 },
   chloe:  { h: [[0, 22], [335, 360]],          s: [0.18, 0.46], l: [0.15, 0.56], y: 118 },
-  dain:   { h: [[0, 360]],                    s: [0, 1], l: [0.09, 0.24], y: 80, k: 3.5, clean: true, rim: 3, alt: { t5i: { boxes: [[84, 51, 118, 58, 0, 0.19]] }, t5a: { boxes: [[88, 41, 122, 52, 0, 0.19], [82, 50, 118, 58, 0, 0.19]] } }, boxes: [[80, 36, 119, 52, 0, 0.36], [82, 50, 118, 58, 0, 0.26], [74, 38, 86, 61, 0, 0.26], [94, 31, 117, 35, 0, 0.3], [119, 38, 126, 51, 0, 0.26], [118, 50, 124, 61, 0, 0.26]] },   // 黒髪（前髪の見える範囲）
+  // ダイン: 兜と髪の境目が色だけでは判別できないため、髪染めの対象外（HAIR_CFGに入れない）
   rio:    { h: [[5, 40]],                     s: [0.3, 1], l: [0.12, 0.6], y: 100 }
 };
 // 衣装ごとに兜の形が違うので、★5の絵だけ別の範囲を使う
