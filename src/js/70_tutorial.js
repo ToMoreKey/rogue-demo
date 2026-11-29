@@ -177,6 +177,7 @@ function tutSetTarget(el, blockAll) {
   if (el && blockAll) el.classList.add('tut-target');
 }
 
+let tutScrollTries = 0;
 function renderTutorial() {
   const tut = G.tutorial;
   if (!tut || tut.done) { tutHide(); return; }
@@ -219,14 +220,18 @@ function renderTutorial() {
     || el.closest('nav, #nav-bar') !== null;
   if (!isFixed) {
     // スクロールが必要な要素（ステータス画面内のボタンなど）
-    const inView = rect.top >= 0 && rect.bottom <= window.innerHeight;
-    if (!inView) {
+    // 下のナビバーの裏に隠れている場合も「見えていない」とみなす（アプリ版は画面が低く、ボタンがナビの下に潜りやすい）
+    const nav = document.querySelector('.nav');
+    const visBottom = nav && nav.getBoundingClientRect().height ? nav.getBoundingClientRect().top : window.innerHeight;
+    const inView = rect.top >= 0 && rect.bottom <= visBottom - 8;
+    if (!inView && ++tutScrollTries <= 6) {
       el.scrollIntoView({ behavior: 'instant', block: 'center' });
       setTimeout(() => renderTutorial(), 80);
       return;
     }
   }
 
+  tutScrollTries = 0;
   overlay.style.display = 'block';
   tutSetTarget(el, true);
   tutRenderHole(el);
