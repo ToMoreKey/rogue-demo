@@ -24,4 +24,13 @@ if ks and 'signingConfigs' not in t:
     t = t.replace('    buildTypes {', sign + '    buildTypes {', 1)
     t = t.replace('        release {\n            minifyEnabled', '        release {\n            signingConfig signingConfigs.release\n            minifyEnabled', 1)
 open(g, 'w', encoding='utf-8').write(t)
+# アプリアイコン（tools/make_app_icon.py が native/res に作ったルルのアイコンを差し替え）
+import shutil
+res_src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'native', 'res')
+res_dst = os.path.join(d, 'app/src/main/res')
+if os.path.isdir(res_src):
+    shutil.copytree(res_src, res_dst, dirs_exist_ok=True)
+    os.makedirs(os.path.join(res_dst, 'values'), exist_ok=True)
+    open(os.path.join(res_dst, 'values/ic_launcher_background.xml'), 'w', encoding='utf-8').write(
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFECBE</color>\n</resources>\n')
 print('patched', d)
