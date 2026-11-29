@@ -355,6 +355,8 @@ function canUse(id) {
   if (run && (run.skillCt[id] || 0) > 0) return false;
   return true;
 }
+// HPを払うスキル（SK.hpCost）は、HPが設定の下限を下回っているときは使わない
+function sacrificeOk(id) { const s = SK[id]; return !(s && s.hpCost) || (G.p.hp / maxHp(G.p) * 100 >= autoCfg().minHp && G.p.hp > Math.ceil(maxHp(G.p) * s.hpCost)); }
 function chooseAction() {
   const p = G.p, run = G.run, en = run.enemy;
   const slots = p.equippedSkills || [null, null, null];
@@ -362,16 +364,16 @@ function chooseAction() {
   // 優先度1: heal系 - HPが80%未満なら発動
   for (const id of slots) {
     if (!id || !canUse(id)) continue;
-    if (SK[id].type === 'heal' && hpRatio < 0.8) return id;
+    if (SK[id].type === 'heal' && hpRatio < autoCfg().healAt / 100) return id;
   }
   // 優先度2: buff系 - CTが切れたら発動
   for (const id of slots) {
-    if (!id || !canUse(id)) continue;
+    if (!id || !canUse(id) || !sacrificeOk(id)) continue;
     if (SK[id].type === 'buff') return id;
   }
   // 優先度3: atk系 - CTが切れたら発動
   for (const id of slots) {
-    if (!id || !canUse(id)) continue;
+    if (!id || !canUse(id) || !sacrificeOk(id)) continue;
     if (SK[id].type === 'atk') return id;
   }
   return 'attack';
@@ -434,9 +436,17 @@ function useSkillEffect(id) {
   }
   return false; // atk系は呼び出し元で処理
 }
+// 自動設定でONの薬を、HP/MPが設定を下回ったら使う（探索中のみ・チュートリアル中は使わない・各1個まで）
+function autoPotions() {
+  const p = G.p, a = autoCfg();
+  if (!G.run || (G.tutorial && !G.tutorial.done)) return;
+  if (a.potHp.on && p.potions.hp > 0 && p.hp < maxHp(p) && p.hp / maxHp(p) * 100 < a.potHp.at) usePotion('hp', true);
+  if (a.potMp.on && p.potions.mp > 0 && p.mp < maxMp(p) && p.mp / maxMp(p) * 100 < a.potMp.at) usePotion('mp', true);
+}
 function playerAct() {
   const p = G.p, run = G.run, en = run.enemy;
   tickSkillCt();
+  autoPotions();
   const id = chooseAction();
   // heal/buff 系は useSkillEffect で完結
   if (id !== 'attack' && SK[id] && SK[id].type !== 'atk') {
@@ -818,21 +828,21 @@ function ensureLoop() {
 }
 
 /* ================= actions ================= */
-function usePotion(k) {
+function usePotion(k, auto) {
   const p = G.p;
   if (p.potions[k] <= 0) { toast('薬がありません'); return; }
   if (k === 'hp') {
     if (p.hp >= maxHp(p)) { toast('HPはすでに満タンです'); return; }
     const ae = G.run && G.run.abyss ? abyssEff(G.run) : null;
     const b = p.hp; p.hp = Math.min(maxHp(p), p.hp + Math.round(maxHp(p) * 0.3 * (ae ? ae.healMult : 1))); p.potions.hp--;
-    if (G.run) { addLog(`生命の薬を使った。HP+${p.hp - b}`, 'l-good'); popDamage('player', `+${p.hp - b}`, 'heal'); } else toast(`HPが${p.hp - b}回復しました`);
+    if (G.run) { addLog(`${auto ? '自動で' : ''}生命の薬を使った。HP+${p.hp - b}`, 'l-good'); popDamage('player', `+${p.hp - b}`, 'heal'); } else toast(`HPが${p.hp - b}回復しました`);
   } else {
     if (p.mp >= maxMp(p)) { toast('MPはすでに満タンです'); return; }
     const b = p.mp; p.mp = Math.min(maxMp(p), p.mp + Math.round(maxMp(p) * 0.5)); p.potions.mp--;
-    if (G.run) addLog(`魔力の薬を使った。MP+${p.mp - b}`, 'l-good'); else toast(`MPが${p.mp - b}回復しました`);
+    if (G.run) addLog(`${auto ? '自動で' : ''}魔力の薬を使った。MP+${p.mp - b}`, 'l-good'); else toast(`MPが${p.mp - b}回復しました`);
   }
   if (!G.run) save();
-  renderAll();
+  if (!auto) renderAll();
 }
 
 function sellBag() {

@@ -3,7 +3,7 @@
 let _tutorialState = null;
 const G = {
   p: null, view: 'town', run: null, last: null, modalOpen: false, noTimer: false, headless: false,
-  opts: { speed: 1, autoSkill: true, autoEquip: false },
+  opts: { speed: 1, autoSkill: true, autoEquip: false, auto: { healAt: 80, potHp: { on: false, at: 40 }, potMp: { on: false, at: 20 }, minHp: 50 } },
   sel: Object.fromEntries(DUNGEONS.map(d => [d.id, DIFFS[0].id])),
   shopSel: [true, true, true, false],
   autoSellRarity: 2,   // -1=売却しない 0=コモン以下 1=アンコモン以下 2=レア以下 3=全て
@@ -362,3 +362,17 @@ function checkAchievements(ev = null, silent = false) {
   }
   return unlocked;
 }
+
+/* ===== 自動設定（回復スキルを使うHP・薬の自動使用・HPを払うスキルのHP下限）。値は%（10〜90、10刻み） ===== */
+const AUTO_DEF = { healAt: 80, potHp: { on: false, at: 40 }, potMp: { on: false, at: 20 }, minHp: 50 };
+function autoPct(v, d) { v = Math.round(Number(v) / 10) * 10; return Number.isFinite(v) ? Math.max(10, Math.min(90, v)) : d; }
+function autoSanitize(a) {
+  a = a && typeof a === 'object' ? a : {};
+  return {
+    healAt: autoPct(a.healAt, AUTO_DEF.healAt),
+    potHp: { on: !!(a.potHp && a.potHp.on), at: autoPct(a.potHp && a.potHp.at, AUTO_DEF.potHp.at) },
+    potMp: { on: !!(a.potMp && a.potMp.on), at: autoPct(a.potMp && a.potMp.at, AUTO_DEF.potMp.at) },
+    minHp: autoPct(a.minHp, AUTO_DEF.minHp)
+  };
+}
+function autoCfg() { if (!G.opts.auto) G.opts.auto = autoSanitize(null); return G.opts.auto; }

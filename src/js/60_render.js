@@ -1337,6 +1337,7 @@ function gearSlotPanels(p) {
       <div class="cur-eq${fx}">${cur ? itemCard(cur, { showRec: false }) : '<p class="empty">装備なし</p>'}</div>`}
       <div class="row" style="margin-top:10px">
         <button class="btn small" data-act="autoEquipNow">⚔ 最強装備</button>
+        <button class="btn small" data-act="autoOpen">⚙ 自動設定（回復・薬）</button>
         <button class="btn small ${G.opts.autoEquip ? 'on' : ''}" data-act="autoEquipToggle" aria-pressed="${G.opts.autoEquip}">拾った装備を自動で装備（通常はOFF）：${G.opts.autoEquip ? 'ON' : 'OFF'}</button>
       </div></div>`;
   const bagPanel = `<div class="panel"><h2>バッグ <span class="sub" style="font-size:13px">${p.bag.length} / ${p.bagCap || BAG_CAP}</span></h2>
@@ -1751,6 +1752,28 @@ function openBugReportModal(statusMsg, isErr) {
   if (ta) ta.addEventListener('input', syncState);
   if (agr) agr.addEventListener('change', syncState);
   syncState();
+}
+// 自動設定（回復スキルのHP・薬の自動使用・HPを払うスキルの下限）
+function openAutoModal() {
+  const a = autoCfg();
+  const step = (k, v, lab, sub) => `<div class="row" style="align-items:center;gap:8px;margin:8px 0"><div style="flex:1;min-width:0"><b>${lab}</b>${sub ? `<div class="sub" style="font-size:11px">${sub}</div>` : ''}</div>
+    <button class="btn small" data-act="autoSet" data-k="${k}" data-d="-10" aria-label="${lab}を10%下げる">−</button><b style="min-width:3em;text-align:center" id="auto-v-${k}">${v}%</b><button class="btn small" data-act="autoSet" data-k="${k}" data-d="10" aria-label="${lab}を10%上げる">＋</button></div>`;
+  const tog = (k, on, lab) => `<button class="btn small ${on ? 'on' : ''}" data-act="autoTog" data-k="${k}" aria-pressed="${on}">${lab}：${on ? 'ON' : 'OFF'}</button>`;
+  $('#m-sheet').innerHTML = `
+    <h2 id="m-title">⚙ 自動設定</h2>
+    <div class="panel" style="margin:6px 0">
+      ${step('healAt', a.healAt, '回復スキルを使うHP', 'HPがこの値を下回ったら、回復スキルを使う')}
+      ${step('minHp', a.minHp, 'HPを払うスキルのHP下限', 'HPがこの値を下回っているときは、HPを払うスキルを使わない')}
+    </div>
+    <div class="panel" style="margin:6px 0">
+      <p class="sub" style="margin:0 0 4px">薬の自動使用（探索中のみ。薬がなければ使われません）</p>
+      ${tog('potHp', a.potHp.on, '生命の薬を自動で使う')}
+      ${step('potHpAt', a.potHp.at, '　HPが下回ったら', '')}
+      ${tog('potMp', a.potMp.on, '魔力の薬を自動で使う')}
+      ${step('potMpAt', a.potMp.at, '　MPが下回ったら', '')}
+    </div>
+    <div class="act"><button class="btn primary" data-act="autoClose">閉じる</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
 }
 function openBugSentModal(queued) {
   $('#m-sheet').innerHTML = `
