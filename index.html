@@ -971,6 +971,9 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 @media (max-width:340px){.battle-head{gap:4px}.speed{gap:3px}.speed .btn{padding:3px 6px}.battle-head .pause-btn{min-width:34px;padding:3px 6px}.battle-head #btn-auto{margin-left:2px}}
 
 .swp-slots{font-size:.85em;color:var(--muted);margin-top:4px}
+
+.upd-banner{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:9000;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#1c2b44;border:1px solid #6fa8ff;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.upd-banner span{flex:1 1 160px;font-weight:700;font-size:.9em}
 </style>
 
 <div id="app" class="wrap">
@@ -1083,7 +1086,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v185';
+const APP_VERSION = 'rogue-v186';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -4656,6 +4659,43 @@ async function maybeSendAnalytics() {
     return { sent: false, reason: 'error' };
   }
 }
+/* ================= 新バージョン検知 ================= */
+// 起動時と、アプリに戻ってきた時に sw.js を取り直し、今動いている版より新しければ更新バナーを出す
+const UPDATE_CHECK_MIN_MS = 10 * 60 * 1000;
+let _updLast = 0, _updShown = false;
+const verNum = v => { const m = /v(\d+)/.exec(String(v || '')); return m ? Number(m[1]) : 0; };
+function parseSwVersion(txt) { const m = /CACHE\s*=\s*['"]([^'"]+)['"]/.exec(String(txt || '')); return m ? m[1] : ''; }
+function isNewerVersion(remote, cur) { const a = verNum(remote), b = verNum(cur); return a > 0 && b > 0 && a > b; }
+function showUpdateBanner(remote) {
+  if (_updShown || G.headless || document.getElementById('upd-banner')) return;
+  _updShown = true;
+  const d = document.createElement('div'); d.id = 'upd-banner'; d.className = 'upd-banner';
+  d.innerHTML = `<span>🔔 新しいバージョン（${esc(String(remote).replace(/^rogue-/, ''))}）があります</span><button class="btn small primary" data-act="updApply">更新する</button><button class="btn small" data-act="updClose" aria-label="閉じる">✕</button>`;
+  document.body.appendChild(d);
+}
+async function applyUpdate() {
+  try { if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } } catch (e) {}
+  try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) {}
+  try { save(); } catch (e) {}
+  location.reload();
+}
+async function checkForUpdate(force) {
+  if (!/^https?:/.test(location.protocol) || typeof APP_VERSION !== 'string') return { skipped: 'protocol' };
+  if (!force && Date.now() - _updLast < UPDATE_CHECK_MIN_MS) return { skipped: 'interval' };
+  _updLast = Date.now();
+  try {
+    const r = await fetch('sw.js?chk=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return { skipped: 'http' };
+    const remote = parseSwVersion(await r.text());
+    const newer = isNewerVersion(remote, APP_VERSION);
+    if (newer) showUpdateBanner(remote);
+    return { remote, newer };
+  } catch (e) { return { skipped: 'error' }; }
+}
+function initUpdateCheck() {
+  setTimeout(() => { checkForUpdate(false); }, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(false); });
+}
 /* ================= サウンド（WebAudio 合成・外部音源なし） =================
    - SE は既定ON（小音量）、BGM は既定ON。opts.se / seVol(0..2) / bgm / bgmVol(0..2)
    - 最初のユーザー操作後にだけ AudioContext を作成・resume（自動再生ポリシー対応）
@@ -6314,6 +6354,8 @@ const ACTS = {
     if (p.bag.length >= (p.bagCap || BAG_CAP)) { toast('バッグがいっぱいです'); return; }
     p.accs[si] = null; p.bag.push(it); save(); renderAll();
   },
+  updApply() { applyUpdate(); },
+  updClose() { const b = document.getElementById('upd-banner'); if (b) b.remove(); },
   mEquip(d) {
     // 結果画面から装備を変更し、比較表示を更新する（スクロール位置は維持）
     const sh = $('#m-sheet'), st = sh ? sh.scrollTop : 0;
@@ -11638,7 +11680,7 @@ function boot() {
 window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save,
-  autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   TUNE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
@@ -11651,6 +11693,7 @@ window.__rogue = {
   regen(n) { const p = G.p; p.hp = Math.min(maxHp(p), p.hp + n); renderAll(); }
 };
 boot();
+initUpdateCheck();
 showTitle();
 if (!document.getElementById('title-screen')) setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 800);   // タイトルを出さない起動でもログインボーナスを出す
 // 「Now Loading...」を外す（タイトルが出ている時はタイトルが覆ってから／出さない時は即）

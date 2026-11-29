@@ -50,6 +50,7 @@ JS_ORDER = [
     'js/35_backup.js',
     'js/36_bugreport.js',
     'js/37_analytics.js',
+    'js/38_update.js',
     'js/38_audio.js',
     'js/39_savesafe.js',
     'js/40_game.js',

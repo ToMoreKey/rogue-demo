@@ -957,3 +957,6 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 @media (max-width:340px){.battle-head{gap:4px}.speed{gap:3px}.speed .btn{padding:3px 6px}.battle-head .pause-btn{min-width:34px;padding:3px 6px}.battle-head #btn-auto{margin-left:2px}}
 
 .swp-slots{font-size:.85em;color:var(--muted);margin-top:4px}
+
+.upd-banner{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:9000;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#1c2b44;border:1px solid #6fa8ff;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.upd-banner span{flex:1 1 160px;font-weight:700;font-size:.9em}

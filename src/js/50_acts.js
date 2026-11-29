@@ -140,6 +140,8 @@ const ACTS = {
     if (p.bag.length >= (p.bagCap || BAG_CAP)) { toast('バッグがいっぱいです'); return; }
     p.accs[si] = null; p.bag.push(it); save(); renderAll();
   },
+  updApply() { applyUpdate(); },
+  updClose() { const b = document.getElementById('upd-banner'); if (b) b.remove(); },
   mEquip(d) {
     // 結果画面から装備を変更し、比較表示を更新する（スクロール位置は維持）
     const sh = $('#m-sheet'), st = sh ? sh.scrollTop : 0;
