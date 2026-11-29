@@ -138,7 +138,7 @@ def to_dev(html):
     if n != 1:
         sys.exit('dev ビルド: formUrl の置換が1箇所ではありません（%d）' % n)
     html = sub_once(html, '<title>鐘鳴りのダンジョン</title>', '<title>[TEST] 鐘鳴りのダンジョン</title>')
-    html = sub_once(html, '</style>\n\n<div id="app"', DEV_CSS + '</style>\n\n<div id="dev-badge" aria-hidden="true">TEST版</div>\n<div id="app"')
+    html = sub_once(html, '</style>\n\n<div id="app"', DEV_CSS + '</style>\n\n<div id="dev-badge" aria-hidden="true">TEST版 ' + re.search(r"rogue-dev-(v\d+)", html).group(1) + '</div>\n<div id="app"')
     return html
 
 

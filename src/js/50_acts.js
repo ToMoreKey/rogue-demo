@@ -740,11 +740,9 @@ const ACTS = {
     if (wait > 0) { openBugReportModal(`連続送信は${BUGREPORT_CFG.rateLimitSec}秒に1回までです（あと${wait}秒）`, true); return; }
     const res = await sendBugReport(kind, text, diag);
     if (res.ok) {
-      closeModal();
-      toast('送信しました。ありがとうございます');
+      openBugSentModal(false);
     } else if (res.queued) {
-      closeModal();
-      toast('オフラインのため端末に保存しました（接続時に再送します）');
+      openBugSentModal(true);
     } else if (res.reason === 'invalid_length') {
       openBugReportModal(`内容は${BUGREPORT_CFG.textMin}〜${BUGREPORT_CFG.textMax}文字で入力してください`, true);
     } else if (res.reason === 'rate_limit') {

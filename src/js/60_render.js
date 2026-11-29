@@ -1705,6 +1705,14 @@ function openBugReportModal(statusMsg, isErr) {
   if (agr) agr.addEventListener('change', syncState);
   syncState();
 }
+function openBugSentModal(queued) {
+  $('#m-sheet').innerHTML = `
+    <h2 id="m-title">${queued ? '端末に保存しました' : '送信しました'}</h2>
+    <p style="margin:10px 0;font-size:14px">${queued ? 'オフラインのため端末に保存しました。接続できたときに自動で再送します。' : 'ご報告ありがとうございます。確認して改善に役立てます。'}</p>
+    <div class="sub" style="font-size:11px;margin-bottom:8px">${esc(buildBugDiag())}</div>
+    <div class="act"><button class="btn primary" data-act="closeTowerModal">閉じる</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
 function openExportCodeModal(code) {
   $('#m-sheet').innerHTML = `
     <h2 id="m-title">セーブコード</h2>

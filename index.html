@@ -1076,7 +1076,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v152';
+const APP_VERSION = 'rogue-v153';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -4189,7 +4189,11 @@ function buildBugDiag() {
   const fl = run ? (Number(run.floor) || 1) : '-';
   const view = G && G.view ? G.view : '-';
   const err = _bugErrors.length ? _bugErrors.join(' | ') : '-';
-  return `build=${b}; ver=${ver}; vp=${vw}x${vh}; ua=${parseUaShort()}; lv=${lv}; dg=${dg}; fl=${fl}; view=${view}; err=${err}`;
+  let plat = 'web'; try { plat = typeof monetMode === 'function' ? monetMode() : 'web'; } catch (e) {}
+  const df = run && run.df ? run.df.id : '-';
+  const tut = G && G.tutorial ? (G.tutorial.done ? 'done' : 's' + G.tutorial.step) : '-';
+  const hp = run && p ? `${Math.round(Number(p.hp) || 0)}/${maxHp(p)}` : '-';
+  return `build=${b}; ver=${ver}; plat=${plat}; vp=${vw}x${vh}; ua=${parseUaShort()}; lv=${lv}; dg=${dg}; df=${df}; fl=${fl}; hp=${hp}; tut=${tut}; spd=${G && G.opts ? G.opts.speed : 1}; paused=${G && G.paused ? 1 : 0}; view=${view}; err=${err}`;
 }
 function isBugReportConfigured() {
   return !!(BUGREPORT_CFG.reportUrl && BUGREPORT_CFG.entryKind && BUGREPORT_CFG.entryText && BUGREPORT_CFG.entryDiag);
@@ -6615,11 +6619,9 @@ const ACTS = {
     if (wait > 0) { openBugReportModal(`連続送信は${BUGREPORT_CFG.rateLimitSec}秒に1回までです（あと${wait}秒）`, true); return; }
     const res = await sendBugReport(kind, text, diag);
     if (res.ok) {
-      closeModal();
-      toast('送信しました。ありがとうございます');
+      openBugSentModal(false);
     } else if (res.queued) {
-      closeModal();
-      toast('オフラインのため端末に保存しました（接続時に再送します）');
+      openBugSentModal(true);
     } else if (res.reason === 'invalid_length') {
       openBugReportModal(`内容は${BUGREPORT_CFG.textMin}〜${BUGREPORT_CFG.textMax}文字で入力してください`, true);
     } else if (res.reason === 'rate_limit') {
@@ -8336,6 +8338,14 @@ function openBugReportModal(statusMsg, isErr) {
   if (ta) ta.addEventListener('input', syncState);
   if (agr) agr.addEventListener('change', syncState);
   syncState();
+}
+function openBugSentModal(queued) {
+  $('#m-sheet').innerHTML = `
+    <h2 id="m-title">${queued ? '端末に保存しました' : '送信しました'}</h2>
+    <p style="margin:10px 0;font-size:14px">${queued ? 'オフラインのため端末に保存しました。接続できたときに自動で再送します。' : 'ご報告ありがとうございます。確認して改善に役立てます。'}</p>
+    <div class="sub" style="font-size:11px;margin-bottom:8px">${esc(buildBugDiag())}</div>
+    <div class="act"><button class="btn primary" data-act="closeTowerModal">閉じる</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
 }
 function openExportCodeModal(code) {
   $('#m-sheet').innerHTML = `

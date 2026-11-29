@@ -56,7 +56,11 @@ function buildBugDiag() {
   const fl = run ? (Number(run.floor) || 1) : '-';
   const view = G && G.view ? G.view : '-';
   const err = _bugErrors.length ? _bugErrors.join(' | ') : '-';
-  return `build=${b}; ver=${ver}; vp=${vw}x${vh}; ua=${parseUaShort()}; lv=${lv}; dg=${dg}; fl=${fl}; view=${view}; err=${err}`;
+  let plat = 'web'; try { plat = typeof monetMode === 'function' ? monetMode() : 'web'; } catch (e) {}
+  const df = run && run.df ? run.df.id : '-';
+  const tut = G && G.tutorial ? (G.tutorial.done ? 'done' : 's' + G.tutorial.step) : '-';
+  const hp = run && p ? `${Math.round(Number(p.hp) || 0)}/${maxHp(p)}` : '-';
+  return `build=${b}; ver=${ver}; plat=${plat}; vp=${vw}x${vh}; ua=${parseUaShort()}; lv=${lv}; dg=${dg}; df=${df}; fl=${fl}; hp=${hp}; tut=${tut}; spd=${G && G.opts ? G.opts.speed : 1}; paused=${G && G.paused ? 1 : 0}; view=${view}; err=${err}`;
 }
 function isBugReportConfigured() {
   return !!(BUGREPORT_CFG.reportUrl && BUGREPORT_CFG.entryKind && BUGREPORT_CFG.entryText && BUGREPORT_CFG.entryDiag);
