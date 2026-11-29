@@ -964,3 +964,5 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .skin-card.picked{outline:2px solid var(--accent,#6fa8ff);outline-offset:1px}
 .skin-confirm{margin:12px 0 4px;padding:10px;border:1px solid var(--accent,#6fa8ff);border-radius:10px;background:rgba(111,168,255,.08)}
 .skin-confirm p{margin:0 0 6px;font-weight:700}
+
+.lg-lulu{display:flex;gap:10px;align-items:center;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06)}

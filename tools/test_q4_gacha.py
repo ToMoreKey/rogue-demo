@@ -16,6 +16,8 @@ with sync_playwright() as pw:
     pg.goto(URL + '?login=1'); pg.wait_for_timeout(1800)
     check('ログインボーナスが出る', pg.locator('[data-act="loginClaim"]').count() == 1)
     check('7日分のマス', pg.locator('.lg-cell').count() == 7)
+    check('ルルのセリフが出る', '今日のログインボーナスはこれだよ！' in pg.locator('.lg-lulu').inner_text() and pg.locator('.lg-lulu img').count() == 1)
+    pg.screenshot(path='/tmp/claude-0/login_lulu.png')
     pg.locator('[data-act="loginClaim"]').click(); pg.wait_for_timeout(300)
     d = pg.evaluate("() => G.p.gacha.drops")
     check('1日目 +2しずく', d == 2, d)
