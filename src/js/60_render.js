@@ -1688,8 +1688,9 @@ function openBugReportModal(statusMsg, isErr) {
       <input type="checkbox" id="br-agree" style="margin-top:2px">
       <span>内容と診断情報（セーブデータ・名前は含みません）を送信することに同意します</span>
     </label>
+    <p id="br-hint" style="color:#e3b341;font-size:12px;margin:6px 0;min-height:16px"></p>
     <div class="act" style="gap:8px">
-      <button class="btn primary" id="br-send" data-act="submitBugReport" disabled>送信する</button>
+      <button class="btn primary" id="br-send" data-act="submitBugReport"${configured ? '' : ' disabled'}>送信する</button>
       <button class="btn" data-act="closeTowerModal">キャンセル</button>
     </div>`;
   $('#modal').hidden = false; G.modalOpen = true;
@@ -1699,7 +1700,9 @@ function openBugReportModal(statusMsg, isErr) {
     if (cnt) cnt.textContent = `${ta ? ta.value.length : 0} / ${BUGREPORT_CFG.textMax}`;
     const okLen = len >= BUGREPORT_CFG.textMin && len <= BUGREPORT_CFG.textMax;
     const okAgree = !!(agr && agr.checked);
-    if (btn) btn.disabled = !(configured && wait === 0 && okLen && okAgree);
+    const hint = $('#br-hint');
+    if (hint) hint.textContent = !configured ? '' : wait > 0 ? '' : !okLen ? (len < BUGREPORT_CFG.textMin ? `内容をあと${BUGREPORT_CFG.textMin - len}文字以上入力してください` : '') : !okAgree ? '「同意します」にチェックすると送信できます' : '';
+    if (btn) btn.classList.toggle('dim', !(configured && wait === 0 && okLen && okAgree));
   };
   if (ta) ta.addEventListener('input', syncState);
   if (agr) agr.addEventListener('change', syncState);

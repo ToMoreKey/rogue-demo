@@ -126,12 +126,12 @@ with sync_playwright() as pw:
     # 同意なし & 4文字では送信ボタン disabled
     pg.fill('#br-text', 'あいうえ')
     pg.wait_for_timeout(50)
-    dis_short = pg.evaluate('() => document.querySelector("#br-send").disabled')
+    dis_short = pg.evaluate('() => document.querySelector("#br-send").classList.contains("dim")')
     pg.fill('#br-text', 'あいうえお')
-    dis_noagree = pg.evaluate('() => document.querySelector("#br-send").disabled')
+    dis_noagree = pg.evaluate('() => document.querySelector("#br-send").classList.contains("dim")')
     pg.check('#br-agree')
     pg.wait_for_timeout(50)
-    en_ok = not pg.evaluate('() => document.querySelector("#br-send").disabled')
+    en_ok = not pg.evaluate('() => document.querySelector("#br-send").classList.contains("dim")')
     check('基準1_同意必須と5文字制限', dis_short and dis_noagree and en_ok, (dis_short, dis_noagree, en_ok))
 
     pg.click('#br-send')

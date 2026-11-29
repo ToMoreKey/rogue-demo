@@ -951,3 +951,4 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .gc-genres{grid-template-columns:repeat(2,1fr)}
 .gc-tabs{grid-template-columns:repeat(4,1fr)}
 .gc-tabs .seg-b{font-size:11px;padding:6px 1px}
+.btn.dim{opacity:.55}
