@@ -201,7 +201,7 @@ function openGachaCollection(tab, keepScroll) {
     <div class="gc-prev"><div class="gc-stage big">${heroPreviewHtml(sk, 'width:130px;height:130px', st.eq, st.outfit)}</div>
       <div class="gc-prev-r"><div class="gc-frame-sample${fr ? ' on' : ''}" ${sample}>図鑑の額縁</div>
         ${hasAtk ? `<button class="btn gc-atk${st.atk ? ' on' : ''}" data-act="gcAtk" aria-pressed="${!!st.atk}">⚔ 攻撃モーション ${st.atk ? 'ON' : 'OFF'}</button>` : ''}
-        <small class="sub">タップで試着。${need ? `<b style="color:#ffb347">未入手が ${need} 点含まれています（試着のみ）</b>` : '入手済みの景品は「着る」で反映できます。'}</small></div></div>
+        ${hairCosSelected(st.eq.tint) && hairUnsupported(sk.id) ? `<small class="sub"><b style="color:#ffb347">⚠ ${esc(sk.name)}は髪染めが効きません（見た目は変わりません）</b></small>` : ''}<small class="sub">タップで試着。${need ? `<b style="color:#ffb347">未入手が ${need} 点含まれています（試着のみ）</b>` : '入手済みの景品は「着る」で反映できます。'}</small></div></div>
     <div class="seg gc-tabs" role="tablist">${tabs}</div>
     <div class="gc-body">${body}</div>
     <div class="act" style="grid-template-columns:1fr 1fr 1fr">
@@ -211,6 +211,13 @@ function openGachaCollection(tab, keepScroll) {
   $('#modal').hidden = false; G.modalOpen = true;
   if (st.atk && hasAtk) gcStartLoop(pf[0], pf[1]); else clearInterval(G._gcT);
   if (sc0) { sh0.scrollTop = sc0[0]; const bd1 = sh0.querySelector('.gc-body'); if (bd1) bd1.scrollTop = sc0[1]; }   // 試着のたびにスクロールが戻らないように
+}
+function openHairNoEffectModal(name) {
+  $('#m-sheet').innerHTML = `
+    <h2 id="m-title">髪染めが効きません</h2>
+    <p style="margin:10px 0;font-size:14px">${esc(name)}は兜と髪の境目をきれいに染め分けられないため、髪染めの対象外です。装備しても見た目は変わりません。</p>
+    <div class="act"><button class="btn primary" data-act="gachaCollection">わかった</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
 }
 function gcClose() { clearInterval(G._gcT); G._gc = null; closeModal(); renderTown(); }
 

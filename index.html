@@ -1077,7 +1077,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v176';
+const APP_VERSION = 'rogue-v177';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -6493,6 +6493,8 @@ const ACTS = {
     for (const s of COS_SLOTS) g.eq[s.k] = st.eq[s.k] || null;
     for (const h of CHAR_SKINS) g.outfit[h.id] = st.outfit[h.id] || 0;
     g.frame = st.frame || null; save(); toast('見た目を変更した'); G._gc = null; openGachaCollection(); renderTown(); renderAll();
+    const hk = CHAR_SKINS.find(h => h.id === (G.p.skin || 'ruby'));
+    if (hk && hairCosSelected(g.eq.tint) && hairUnsupported(hk.id)) openHairNoEffectModal(hk.name);   // 染めが効かないキャラで装備したときの案内
   },
   gcAtk() { const st = gcState(); st.atk = !st.atk; openGachaCollection(null, true); },
   gcReset() { G._gc = null; openGachaCollection(); },
@@ -10599,7 +10601,7 @@ function openGachaCollection(tab, keepScroll) {
     <div class="gc-prev"><div class="gc-stage big">${heroPreviewHtml(sk, 'width:130px;height:130px', st.eq, st.outfit)}</div>
       <div class="gc-prev-r"><div class="gc-frame-sample${fr ? ' on' : ''}" ${sample}>図鑑の額縁</div>
         ${hasAtk ? `<button class="btn gc-atk${st.atk ? ' on' : ''}" data-act="gcAtk" aria-pressed="${!!st.atk}">⚔ 攻撃モーション ${st.atk ? 'ON' : 'OFF'}</button>` : ''}
-        <small class="sub">タップで試着。${need ? `<b style="color:#ffb347">未入手が ${need} 点含まれています（試着のみ）</b>` : '入手済みの景品は「着る」で反映できます。'}</small></div></div>
+        ${hairCosSelected(st.eq.tint) && hairUnsupported(sk.id) ? `<small class="sub"><b style="color:#ffb347">⚠ ${esc(sk.name)}は髪染めが効きません（見た目は変わりません）</b></small>` : ''}<small class="sub">タップで試着。${need ? `<b style="color:#ffb347">未入手が ${need} 点含まれています（試着のみ）</b>` : '入手済みの景品は「着る」で反映できます。'}</small></div></div>
     <div class="seg gc-tabs" role="tablist">${tabs}</div>
     <div class="gc-body">${body}</div>
     <div class="act" style="grid-template-columns:1fr 1fr 1fr">
@@ -10609,6 +10611,13 @@ function openGachaCollection(tab, keepScroll) {
   $('#modal').hidden = false; G.modalOpen = true;
   if (st.atk && hasAtk) gcStartLoop(pf[0], pf[1]); else clearInterval(G._gcT);
   if (sc0) { sh0.scrollTop = sc0[0]; const bd1 = sh0.querySelector('.gc-body'); if (bd1) bd1.scrollTop = sc0[1]; }   // 試着のたびにスクロールが戻らないように
+}
+function openHairNoEffectModal(name) {
+  $('#m-sheet').innerHTML = `
+    <h2 id="m-title">髪染めが効きません</h2>
+    <p style="margin:10px 0;font-size:14px">${esc(name)}は兜と髪の境目をきれいに染め分けられないため、髪染めの対象外です。装備しても見た目は変わりません。</p>
+    <div class="act"><button class="btn primary" data-act="gachaCollection">わかった</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
 }
 function gcClose() { clearInterval(G._gcT); G._gc = null; closeModal(); renderTown(); }
 
@@ -10782,6 +10791,9 @@ function hairCfgFor(skinId, src) {
   if (t && src === t.atk && c.alt.t5a) return Object.assign({}, c, c.alt.t5a);
   return c;
 }
+// 髪染めが効かないキャラか（絵の都合で対象外にしているキャラ）
+const hairUnsupported = skinId => !HAIR_CFG[skinId];
+const hairCosSelected = id => { const c = id && cosById(id); return !!(c && c.hair); };
 const _hairCache = new Map(), _hairBusy = new Set();
 let _hairTimer = null;
 function cosHair(p) { const c = p && p.gacha && p.gacha.eq && cosById(p.gacha.eq.tint); return c && c.hair ? c : null; }
@@ -11404,7 +11416,7 @@ function boot() {
 window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save,
-  SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   TUNE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,

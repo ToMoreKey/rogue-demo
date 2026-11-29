@@ -432,6 +432,8 @@ const ACTS = {
     for (const s of COS_SLOTS) g.eq[s.k] = st.eq[s.k] || null;
     for (const h of CHAR_SKINS) g.outfit[h.id] = st.outfit[h.id] || 0;
     g.frame = st.frame || null; save(); toast('見た目を変更した'); G._gc = null; openGachaCollection(); renderTown(); renderAll();
+    const hk = CHAR_SKINS.find(h => h.id === (G.p.skin || 'ruby'));
+    if (hk && hairCosSelected(g.eq.tint) && hairUnsupported(hk.id)) openHairNoEffectModal(hk.name);   // 染めが効かないキャラで装備したときの案内
   },
   gcAtk() { const st = gcState(); st.atk = !st.atk; openGachaCollection(null, true); },
   gcReset() { G._gc = null; openGachaCollection(); },

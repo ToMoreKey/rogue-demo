@@ -18,6 +18,9 @@ function hairCfgFor(skinId, src) {
   if (t && src === t.atk && c.alt.t5a) return Object.assign({}, c, c.alt.t5a);
   return c;
 }
+// 髪染めが効かないキャラか（絵の都合で対象外にしているキャラ）
+const hairUnsupported = skinId => !HAIR_CFG[skinId];
+const hairCosSelected = id => { const c = id && cosById(id); return !!(c && c.hair); };
 const _hairCache = new Map(), _hairBusy = new Set();
 let _hairTimer = null;
 function cosHair(p) { const c = p && p.gacha && p.gacha.eq && cosById(p.gacha.eq.tint); return c && c.hair ? c : null; }
