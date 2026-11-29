@@ -9,8 +9,8 @@ function titleSkip() {
   try { if (navigator.webdriver) return true; } catch (e) {}
   return /[?&]notitle\b/.test(location.search);
 }
-function showTitle() {
-  if (titleSkip() || document.getElementById('title-screen')) return;
+function showTitle(force) {
+  if ((!force && titleSkip()) || document.getElementById('title-screen')) return;
   const p = G.p;
   const hasSave = !!(p && (p.lv > 1 || (p.stats && p.stats.runs > 0) || (G.tutorial && G.tutorial.done)));
   const heroes = ['ruby', 'stella', 'silia', 'chloe'].map(id => CHAR_SKINS.find(s => s.id === id)).filter(Boolean);
@@ -35,6 +35,7 @@ function showTitle() {
       <div class="ttl-hint">${hasSave ? `Lv${p.lv} ・ タップでもはじめられます` : 'タップでもはじめられます'}</div>
     </div>
     <button class="ttl-credit" id="ttl-credit" type="button">クレジット</button>
+    <button class="ttl-gear" id="ttl-gear" type="button" aria-label="オプション（音量・クレジット）"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.2.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
     <div class="ttl-ver">ver ${typeof APP_VERSION === 'string' ? APP_VERSION.replace(/^rogue-/, '') : ''}</div>`;
   document.body.appendChild(el);
   G._titleUp = true;
@@ -45,8 +46,8 @@ function showTitle() {
     el.classList.add('out');
     setTimeout(() => { el.remove(); try { renderAll(); } catch (e) {} setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 500); }, isReducedMotion() ? 0 : 450);
   };
-  el.addEventListener('click', e => { if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } close(); });
-  el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });
+  el.addEventListener('click', e => { if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } if (e.target.closest('#ttl-gear')) { e.stopPropagation(); showOptions(); return; } close(); });
+  el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit' || e.target.id === 'ttl-gear') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });
   const btn = el.querySelector('#ttl-start'); if (btn) btn.focus();
 }
 
@@ -68,6 +69,30 @@ function creditsHtml() {
   return `<div class="cr-title">${esc(c.title)}</div>` +
     c.groups.map(g => `<section class="cr-g"><h3>${esc(g.h)}</h3>${g.rows.map(r => `<p>${esc(r)}</p>`).join('')}</section>`).join('') +
     `<p class="cr-note">${esc(c.note)}</p><p class="cr-copy">${esc(c.copy)}</p>`;
+}
+/* ================= オプション（タイトルの歯車から。音量・クレジット） ================= */
+function refreshSoundUi() {
+  const o = document.getElementById('opt-sound'); if (o) o.innerHTML = soundPanelHtml();
+  try { if (G.view === 'status') renderStatus(); } catch (e) {}
+}
+function showOptions() {
+  if (document.getElementById('options-screen')) return;
+  const el = document.createElement('div');
+  el.id = 'options-screen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'オプション');
+  el.innerHTML = `<div class="cr-box"><div class="cr-scroll" style="text-align:left"><div class="cr-title" style="text-align:center">⚙ オプション</div>
+    <section class="cr-g"><h3>音量</h3><div id="opt-sound">${soundPanelHtml()}</div></section>
+    <section class="cr-g"><h3>このゲームについて</h3><button type="button" class="btn" id="opt-credit">クレジットを見る</button></section></div>
+    <button type="button" class="cr-close" id="opt-close">閉じる</button></div>`;
+  const prev = document.activeElement;
+  const close = () => { document.removeEventListener('keydown', onKey, true); el.remove(); try { if (prev && prev.focus) prev.focus(); } catch (e) {} };
+  const onKey = e => { if (e.key === 'Escape' && !document.getElementById('credits-screen')) { e.stopPropagation(); close(); } };
+  el.addEventListener('click', e => {
+    if (e.target === el || e.target.id === 'opt-close') { e.stopPropagation(); close(); }
+    else if (e.target.id === 'opt-credit') { e.stopPropagation(); showCredits(); }
+  });
+  document.addEventListener('keydown', onKey, true);
+  document.body.appendChild(el);
+  const b = el.querySelector('#opt-close'); if (b) b.focus();
 }
 function showCredits() {
   if (document.getElementById('credits-screen')) return;

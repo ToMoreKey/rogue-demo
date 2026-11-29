@@ -803,7 +803,11 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 @media (prefers-reduced-motion:reduce){#title-screen,.ttl-bg,.ttl-bell,.ttl-motes i,.ttl-heroes img,.ttl-start{animation:none!important}.ttl-motes{display:none}}
 .ttl-credit{position:absolute;z-index:2;left:max(12px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));padding:8px 10px;font:12px var(--font-body);color:#cdbf9a;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ttl-credit:focus-visible{outline:2px solid #fff;border-radius:4px}
-#credits-screen{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(4,5,10,.82);animation:ttlin .25s ease-out}
+.ttl-gear{position:absolute;z-index:2;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#e6d9b0;background:rgba(10,12,20,.55);border:1px solid rgba(230,217,176,.35);border-radius:50%;cursor:pointer}
+.ttl-gear:focus-visible{outline:2px solid #fff}
+#options-screen{z-index:10001}
+#credits-screen{z-index:10002}
+#credits-screen,#options-screen{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(4,5,10,.82);animation:ttlin .25s ease-out}
 .cr-box{display:flex;flex-direction:column;width:100%;max-width:440px;max-height:100%;background:linear-gradient(#1a1f2c,#10131c);border:1px solid #3a4259;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.6);overflow:hidden}
 .cr-scroll{overflow-y:auto;padding:22px 22px 8px;text-align:center;color:#e6e9f2}
 .cr-title{font:900 22px var(--font-display);letter-spacing:.12em;color:#f2c14e;margin-bottom:14px}
@@ -812,7 +816,7 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .cr-note{margin:14px 0 4px;font-size:11px;color:#8a92a8}.cr-copy{margin:0 0 6px;font-size:12px;color:#9aa3bd}
 .cr-close{margin:6px 16px 16px;padding:12px;font:700 15px var(--font-body);color:#10131c;background:#e9b43c;border:0;border-radius:8px;cursor:pointer}
 .cr-close:focus-visible{outline:3px solid #fff;outline-offset:2px}
-@media (prefers-reduced-motion:reduce){#credits-screen{animation:none}}
+@media (prefers-reduced-motion:reduce){#credits-screen,#options-screen{animation:none}}
 /* ================= 物語（会話シーン） ================= */
 #story-screen{position:fixed;inset:0;z-index:9500;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#07080d;color:#f1f3fa;cursor:pointer;animation:ttlin .35s ease-out;-webkit-tap-highlight-color:transparent}
 #story-screen.out{animation:ttlout .3s ease-in forwards;pointer-events:none}
@@ -1072,7 +1076,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v146';
+const APP_VERSION = 'rogue-v147';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -6185,10 +6189,10 @@ const ACTS = {
   },
   autoEquipNow() { const n = equipBest(); if (n) (G.p.goalFlags = G.p.goalFlags || {}).equip = true; save(); toast(n ? '最強の装備に切り替えました' : 'すでに最強の装備です'); renderAll(); },
   autoEquipToggle() { G.opts.autoEquip = !G.opts.autoEquip; G.opts.autoEquipV2 = true; save(); renderStatus(); },
-  seToggle() { G.opts.se = G.opts.se === false; save(); renderStatus(); Sound.play('click'); },
-  bgmToggle() { G.opts.bgm = !G.opts.bgm; Sound.unlock(); Sound.bgmUpdate(); save(); renderStatus(); },
-  seVolSet(d) { G.opts.seVol = Number(d.v); save(); renderStatus(); Sound.play('heal'); },
-  bgmVolSet(d) { G.opts.bgmVol = Number(d.v); Sound.bgmUpdate(); save(); renderStatus(); },
+  seToggle() { G.opts.se = G.opts.se === false; save(); refreshSoundUi(); Sound.play('click'); },
+  bgmToggle() { G.opts.bgm = !G.opts.bgm; Sound.unlock(); Sound.bgmUpdate(); save(); refreshSoundUi(); },
+  seVolSet(d) { G.opts.seVol = Number(d.v); save(); refreshSoundUi(); Sound.play('heal'); },
+  bgmVolSet(d) { G.opts.bgmVol = Number(d.v); Sound.bgmUpdate(); save(); refreshSoundUi(); },
   fxToggle() { G.opts.fx = G.opts.fx === false; if (!G.opts.fx && typeof clearAllBattleFx === 'function') clearAllBattleFx(); save(); renderStatus(); if (G.run) renderBattle(); },
   reset() {
     if (G.run) { toast('探索中は初期化できません'); return; }
@@ -6276,6 +6280,7 @@ const ACTS = {
   buyBuildBook() { buyBuildBook(); },
   npcTalk(d) { npcTalk(d.f); },
   openCredits() { showCredits(); },
+  toTitle() { if (G.run) { toast('探索中はタイトルに戻れません'); return; } try { closeModal(); } catch (e) {} showTitle(true); },
   gachaGenre(d) { if (GACHA_GENRES.some(x => x.k === d.g)) { G.gcGenre = d.g; renderTown(); } },
   gachaPull(d) { const res = gachaPull(Number(d.n) === 10 ? 10 : 1, G.gcGenre); if (res) { renderTown(); renderHUD && renderHUD(); openGachaResult(res); } },
   gachaEquip(d) { const g = ensureGacha(G.p); if (!COS_SLOTS.some(s => s.k === d.slot)) return; if (!d.id) g.eq[d.slot] = null; else if (g.owned['cos:' + d.id] && cosById(d.id) && cosById(d.id).slot === d.slot) g.eq[d.slot] = d.id; save(); renderTown(); },
@@ -6672,6 +6677,13 @@ function viewHero(id, icon, title, sub) {
   return `<div class="view-hero" style="--scene:${sceneUri(id)};--ac:${SCENE_ACCENT[id] || '#9fb'}"><span class="vh-ic">${icon}</span><div class="vh-tx"><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
 }
 
+function soundPanelHtml() {
+  const vl = ['小', '中', '大'], sv = (G.opts.seVol | 0), bv = (G.opts.bgmVol | 0), seO = G.opts.se !== false, bgO = G.opts.bgm !== false;
+  const seg = (act, cur) => vl.map((l, i) => `<button class="btn small ${cur === i ? 'on' : ''}" data-act="${act}" data-v="${i}" aria-pressed="${cur === i}">${l}</button>`).join('');
+  return `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><button class="btn small ${seO ? 'on' : ''}" data-act="seToggle" aria-pressed="${seO}">効果音：${seO ? 'ON' : 'OFF'}</button>${seg('seVolSet', sv)}</div>
+  <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn small ${bgO ? 'on' : ''}" data-act="bgmToggle" aria-pressed="${bgO}">BGM：${bgO ? 'ON' : 'OFF'}</button>${seg('bgmVolSet', bv)}</div>
+  <p class="sub" style="margin:6px 0 0;font-size:11px">効果音・BGMはすべて端末内で合成しています。音量は小・中・大の3段階です（BGMは既定OFF）。</p>`;
+}
 function renderPlaza() {
   const p = G.p;
   const hpFull = p.hp >= maxHp(p);
@@ -6705,7 +6717,8 @@ function renderPlaza() {
             <span class="plaza-desc">${f.desc}</span>
           </button>`).join('')}
       </div>
-    </div>`;
+    </div>
+    <div class="panel" style="text-align:center"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
 }
 
 function renderFacility(fac) {
@@ -8239,11 +8252,7 @@ function renderStatus() {
         </div>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245" id="sound-panel">
-        ${(() => { const vl = ['小', '中', '大'], sv = (G.opts.seVol | 0), bv = (G.opts.bgmVol | 0), seO = G.opts.se !== false, bgO = G.opts.bgm !== false;
-          const seg = (act, cur) => vl.map((l, i) => `<button class="btn small ${cur === i ? 'on' : ''}" data-act="${act}" data-v="${i}" aria-pressed="${cur === i}">${l}</button>`).join('');
-          return `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><button class="btn small ${seO ? 'on' : ''}" data-act="seToggle" aria-pressed="${seO}">効果音：${seO ? 'ON' : 'OFF'}</button>${seg('seVolSet', sv)}</div>
-          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn small ${bgO ? 'on' : ''}" data-act="bgmToggle" aria-pressed="${bgO}">BGM：${bgO ? 'ON' : 'OFF'}</button>${seg('bgmVolSet', bv)}</div>
-          <p class="sub" style="margin:6px 0 0;font-size:11px">効果音・BGMはすべて端末内で合成しています。音量は小・中・大の3段階です（BGMは既定OFF）。</p>`; })()}
+        ${soundPanelHtml()}
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
@@ -9792,8 +9801,8 @@ function titleSkip() {
   try { if (navigator.webdriver) return true; } catch (e) {}
   return /[?&]notitle\b/.test(location.search);
 }
-function showTitle() {
-  if (titleSkip() || document.getElementById('title-screen')) return;
+function showTitle(force) {
+  if ((!force && titleSkip()) || document.getElementById('title-screen')) return;
   const p = G.p;
   const hasSave = !!(p && (p.lv > 1 || (p.stats && p.stats.runs > 0) || (G.tutorial && G.tutorial.done)));
   const heroes = ['ruby', 'stella', 'silia', 'chloe'].map(id => CHAR_SKINS.find(s => s.id === id)).filter(Boolean);
@@ -9818,6 +9827,7 @@ function showTitle() {
       <div class="ttl-hint">${hasSave ? `Lv${p.lv} ・ タップでもはじめられます` : 'タップでもはじめられます'}</div>
     </div>
     <button class="ttl-credit" id="ttl-credit" type="button">クレジット</button>
+    <button class="ttl-gear" id="ttl-gear" type="button" aria-label="オプション（音量・クレジット）"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.2.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
     <div class="ttl-ver">ver ${typeof APP_VERSION === 'string' ? APP_VERSION.replace(/^rogue-/, '') : ''}</div>`;
   document.body.appendChild(el);
   G._titleUp = true;
@@ -9828,8 +9838,8 @@ function showTitle() {
     el.classList.add('out');
     setTimeout(() => { el.remove(); try { renderAll(); } catch (e) {} setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 500); }, isReducedMotion() ? 0 : 450);
   };
-  el.addEventListener('click', e => { if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } close(); });
-  el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });
+  el.addEventListener('click', e => { if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } if (e.target.closest('#ttl-gear')) { e.stopPropagation(); showOptions(); return; } close(); });
+  el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit' || e.target.id === 'ttl-gear') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });
   const btn = el.querySelector('#ttl-start'); if (btn) btn.focus();
 }
 
@@ -9851,6 +9861,30 @@ function creditsHtml() {
   return `<div class="cr-title">${esc(c.title)}</div>` +
     c.groups.map(g => `<section class="cr-g"><h3>${esc(g.h)}</h3>${g.rows.map(r => `<p>${esc(r)}</p>`).join('')}</section>`).join('') +
     `<p class="cr-note">${esc(c.note)}</p><p class="cr-copy">${esc(c.copy)}</p>`;
+}
+/* ================= オプション（タイトルの歯車から。音量・クレジット） ================= */
+function refreshSoundUi() {
+  const o = document.getElementById('opt-sound'); if (o) o.innerHTML = soundPanelHtml();
+  try { if (G.view === 'status') renderStatus(); } catch (e) {}
+}
+function showOptions() {
+  if (document.getElementById('options-screen')) return;
+  const el = document.createElement('div');
+  el.id = 'options-screen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'オプション');
+  el.innerHTML = `<div class="cr-box"><div class="cr-scroll" style="text-align:left"><div class="cr-title" style="text-align:center">⚙ オプション</div>
+    <section class="cr-g"><h3>音量</h3><div id="opt-sound">${soundPanelHtml()}</div></section>
+    <section class="cr-g"><h3>このゲームについて</h3><button type="button" class="btn" id="opt-credit">クレジットを見る</button></section></div>
+    <button type="button" class="cr-close" id="opt-close">閉じる</button></div>`;
+  const prev = document.activeElement;
+  const close = () => { document.removeEventListener('keydown', onKey, true); el.remove(); try { if (prev && prev.focus) prev.focus(); } catch (e) {} };
+  const onKey = e => { if (e.key === 'Escape' && !document.getElementById('credits-screen')) { e.stopPropagation(); close(); } };
+  el.addEventListener('click', e => {
+    if (e.target === el || e.target.id === 'opt-close') { e.stopPropagation(); close(); }
+    else if (e.target.id === 'opt-credit') { e.stopPropagation(); showCredits(); }
+  });
+  document.addEventListener('keydown', onKey, true);
+  document.body.appendChild(el);
+  const b = el.querySelector('#opt-close'); if (b) b.focus();
 }
 function showCredits() {
   if (document.getElementById('credits-screen')) return;
