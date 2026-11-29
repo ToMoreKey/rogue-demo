@@ -92,6 +92,7 @@ const ACTS = {
   potion(d) { usePotion(d.k); },
   retreat() {
     if (!G.run) return;
+    if (G.tutorial && !G.tutorial.done && G.tutorial.step < 3) return;   // チュートリアル中はルルの指示（step 3）まで撤退できない
     finishRun('retreat');
     // チュートリアル step 3: 撤退後はモーダルを自動で閉じて街に戻り、step 4 へ
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 3) {
