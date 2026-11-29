@@ -338,6 +338,57 @@ const FX_CUSTOM = (() => {
       ring(c, 140, '#7fe0a0', 0.5, 4);
       spark(c, -60, 20); spark(c, 60, 20); spark(c, 0, -50);
     },
+    fightSlash: (c) => { // 闘気斬：燃える闘気をまとった斜め斬り
+      slash(c, SW(14, 12, 86, 88, 'heavy'), c.spec.span, 0, 0, 0);
+      ring(c, 90, '#ffb060', 0.2, 3); ring(c, 130, '#ff8a3a', 0.34, 3);
+      spark(c, -46, 34); spark(c, 46, 34); spark(c, 0, -44);
+    },
+    overflowMana: (c) => { // 溢れる魔力：満ちた魔力の奔流
+      slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span, 0, 0, 0);
+      ring(c, 90, '#8fc4ff', 0.2, 3); ring(c, 130, '#c0e0ff', 0.34, 3);
+      spark(c, -52, 30); spark(c, 52, 30); spark(c, 0, -48);
+    },
+    graceJudgment: (c) => { // 加護の裁き：光の柱の斬撃
+      slash(c, SW(50, 0, 50, 100, 'heavy'), c.spec.span, 0, 0, 0);
+      ring(c, 90, '#fff3b8', 0.2, 3); ring(c, 130, '#ffe27a', 0.34, 3);
+      spark(c, -40, 40); spark(c, 40, 40); spark(c, 0, -52);
+    },
+    sneakAttack: (c) => { // 不意打ち：背後からの二筋の影
+      slash(c, SW(86, 14, 14, 86, 'dark'), c.spec.span, 0, 0, 0);
+      ring(c, 90, '#b56bff', 0.2, 3); ring(c, 130, '#6a3aa8', 0.34, 3);
+      spark(c, -44, 30); spark(c, 44, 30); spark(c, 0, -40);
+    },
+    assassinFlash: (c) => { // 暗殺の一閃：赤い背景に閃く十字
+      bg(c, 'crimson');
+      slash(c, SW(10, 10, 90, 90, 'heavy'), c.spec.span, 0, 0, 0.1);
+      slash(c, SW(90, 10, 10, 90, 'heavy'), c.spec.span, 0, 0, 0.28);
+      ring(c, 140, '#ff4a6a', 0.42, 4);
+      spark(c, -50, 26); spark(c, 50, 26); spark(c, 0, -52);
+    },
+    conquerorSlash: (c) => { // 覇王断：金色の斬撃が連なる
+      bg(c, 'crimson');
+      for (let i = 0; i < 5; i++) slash(c, SW(20, 0, 80, 100, 'heavy'), c.spec.span * 0.85, -40 + i * 20, ((i * 17) % 40) - 20, 0.07 * i);
+      ring(c, 150, '#ffb060', 0.55, 4);
+      spark(c, -62, 14); spark(c, 62, -12);
+    },
+    mageSummit: (c) => { // 魔導の頂：魔力の火柱が降り注ぐ
+      bg(c, 'dark');
+      for (let i = 0; i < 5; i++) slash(c, SW(24, 0, 76, 100, 'wind'), c.spec.span * 0.85, -48 + i * 24, ((i * 17) % 40) - 20, 0.07 * i);
+      ring(c, 150, '#8a7af0', 0.55, 4);
+      spark(c, -62, 14); spark(c, 62, -12);
+    },
+    heavenFavor: (c) => { // 天恵の裁き：天から降る光の刃
+      bg(c, 'heal');
+      for (let i = 0; i < 5; i++) slash(c, SW(16, 0, 84, 100, 'heavy'), c.spec.span * 0.85, -32 + i * 16, ((i * 17) % 40) - 20, 0.07 * i);
+      ring(c, 150, '#fff3b8', 0.55, 4);
+      spark(c, -62, 14); spark(c, 62, -12);
+    },
+    absoluteShade: (c) => { // 絶影：影の刃が幾重にも走る
+      bg(c, 'dark');
+      for (let i = 0; i < 5; i++) slash(c, SW(28, 0, 72, 100, 'thin'), c.spec.span * 0.85, -56 + i * 28, ((i * 17) % 40) - 20, 0.07 * i);
+      ring(c, 150, '#b56bff', 0.55, 4);
+      spark(c, -62, 14); spark(c, 62, -12);
+    },
     stormOfArrows: (c) => { // 矢の嵐：渦を巻く矢
       bg(c, 'heal');
       for (let i = 0; i < 5; i++) slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span * 0.8, -72 + i * 36, ((i * 23) % 44) - 22, 0.07 * i);
@@ -410,6 +461,21 @@ const FX_BUFF = (() => {
     huntSignal: (c) => { line(c, 'wind', 0, -12, 0, 90); line(c, 'wind', 0, 8, 0.08, 90); rise(c, star('#e8fff0'), 20, 20, 0, 30, 0, -40, 0.1); ring(c, 100, '#4fd08a', 0.2, 3); orb(c, '#7fe0a0', 40, -24); },
     preyTracking: (c) => { ring(c, 74, '#4fd08a', 0, 3); ring(c, 40, '#ff5a5a', 0.1, 2.5); rise(c, flame('#4fd08a', '#e8fff0'), 24, 38, -20, 26, -20, -32, 0.1); rise(c, flame('#4fd08a', '#e8fff0'), 24, 38, 20, 26, 20, -32, 0.16); orb(c, '#e8fff0', 0, -34); },
     huntKingOath: (c) => { pillar(c, 60, 124, grad('rgba(90,200,130,', 'rgba(110,220,150,.85)'), '#4fd08a', 0); for (let i = 0; i < 3; i++) rise(c, star('#e8fff0'), 18, 18, -28 + i * 28, 30, -28 + i * 28, -40, 0.08 * i); ring(c, 110, '#7fe0a0', 0.1, 3); ring(c, 150, '#4fd08a', 0.22, 3); orb(c, '#e8fff0', -46, -28); },
+    spiritStance: (c) => { rise(c, flame('#ffb060', '#fff0d8'), 26, 40, -16, 26, -16, -32, 0.05); rise(c, flame('#ffb060', '#fff0d8'), 26, 40, 16, 26, 16, -32, 0.12); ring(c, 96, '#ffb060', 0.2, 3); },
+    auraRelease: (c) => { pillar(c, 44, 100, grad('rgba(255,170,90,', 'rgba(255,150,70,.8)'), '#ffb060', 0.04); rise(c, flame('#ffb060', '#fff0d8'), 28, 44, 0, 28, 0, -34, 0.1); ring(c, 104, '#ffd090', 0.2, 3); orb(c, '#ffd090', -38, -24); },
+    relentless: (c) => { pop(c, shield('rgba(255,170,100,.55)', '#ffb878'), 54, 64, 0, 0, 0, 0.04); rise(c, flame('#ffa050', '#fff0d8'), 22, 36, -24, 30, -24, -28, 0.1); rise(c, flame('#ffa050', '#fff0d8'), 22, 36, 24, 30, 24, -28, 0.14); ring(c, 100, '#ffb878', 0.22, 3); },
+    conquerorStance: (c) => { pillar(c, 64, 130, grad('rgba(255,160,70,', 'rgba(255,130,50,.9)'), '#ff9a3a', 0); pop(c, star('#fff0c0'), 52, 52, 0, -6, 0, 0.1); ring(c, 112, '#ffb060', 0.08, 3); ring(c, 152, '#ff9a3a', 0.2, 3); orb(c, '#fff0c0', -46, -30); orb(c, '#fff0c0', 46, -30); },
+    manaSpring: (c) => { pop(c, star('#8fc4ff'), 40, 40, 0, -4, 0, 0.04); rise(c, flame('#7fb0ff', '#e0f0ff'), 22, 36, -20, 28, -20, -30, 0.1); rise(c, flame('#7fb0ff', '#e0f0ff'), 22, 36, 20, 28, 20, -30, 0.16); ring(c, 90, '#8fc4ff', 0.2, 3); },
+    manaResonance: (c) => { ring(c, 70, '#8fc4ff', 0, 3); ring(c, 110, '#c0a0ff', 0.1, 3); pop(c, star('#e0f0ff'), 44, 44, 0, -2, 0, 0.06); orb(c, '#8fc4ff', -42, -26); orb(c, '#c0a0ff', 42, -26); },
+    manaCritical: (c) => { pillar(c, 48, 106, grad('rgba(130,170,255,', 'rgba(140,180,255,.8)'), '#8fb8ff', 0.03); for (let i = 0; i < 3; i++) rise(c, star('#e0f0ff'), 16, 16, -24 + i * 24, 30, -24 + i * 24, -36, 0.08 * i); ring(c, 100, '#8fb8ff', 0.2, 3); },
+    manaRunaway: (c) => { pillar(c, 66, 134, grad('rgba(150,120,255,', 'rgba(160,130,255,.9)'), '#9a7af0', 0); pop(c, star('#f0e0ff'), 54, 54, 0, -6, 0, 0.1); ring(c, 110, '#c0a0ff', 0.08, 3); ring(c, 150, '#9a7af0', 0.2, 3); orb(c, '#f0e0ff', -46, -30); orb(c, '#f0e0ff', 46, -30); },
+    prayerGrace: (c) => { pop(c, shield('rgba(255,236,160,.55)', '#ffe48a'), 50, 60, 0, 0, 0, 0.04); rise(c, star('#fff6d0'), 16, 16, -20, 30, -20, -34, 0.08); rise(c, star('#fff6d0'), 16, 16, 20, 30, 20, -34, 0.14); ring(c, 96, '#ffe48a', 0.2, 3); },
+    graceRing: (c) => { ring(c, 74, '#ffe48a', 0, 3); ring(c, 108, '#fff3b8', 0.1, 3); pop(c, shield('rgba(255,244,190,.55)', '#fff3b8'), 46, 56, 0, 0, 0, 0.06); orb(c, '#ffe48a', -40, -24); orb(c, '#ffe48a', 40, -24); },
+    loveOath: (c) => { rise(c, flame('#ff9ec0', '#fff0f6'), 26, 40, -18, 28, -18, -32, 0.06); rise(c, flame('#ff9ec0', '#fff0f6'), 26, 40, 18, 28, 18, -32, 0.12); pop(c, star('#fff0f6'), 36, 36, 0, -8, 0, 0.1); ring(c, 100, '#ff9ec0', 0.2, 3); },
+    sanctuaryPrayer: (c) => { pillar(c, 60, 126, grad('rgba(255,236,160,', 'rgba(255,226,120,.9)'), '#ffd45a', 0); pop(c, shield('rgba(255,244,190,.6)', '#ffe48a'), 62, 72, 0, 4, 0, 0.1); ring(c, 112, '#fff3b8', 0.06, 3); ring(c, 150, '#ffd45a', 0.18, 3); orb(c, '#fff3b8', -46, -30); orb(c, '#fff3b8', 46, -30); },
+    creepingShadow: (c) => { pop(c, sil('rgba(120,80,200,.5)'), 30, 66, 0, 0, 0, 0.04); line(c, 'dark', 0, -10, 0.05, 90); ring(c, 84, '#8a6ad8', 0.2, 3); orb(c, '#b56bff', -36, -20); },
+    shadowWalk: (c) => { pop(c, sil('rgba(120,80,200,.5)'), 28, 64, -18, 0, 0, 0.04); pop(c, sil('rgba(160,110,240,.4)'), 28, 64, 18, 0, 0, 0.12); line(c, 'dark', 0, 0, 0.05, 90); ring(c, 96, '#b56bff', 0.22, 3); },
+    ambushStance: (c) => { pillar(c, 52, 112, grad('rgba(110,70,190,', 'rgba(130,80,220,.85)'), '#8a5ad8', 0.02); pop(c, sil('rgba(150,100,230,.5)'), 30, 68, 0, 0, 0, 0.08); line(c, 'dark', 0, -12, 0.1, 90); line(c, 'dark', 0, 12, 0.14, 90); ring(c, 108, '#b56bff', 0.22, 3); orb(c, '#d8b8ff', 42, -26); },
     windVeil: (c) => { line(c, 'wind', 0, -12, 0, 90); line(c, 'wind', 0, 8, 0.1, 90); pop(c, sil('rgba(140,230,200,.45)'), 28, 64, 0, 0, 0, 0.05); orb(c, '#8fe8c8', -40, -20); },
     hawkEye: (c) => { ring(c, 70, '#ffd45a', 0, 3); ring(c, 38, '#ff5a5a', 0.1, 2.5); line(c, 'heavy', 0, 0, 0.05, 90); line(c, 'heavy', 90, 0, 0.1, 90); orb(c, '#ffd45a', -40, -30); orb(c, '#ffd45a', 40, -30); },
     huntersMark: (c) => { for (let i = 0; i < 3; i++) rise(c, flame('#7fe0a0', '#e8fff0'), 24, 38, -22 + i * 22, 20, -22 + i * 22, -30, 0.07 * i); ring(c, 92, '#7fe0a0', 0.2, 3); orb(c, '#7fe0a0', -36, -26); },

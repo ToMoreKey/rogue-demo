@@ -1086,7 +1086,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v186';
+const APP_VERSION = 'rogue-v187';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1366,12 +1366,40 @@ Object.assign(SK, {
 
 // ---- M2: リオの狩猟ルート（矢が当たるたび「狩りの印」が積み上がる） ----
 Object.assign(SK, {
-  tailwindMark: { id: 'tailwindMark', name: '追い風の印', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.10, max: 10, on: 'hit' } }, desc: '5ターン、矢が当たるたび攻撃力+10%（最大10層）' },
-  huntSignal: { id: 'huntSignal', name: '狩りの号砲', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.08, max: 10, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+8%（最大10層）' },
+  tailwindMark: { id: 'tailwindMark', arrow: true, name: '追い風の印', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.10, max: 10, on: 'hit' } }, desc: '5ターン、矢が当たるたび攻撃力+10%（最大10層）' },
+  huntSignal: { id: 'huntSignal', arrow: true, name: '狩りの号砲', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.08, max: 10, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+8%（最大10層）' },
   finishingArrow: { id: 'finishingArrow', name: '仕留めの矢', mp: 50, ct: 7, type: 'atk', hits: 1, mult: 7, stackMult: { base: 7, per: 0.6 }, desc: '7倍の一矢。印1層につき+0.6倍（最大13倍・層は使い切る）' },
-  preyTracking: { id: 'preyTracking', name: '獲物の追跡', mp: 22, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.07, max: 12, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+7%（最大12層）' },
-  huntKingOath: { id: 'huntKingOath', name: '狩猟王の誓い', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.4, takenMult: 1.1, stackAtk: { per: 0.08, max: 12, on: 'hit' } }, desc: '5ターン攻撃力2.4倍・被ダメ1.1倍。矢が当たるたび攻撃力+8%（最大12層）' },
+  preyTracking: { id: 'preyTracking', arrow: true, name: '獲物の追跡', mp: 22, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.07, max: 12, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+7%（最大12層）' },
+  huntKingOath: { id: 'huntKingOath', arrow: true, name: '狩猟王の誓い', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.4, takenMult: 1.1, stackAtk: { per: 0.08, max: 12, on: 'hit' } }, desc: '5ターン攻撃力2.4倍・被ダメ1.1倍。矢が当たるたび攻撃力+8%（最大12層）' },
   curtainArrow: { id: 'curtainArrow', name: '終幕の矢', mp: 80, ct: 8, type: 'atk', hits: 1, mult: 10, stackMult: { base: 10, per: 0.9 }, desc: '10倍の一矢。印1層につき+0.9倍（最大20倍・層は使い切る）' }
+});
+
+// ---- M3: 4キャラの3本目ルート（闘気／魔力循環／加護／奇襲） ----
+Object.assign(SK, {
+  spiritStance: { id: 'spiritStance', name: '気迫の構え', mp: 20, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.10, max: 10, on: 'hit' } }, desc: '5ターン、攻撃が当たるたび攻撃力+10%（最大10層）' },
+  auraRelease: { id: 'auraRelease', name: '闘気解放', mp: 28, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.08, max: 10, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。攻撃が当たるたび攻撃力+8%（最大10層）' },
+  fightSlash: { id: 'fightSlash', name: '闘気斬', mp: 45, ct: 7, type: 'atk', hits: 1, mult: 7, stackMult: { base: 7, per: 0.8 }, desc: '7倍の斬撃。闘気1層につき+0.8倍（最大15倍・層は使い切る）' },
+  relentless: { id: 'relentless', name: '不退転', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.2, stackAtk: { per: 0.08, max: 12, on: 'hit' } }, desc: '5ターン攻撃力2.2倍。攻撃が当たるたび攻撃力+8%（最大12層）' },
+  conquerorStance: { id: 'conquerorStance', name: '覇王の構え', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.8, takenMult: 1.1, stackAtk: { per: 0.10, max: 12, on: 'hit' } }, desc: '5ターン攻撃力2.8倍・被ダメ1.1倍。攻撃が当たるたび攻撃力+10%（最大12層）' },
+  conquerorSlash: { id: 'conquerorSlash', name: '覇王断', mp: 80, ct: 8, type: 'atk', hits: 1, mult: 10, stackMult: { base: 10, per: 1.0 }, desc: '10倍の斬撃。闘気1層につき+1.0倍（最大22倍・層は使い切る）' },
+  manaSpring: { id: 'manaSpring', name: '魔力の泉', mp: 20, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, mpRegen: 0.06 }, desc: '5ターン、毎ターンMPが最大の6%回復' },
+  manaResonance: { id: 'manaResonance', name: '魔力共鳴', mp: 30, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, mpRegen: 0.05 }, desc: '5ターン攻撃力1.8倍。毎ターンMPが最大の5%回復' },
+  overflowMana: { id: 'overflowMana', name: '溢れる魔力', mp: 35, ct: 7, type: 'atk', hits: 1, mult: 4, mpScale: { base: 4, max: 12 }, desc: '4〜12倍の魔法（使う前の残りMPが多いほど強い）' },
+  manaCritical: { id: 'manaCritical', name: '魔力臨界', mp: 28, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.4, mpRegen: 0.06 }, desc: '5ターン攻撃力2.4倍。毎ターンMPが最大の6%回復' },
+  manaRunaway: { id: 'manaRunaway', name: '魔力暴走', mp: 45, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 3, takenMult: 1.1, mpRegen: 0.05 }, desc: '5ターン攻撃力3倍・被ダメ1.1倍。毎ターンMPが最大の5%回復' },
+  mageSummit: { id: 'mageSummit', name: '魔導の頂', mp: 70, ct: 8, type: 'atk', hits: 1, mult: 6, mpScale: { base: 6, max: 18 }, desc: '6〜18倍の魔法（使う前の残りMPが多いほど強い）' },
+  prayerGrace: { id: 'prayerGrace', name: '祈りの加護', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.12, max: 8, on: 'heal' } }, desc: '5ターン、回復するたび攻撃力+12%（最大8層）' },
+  graceRing: { id: 'graceRing', name: '加護の輪', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, takenMult: 0.85, stackAtk: { per: 0.10, max: 8, on: 'heal' } }, desc: '5ターン被ダメ0.85倍。回復するたび攻撃力+10%（最大8層）' },
+  graceJudgment: { id: 'graceJudgment', name: '加護の裁き', mp: 45, ct: 7, type: 'atk', hits: 1, mult: 6, stackMult: { base: 6, per: 1.0 }, desc: '6倍の裁き。加護1層につき+1.0倍（最大14倍・層は使い切る）' },
+  loveOath: { id: 'loveOath', name: '慈愛の誓い', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2, stackAtk: { per: 0.10, max: 10, on: 'heal' } }, desc: '5ターン攻撃力2倍。回復するたび攻撃力+10%（最大10層）' },
+  sanctuaryPrayer: { id: 'sanctuaryPrayer', name: '聖域の祈り', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.5, takenMult: 0.8, stackAtk: { per: 0.10, max: 10, on: 'heal' } }, desc: '5ターン攻撃力2.5倍・被ダメ0.8倍。回復するたび攻撃力+10%（最大10層）' },
+  heavenFavor: { id: 'heavenFavor', name: '天恵の裁き', mp: 75, ct: 8, type: 'atk', hits: 1, mult: 9, stackMult: { base: 9, per: 1.2 }, desc: '9倍の裁き。加護1層につき+1.2倍（最大21倍・層は使い切る）' },
+  creepingShadow: { id: 'creepingShadow', name: '忍び寄る影', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, critAdd: 0.3 }, desc: '5ターン、会心率+30%' },
+  sneakAttack: { id: 'sneakAttack', name: '不意打ち', mp: 28, ct: 5, type: 'atk', hits: 1, mult: 3, opener: { full: 8, other: 3, thr: 0.9 }, desc: '敵のHPが90%以上なら8倍、それ以外は3倍' },
+  assassinFlash: { id: 'assassinFlash', name: '暗殺の一閃', mp: 45, ct: 7, type: 'atk', hits: 1, mult: 5, opener: { full: 14, other: 5, thr: 0.9 }, desc: '敵のHPが90%以上なら14倍、それ以外は5倍' },
+  shadowWalk: { id: 'shadowWalk', name: '影渡り', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2, critAdd: 0.3 }, desc: '5ターン攻撃力2倍・会心率+30%' },
+  ambushStance: { id: 'ambushStance', name: '奇襲の構え', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 3, takenMult: 1.1, critAdd: 0.4 }, desc: '5ターン攻撃力3倍・被ダメ1.1倍・会心率+40%' },
+  absoluteShade: { id: 'absoluteShade', name: '絶影', mp: 75, ct: 8, type: 'atk', hits: 1, mult: 7, opener: { full: 20, other: 7, thr: 0.9 }, desc: '敵のHPが90%以上なら20倍、それ以外は7倍' }
 });
 
 const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 'ult', 'flameSlash', 'warGod', 'skySlash', 'fireball', 'magicshield', 'thunder', 'meteor', 'blaze', 'lightningStorm', 'ultima', 'regen', 'barrier', 'fullheal', 'highRegen', 'holyBarrier', 'saintPrayer', 'berserk', 'shura', 'hagun', 'tenma', 'kishin', 'blizzard', 'iceAge', 'cosmicNova', 'zeroAbs', 'meteorNova', 'resurrection', 'holyLight', 'requiem', 'goddess', 'eternal', 'heroic', 'heroAwaken', 'starSword', 'heroAdvent', 'skyStar', 'genesisRay',
@@ -1379,7 +1407,7 @@ const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 
   'shadowStep', 'rush', 'bladeDance', 'phantomSlash', 'swiftStance', 'shadowPierce', 'frenzyEdge', 'mirageStance', 'thousandCuts', 'nightParade', 'phantomAdvent', 'grandHeist', 'trumpCard', 'thousandMask', 'nightSky', 'swordGod', 'arcaneMiracle', 'starDust', 'skyMeteorite', 'endMagic', 'holyBolt', 'judgment', 'holyNova', 'divineWrath', 'angelMiracle', 'celestialLance', 'heavenStars', 'shuraSlash', 'thunderGod', 'holyBarrage', 'heavenLight', 'smite', 'assassinate', 'nightFall', 'mirageBlade', 'counterBlade',
   // M1 男キャラ
   'shieldBash', 'ironSmash', 'ironWall', 'counterSmash', 'bulwark', 'crushBlow', 'earthBreaker', 'fortress', 'titanGuard', 'bastion', 'unbreakable', 'giantCrush', 'guardianAdvent', 'guardianMiracle', 'shieldStorm', 'titanFall', 'guardianGod', 'aimShot', 'windVeil', 'tripleShot', 'rapidFire', 'rainArrows', 'hawkEye', 'piercingShot', 'sniperShot', 'windArrow', 'huntersMark', 'predatorStance', 'barrage', 'stormOfArrows', 'phantomVolley', 'archerAdvent', 'arrowMiracle', 'meteorArrow', 'starShower', 'skyArrow',
-  'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant'
+  'spiritStance', 'auraRelease', 'fightSlash', 'relentless', 'conquerorStance', 'conquerorSlash', 'manaSpring', 'manaResonance', 'overflowMana', 'manaCritical', 'manaRunaway', 'mageSummit', 'prayerGrace', 'graceRing', 'graceJudgment', 'loveOath', 'sanctuaryPrayer', 'heavenFavor', 'creepingShadow', 'sneakAttack', 'assassinFlash', 'shadowWalk', 'ambushStance', 'absoluteShade', 'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============
@@ -1991,34 +2019,42 @@ const ROUTE_DEFS = {
   stella: {
     sword: { at: 15,
       a: { name: '剣豪ルート', icon: '⚔️', color: '#e88b5a', desc: '一撃の火力を磨く剣の道', ms: [[5, 'ult'], [8, 'flameSlash'], [15, 'skySlash']] },
-      b: { name: '守護ルート', icon: '🛡️', color: '#7aa8e8', desc: '構えと結界で耐えて、返し刃で反撃する守りの道', ms: [[5, 'warGod'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'counterBlade']] } },
+      b: { name: '守護ルート', icon: '🛡️', color: '#7aa8e8', desc: '構えと結界で耐えて、返し刃で反撃する守りの道', ms: [[5, 'warGod'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'counterBlade']] },
+      c: { name: '闘気ルート', icon: '🔥', color: '#e8a24a', desc: '攻撃を当てるほど闘気が積み上がり、大技で解き放つ道', ms: [[5, 'spiritStance'], [10, 'auraRelease'], [15, 'fightSlash']] } },
     warrior: { at: 10,
       a: { name: '破軍ルート', icon: '💥', color: '#e85a5a', desc: '超高威力の一撃で決める道', ms: [[5, 'shura'], [10, 'hagun'], [15, 'tenma']] },
-      b: { name: '鬼神ルート', icon: '👹', color: '#c9487a', desc: '連斬と鬼神の構えで押し切る道', ms: [[5, 'shura'], [12, 'shuraSlash'], [20, 'kishin']] } }
+      b: { name: '鬼神ルート', icon: '👹', color: '#c9487a', desc: '連斬と鬼神の構えで押し切る道', ms: [[5, 'shura'], [12, 'shuraSlash'], [20, 'kishin']] },
+      c: { name: '覇気ルート', icon: '👑', color: '#d8863a', desc: '当てるほど膨れ上がる闘気で押し切る道', ms: [[5, 'relentless'], [12, 'conquerorStance'], [20, 'conquerorSlash']] } }
   },
   ruby: {
     magic: { at: 15,
       a: { name: '爆炎ルート', icon: '🔥', color: '#f0804a', desc: '高威力の炎魔法を極める道', ms: [[5, 'meteor'], [8, 'blaze'], [15, 'ultima']] },
-      b: { name: '結界ルート', icon: '⚡', color: '#7a9ff5', desc: '雷と結界で安定して戦う道', ms: [[5, 'lightningStorm'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'thunderGod']] } },
+      b: { name: '結界ルート', icon: '⚡', color: '#7a9ff5', desc: '雷と結界で安定して戦う道', ms: [[5, 'lightningStorm'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'thunderGod']] },
+      c: { name: '魔力循環ルート', icon: '🌀', color: '#6fa0ff', desc: '魔力を巡らせ、満ちた魔力で放つ道', ms: [[5, 'manaSpring'], [10, 'manaResonance'], [15, 'overflowMana']] } },
     mage: { at: 10,
       a: { name: '氷結ルート', icon: '❄️', color: '#6fd0f0', desc: '敵を凍らせて封じる道', ms: [[5, 'iceAge'], [15, 'zeroAbs']] },
-      b: { name: '星辰ルート', icon: '🌠', color: '#b48cff', desc: '星の爆発で一気に決める道', ms: [[10, 'cosmicNova'], [20, 'meteorNova']] } }
+      b: { name: '星辰ルート', icon: '🌠', color: '#b48cff', desc: '星の爆発で一気に決める道', ms: [[10, 'cosmicNova'], [20, 'meteorNova']] },
+      c: { name: '魔導ルート', icon: '🔮', color: '#9a7af0', desc: '魔力を回しながら高威力を放つ道', ms: [[5, 'manaCritical'], [12, 'manaRunaway'], [20, 'mageSummit']] } }
   },
   silia: {
     life: { at: 15,
       a: { name: '癒しルート', icon: '💚', color: '#58c98a', desc: '回復と結界で仲間を守る道', ms: [[5, 'fullheal'], [8, 'highRegen'], [11, 'holyBarrier'], [15, 'saintPrayer']] },
-      b: { name: '聖光ルート', icon: '☀️', color: '#f0d060', desc: '聖なる光で攻める道', ms: [[5, 'holyNova'], [10, 'holyBarrage'], [15, 'heavenLight']] } },
+      b: { name: '聖光ルート', icon: '☀️', color: '#f0d060', desc: '聖なる光で攻める道', ms: [[5, 'holyNova'], [10, 'holyBarrage'], [15, 'heavenLight']] },
+      c: { name: '加護ルート', icon: '🙏', color: '#e8c860', desc: '回復するたびに加護が積み上がり、裁きに変わる道', ms: [[5, 'prayerGrace'], [10, 'graceRing'], [15, 'graceJudgment']] } },
     cleric: { at: 10,
       a: { name: '蘇生ルート', icon: '🕊️', color: '#9bd0e8', desc: '全回復と奇跡で立て直す道', ms: [[5, 'holyLight'], [10, 'requiem'], [15, 'goddess'], [20, 'eternal']] },
-      b: { name: '神罰ルート', icon: '⚖️', color: '#d8a0f0', desc: '神の裁きで敵を討つ道', ms: [[5, 'holyLight'], [12, 'divineWrath'], [20, 'smite']] } }
+      b: { name: '神罰ルート', icon: '⚖️', color: '#d8a0f0', desc: '神の裁きで敵を討つ道', ms: [[5, 'holyLight'], [12, 'divineWrath'], [20, 'smite']] },
+      c: { name: '慈愛ルート', icon: '💞', color: '#f0a0c0', desc: '癒しを力に変え、聖域から裁く道', ms: [[5, 'loveOath'], [12, 'sanctuaryPrayer'], [20, 'heavenFavor']] } }
   },
   chloe: {
     sword: { at: 15,
       a: { name: '連撃ルート', icon: '🌀', color: '#e88b5a', desc: '手数と素早さで攻める道', ms: [[5, 'bladeDance'], [8, 'phantomSlash'], [11, 'swiftStance']] },
-      b: { name: '暗殺ルート', icon: '🗡️', color: '#8a7ad8', desc: '急所を狙う一撃必殺の道', ms: [[5, 'shadowPierce'], [10, 'assassinate'], [15, 'nightFall']] } },
+      b: { name: '暗殺ルート', icon: '🗡️', color: '#8a7ad8', desc: '急所を狙う一撃必殺の道', ms: [[5, 'shadowPierce'], [10, 'assassinate'], [15, 'nightFall']] },
+      c: { name: '奇襲ルート', icon: '🌑', color: '#6a5ac0', desc: '先手を取って仕留める、短期決戦の道', ms: [[5, 'creepingShadow'], [10, 'sneakAttack'], [15, 'assassinFlash']] } },
     warrior: { at: 10,
       a: { name: '千刃ルート', icon: '🌪️', color: '#e85a5a', desc: '無数の刃で圧倒する道', ms: [[5, 'mirageStance'], [10, 'thousandCuts'], [15, 'nightParade']] },
-      b: { name: '変幻ルート', icon: '🎭', color: '#c9487a', desc: '幻惑の連刃と降臨で戦う道', ms: [[5, 'mirageStance'], [12, 'mirageBlade'], [20, 'phantomAdvent']] } }
+      b: { name: '変幻ルート', icon: '🎭', color: '#c9487a', desc: '幻惑の連刃と降臨で戦う道', ms: [[5, 'mirageStance'], [12, 'mirageBlade'], [20, 'phantomAdvent']] },
+      c: { name: '影渡りルート', icon: '👤', color: '#7a4a9a', desc: '影に紛れて会心で畳みかける道', ms: [[5, 'shadowWalk'], [12, 'ambushStance'], [20, 'absoluteShade']] } }
   }
 };
 
@@ -5423,6 +5459,7 @@ function useSkillEffect(id) {
     const h = Math.max(1, Math.round(maxHp(p) * s.pct * te.healMult * psb.healMult * pb.healMult * (ae ? ae.healMult : 1))); const before = p.hp;
     p.hp = Math.min(maxHp(p), p.hp + h);
     addLog(`${s.name}！ HPが${p.hp - before}回復した。`, 'l-good'); popDamage('player', `+${p.hp - before}`, 'heal');
+    if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'heal' && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 加護の層（回復するたび）
     if (s.mpFull) { const mb = p.mp; p.mp = maxMp(p); if (p.mp > mb) addLog(`MPが${p.mp - mb}回復した。`, 'l-good'); }
     if (s.defTurns) { run.defBuff = s.defTurns; run.defBuffMult = s.defMult || 1.5; addLog(`${s.defTurns}ターン防御力${run.defBuffMult}倍！`, 'l-good'); }
     if (s.regen) { run.regenTurns = s.regen; run.regenPct = s.regenPct || s.pct; }
@@ -5439,7 +5476,9 @@ function useSkillEffect(id) {
       if (g.defMult) parts.push(`防御力が${g.defMult}倍`);
       if (g.allMult) parts.push(`全ステータスが${g.allMult}倍`);
       if (g.takenMult) parts.push(`被ダメージが${g.takenMult}倍`);
-      if (g.stackAtk) parts.push(`${g.stackAtk.on === 'hit' ? '矢が当たる' : '攻撃を受ける'}たび攻撃力+${Math.round(g.stackAtk.per * 100)}%（最大${g.stackAtk.max}回）`);
+      if (g.stackAtk) parts.push(`${g.stackAtk.on === 'hit' ? (SK[id] && SK[id].arrow ? '矢が当たる' : '攻撃が当たる') : g.stackAtk.on === 'heal' ? '回復する' : '攻撃を受ける'}たび攻撃力+${Math.round(g.stackAtk.per * 100)}%（最大${g.stackAtk.max}回）`);
+      if (g.mpRegen) parts.push(`毎ターンMPが最大の${Math.round(g.mpRegen * 100)}%回復`);
+      if (g.critAdd) parts.push(`会心率+${Math.round(g.critAdd * 100)}%`);
       if (g.defToAtk) parts.push(`防御力の${Math.round(g.defToAtk * 100)}%を攻撃に加算`);
       addLog(`${s.name}！ ${parts.join('・')}になった！`, 'l-good');
     }
@@ -5468,6 +5507,7 @@ function playerAct() {
   const p = G.p, run = G.run, en = run.enemy;
   tickSkillCt();
   autoPotions();
+  if (run.gen && run.gen.turns > 0 && run.gen.mpRegen) { const mb = p.mp; p.mp = Math.min(maxMp(p), p.mp + Math.ceil(maxMp(p) * run.gen.mpRegen)); if (p.mp > mb) addLog(`魔力が巡る。MPが${p.mp - mb}回復した。`, 'l-good'); }
   const id = chooseAction();
   // heal/buff 系は useSkillEffect で完結
   if (id !== 'attack' && SK[id] && SK[id].type !== 'atk') {
@@ -5479,6 +5519,7 @@ function playerAct() {
   const s = id === 'attack' ? { name: '攻撃', hits: 1, mult: 1 } : SK[id];
   const te = towerEff(run), ae = run.abyss ? abyssEff(run) : null;
   const pcb = p.passiveSkills ? passiveBonus(p) : { critAdd: 0, ctRed: 0 };
+  const mpR0 = Math.max(0, Math.min(1, p.mp / Math.max(1, maxMp(p))));
   if (id !== 'attack') {
     p.mp -= skillMpCost(p, s);
     if (s.ct) run.skillCt[id] = Math.max(1, s.ct - te.ctRed + (ae ? ae.ctAdd : 0) - (pcb.ctRed || 0));
@@ -5487,6 +5528,8 @@ function playerAct() {
   let skMult = s.mult;
   if (s.lowHp) skMult = s.lowHp.base + (s.lowHp.max - s.lowHp.base) * (1 - Math.max(0, Math.min(1, p.hp / maxHp(p))));
   if (s.stackMult) { const stk = run.gen && run.gen.stackAtk ? (run.gen.stk || 0) : 0; skMult = s.stackMult.base + s.stackMult.per * stk; if (stk && run.gen) run.gen.stk = 0; }
+  if (s.mpScale) skMult = s.mpScale.base + (s.mpScale.max - s.mpScale.base) * mpR0;   // 魔力循環（MPが多いほど強い）
+  if (s.opener) skMult = en.hp >= en.maxHp * (s.opener.thr || 0.9) ? s.opener.full : s.opener.other;   // 奇襲（敵が無傷に近いほど強い）
   if (id !== 'attack') payHpCost(s);
   if (hasProp(p.weapon, 'madness')) {
     const loss = Math.ceil(maxHp(p) * 0.1), before = p.hp;
@@ -5503,7 +5546,7 @@ function playerAct() {
   const bossMult = en.boss ? (1 + te.bossDmg) : 1;
   for (let i = 0; i < s.hits; i++) {
     if (en.hp <= 0) break;
-    const crit = (te.firstCrit && en.firstHit) ? true : (rnd() < (0.1 + pb.critAdd + (pcb.critAdd || 0)));
+    const crit = (te.firstCrit && en.firstHit) ? true : (rnd() < (0.1 + pb.critAdd + (pcb.critAdd || 0) + (run.gen && run.gen.turns > 0 ? run.gen.critAdd || 0 : 0)));
     en.firstHit = false;
     const dmg = calcDmg(pa * skMult * (crit ? 1.5 : 1) * te.dmgMult * pb.dmgMult * bossMult, en.def);
     en.hp = Math.max(0, en.hp - dmg); dealt += dmg; hits++; if (crit) crits++;
@@ -5546,7 +5589,7 @@ function enemyAct() {
   if (run.gen && run.gen.turns > 0) { run.gen.turns--; if (run.gen.turns === 0) run.gen = null; }
   if (run.defBuff > 0) run.defBuff--;
   p.hp = Math.max(0, p.hp - dmg);
-  if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on !== 'hit' && dmg > 0 && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 被弾の層
+  if (run.gen && run.gen.stackAtk && (run.gen.stackAtk.on || 'taken') === 'taken' && dmg > 0 && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 被弾の層
   if (run.enemy && run.enemy.boss && dmg > 0) run.bossHitTaken = true;
   addLog(`${en.name}の${en.raged ? '終焉の一撃' : '攻撃'}！ ${dmg}ダメージを受けた。`, 'l-dmg');
   popDamage('player', String(dmg), 'bad'); hitFlash('player');
@@ -7484,6 +7527,31 @@ const SKILL_FX_MAP = {
   titanGuard: { cat: 'buff', tone: 'def' },
   bastion: { cat: 'buff', tone: 'def' },
   guardianAdvent: { cat: 'buff', tone: 'all' },
+  // M3: 4キャラの3本目ルート
+  fightSlash: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_fightSlash', color: 'gold' },
+  overflowMana: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_overflowMana', color: 'wind' },
+  graceJudgment: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_graceJudgment', color: 'gold' },
+  sneakAttack: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_sneakAttack', color: 'dark' },
+  assassinFlash: { cat: 'ult', tier: 'U1', rank: 1, durMs: 740, nodes: 7, span: 145, sig: 'ult_u1_assassinFlash', style: 'slash' },
+  conquerorSlash: { cat: 'ult', tier: 'U2', rank: 2, durMs: 850, nodes: 9, span: 166, sig: 'ult_u2_conquerorSlash', style: 'slash' },
+  mageSummit: { cat: 'ult', tier: 'U2', rank: 2, durMs: 850, nodes: 9, span: 166, sig: 'ult_u2_mageSummit', style: 'fire' },
+  heavenFavor: { cat: 'ult', tier: 'U2', rank: 2, durMs: 850, nodes: 9, span: 166, sig: 'ult_u2_heavenFavor', style: 'holy' },
+  absoluteShade: { cat: 'ult', tier: 'U2', rank: 2, durMs: 850, nodes: 9, span: 166, sig: 'ult_u2_absoluteShade', style: 'dark' },
+  spiritStance: { cat: 'buff', tone: 'atk' },
+  auraRelease: { cat: 'buff', tone: 'atk' },
+  relentless: { cat: 'buff', tone: 'atk' },
+  conquerorStance: { cat: 'buff', tone: 'all' },
+  manaSpring: { cat: 'buff', tone: 'atk' },
+  manaResonance: { cat: 'buff', tone: 'atk' },
+  manaCritical: { cat: 'buff', tone: 'atk' },
+  manaRunaway: { cat: 'buff', tone: 'all' },
+  prayerGrace: { cat: 'buff', tone: 'def' },
+  graceRing: { cat: 'buff', tone: 'def' },
+  loveOath: { cat: 'buff', tone: 'atk' },
+  sanctuaryPrayer: { cat: 'buff', tone: 'def' },
+  creepingShadow: { cat: 'buff', tone: 'atk' },
+  shadowWalk: { cat: 'buff', tone: 'atk' },
+  ambushStance: { cat: 'buff', tone: 'all' },
   tailwindMark: { cat: 'buff', tone: 'atk' },
   huntSignal: { cat: 'buff', tone: 'atk' },
   preyTracking: { cat: 'buff', tone: 'atk' },
@@ -10142,6 +10210,57 @@ const FX_CUSTOM = (() => {
       ring(c, 140, '#7fe0a0', 0.5, 4);
       spark(c, -60, 20); spark(c, 60, 20); spark(c, 0, -50);
     },
+    fightSlash: (c) => { // 闘気斬：燃える闘気をまとった斜め斬り
+      slash(c, SW(14, 12, 86, 88, 'heavy'), c.spec.span, 0, 0, 0);
+      ring(c, 90, '#ffb060', 0.2, 3); ring(c, 130, '#ff8a3a', 0.34, 3);
+      spark(c, -46, 34); spark(c, 46, 34); spark(c, 0, -44);
+    },
+    overflowMana: (c) => { // 溢れる魔力：満ちた魔力の奔流
+      slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span, 0, 0, 0);
+      ring(c, 90, '#8fc4ff', 0.2, 3); ring(c, 130, '#c0e0ff', 0.34, 3);
+      spark(c, -52, 30); spark(c, 52, 30); spark(c, 0, -48);
+    },
+    graceJudgment: (c) => { // 加護の裁き：光の柱の斬撃
+      slash(c, SW(50, 0, 50, 100, 'heavy'), c.spec.span, 0, 0, 0);
+      ring(c, 90, '#fff3b8', 0.2, 3); ring(c, 130, '#ffe27a', 0.34, 3);
+      spark(c, -40, 40); spark(c, 40, 40); spark(c, 0, -52);
+    },
+    sneakAttack: (c) => { // 不意打ち：背後からの二筋の影
+      slash(c, SW(86, 14, 14, 86, 'dark'), c.spec.span, 0, 0, 0);
+      ring(c, 90, '#b56bff', 0.2, 3); ring(c, 130, '#6a3aa8', 0.34, 3);
+      spark(c, -44, 30); spark(c, 44, 30); spark(c, 0, -40);
+    },
+    assassinFlash: (c) => { // 暗殺の一閃：赤い背景に閃く十字
+      bg(c, 'crimson');
+      slash(c, SW(10, 10, 90, 90, 'heavy'), c.spec.span, 0, 0, 0.1);
+      slash(c, SW(90, 10, 10, 90, 'heavy'), c.spec.span, 0, 0, 0.28);
+      ring(c, 140, '#ff4a6a', 0.42, 4);
+      spark(c, -50, 26); spark(c, 50, 26); spark(c, 0, -52);
+    },
+    conquerorSlash: (c) => { // 覇王断：金色の斬撃が連なる
+      bg(c, 'crimson');
+      for (let i = 0; i < 5; i++) slash(c, SW(20, 0, 80, 100, 'heavy'), c.spec.span * 0.85, -40 + i * 20, ((i * 17) % 40) - 20, 0.07 * i);
+      ring(c, 150, '#ffb060', 0.55, 4);
+      spark(c, -62, 14); spark(c, 62, -12);
+    },
+    mageSummit: (c) => { // 魔導の頂：魔力の火柱が降り注ぐ
+      bg(c, 'dark');
+      for (let i = 0; i < 5; i++) slash(c, SW(24, 0, 76, 100, 'wind'), c.spec.span * 0.85, -48 + i * 24, ((i * 17) % 40) - 20, 0.07 * i);
+      ring(c, 150, '#8a7af0', 0.55, 4);
+      spark(c, -62, 14); spark(c, 62, -12);
+    },
+    heavenFavor: (c) => { // 天恵の裁き：天から降る光の刃
+      bg(c, 'heal');
+      for (let i = 0; i < 5; i++) slash(c, SW(16, 0, 84, 100, 'heavy'), c.spec.span * 0.85, -32 + i * 16, ((i * 17) % 40) - 20, 0.07 * i);
+      ring(c, 150, '#fff3b8', 0.55, 4);
+      spark(c, -62, 14); spark(c, 62, -12);
+    },
+    absoluteShade: (c) => { // 絶影：影の刃が幾重にも走る
+      bg(c, 'dark');
+      for (let i = 0; i < 5; i++) slash(c, SW(28, 0, 72, 100, 'thin'), c.spec.span * 0.85, -56 + i * 28, ((i * 17) % 40) - 20, 0.07 * i);
+      ring(c, 150, '#b56bff', 0.55, 4);
+      spark(c, -62, 14); spark(c, 62, -12);
+    },
     stormOfArrows: (c) => { // 矢の嵐：渦を巻く矢
       bg(c, 'heal');
       for (let i = 0; i < 5; i++) slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span * 0.8, -72 + i * 36, ((i * 23) % 44) - 22, 0.07 * i);
@@ -10214,6 +10333,21 @@ const FX_BUFF = (() => {
     huntSignal: (c) => { line(c, 'wind', 0, -12, 0, 90); line(c, 'wind', 0, 8, 0.08, 90); rise(c, star('#e8fff0'), 20, 20, 0, 30, 0, -40, 0.1); ring(c, 100, '#4fd08a', 0.2, 3); orb(c, '#7fe0a0', 40, -24); },
     preyTracking: (c) => { ring(c, 74, '#4fd08a', 0, 3); ring(c, 40, '#ff5a5a', 0.1, 2.5); rise(c, flame('#4fd08a', '#e8fff0'), 24, 38, -20, 26, -20, -32, 0.1); rise(c, flame('#4fd08a', '#e8fff0'), 24, 38, 20, 26, 20, -32, 0.16); orb(c, '#e8fff0', 0, -34); },
     huntKingOath: (c) => { pillar(c, 60, 124, grad('rgba(90,200,130,', 'rgba(110,220,150,.85)'), '#4fd08a', 0); for (let i = 0; i < 3; i++) rise(c, star('#e8fff0'), 18, 18, -28 + i * 28, 30, -28 + i * 28, -40, 0.08 * i); ring(c, 110, '#7fe0a0', 0.1, 3); ring(c, 150, '#4fd08a', 0.22, 3); orb(c, '#e8fff0', -46, -28); },
+    spiritStance: (c) => { rise(c, flame('#ffb060', '#fff0d8'), 26, 40, -16, 26, -16, -32, 0.05); rise(c, flame('#ffb060', '#fff0d8'), 26, 40, 16, 26, 16, -32, 0.12); ring(c, 96, '#ffb060', 0.2, 3); },
+    auraRelease: (c) => { pillar(c, 44, 100, grad('rgba(255,170,90,', 'rgba(255,150,70,.8)'), '#ffb060', 0.04); rise(c, flame('#ffb060', '#fff0d8'), 28, 44, 0, 28, 0, -34, 0.1); ring(c, 104, '#ffd090', 0.2, 3); orb(c, '#ffd090', -38, -24); },
+    relentless: (c) => { pop(c, shield('rgba(255,170,100,.55)', '#ffb878'), 54, 64, 0, 0, 0, 0.04); rise(c, flame('#ffa050', '#fff0d8'), 22, 36, -24, 30, -24, -28, 0.1); rise(c, flame('#ffa050', '#fff0d8'), 22, 36, 24, 30, 24, -28, 0.14); ring(c, 100, '#ffb878', 0.22, 3); },
+    conquerorStance: (c) => { pillar(c, 64, 130, grad('rgba(255,160,70,', 'rgba(255,130,50,.9)'), '#ff9a3a', 0); pop(c, star('#fff0c0'), 52, 52, 0, -6, 0, 0.1); ring(c, 112, '#ffb060', 0.08, 3); ring(c, 152, '#ff9a3a', 0.2, 3); orb(c, '#fff0c0', -46, -30); orb(c, '#fff0c0', 46, -30); },
+    manaSpring: (c) => { pop(c, star('#8fc4ff'), 40, 40, 0, -4, 0, 0.04); rise(c, flame('#7fb0ff', '#e0f0ff'), 22, 36, -20, 28, -20, -30, 0.1); rise(c, flame('#7fb0ff', '#e0f0ff'), 22, 36, 20, 28, 20, -30, 0.16); ring(c, 90, '#8fc4ff', 0.2, 3); },
+    manaResonance: (c) => { ring(c, 70, '#8fc4ff', 0, 3); ring(c, 110, '#c0a0ff', 0.1, 3); pop(c, star('#e0f0ff'), 44, 44, 0, -2, 0, 0.06); orb(c, '#8fc4ff', -42, -26); orb(c, '#c0a0ff', 42, -26); },
+    manaCritical: (c) => { pillar(c, 48, 106, grad('rgba(130,170,255,', 'rgba(140,180,255,.8)'), '#8fb8ff', 0.03); for (let i = 0; i < 3; i++) rise(c, star('#e0f0ff'), 16, 16, -24 + i * 24, 30, -24 + i * 24, -36, 0.08 * i); ring(c, 100, '#8fb8ff', 0.2, 3); },
+    manaRunaway: (c) => { pillar(c, 66, 134, grad('rgba(150,120,255,', 'rgba(160,130,255,.9)'), '#9a7af0', 0); pop(c, star('#f0e0ff'), 54, 54, 0, -6, 0, 0.1); ring(c, 110, '#c0a0ff', 0.08, 3); ring(c, 150, '#9a7af0', 0.2, 3); orb(c, '#f0e0ff', -46, -30); orb(c, '#f0e0ff', 46, -30); },
+    prayerGrace: (c) => { pop(c, shield('rgba(255,236,160,.55)', '#ffe48a'), 50, 60, 0, 0, 0, 0.04); rise(c, star('#fff6d0'), 16, 16, -20, 30, -20, -34, 0.08); rise(c, star('#fff6d0'), 16, 16, 20, 30, 20, -34, 0.14); ring(c, 96, '#ffe48a', 0.2, 3); },
+    graceRing: (c) => { ring(c, 74, '#ffe48a', 0, 3); ring(c, 108, '#fff3b8', 0.1, 3); pop(c, shield('rgba(255,244,190,.55)', '#fff3b8'), 46, 56, 0, 0, 0, 0.06); orb(c, '#ffe48a', -40, -24); orb(c, '#ffe48a', 40, -24); },
+    loveOath: (c) => { rise(c, flame('#ff9ec0', '#fff0f6'), 26, 40, -18, 28, -18, -32, 0.06); rise(c, flame('#ff9ec0', '#fff0f6'), 26, 40, 18, 28, 18, -32, 0.12); pop(c, star('#fff0f6'), 36, 36, 0, -8, 0, 0.1); ring(c, 100, '#ff9ec0', 0.2, 3); },
+    sanctuaryPrayer: (c) => { pillar(c, 60, 126, grad('rgba(255,236,160,', 'rgba(255,226,120,.9)'), '#ffd45a', 0); pop(c, shield('rgba(255,244,190,.6)', '#ffe48a'), 62, 72, 0, 4, 0, 0.1); ring(c, 112, '#fff3b8', 0.06, 3); ring(c, 150, '#ffd45a', 0.18, 3); orb(c, '#fff3b8', -46, -30); orb(c, '#fff3b8', 46, -30); },
+    creepingShadow: (c) => { pop(c, sil('rgba(120,80,200,.5)'), 30, 66, 0, 0, 0, 0.04); line(c, 'dark', 0, -10, 0.05, 90); ring(c, 84, '#8a6ad8', 0.2, 3); orb(c, '#b56bff', -36, -20); },
+    shadowWalk: (c) => { pop(c, sil('rgba(120,80,200,.5)'), 28, 64, -18, 0, 0, 0.04); pop(c, sil('rgba(160,110,240,.4)'), 28, 64, 18, 0, 0, 0.12); line(c, 'dark', 0, 0, 0.05, 90); ring(c, 96, '#b56bff', 0.22, 3); },
+    ambushStance: (c) => { pillar(c, 52, 112, grad('rgba(110,70,190,', 'rgba(130,80,220,.85)'), '#8a5ad8', 0.02); pop(c, sil('rgba(150,100,230,.5)'), 30, 68, 0, 0, 0, 0.08); line(c, 'dark', 0, -12, 0.1, 90); line(c, 'dark', 0, 12, 0.14, 90); ring(c, 108, '#b56bff', 0.22, 3); orb(c, '#d8b8ff', 42, -26); },
     windVeil: (c) => { line(c, 'wind', 0, -12, 0, 90); line(c, 'wind', 0, 8, 0.1, 90); pop(c, sil('rgba(140,230,200,.45)'), 28, 64, 0, 0, 0, 0.05); orb(c, '#8fe8c8', -40, -20); },
     hawkEye: (c) => { ring(c, 70, '#ffd45a', 0, 3); ring(c, 38, '#ff5a5a', 0.1, 2.5); line(c, 'heavy', 0, 0, 0.05, 90); line(c, 'heavy', 90, 0, 0.1, 90); orb(c, '#ffd45a', -40, -30); orb(c, '#ffd45a', 40, -30); },
     huntersMark: (c) => { for (let i = 0; i < 3; i++) rise(c, flame('#7fe0a0', '#e8fff0'), 24, 38, -22 + i * 22, 20, -22 + i * 22, -30, 0.07 * i); ring(c, 92, '#7fe0a0', 0.2, 3); orb(c, '#7fe0a0', -36, -26); },

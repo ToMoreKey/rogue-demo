@@ -149,12 +149,40 @@ Object.assign(SK, {
 
 // ---- M2: リオの狩猟ルート（矢が当たるたび「狩りの印」が積み上がる） ----
 Object.assign(SK, {
-  tailwindMark: { id: 'tailwindMark', name: '追い風の印', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.10, max: 10, on: 'hit' } }, desc: '5ターン、矢が当たるたび攻撃力+10%（最大10層）' },
-  huntSignal: { id: 'huntSignal', name: '狩りの号砲', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.08, max: 10, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+8%（最大10層）' },
+  tailwindMark: { id: 'tailwindMark', arrow: true, name: '追い風の印', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.10, max: 10, on: 'hit' } }, desc: '5ターン、矢が当たるたび攻撃力+10%（最大10層）' },
+  huntSignal: { id: 'huntSignal', arrow: true, name: '狩りの号砲', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.08, max: 10, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+8%（最大10層）' },
   finishingArrow: { id: 'finishingArrow', name: '仕留めの矢', mp: 50, ct: 7, type: 'atk', hits: 1, mult: 7, stackMult: { base: 7, per: 0.6 }, desc: '7倍の一矢。印1層につき+0.6倍（最大13倍・層は使い切る）' },
-  preyTracking: { id: 'preyTracking', name: '獲物の追跡', mp: 22, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.07, max: 12, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+7%（最大12層）' },
-  huntKingOath: { id: 'huntKingOath', name: '狩猟王の誓い', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.4, takenMult: 1.1, stackAtk: { per: 0.08, max: 12, on: 'hit' } }, desc: '5ターン攻撃力2.4倍・被ダメ1.1倍。矢が当たるたび攻撃力+8%（最大12層）' },
+  preyTracking: { id: 'preyTracking', arrow: true, name: '獲物の追跡', mp: 22, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.07, max: 12, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+7%（最大12層）' },
+  huntKingOath: { id: 'huntKingOath', arrow: true, name: '狩猟王の誓い', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.4, takenMult: 1.1, stackAtk: { per: 0.08, max: 12, on: 'hit' } }, desc: '5ターン攻撃力2.4倍・被ダメ1.1倍。矢が当たるたび攻撃力+8%（最大12層）' },
   curtainArrow: { id: 'curtainArrow', name: '終幕の矢', mp: 80, ct: 8, type: 'atk', hits: 1, mult: 10, stackMult: { base: 10, per: 0.9 }, desc: '10倍の一矢。印1層につき+0.9倍（最大20倍・層は使い切る）' }
+});
+
+// ---- M3: 4キャラの3本目ルート（闘気／魔力循環／加護／奇襲） ----
+Object.assign(SK, {
+  spiritStance: { id: 'spiritStance', name: '気迫の構え', mp: 20, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.10, max: 10, on: 'hit' } }, desc: '5ターン、攻撃が当たるたび攻撃力+10%（最大10層）' },
+  auraRelease: { id: 'auraRelease', name: '闘気解放', mp: 28, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.08, max: 10, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。攻撃が当たるたび攻撃力+8%（最大10層）' },
+  fightSlash: { id: 'fightSlash', name: '闘気斬', mp: 45, ct: 7, type: 'atk', hits: 1, mult: 7, stackMult: { base: 7, per: 0.8 }, desc: '7倍の斬撃。闘気1層につき+0.8倍（最大15倍・層は使い切る）' },
+  relentless: { id: 'relentless', name: '不退転', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.2, stackAtk: { per: 0.08, max: 12, on: 'hit' } }, desc: '5ターン攻撃力2.2倍。攻撃が当たるたび攻撃力+8%（最大12層）' },
+  conquerorStance: { id: 'conquerorStance', name: '覇王の構え', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.8, takenMult: 1.1, stackAtk: { per: 0.10, max: 12, on: 'hit' } }, desc: '5ターン攻撃力2.8倍・被ダメ1.1倍。攻撃が当たるたび攻撃力+10%（最大12層）' },
+  conquerorSlash: { id: 'conquerorSlash', name: '覇王断', mp: 80, ct: 8, type: 'atk', hits: 1, mult: 10, stackMult: { base: 10, per: 1.0 }, desc: '10倍の斬撃。闘気1層につき+1.0倍（最大22倍・層は使い切る）' },
+  manaSpring: { id: 'manaSpring', name: '魔力の泉', mp: 20, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, mpRegen: 0.06 }, desc: '5ターン、毎ターンMPが最大の6%回復' },
+  manaResonance: { id: 'manaResonance', name: '魔力共鳴', mp: 30, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, mpRegen: 0.05 }, desc: '5ターン攻撃力1.8倍。毎ターンMPが最大の5%回復' },
+  overflowMana: { id: 'overflowMana', name: '溢れる魔力', mp: 35, ct: 7, type: 'atk', hits: 1, mult: 4, mpScale: { base: 4, max: 12 }, desc: '4〜12倍の魔法（使う前の残りMPが多いほど強い）' },
+  manaCritical: { id: 'manaCritical', name: '魔力臨界', mp: 28, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.4, mpRegen: 0.06 }, desc: '5ターン攻撃力2.4倍。毎ターンMPが最大の6%回復' },
+  manaRunaway: { id: 'manaRunaway', name: '魔力暴走', mp: 45, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 3, takenMult: 1.1, mpRegen: 0.05 }, desc: '5ターン攻撃力3倍・被ダメ1.1倍。毎ターンMPが最大の5%回復' },
+  mageSummit: { id: 'mageSummit', name: '魔導の頂', mp: 70, ct: 8, type: 'atk', hits: 1, mult: 6, mpScale: { base: 6, max: 18 }, desc: '6〜18倍の魔法（使う前の残りMPが多いほど強い）' },
+  prayerGrace: { id: 'prayerGrace', name: '祈りの加護', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.12, max: 8, on: 'heal' } }, desc: '5ターン、回復するたび攻撃力+12%（最大8層）' },
+  graceRing: { id: 'graceRing', name: '加護の輪', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, takenMult: 0.85, stackAtk: { per: 0.10, max: 8, on: 'heal' } }, desc: '5ターン被ダメ0.85倍。回復するたび攻撃力+10%（最大8層）' },
+  graceJudgment: { id: 'graceJudgment', name: '加護の裁き', mp: 45, ct: 7, type: 'atk', hits: 1, mult: 6, stackMult: { base: 6, per: 1.0 }, desc: '6倍の裁き。加護1層につき+1.0倍（最大14倍・層は使い切る）' },
+  loveOath: { id: 'loveOath', name: '慈愛の誓い', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2, stackAtk: { per: 0.10, max: 10, on: 'heal' } }, desc: '5ターン攻撃力2倍。回復するたび攻撃力+10%（最大10層）' },
+  sanctuaryPrayer: { id: 'sanctuaryPrayer', name: '聖域の祈り', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.5, takenMult: 0.8, stackAtk: { per: 0.10, max: 10, on: 'heal' } }, desc: '5ターン攻撃力2.5倍・被ダメ0.8倍。回復するたび攻撃力+10%（最大10層）' },
+  heavenFavor: { id: 'heavenFavor', name: '天恵の裁き', mp: 75, ct: 8, type: 'atk', hits: 1, mult: 9, stackMult: { base: 9, per: 1.2 }, desc: '9倍の裁き。加護1層につき+1.2倍（最大21倍・層は使い切る）' },
+  creepingShadow: { id: 'creepingShadow', name: '忍び寄る影', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, critAdd: 0.3 }, desc: '5ターン、会心率+30%' },
+  sneakAttack: { id: 'sneakAttack', name: '不意打ち', mp: 28, ct: 5, type: 'atk', hits: 1, mult: 3, opener: { full: 8, other: 3, thr: 0.9 }, desc: '敵のHPが90%以上なら8倍、それ以外は3倍' },
+  assassinFlash: { id: 'assassinFlash', name: '暗殺の一閃', mp: 45, ct: 7, type: 'atk', hits: 1, mult: 5, opener: { full: 14, other: 5, thr: 0.9 }, desc: '敵のHPが90%以上なら14倍、それ以外は5倍' },
+  shadowWalk: { id: 'shadowWalk', name: '影渡り', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2, critAdd: 0.3 }, desc: '5ターン攻撃力2倍・会心率+30%' },
+  ambushStance: { id: 'ambushStance', name: '奇襲の構え', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 3, takenMult: 1.1, critAdd: 0.4 }, desc: '5ターン攻撃力3倍・被ダメ1.1倍・会心率+40%' },
+  absoluteShade: { id: 'absoluteShade', name: '絶影', mp: 75, ct: 8, type: 'atk', hits: 1, mult: 7, opener: { full: 20, other: 7, thr: 0.9 }, desc: '敵のHPが90%以上なら20倍、それ以外は7倍' }
 });
 
 const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 'ult', 'flameSlash', 'warGod', 'skySlash', 'fireball', 'magicshield', 'thunder', 'meteor', 'blaze', 'lightningStorm', 'ultima', 'regen', 'barrier', 'fullheal', 'highRegen', 'holyBarrier', 'saintPrayer', 'berserk', 'shura', 'hagun', 'tenma', 'kishin', 'blizzard', 'iceAge', 'cosmicNova', 'zeroAbs', 'meteorNova', 'resurrection', 'holyLight', 'requiem', 'goddess', 'eternal', 'heroic', 'heroAwaken', 'starSword', 'heroAdvent', 'skyStar', 'genesisRay',
@@ -162,7 +190,7 @@ const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 
   'shadowStep', 'rush', 'bladeDance', 'phantomSlash', 'swiftStance', 'shadowPierce', 'frenzyEdge', 'mirageStance', 'thousandCuts', 'nightParade', 'phantomAdvent', 'grandHeist', 'trumpCard', 'thousandMask', 'nightSky', 'swordGod', 'arcaneMiracle', 'starDust', 'skyMeteorite', 'endMagic', 'holyBolt', 'judgment', 'holyNova', 'divineWrath', 'angelMiracle', 'celestialLance', 'heavenStars', 'shuraSlash', 'thunderGod', 'holyBarrage', 'heavenLight', 'smite', 'assassinate', 'nightFall', 'mirageBlade', 'counterBlade',
   // M1 男キャラ
   'shieldBash', 'ironSmash', 'ironWall', 'counterSmash', 'bulwark', 'crushBlow', 'earthBreaker', 'fortress', 'titanGuard', 'bastion', 'unbreakable', 'giantCrush', 'guardianAdvent', 'guardianMiracle', 'shieldStorm', 'titanFall', 'guardianGod', 'aimShot', 'windVeil', 'tripleShot', 'rapidFire', 'rainArrows', 'hawkEye', 'piercingShot', 'sniperShot', 'windArrow', 'huntersMark', 'predatorStance', 'barrage', 'stormOfArrows', 'phantomVolley', 'archerAdvent', 'arrowMiracle', 'meteorArrow', 'starShower', 'skyArrow',
-  'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant'
+  'spiritStance', 'auraRelease', 'fightSlash', 'relentless', 'conquerorStance', 'conquerorSlash', 'manaSpring', 'manaResonance', 'overflowMana', 'manaCritical', 'manaRunaway', 'mageSummit', 'prayerGrace', 'graceRing', 'graceJudgment', 'loveOath', 'sanctuaryPrayer', 'heavenFavor', 'creepingShadow', 'sneakAttack', 'assassinFlash', 'shadowWalk', 'ambushStance', 'absoluteShade', 'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============

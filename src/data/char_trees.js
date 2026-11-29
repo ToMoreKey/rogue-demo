@@ -444,34 +444,42 @@ const ROUTE_DEFS = {
   stella: {
     sword: { at: 15,
       a: { name: '剣豪ルート', icon: '⚔️', color: '#e88b5a', desc: '一撃の火力を磨く剣の道', ms: [[5, 'ult'], [8, 'flameSlash'], [15, 'skySlash']] },
-      b: { name: '守護ルート', icon: '🛡️', color: '#7aa8e8', desc: '構えと結界で耐えて、返し刃で反撃する守りの道', ms: [[5, 'warGod'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'counterBlade']] } },
+      b: { name: '守護ルート', icon: '🛡️', color: '#7aa8e8', desc: '構えと結界で耐えて、返し刃で反撃する守りの道', ms: [[5, 'warGod'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'counterBlade']] },
+      c: { name: '闘気ルート', icon: '🔥', color: '#e8a24a', desc: '攻撃を当てるほど闘気が積み上がり、大技で解き放つ道', ms: [[5, 'spiritStance'], [10, 'auraRelease'], [15, 'fightSlash']] } },
     warrior: { at: 10,
       a: { name: '破軍ルート', icon: '💥', color: '#e85a5a', desc: '超高威力の一撃で決める道', ms: [[5, 'shura'], [10, 'hagun'], [15, 'tenma']] },
-      b: { name: '鬼神ルート', icon: '👹', color: '#c9487a', desc: '連斬と鬼神の構えで押し切る道', ms: [[5, 'shura'], [12, 'shuraSlash'], [20, 'kishin']] } }
+      b: { name: '鬼神ルート', icon: '👹', color: '#c9487a', desc: '連斬と鬼神の構えで押し切る道', ms: [[5, 'shura'], [12, 'shuraSlash'], [20, 'kishin']] },
+      c: { name: '覇気ルート', icon: '👑', color: '#d8863a', desc: '当てるほど膨れ上がる闘気で押し切る道', ms: [[5, 'relentless'], [12, 'conquerorStance'], [20, 'conquerorSlash']] } }
   },
   ruby: {
     magic: { at: 15,
       a: { name: '爆炎ルート', icon: '🔥', color: '#f0804a', desc: '高威力の炎魔法を極める道', ms: [[5, 'meteor'], [8, 'blaze'], [15, 'ultima']] },
-      b: { name: '結界ルート', icon: '⚡', color: '#7a9ff5', desc: '雷と結界で安定して戦う道', ms: [[5, 'lightningStorm'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'thunderGod']] } },
+      b: { name: '結界ルート', icon: '⚡', color: '#7a9ff5', desc: '雷と結界で安定して戦う道', ms: [[5, 'lightningStorm'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'thunderGod']] },
+      c: { name: '魔力循環ルート', icon: '🌀', color: '#6fa0ff', desc: '魔力を巡らせ、満ちた魔力で放つ道', ms: [[5, 'manaSpring'], [10, 'manaResonance'], [15, 'overflowMana']] } },
     mage: { at: 10,
       a: { name: '氷結ルート', icon: '❄️', color: '#6fd0f0', desc: '敵を凍らせて封じる道', ms: [[5, 'iceAge'], [15, 'zeroAbs']] },
-      b: { name: '星辰ルート', icon: '🌠', color: '#b48cff', desc: '星の爆発で一気に決める道', ms: [[10, 'cosmicNova'], [20, 'meteorNova']] } }
+      b: { name: '星辰ルート', icon: '🌠', color: '#b48cff', desc: '星の爆発で一気に決める道', ms: [[10, 'cosmicNova'], [20, 'meteorNova']] },
+      c: { name: '魔導ルート', icon: '🔮', color: '#9a7af0', desc: '魔力を回しながら高威力を放つ道', ms: [[5, 'manaCritical'], [12, 'manaRunaway'], [20, 'mageSummit']] } }
   },
   silia: {
     life: { at: 15,
       a: { name: '癒しルート', icon: '💚', color: '#58c98a', desc: '回復と結界で仲間を守る道', ms: [[5, 'fullheal'], [8, 'highRegen'], [11, 'holyBarrier'], [15, 'saintPrayer']] },
-      b: { name: '聖光ルート', icon: '☀️', color: '#f0d060', desc: '聖なる光で攻める道', ms: [[5, 'holyNova'], [10, 'holyBarrage'], [15, 'heavenLight']] } },
+      b: { name: '聖光ルート', icon: '☀️', color: '#f0d060', desc: '聖なる光で攻める道', ms: [[5, 'holyNova'], [10, 'holyBarrage'], [15, 'heavenLight']] },
+      c: { name: '加護ルート', icon: '🙏', color: '#e8c860', desc: '回復するたびに加護が積み上がり、裁きに変わる道', ms: [[5, 'prayerGrace'], [10, 'graceRing'], [15, 'graceJudgment']] } },
     cleric: { at: 10,
       a: { name: '蘇生ルート', icon: '🕊️', color: '#9bd0e8', desc: '全回復と奇跡で立て直す道', ms: [[5, 'holyLight'], [10, 'requiem'], [15, 'goddess'], [20, 'eternal']] },
-      b: { name: '神罰ルート', icon: '⚖️', color: '#d8a0f0', desc: '神の裁きで敵を討つ道', ms: [[5, 'holyLight'], [12, 'divineWrath'], [20, 'smite']] } }
+      b: { name: '神罰ルート', icon: '⚖️', color: '#d8a0f0', desc: '神の裁きで敵を討つ道', ms: [[5, 'holyLight'], [12, 'divineWrath'], [20, 'smite']] },
+      c: { name: '慈愛ルート', icon: '💞', color: '#f0a0c0', desc: '癒しを力に変え、聖域から裁く道', ms: [[5, 'loveOath'], [12, 'sanctuaryPrayer'], [20, 'heavenFavor']] } }
   },
   chloe: {
     sword: { at: 15,
       a: { name: '連撃ルート', icon: '🌀', color: '#e88b5a', desc: '手数と素早さで攻める道', ms: [[5, 'bladeDance'], [8, 'phantomSlash'], [11, 'swiftStance']] },
-      b: { name: '暗殺ルート', icon: '🗡️', color: '#8a7ad8', desc: '急所を狙う一撃必殺の道', ms: [[5, 'shadowPierce'], [10, 'assassinate'], [15, 'nightFall']] } },
+      b: { name: '暗殺ルート', icon: '🗡️', color: '#8a7ad8', desc: '急所を狙う一撃必殺の道', ms: [[5, 'shadowPierce'], [10, 'assassinate'], [15, 'nightFall']] },
+      c: { name: '奇襲ルート', icon: '🌑', color: '#6a5ac0', desc: '先手を取って仕留める、短期決戦の道', ms: [[5, 'creepingShadow'], [10, 'sneakAttack'], [15, 'assassinFlash']] } },
     warrior: { at: 10,
       a: { name: '千刃ルート', icon: '🌪️', color: '#e85a5a', desc: '無数の刃で圧倒する道', ms: [[5, 'mirageStance'], [10, 'thousandCuts'], [15, 'nightParade']] },
-      b: { name: '変幻ルート', icon: '🎭', color: '#c9487a', desc: '幻惑の連刃と降臨で戦う道', ms: [[5, 'mirageStance'], [12, 'mirageBlade'], [20, 'phantomAdvent']] } }
+      b: { name: '変幻ルート', icon: '🎭', color: '#c9487a', desc: '幻惑の連刃と降臨で戦う道', ms: [[5, 'mirageStance'], [12, 'mirageBlade'], [20, 'phantomAdvent']] },
+      c: { name: '影渡りルート', icon: '👤', color: '#7a4a9a', desc: '影に紛れて会心で畳みかける道', ms: [[5, 'shadowWalk'], [12, 'ambushStance'], [20, 'absoluteShade']] } }
   }
 };
 

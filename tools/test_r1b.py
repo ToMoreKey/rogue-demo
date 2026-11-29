@@ -56,7 +56,7 @@ with sync_playwright() as pw:
         const R = window.__rogue; const bad = [], used = new Set(); const passives = new Set();
         for (const cid of R.CHAR_IDS) {
             const trees = R.getCharTrees(cid);
-            if (trees.length !== (cid === 'dain' || cid === 'rio' ? 9 : 7)) bad.push(cid + ':trees=' + trees.length);
+            if (trees.length !== 9) bad.push(cid + ':trees=' + trees.length);
             for (const t of trees) {
                 let last = 0;
                 for (const m of t.milestones) {
