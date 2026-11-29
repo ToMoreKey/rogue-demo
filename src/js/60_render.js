@@ -1220,7 +1220,7 @@ function popDamage(who, text, cls) {
   // ダメージ数字はキャラ画像（.spr）の上に重ねて出す。大ダメージは赤＋ラベルで一目で分かるように
   const host = f.querySelector('.spr') || f;
   const s = document.createElement('span'); s.className = 'pop ' + cls + (isFxEnabled() ? tier : '');
-  s.textContent = !isFxEnabled() ? text : cls === 'crit' ? 'CRITICAL!\n' + text : (tier === ' huge' && who === 'enemy') ? '大ダメージ!\n' + text : text; host.appendChild(s);
+  s.textContent = !isFxEnabled() ? text : cls === 'crit' ? 'CRITICAL!\n' + text : text; host.appendChild(s);
   if (who === 'enemy' && (cls === 'crit' || tier === ' huge') && isFxEnabled()) { f.classList.add('hit-b'); clearTimeout(f._hb); f._hb = setTimeout(() => f.classList.remove('hit-b'), 500); }
   if (cls === 'crit' || tier === ' huge') battleImpact('big'); else if (who === 'player' && cls === 'bad') battleImpact('hit');
   setTimeout(() => s.remove(), 900);
