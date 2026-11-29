@@ -81,6 +81,7 @@ function showOptions() {
   el.id = 'options-screen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'オプション');
   el.innerHTML = `<div class="cr-box"><div class="cr-scroll" style="text-align:left"><div class="cr-title" style="text-align:center">⚙ オプション</div>
     <section class="cr-g"><h3>音量</h3><div id="opt-sound">${soundPanelHtml()}</div></section>
+    <section class="cr-g"><h3>自動設定（回復・薬）</h3><div class="auto-panel">${autoPanelHtml()}</div></section>
     <section class="cr-g"><h3>このゲームについて</h3><button type="button" class="btn" id="opt-credit">クレジットを見る</button></section></div>
     <button type="button" class="cr-close" id="opt-close">閉じる</button></div>`;
   const prev = document.activeElement;

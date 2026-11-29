@@ -1081,7 +1081,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v180';
+const APP_VERSION = 'rogue-v181';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -6186,9 +6186,9 @@ const ACTS = {
     const a = autoCfg(), dv = Number(d.d) || 0, c = v => autoPct(v + dv, v);
     if (d.k === 'healAt') a.healAt = c(a.healAt); else if (d.k === 'minHp') a.minHp = c(a.minHp);
     else if (d.k === 'potHpAt') a.potHp.at = c(a.potHp.at); else if (d.k === 'potMpAt') a.potMp.at = c(a.potMp.at); else return;
-    save(); openAutoModal();
+    try { save(); } catch (e) {} refreshAuto();
   },
-  autoTog(d) { const a = autoCfg(); if (d.k === 'potHp' || d.k === 'potMp') { a[d.k].on = !a[d.k].on; save(); openAutoModal(); } },
+  autoTog(d) { const a = autoCfg(); if (d.k === 'potHp' || d.k === 'potMp') { a[d.k].on = !a[d.k].on; try { save(); } catch (e) {} refreshAuto(); } },
   autoSkill() { G.opts.autoSkill = !G.opts.autoSkill; save(); renderBattle(); },
   skill(d) {
     const run = G.run; if (!run) return;
@@ -8542,6 +8542,10 @@ function renderStatus() {
         <p class="sub" style="margin:6px 0 0;font-size:11px">スキル発動時のエフェクトやボス激昂時の閃光・オーラ表示を切り替えます（ダメージ数字やログは常に表示されます）。</p>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
+        <b>⚙ 自動設定（回復・薬）</b>
+        <div class="auto-panel">${autoPanelHtml()}</div>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
           <button class="btn small ${!isAnalyticsOptOut() ? 'on' : ''}" data-act="toggleAnalyticsOptOut" aria-pressed="${!isAnalyticsOptOut()}">匿名の利用状況を送信する：${!isAnalyticsOptOut() ? 'ON' : 'OFF'}</button>
         </div>
@@ -8612,25 +8616,25 @@ function openBugReportModal(statusMsg, isErr) {
   if (agr) agr.addEventListener('change', syncState);
   syncState();
 }
-// 自動設定（回復スキルのHP・薬の自動使用・HPを払うスキルの下限）
-function openAutoModal() {
+// 自動設定（回復スキルのHP・薬の自動使用・HPを払うスキルの下限）。戦闘中のモーダル／ステータスのデータ／タイトルのオプションで共通
+function autoPanelHtml() {
   const a = autoCfg();
   const step = (k, v, lab, sub) => `<div class="row" style="align-items:center;gap:8px;margin:8px 0"><div style="flex:1;min-width:0"><b>${lab}</b>${sub ? `<div class="sub" style="font-size:11px">${sub}</div>` : ''}</div>
-    <button class="btn small" data-act="autoSet" data-k="${k}" data-d="-10" aria-label="${lab}を10%下げる">−</button><b style="min-width:3em;text-align:center" id="auto-v-${k}">${v}%</b><button class="btn small" data-act="autoSet" data-k="${k}" data-d="10" aria-label="${lab}を10%上げる">＋</button></div>`;
+    <button class="btn small" data-act="autoSet" data-k="${k}" data-d="-10" aria-label="${lab}を10%下げる">−</button><b style="min-width:3em;text-align:center">${v}%</b><button class="btn small" data-act="autoSet" data-k="${k}" data-d="10" aria-label="${lab}を10%上げる">＋</button></div>`;
   const tog = (k, on, lab) => `<button class="btn small ${on ? 'on' : ''}" data-act="autoTog" data-k="${k}" aria-pressed="${on}">${lab}：${on ? 'ON' : 'OFF'}</button>`;
+  return `${step('healAt', a.healAt, '回復スキルを使うHP', 'HPがこの値を下回ったら、回復スキルを使う')}
+    ${step('minHp', a.minHp, 'HPを払うスキルのHP下限', 'HPがこの値を下回っているときは、HPを払うスキルを使わない')}
+    <p class="sub" style="margin:10px 0 4px">薬の自動使用（探索中のみ。薬がなければ使われません）</p>
+    ${tog('potHp', a.potHp.on, '生命の薬を自動で使う')}
+    ${step('potHpAt', a.potHp.at, '　HPが下回ったら', '')}
+    ${tog('potMp', a.potMp.on, '魔力の薬を自動で使う')}
+    ${step('potMpAt', a.potMp.at, '　MPが下回ったら', '')}`;
+}
+function refreshAuto() { document.querySelectorAll('.auto-panel').forEach(e => { e.innerHTML = autoPanelHtml(); }); }
+function openAutoModal() {
   $('#m-sheet').innerHTML = `
     <h2 id="m-title">⚙ 自動設定</h2>
-    <div class="panel" style="margin:6px 0">
-      ${step('healAt', a.healAt, '回復スキルを使うHP', 'HPがこの値を下回ったら、回復スキルを使う')}
-      ${step('minHp', a.minHp, 'HPを払うスキルのHP下限', 'HPがこの値を下回っているときは、HPを払うスキルを使わない')}
-    </div>
-    <div class="panel" style="margin:6px 0">
-      <p class="sub" style="margin:0 0 4px">薬の自動使用（探索中のみ。薬がなければ使われません）</p>
-      ${tog('potHp', a.potHp.on, '生命の薬を自動で使う')}
-      ${step('potHpAt', a.potHp.at, '　HPが下回ったら', '')}
-      ${tog('potMp', a.potMp.on, '魔力の薬を自動で使う')}
-      ${step('potMpAt', a.potMp.at, '　MPが下回ったら', '')}
-    </div>
+    <div class="panel auto-panel" style="margin:6px 0">${autoPanelHtml()}</div>
     <div class="act"><button class="btn primary" data-act="autoClose">閉じる</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }
@@ -10343,6 +10347,7 @@ function showOptions() {
   el.id = 'options-screen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'オプション');
   el.innerHTML = `<div class="cr-box"><div class="cr-scroll" style="text-align:left"><div class="cr-title" style="text-align:center">⚙ オプション</div>
     <section class="cr-g"><h3>音量</h3><div id="opt-sound">${soundPanelHtml()}</div></section>
+    <section class="cr-g"><h3>自動設定（回復・薬）</h3><div class="auto-panel">${autoPanelHtml()}</div></section>
     <section class="cr-g"><h3>このゲームについて</h3><button type="button" class="btn" id="opt-credit">クレジットを見る</button></section></div>
     <button type="button" class="cr-close" id="opt-close">閉じる</button></div>`;
   const prev = document.activeElement;
@@ -11480,7 +11485,7 @@ function boot() {
 window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save,
-  autoCfg, autoSanitize, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   TUNE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,

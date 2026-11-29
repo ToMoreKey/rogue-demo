@@ -1683,6 +1683,10 @@ function renderStatus() {
         <p class="sub" style="margin:6px 0 0;font-size:11px">スキル発動時のエフェクトやボス激昂時の閃光・オーラ表示を切り替えます（ダメージ数字やログは常に表示されます）。</p>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
+        <b>⚙ 自動設定（回復・薬）</b>
+        <div class="auto-panel">${autoPanelHtml()}</div>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
           <button class="btn small ${!isAnalyticsOptOut() ? 'on' : ''}" data-act="toggleAnalyticsOptOut" aria-pressed="${!isAnalyticsOptOut()}">匿名の利用状況を送信する：${!isAnalyticsOptOut() ? 'ON' : 'OFF'}</button>
         </div>
@@ -1753,25 +1757,25 @@ function openBugReportModal(statusMsg, isErr) {
   if (agr) agr.addEventListener('change', syncState);
   syncState();
 }
-// 自動設定（回復スキルのHP・薬の自動使用・HPを払うスキルの下限）
-function openAutoModal() {
+// 自動設定（回復スキルのHP・薬の自動使用・HPを払うスキルの下限）。戦闘中のモーダル／ステータスのデータ／タイトルのオプションで共通
+function autoPanelHtml() {
   const a = autoCfg();
   const step = (k, v, lab, sub) => `<div class="row" style="align-items:center;gap:8px;margin:8px 0"><div style="flex:1;min-width:0"><b>${lab}</b>${sub ? `<div class="sub" style="font-size:11px">${sub}</div>` : ''}</div>
-    <button class="btn small" data-act="autoSet" data-k="${k}" data-d="-10" aria-label="${lab}を10%下げる">−</button><b style="min-width:3em;text-align:center" id="auto-v-${k}">${v}%</b><button class="btn small" data-act="autoSet" data-k="${k}" data-d="10" aria-label="${lab}を10%上げる">＋</button></div>`;
+    <button class="btn small" data-act="autoSet" data-k="${k}" data-d="-10" aria-label="${lab}を10%下げる">−</button><b style="min-width:3em;text-align:center">${v}%</b><button class="btn small" data-act="autoSet" data-k="${k}" data-d="10" aria-label="${lab}を10%上げる">＋</button></div>`;
   const tog = (k, on, lab) => `<button class="btn small ${on ? 'on' : ''}" data-act="autoTog" data-k="${k}" aria-pressed="${on}">${lab}：${on ? 'ON' : 'OFF'}</button>`;
+  return `${step('healAt', a.healAt, '回復スキルを使うHP', 'HPがこの値を下回ったら、回復スキルを使う')}
+    ${step('minHp', a.minHp, 'HPを払うスキルのHP下限', 'HPがこの値を下回っているときは、HPを払うスキルを使わない')}
+    <p class="sub" style="margin:10px 0 4px">薬の自動使用（探索中のみ。薬がなければ使われません）</p>
+    ${tog('potHp', a.potHp.on, '生命の薬を自動で使う')}
+    ${step('potHpAt', a.potHp.at, '　HPが下回ったら', '')}
+    ${tog('potMp', a.potMp.on, '魔力の薬を自動で使う')}
+    ${step('potMpAt', a.potMp.at, '　MPが下回ったら', '')}`;
+}
+function refreshAuto() { document.querySelectorAll('.auto-panel').forEach(e => { e.innerHTML = autoPanelHtml(); }); }
+function openAutoModal() {
   $('#m-sheet').innerHTML = `
     <h2 id="m-title">⚙ 自動設定</h2>
-    <div class="panel" style="margin:6px 0">
-      ${step('healAt', a.healAt, '回復スキルを使うHP', 'HPがこの値を下回ったら、回復スキルを使う')}
-      ${step('minHp', a.minHp, 'HPを払うスキルのHP下限', 'HPがこの値を下回っているときは、HPを払うスキルを使わない')}
-    </div>
-    <div class="panel" style="margin:6px 0">
-      <p class="sub" style="margin:0 0 4px">薬の自動使用（探索中のみ。薬がなければ使われません）</p>
-      ${tog('potHp', a.potHp.on, '生命の薬を自動で使う')}
-      ${step('potHpAt', a.potHp.at, '　HPが下回ったら', '')}
-      ${tog('potMp', a.potMp.on, '魔力の薬を自動で使う')}
-      ${step('potMpAt', a.potMp.at, '　MPが下回ったら', '')}
-    </div>
+    <div class="panel auto-panel" style="margin:6px 0">${autoPanelHtml()}</div>
     <div class="act"><button class="btn primary" data-act="autoClose">閉じる</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }

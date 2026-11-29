@@ -34,9 +34,15 @@ with sync_playwright() as p:
       p.hp = R.maxHp(p); o.sacHigh = R.sacrificeOk('__t') === true; a.minHp = 90; p.hp = Math.floor(R.maxHp(p) * 0.8); o.sacLimit = R.sacrificeOk('__t') === false;
       delete R.SK.__t; G.run = null;
       // 設定画面: +/−で10%刻み、上下限
-      a.healAt = 80; R.ACTS.autoSet({ k: 'healAt', d: '10' }); const h1 = a.healAt; R.ACTS.autoSet({ k: 'healAt', d: '10' }); R.ACTS.autoSet({ k: 'healAt', d: '10' }); o.step = [h1, a.healAt].join(',');
+      R.openAutoModal(); a.healAt = 80; R.ACTS.autoSet({ k: 'healAt', d: '10' }); const h1 = a.healAt; R.ACTS.autoSet({ k: 'healAt', d: '10' }); R.ACTS.autoSet({ k: 'healAt', d: '10' }); o.step = [h1, a.healAt].join(',');
       R.ACTS.autoTog({ k: 'potMp' }); o.tog = a.potMp.on === false;
-      o.ui = document.querySelector('#m-sheet').textContent.includes('自動設定');
+      o.ui = document.querySelector('#m-sheet').textContent.includes('自動設定') && document.querySelector('#m-sheet .auto-panel').textContent.includes('90%');
+      // データタブ（ステータス）にも同じ設定がある
+      R.closeModal(); G.view = 'status'; R.renderAll(); const ap = document.querySelectorAll('#view-status .auto-panel, .auto-panel'); o.dataTab = ap.length > 0 && ap[0].textContent.includes('回復スキルを使うHP');
+      const before = R.autoCfg().minHp; R.ACTS.autoSet({ k: 'minHp', d: '-10' }); o.dataSync = R.autoCfg().minHp === before - 10 && ap[0].textContent.includes((before - 10) + '%');
+      // タイトルのオプションにもある
+      R.showOptions(); o.title = !!document.querySelector('#options-screen .auto-panel') && document.querySelector('#options-screen').textContent.includes('自動設定');
+      R.ACTS.autoTog({ k: 'potHp' }); o.titleTog = document.querySelector('#options-screen .auto-panel').textContent.includes('生命の薬を自動で使う：OFF');
       return o; }""")
     print(r)
     check('既定は薬OFF・回復80%・下限50%', r['def'] == '{"healAt":80,"potHp":{"on":false,"at":40},"potMp":{"on":false,"at":20},"minHp":50}', r['def'])
@@ -47,6 +53,8 @@ with sync_playwright() as p:
     check('保存値は10%刻み・10〜90%に整う', r['san'] == '10,90,true,30,20', r['san'])
     check('HPを払うスキル: 下限未満では使わない', r['sacLow'] and r['sacHigh'] and r['sacLimit'], r)
     check('設定画面: 10%刻みで上限90%・ON/OFF', r['step'] == '90,90' and r['tog'] and r['ui'], r)
+    check('データタブにも自動設定があり、操作が反映される', r['dataTab'] and r['dataSync'], r)
+    check('タイトルのオプションにも自動設定があり、操作が反映される', r['title'] and r['titleTog'], r)
     check('JSエラーなし', not errs, errs)
     b.close()
 print('RESULT: OK' if not fails else 'RESULT: FAIL ' + str(fails))

@@ -97,9 +97,9 @@ const ACTS = {
     const a = autoCfg(), dv = Number(d.d) || 0, c = v => autoPct(v + dv, v);
     if (d.k === 'healAt') a.healAt = c(a.healAt); else if (d.k === 'minHp') a.minHp = c(a.minHp);
     else if (d.k === 'potHpAt') a.potHp.at = c(a.potHp.at); else if (d.k === 'potMpAt') a.potMp.at = c(a.potMp.at); else return;
-    save(); openAutoModal();
+    try { save(); } catch (e) {} refreshAuto();
   },
-  autoTog(d) { const a = autoCfg(); if (d.k === 'potHp' || d.k === 'potMp') { a[d.k].on = !a[d.k].on; save(); openAutoModal(); } },
+  autoTog(d) { const a = autoCfg(); if (d.k === 'potHp' || d.k === 'potMp') { a[d.k].on = !a[d.k].on; try { save(); } catch (e) {} refreshAuto(); } },
   autoSkill() { G.opts.autoSkill = !G.opts.autoSkill; save(); renderBattle(); },
   skill(d) {
     const run = G.run; if (!run) return;
