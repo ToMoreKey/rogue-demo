@@ -7,7 +7,7 @@ const HAIR_CFG = {
   stella: { h: [[28, 58]],           s: [0.45, 1], l: [0.40, 0.86], y: 132 },
   silia:  { h: [[200, 290]],         s: [0.05, 0.38], l: [0.50, 0.93], y: 150 },
   chloe:  { h: [[0, 22], [335, 360]],          s: [0.18, 0.46], l: [0.15, 0.56], y: 118 },
-  dain:   { h: [[0, 360]],                    s: [0, 0.35], l: [0.09, 0.24], y: 80 },   // 黒髪（前髪の見える範囲）
+  dain:   { h: [[0, 360]],                    s: [0, 0.35], l: [0.09, 0.24], y: 80, box: [84, 28, 132, 54] },   // 黒髪（前髪の見える範囲）
   rio:    { h: [[5, 40]],                     s: [0.3, 1], l: [0.12, 0.6], y: 100 }
 };
 const _hairCache = new Map(), _hairBusy = new Set();
@@ -33,9 +33,10 @@ function hairRecolorData(data, w, hh, cfg, tg) {
   const L = new Float32Array(N), S = new Float32Array(N), HU = new Float32Array(N);
   const mask = new Uint8Array(N);   // 1=髪(判定) 2=髪(ハイライトの穴埋め)
   const op = i => data[i * 4 + 3] >= 128;
+  const bx = cfg.box, inBox = (x, y) => !bx || (x >= bx[0] && x <= bx[2] && y >= bx[1] && y <= bx[3]);   // box: 髪がある範囲だけに限定（兜の縁などを染めない）
   let sumL = 0, cnt = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
-    const k = y * w + x; if (!op(k)) continue;
+    const k = y * w + x; if (!op(k) || !inBox(x, y)) continue;
     const [h, s, l] = _rgb2hsl(data[k * 4], data[k * 4 + 1], data[k * 4 + 2]);
     HU[k] = h; S[k] = s; L[k] = l;
     if (s < cfg.s[0] || s > cfg.s[1] || l < cfg.l[0] || l > cfg.l[1]) continue;
@@ -59,7 +60,7 @@ function hairRecolorData(data, w, hh, cfg, tg) {
   for (let pass = 0; pass < 2; pass++) {
     const add = [];
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < w - 1; x++) {
-      const k = y * w + x; if (mask[k] || !op(k)) continue;
+      const k = y * w + x; if (mask[k] || !op(k) || !inBox(x, y)) continue;
       if (L[k] < 0.2) continue;                                              // 輪郭線は除く
       if (HU[k] >= 8 && HU[k] <= 45 && S[k] > 0.5 && L[k] > 0.7) continue;   // 肌は除く
       if (nb(k) >= 6) add.push(k);
@@ -71,7 +72,7 @@ function hairRecolorData(data, w, hh, cfg, tg) {
   const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], seen = new Uint8Array(N);
   const cand = k => !mask[k] && op(k) && L[k] >= 0.3 && !(HU[k] >= 8 && HU[k] <= 45 && S[k] > 0.5 && L[k] > 0.7) && (S[k] < 0.35 || L[k] > 0.8);
   for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
-    const k0 = y * w + x; if (seen[k0] || !cand(k0)) continue;
+    const k0 = y * w + x; if (seen[k0] || !inBox(x, y) || !cand(k0)) continue;
     const comp = [k0], st = [k0]; seen[k0] = 1; let hair = 0, other = 0, dark = 0, big = false;
     const bseen = new Set();
     while (st.length) {
@@ -90,7 +91,7 @@ function hairRecolorData(data, w, hh, cfg, tg) {
   const hc = (cfg.h[0][0] + cfg.h[0][1]) / 2, near = h => Math.min(Math.abs(h - hc), 360 - Math.abs(h - hc)) <= 35;
   const edge = [];
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const k = y * w + x; if (mask[k] || !op(k) || L[k] < 0.2 || S[k] < 0.08) continue;
+    const k = y * w + x; if (mask[k] || !op(k) || !inBox(x, y) || L[k] < 0.2 || S[k] < 0.08) continue;
     if (HU[k] >= 8 && HU[k] <= 45 && S[k] > 0.5 && L[k] > 0.7) continue;
     if (near(HU[k]) && nb(k) >= 4) edge.push(k);
   }

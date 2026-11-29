@@ -112,7 +112,7 @@ with sync_playwright() as pw:
       }
       return out; }""")
     for k, v in r.items():
-        check(f'髪染め {k}: 色が変わり、髪以外は残る', v[0] and 0.03 < v[1] < 0.5, v)
+        check(f'髪染め {k}: 色が変わり、髪以外は残る', v[0] and (0.015 if k == 'dain' else 0.03) < v[1] < 0.5, v)
     # 引く演出（?reveal=1 で有効）
     pg.goto(URL + '?reveal=1'); pg.wait_for_timeout(600)
     pg.evaluate("() => { G._titleUp = false; G.p.gacha.drops = 50; __rogue.renderAll(); }")
