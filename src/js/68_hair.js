@@ -7,7 +7,7 @@ const HAIR_CFG = {
   stella: { h: [[28, 58]],           s: [0.45, 1], l: [0.40, 0.86], y: 132 },
   silia:  { h: [[200, 290]],         s: [0.05, 0.38], l: [0.50, 0.93], y: 150 },
   chloe:  { h: [[0, 22], [335, 360]],          s: [0.18, 0.46], l: [0.15, 0.56], y: 118 },
-  dain:   { h: [[0, 360]],                    s: [0, 1], l: [0.09, 0.24], y: 80, k: 3.5, rim: true, boxes: [[80, 36, 125, 52, 0, 0.36], [82, 50, 118, 58, 0, 0.26], [74, 38, 86, 61, 0, 0.26], [118, 34, 129, 61, 0, 0.26]] },   // 黒髪（前髪の見える範囲）
+  dain:   { h: [[0, 360]],                    s: [0, 1], l: [0.09, 0.24], y: 80, k: 3.5, rim: 3, boxes: [[80, 36, 119, 52, 0, 0.36], [82, 50, 118, 58, 0, 0.26], [74, 38, 86, 61, 0, 0.26], [118, 50, 124, 61, 0, 0.26]] },   // 黒髪（前髪の見える範囲）
   rio:    { h: [[5, 40]],                     s: [0.3, 1], l: [0.12, 0.6], y: 100 }
 };
 const _hairCache = new Map(), _hairBusy = new Set();
@@ -33,7 +33,7 @@ function hairRecolorData(data, w, hh, cfg, tg) {
   const L = new Float32Array(N), S = new Float32Array(N), HU = new Float32Array(N);
   const mask = new Uint8Array(N);   // 1=髪(判定) 2=髪(ハイライトの穴埋め)
   const op = i => data[i * 4 + 3] >= 128;
-  const bxs = cfg.boxes || (cfg.box ? [cfg.box] : null), boxOf = (x, y) => bxs && bxs.find(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]), rim = (x, y) => cfg.rim && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const xx = x + dx, yy = y + dy; return xx < 0 || yy < 0 || xx >= w || yy >= hh || data[(yy * w + xx) * 4 + 3] < 128; });   // rim: 外周の輪郭画素は染めない
+  const bxs = cfg.boxes || (cfg.box ? [cfg.box] : null), boxOf = (x, y) => bxs && bxs.find(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]), rim = (x, y) => { const r = +cfg.rim || 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (!dx && !dy) continue; const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= hh || data[(yy * w + xx) * 4 + 3] < 128) return true; } return false; };   // rim: 外周の輪郭画素は染めない
   const inBox = (x, y) => (!bxs || boxOf(x, y)) && !rim(x, y);   // box: 髪がある範囲だけに限定（兜の縁などを染めない）
   let sumL = 0, cnt = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
