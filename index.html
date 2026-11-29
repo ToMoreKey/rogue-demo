@@ -1077,7 +1077,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v166';
+const APP_VERSION = 'rogue-v167';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -10771,7 +10771,7 @@ const HAIR_CFG = {
   stella: { h: [[28, 58]],           s: [0.45, 1], l: [0.40, 0.86], y: 132 },
   silia:  { h: [[200, 290]],         s: [0.05, 0.38], l: [0.50, 0.93], y: 150 },
   chloe:  { h: [[0, 22], [335, 360]],          s: [0.18, 0.46], l: [0.15, 0.56], y: 118 },
-  dain:   { h: [[0, 360]],                    s: [0, 0.35], l: [0.09, 0.24], y: 80, box: [84, 28, 132, 54] },   // 黒髪（前髪の見える範囲）
+  dain:   { h: [[0, 360]],                    s: [0, 0.35], l: [0.09, 0.24], y: 80, box: [84, 28, 121, 52], rim: true },   // 黒髪（前髪の見える範囲）
   rio:    { h: [[5, 40]],                     s: [0.3, 1], l: [0.12, 0.6], y: 100 }
 };
 const _hairCache = new Map(), _hairBusy = new Set();
@@ -10797,7 +10797,8 @@ function hairRecolorData(data, w, hh, cfg, tg) {
   const L = new Float32Array(N), S = new Float32Array(N), HU = new Float32Array(N);
   const mask = new Uint8Array(N);   // 1=髪(判定) 2=髪(ハイライトの穴埋め)
   const op = i => data[i * 4 + 3] >= 128;
-  const bx = cfg.box, inBox = (x, y) => !bx || (x >= bx[0] && x <= bx[2] && y >= bx[1] && y <= bx[3]);   // box: 髪がある範囲だけに限定（兜の縁などを染めない）
+  const bx = cfg.box, rim = (x, y) => cfg.rim && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const xx = x + dx, yy = y + dy; return xx < 0 || yy < 0 || xx >= w || yy >= hh || data[(yy * w + xx) * 4 + 3] < 128; });   // rim: 外周の輪郭画素は染めない
+  const inBox = (x, y) => (!bx || (x >= bx[0] && x <= bx[2] && y >= bx[1] && y <= bx[3])) && !rim(x, y);   // box: 髪がある範囲だけに限定（兜の縁などを染めない）
   let sumL = 0, cnt = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
     const k = y * w + x; if (!op(k) || !inBox(x, y)) continue;
