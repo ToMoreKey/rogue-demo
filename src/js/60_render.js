@@ -1731,11 +1731,11 @@ function openBugReportModal(statusMsg, isErr) {
     </div>
     <div style="margin:8px 0">
       <label for="br-diag" style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px">送信される診断情報（読み取り専用）</label>
-      <textarea id="br-diag" readonly style="width:100%;box-sizing:border-box;height:58px;background:#0d111a;color:#8b949e;border:1px solid #2b3245;border-radius:6px;padding:6px;font-size:11px">${esc(diag)}</textarea>
+      <textarea id="br-diag" readonly style="width:100%;box-sizing:border-box;height:96px;background:#0d111a;color:#8b949e;border:1px solid #2b3245;border-radius:6px;padding:6px;font-size:11px">${esc(diag)}</textarea>
     </div>
     <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;margin:8px 0;cursor:pointer">
       <input type="checkbox" id="br-agree" style="margin-top:2px">
-      <span>内容と診断情報（セーブデータ・名前は含みません）を送信することに同意します</span>
+      <span>内容と診断情報（端末情報・セーブデータの概要を含みます。ニックネームは含みません）を送信することに同意します</span>
     </label>
     <p id="br-hint" style="color:#e3b341;font-size:12px;margin:6px 0;min-height:16px"></p>
     <div class="act" style="gap:8px">

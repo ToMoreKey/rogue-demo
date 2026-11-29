@@ -60,7 +60,40 @@ function buildBugDiag() {
   const df = run && run.df ? run.df.id : '-';
   const tut = G && G.tutorial ? (G.tutorial.done ? 'done' : 's' + G.tutorial.step) : '-';
   const hp = run && p ? `${Math.round(Number(p.hp) || 0)}/${maxHp(p)}` : '-';
-  return `build=${b}; ver=${ver}; plat=${plat}; vp=${vw}x${vh}; ua=${parseUaShort()}; lv=${lv}; dg=${dg}; df=${df}; fl=${fl}; hp=${hp}; tut=${tut}; spd=${G && G.opts ? G.opts.speed : 1}; paused=${G && G.paused ? 1 : 0}; view=${view}; err=${err}`;
+  const base = `build=${b}; ver=${ver}; plat=${plat}; vp=${vw}x${vh}; ua=${parseUaShort()}; lv=${lv}; dg=${dg}; df=${df}; fl=${fl}; hp=${hp}; tut=${tut}; spd=${G && G.opts ? G.opts.speed : 1}; paused=${G && G.paused ? 1 : 0}; view=${view}; err=${err}`;
+  return base + '; ' + bugDeviceInfo() + '; ' + bugSaveInfo();
+}
+// 値の中の「; 」「=」は区切りと混ざるので置き換える
+function bugClean(v, max) { return String(v == null ? '-' : v).replace(/;\s*/g, ',').replace(/[\r\n]+/g, ' ').slice(0, max || 80) || '-'; }
+// 端末情報（機種・OS・ブラウザの版・画面・言語・メモリ・通信）。個人を特定する値（IDなど）は含めない
+function bugDeviceInfo() {
+  const n = typeof navigator !== 'undefined' ? navigator : {}, w = typeof window !== 'undefined' ? window : {};
+  const ua = n.userAgent || '';
+  const am = /Android\s([\d.]+);\s*([^;)]+)/i.exec(ua), im = /OS\s([\d_]+)\slike Mac OS X/i.exec(ua), cm = /(?:Chrome|CriOS)\/([\d.]+)/i.exec(ua), sm = /Version\/([\d.]+)/i.exec(ua);
+  const os = am ? 'Android ' + am[1] : im ? 'iOS ' + im[1].replace(/_/g, '.') : '-';
+  const model = am ? am[2].replace(/\sBuild.*$/i, '').trim() : '-';
+  const br = cm ? 'Chrome ' + cm[1] : sm ? 'Safari ' + sm[1] : '-';
+  const cn = n.connection || {};
+  const scr = w.screen ? `${w.screen.width}x${w.screen.height}` : '-';
+  const ori = w.screen && w.screen.orientation ? w.screen.orientation.type : '-';
+  return [`os=${bugClean(os)}`, `model=${bugClean(model)}`, `br=${bugClean(br)}`, `dpr=${bugClean(w.devicePixelRatio)}`, `scr=${scr}`, `lang=${bugClean(n.language)}`,
+    `mem=${bugClean(n.deviceMemory)}GB`, `cpu=${bugClean(n.hardwareConcurrency)}`, `net=${n.onLine === false ? 'offline' : 'online'}/${bugClean(cn.effectiveType)}`, `ori=${bugClean(ori)}`, `uafull=${bugClean(ua, 220)}`].join('; ');
+}
+// セーブデータの概要（ニックネームやIDは含めない。数値と名前のない状態のみ）
+function bugSaveInfo() {
+  const p = G && G.p ? G.p : null;
+  if (!p) return 'save=none';
+  let cells = 0; try { const cl = p.cleared || {}; for (const dg of DUNGEONS) if (cl[dg.id]) for (const df of DIFFS) if (cl[dg.id][df.id]) cells++; } catch (e) {}
+  let size = '-'; try { const raw = localStorage.getItem(SAVE_KEY); size = raw ? raw.length : 0; } catch (e) {}
+  const it = x => x ? `${x.star || 0}★r${x.rarity || 0}` : '-';
+  const ch = p.chars && p.chars[p.skin]; let spt = 0; try { for (const v of Object.values((ch && ch.skillPts) || {})) spt += Number(v) || 0; } catch (e) {}
+  const g = p.gacha || {}, a = (G.opts && G.opts.auto) || {};
+  const cnt = o => o ? Object.keys(o).length : 0;
+  return [`savev=${typeof SAVE_VERSION !== 'undefined' ? SAVE_VERSION : '-'}`, `savesz=${size}`, `hero=${bugClean(p.skin)}`, `exp=${Math.round(Number(p.exp) || 0)}`, `gold=${Math.round(Number(p.gold) || 0)}`, `bank=${Math.round(Number(p.bank) || 0)}`,
+    `sp=${Number(p.sp) || 0}`, `spt=${spt}`, `wp=${it(p.weapon)}`, `am=${it(p.armor)}`, `bag=${(p.bag || []).length}/${p.bagCap || '-'}`,
+    `pot=${(p.potions && p.potions.hp) || 0}/${(p.potions && p.potions.mp) || 0}`, `clr=${cells}`, `p1=${p.part1Cleared ? 1 : 0}`, `end=${p.ending ? 1 : 0}`,
+    `twr=${(p.tower && p.tower.best) || 0}`, `gch=${cnt(g.owned)}`, `dex=${p.dex ? cnt(p.dex.enemies) + '/' + cnt(p.dex.items) : '-'}`,
+    `auto=${a.healAt || '-'}/${a.potHp && a.potHp.on ? a.potHp.at : 'off'}/${a.potMp && a.potMp.on ? a.potMp.at : 'off'}/${a.minHp || '-'}`].join('; ');
 }
 function isBugReportConfigured() {
   return !!(BUGREPORT_CFG.reportUrl && BUGREPORT_CFG.entryKind && BUGREPORT_CFG.entryText && BUGREPORT_CFG.entryDiag);
