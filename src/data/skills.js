@@ -147,12 +147,22 @@ Object.assign(SK, {
   unyieldingGiant: { id: 'unyieldingGiant', name: '不屈の巨人', mp: 65, ct: 8, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 3, takenMult: 0.7, defToAtk: 0.8, stackAtk: { per: 0.4, max: 10 } }, desc: '6ターン攻撃力3倍・被ダメ0.7倍・防御力の80%を攻撃に加算。攻撃を受けるたび攻撃力+40%（最大10回）' }
 });
 
+// ---- M2: リオの狩猟ルート（矢が当たるたび「狩りの印」が積み上がる） ----
+Object.assign(SK, {
+  tailwindMark: { id: 'tailwindMark', name: '追い風の印', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.10, max: 10, on: 'hit' } }, desc: '5ターン、矢が当たるたび攻撃力+10%（最大10層）' },
+  huntSignal: { id: 'huntSignal', name: '狩りの号砲', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.08, max: 10, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+8%（最大10層）' },
+  finishingArrow: { id: 'finishingArrow', name: '仕留めの矢', mp: 50, ct: 7, type: 'atk', hits: 1, mult: 7, stackMult: { base: 7, per: 0.6 }, desc: '7倍の一矢。印1層につき+0.6倍（最大13倍・層は使い切る）' },
+  preyTracking: { id: 'preyTracking', name: '獲物の追跡', mp: 22, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.07, max: 12, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+7%（最大12層）' },
+  huntKingOath: { id: 'huntKingOath', name: '狩猟王の誓い', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.4, takenMult: 1.1, stackAtk: { per: 0.08, max: 12, on: 'hit' } }, desc: '5ターン攻撃力2.4倍・被ダメ1.1倍。矢が当たるたび攻撃力+8%（最大12層）' },
+  curtainArrow: { id: 'curtainArrow', name: '終幕の矢', mp: 80, ct: 8, type: 'atk', hits: 1, mult: 10, stackMult: { base: 10, per: 0.9 }, desc: '10倍の一矢。印1層につき+0.9倍（最大20倍・層は使い切る）' }
+});
+
 const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 'ult', 'flameSlash', 'warGod', 'skySlash', 'fireball', 'magicshield', 'thunder', 'meteor', 'blaze', 'lightningStorm', 'ultima', 'regen', 'barrier', 'fullheal', 'highRegen', 'holyBarrier', 'saintPrayer', 'berserk', 'shura', 'hagun', 'tenma', 'kishin', 'blizzard', 'iceAge', 'cosmicNova', 'zeroAbs', 'meteorNova', 'resurrection', 'holyLight', 'requiem', 'goddess', 'eternal', 'heroic', 'heroAwaken', 'starSword', 'heroAdvent', 'skyStar', 'genesisRay',
   // R1b 追加（キャラ専用）
   'shadowStep', 'rush', 'bladeDance', 'phantomSlash', 'swiftStance', 'shadowPierce', 'frenzyEdge', 'mirageStance', 'thousandCuts', 'nightParade', 'phantomAdvent', 'grandHeist', 'trumpCard', 'thousandMask', 'nightSky', 'swordGod', 'arcaneMiracle', 'starDust', 'skyMeteorite', 'endMagic', 'holyBolt', 'judgment', 'holyNova', 'divineWrath', 'angelMiracle', 'celestialLance', 'heavenStars', 'shuraSlash', 'thunderGod', 'holyBarrage', 'heavenLight', 'smite', 'assassinate', 'nightFall', 'mirageBlade', 'counterBlade',
   // M1 男キャラ
   'shieldBash', 'ironSmash', 'ironWall', 'counterSmash', 'bulwark', 'crushBlow', 'earthBreaker', 'fortress', 'titanGuard', 'bastion', 'unbreakable', 'giantCrush', 'guardianAdvent', 'guardianMiracle', 'shieldStorm', 'titanFall', 'guardianGod', 'aimShot', 'windVeil', 'tripleShot', 'rapidFire', 'rainArrows', 'hawkEye', 'piercingShot', 'sniperShot', 'windArrow', 'huntersMark', 'predatorStance', 'barrage', 'stormOfArrows', 'phantomVolley', 'archerAdvent', 'arrowMiracle', 'meteorArrow', 'starShower', 'skyArrow',
-  'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant'
+  'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============

@@ -429,7 +429,7 @@ function useSkillEffect(id) {
       if (g.defMult) parts.push(`防御力が${g.defMult}倍`);
       if (g.allMult) parts.push(`全ステータスが${g.allMult}倍`);
       if (g.takenMult) parts.push(`被ダメージが${g.takenMult}倍`);
-      if (g.stackAtk) parts.push(`攻撃を受けるたび攻撃力+${Math.round(g.stackAtk.per * 100)}%（最大${g.stackAtk.max}回）`);
+      if (g.stackAtk) parts.push(`${g.stackAtk.on === 'hit' ? '矢が当たる' : '攻撃を受ける'}たび攻撃力+${Math.round(g.stackAtk.per * 100)}%（最大${g.stackAtk.max}回）`);
       if (g.defToAtk) parts.push(`防御力の${Math.round(g.defToAtk * 100)}%を攻撃に加算`);
       addLog(`${s.name}！ ${parts.join('・')}になった！`, 'l-good');
     }
@@ -498,6 +498,7 @@ function playerAct() {
     const dmg = calcDmg(pa * skMult * (crit ? 1.5 : 1) * te.dmgMult * pb.dmgMult * bossMult, en.def);
     en.hp = Math.max(0, en.hp - dmg); dealt += dmg; hits++; if (crit) crits++;
     popDamage('enemy', String(dmg), crit ? 'crit' : 'dmg');
+    if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'hit' && !s.stackMult && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 狩りの印（当てるたび層が増える）
   }
   hitFlash('enemy'); playAttackMotion();
   if (id !== 'attack' && typeof playSkillFx === 'function') playSkillFx(id, Math.max(1, hits || s.hits || 1));
@@ -535,7 +536,7 @@ function enemyAct() {
   if (run.gen && run.gen.turns > 0) { run.gen.turns--; if (run.gen.turns === 0) run.gen = null; }
   if (run.defBuff > 0) run.defBuff--;
   p.hp = Math.max(0, p.hp - dmg);
-  if (run.gen && run.gen.stackAtk && dmg > 0 && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 被弾の層
+  if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on !== 'hit' && dmg > 0 && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 被弾の層
   if (run.enemy && run.enemy.boss && dmg > 0) run.bossHitTaken = true;
   addLog(`${en.name}の${en.raged ? '終焉の一撃' : '攻撃'}！ ${dmg}ダメージを受けた。`, 'l-dmg');
   popDamage('player', String(dmg), 'bad'); hitFlash('player');

@@ -498,6 +498,12 @@ const SKILL_FX_MAP = {
   titanGuard: { cat: 'buff', tone: 'def' },
   bastion: { cat: 'buff', tone: 'def' },
   guardianAdvent: { cat: 'buff', tone: 'all' },
+  tailwindMark: { cat: 'buff', tone: 'atk' },
+  huntSignal: { cat: 'buff', tone: 'atk' },
+  preyTracking: { cat: 'buff', tone: 'atk' },
+  huntKingOath: { cat: 'buff', tone: 'all' },
+  finishingArrow: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_finishingArrow', color: 'wind' },
+  curtainArrow: { cat: 'ult', tier: 'U2', rank: 2, durMs: 850, nodes: 9, span: 166, sig: 'ult_u2_curtainArrow', style: 'slash' },
   // M2: ダイン新ルート
   sacrificeStrike: { cat: 'slash', tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_sacrificeStrike', color: 'gold' },
   lastStandHammer: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_lastStandHammer', color: 'gold' },

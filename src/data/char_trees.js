@@ -488,10 +488,12 @@ ROUTE_DEFS.dain = {
 ROUTE_DEFS.rio = {
   sword: { at: 15,
     a: { name: '連射ルート', icon: '🌀', color: '#7fcf86', desc: '手数と速さで攻める道', ms: [[5, 'rapidFire'], [8, 'rainArrows'], [11, 'hawkEye']] },
-    b: { name: '狙撃ルート', icon: '🎯', color: '#6fb0d8', desc: '急所を狙う一撃の道', ms: [[5, 'piercingShot'], [10, 'sniperShot'], [15, 'windArrow']] } },
+    b: { name: '狙撃ルート', icon: '🎯', color: '#6fb0d8', desc: '急所を狙う一撃の道', ms: [[5, 'piercingShot'], [10, 'sniperShot'], [15, 'windArrow']] },
+    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'tailwindMark'], [10, 'huntSignal'], [15, 'finishingArrow']] } },
   warrior: { at: 10,
     a: { name: '掃射ルート', icon: '🌧️', color: '#4fa86a', desc: '無数の矢で圧倒する道', ms: [[5, 'predatorStance'], [10, 'barrage'], [15, 'stormOfArrows']] },
-    b: { name: '神弓ルート', icon: '🌠', color: '#7a9ff5', desc: '幻影の連射と降臨で戦う道', ms: [[5, 'predatorStance'], [12, 'phantomVolley'], [20, 'archerAdvent']] } }
+    b: { name: '神弓ルート', icon: '🌠', color: '#7a9ff5', desc: '幻影の連射と降臨で戦う道', ms: [[5, 'predatorStance'], [12, 'phantomVolley'], [20, 'archerAdvent']] } ,
+    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'preyTracking'], [12, 'huntKingOath'], [20, 'curtainArrow']] } }
 };
 (function applyRoutes() {
   for (const cid of Object.keys(ROUTE_DEFS)) {

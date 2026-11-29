@@ -1081,7 +1081,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v183';
+const APP_VERSION = 'rogue-v184';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1359,12 +1359,22 @@ Object.assign(SK, {
   unyieldingGiant: { id: 'unyieldingGiant', name: '不屈の巨人', mp: 65, ct: 8, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 3, takenMult: 0.7, defToAtk: 0.8, stackAtk: { per: 0.4, max: 10 } }, desc: '6ターン攻撃力3倍・被ダメ0.7倍・防御力の80%を攻撃に加算。攻撃を受けるたび攻撃力+40%（最大10回）' }
 });
 
+// ---- M2: リオの狩猟ルート（矢が当たるたび「狩りの印」が積み上がる） ----
+Object.assign(SK, {
+  tailwindMark: { id: 'tailwindMark', name: '追い風の印', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.10, max: 10, on: 'hit' } }, desc: '5ターン、矢が当たるたび攻撃力+10%（最大10層）' },
+  huntSignal: { id: 'huntSignal', name: '狩りの号砲', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.08, max: 10, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+8%（最大10層）' },
+  finishingArrow: { id: 'finishingArrow', name: '仕留めの矢', mp: 50, ct: 7, type: 'atk', hits: 1, mult: 7, stackMult: { base: 7, per: 0.6 }, desc: '7倍の一矢。印1層につき+0.6倍（最大13倍・層は使い切る）' },
+  preyTracking: { id: 'preyTracking', name: '獲物の追跡', mp: 22, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, stackAtk: { per: 0.07, max: 12, on: 'hit' } }, desc: '5ターン攻撃力1.8倍。矢が当たるたび攻撃力+7%（最大12層）' },
+  huntKingOath: { id: 'huntKingOath', name: '狩猟王の誓い', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.4, takenMult: 1.1, stackAtk: { per: 0.08, max: 12, on: 'hit' } }, desc: '5ターン攻撃力2.4倍・被ダメ1.1倍。矢が当たるたび攻撃力+8%（最大12層）' },
+  curtainArrow: { id: 'curtainArrow', name: '終幕の矢', mp: 80, ct: 8, type: 'atk', hits: 1, mult: 10, stackMult: { base: 10, per: 0.9 }, desc: '10倍の一矢。印1層につき+0.9倍（最大20倍・層は使い切る）' }
+});
+
 const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 'ult', 'flameSlash', 'warGod', 'skySlash', 'fireball', 'magicshield', 'thunder', 'meteor', 'blaze', 'lightningStorm', 'ultima', 'regen', 'barrier', 'fullheal', 'highRegen', 'holyBarrier', 'saintPrayer', 'berserk', 'shura', 'hagun', 'tenma', 'kishin', 'blizzard', 'iceAge', 'cosmicNova', 'zeroAbs', 'meteorNova', 'resurrection', 'holyLight', 'requiem', 'goddess', 'eternal', 'heroic', 'heroAwaken', 'starSword', 'heroAdvent', 'skyStar', 'genesisRay',
   // R1b 追加（キャラ専用）
   'shadowStep', 'rush', 'bladeDance', 'phantomSlash', 'swiftStance', 'shadowPierce', 'frenzyEdge', 'mirageStance', 'thousandCuts', 'nightParade', 'phantomAdvent', 'grandHeist', 'trumpCard', 'thousandMask', 'nightSky', 'swordGod', 'arcaneMiracle', 'starDust', 'skyMeteorite', 'endMagic', 'holyBolt', 'judgment', 'holyNova', 'divineWrath', 'angelMiracle', 'celestialLance', 'heavenStars', 'shuraSlash', 'thunderGod', 'holyBarrage', 'heavenLight', 'smite', 'assassinate', 'nightFall', 'mirageBlade', 'counterBlade',
   // M1 男キャラ
   'shieldBash', 'ironSmash', 'ironWall', 'counterSmash', 'bulwark', 'crushBlow', 'earthBreaker', 'fortress', 'titanGuard', 'bastion', 'unbreakable', 'giantCrush', 'guardianAdvent', 'guardianMiracle', 'shieldStorm', 'titanFall', 'guardianGod', 'aimShot', 'windVeil', 'tripleShot', 'rapidFire', 'rainArrows', 'hawkEye', 'piercingShot', 'sniperShot', 'windArrow', 'huntersMark', 'predatorStance', 'barrage', 'stormOfArrows', 'phantomVolley', 'archerAdvent', 'arrowMiracle', 'meteorArrow', 'starShower', 'skyArrow',
-  'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant'
+  'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============
@@ -2020,10 +2030,12 @@ ROUTE_DEFS.dain = {
 ROUTE_DEFS.rio = {
   sword: { at: 15,
     a: { name: '連射ルート', icon: '🌀', color: '#7fcf86', desc: '手数と速さで攻める道', ms: [[5, 'rapidFire'], [8, 'rainArrows'], [11, 'hawkEye']] },
-    b: { name: '狙撃ルート', icon: '🎯', color: '#6fb0d8', desc: '急所を狙う一撃の道', ms: [[5, 'piercingShot'], [10, 'sniperShot'], [15, 'windArrow']] } },
+    b: { name: '狙撃ルート', icon: '🎯', color: '#6fb0d8', desc: '急所を狙う一撃の道', ms: [[5, 'piercingShot'], [10, 'sniperShot'], [15, 'windArrow']] },
+    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'tailwindMark'], [10, 'huntSignal'], [15, 'finishingArrow']] } },
   warrior: { at: 10,
     a: { name: '掃射ルート', icon: '🌧️', color: '#4fa86a', desc: '無数の矢で圧倒する道', ms: [[5, 'predatorStance'], [10, 'barrage'], [15, 'stormOfArrows']] },
-    b: { name: '神弓ルート', icon: '🌠', color: '#7a9ff5', desc: '幻影の連射と降臨で戦う道', ms: [[5, 'predatorStance'], [12, 'phantomVolley'], [20, 'archerAdvent']] } }
+    b: { name: '神弓ルート', icon: '🌠', color: '#7a9ff5', desc: '幻影の連射と降臨で戦う道', ms: [[5, 'predatorStance'], [12, 'phantomVolley'], [20, 'archerAdvent']] } ,
+    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'preyTracking'], [12, 'huntKingOath'], [20, 'curtainArrow']] } }
 };
 (function applyRoutes() {
   for (const cid of Object.keys(ROUTE_DEFS)) {
@@ -5385,7 +5397,7 @@ function useSkillEffect(id) {
       if (g.defMult) parts.push(`防御力が${g.defMult}倍`);
       if (g.allMult) parts.push(`全ステータスが${g.allMult}倍`);
       if (g.takenMult) parts.push(`被ダメージが${g.takenMult}倍`);
-      if (g.stackAtk) parts.push(`攻撃を受けるたび攻撃力+${Math.round(g.stackAtk.per * 100)}%（最大${g.stackAtk.max}回）`);
+      if (g.stackAtk) parts.push(`${g.stackAtk.on === 'hit' ? '矢が当たる' : '攻撃を受ける'}たび攻撃力+${Math.round(g.stackAtk.per * 100)}%（最大${g.stackAtk.max}回）`);
       if (g.defToAtk) parts.push(`防御力の${Math.round(g.defToAtk * 100)}%を攻撃に加算`);
       addLog(`${s.name}！ ${parts.join('・')}になった！`, 'l-good');
     }
@@ -5454,6 +5466,7 @@ function playerAct() {
     const dmg = calcDmg(pa * skMult * (crit ? 1.5 : 1) * te.dmgMult * pb.dmgMult * bossMult, en.def);
     en.hp = Math.max(0, en.hp - dmg); dealt += dmg; hits++; if (crit) crits++;
     popDamage('enemy', String(dmg), crit ? 'crit' : 'dmg');
+    if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'hit' && !s.stackMult && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 狩りの印（当てるたび層が増える）
   }
   hitFlash('enemy'); playAttackMotion();
   if (id !== 'attack' && typeof playSkillFx === 'function') playSkillFx(id, Math.max(1, hits || s.hits || 1));
@@ -5491,7 +5504,7 @@ function enemyAct() {
   if (run.gen && run.gen.turns > 0) { run.gen.turns--; if (run.gen.turns === 0) run.gen = null; }
   if (run.defBuff > 0) run.defBuff--;
   p.hp = Math.max(0, p.hp - dmg);
-  if (run.gen && run.gen.stackAtk && dmg > 0 && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 被弾の層
+  if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on !== 'hit' && dmg > 0 && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 被弾の層
   if (run.enemy && run.enemy.boss && dmg > 0) run.bossHitTaken = true;
   addLog(`${en.name}の${en.raged ? '終焉の一撃' : '攻撃'}！ ${dmg}ダメージを受けた。`, 'l-dmg');
   popDamage('player', String(dmg), 'bad'); hitFlash('player');
@@ -7427,6 +7440,12 @@ const SKILL_FX_MAP = {
   titanGuard: { cat: 'buff', tone: 'def' },
   bastion: { cat: 'buff', tone: 'def' },
   guardianAdvent: { cat: 'buff', tone: 'all' },
+  tailwindMark: { cat: 'buff', tone: 'atk' },
+  huntSignal: { cat: 'buff', tone: 'atk' },
+  preyTracking: { cat: 'buff', tone: 'atk' },
+  huntKingOath: { cat: 'buff', tone: 'all' },
+  finishingArrow: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_finishingArrow', color: 'wind' },
+  curtainArrow: { cat: 'ult', tier: 'U2', rank: 2, durMs: 850, nodes: 9, span: 166, sig: 'ult_u2_curtainArrow', style: 'slash' },
   // M2: ダイン新ルート
   sacrificeStrike: { cat: 'slash', tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_sacrificeStrike', color: 'gold' },
   lastStandHammer: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_lastStandHammer', color: 'gold' },
@@ -10065,6 +10084,18 @@ const FX_CUSTOM = (() => {
       ring(c, 130, '#ff9a2e', 0.5, 4);
       spark(c, -50, 30); spark(c, 50, 30);
     },
+    finishingArrow: (c) => { // 仕留めの矢：印に吸い込まれる一矢
+      ring(c, 90, '#7fe0a0', 0, 2.5); ring(c, 50, '#ff5a5a', 0.1, 2.5);
+      slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span + 30, 0, 0, 0.3);
+      slash(c, SW(50, 0, 50, 100, 'thin'), 90, 0, 0, 0.05);
+      spark(c, 0, 0, ['#fff', '#7fe0a0']); spark(c, 30, -20);
+    },
+    curtainArrow: (c) => { // 終幕の矢：緑の背景に降り注ぐ矢
+      bg(c, 'heal');
+      for (let i = 0; i < 4; i++) slash(c, SW(20 + i * 20, 0, 50, 100, 'wind'), c.spec.span * 0.8, -60 + i * 40, 0, 0.08 * i);
+      ring(c, 140, '#7fe0a0', 0.5, 4);
+      spark(c, -60, 20); spark(c, 60, 20); spark(c, 0, -50);
+    },
     stormOfArrows: (c) => { // 矢の嵐：渦を巻く矢
       bg(c, 'heal');
       for (let i = 0; i < 5; i++) slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span * 0.8, -72 + i * 36, ((i * 23) % 44) - 22, 0.07 * i);
@@ -10133,6 +10164,10 @@ const FX_BUFF = (() => {
     unyieldingWill: (c) => { pop(c, shield('rgba(255,210,120,.55)', '#ffd890'), 50, 60, 0, 0, 0, 0.03); for (let i = 0; i < 3; i++) rise(c, star('#fff0c0'), 16, 16, -26 + i * 26, 30, -26 + i * 26, -36, 0.08 * i); ring(c, 100, '#ffd890', 0.2, 3); },
     steelGiant: (c) => { for (let i = 0; i < 2; i++) pop(c, shield('rgba(150,185,230,.55)', '#a8c8ff'), 52 + i * 14, 62 + i * 14, 0, 0, 0, 0.05 * i); pillar(c, 52, 110, grad('rgba(150,190,255,', 'rgba(170,205,255,.8)'), '#a8c8ff', 0.04); rise(c, flame('#ffb070', '#fff0d8'), 26, 40, 0, 30, 0, -34, 0.12); ring(c, 118, '#a8c8ff', 0.22, 3); },
     unyieldingGiant: (c) => { pillar(c, 74, 146, grad('rgba(255,200,120,', 'rgba(255,170,90,.9)'), '#ff9a4a', 0); pop(c, shield('rgba(255,220,150,.65)', '#ffd890'), 70, 82, 0, 4, 0, 0.1); for (let i = 0; i < 3; i++) rise(c, flame('#ff8a4a', '#ffe0b0'), 24, 38, -28 + i * 28, 30, -28 + i * 28, -40, 0.06 * i); ring(c, 112, '#ffd890', 0.06, 3); ring(c, 154, '#ff9a4a', 0.18, 3); ring(c, 190, '#ffe0b0', 0.3, 2.5); orb(c, '#ffd890', -52, -34); orb(c, '#ffd890', 52, -34); },
+    tailwindMark: (c) => { line(c, 'wind', 0, -10, 0, 90); rise(c, flame('#7fe0a0', '#e8fff0'), 24, 38, 0, 24, 0, -30, 0.08); ring(c, 90, '#7fe0a0', 0.2, 3); orb(c, '#e8fff0', -36, -22); },
+    huntSignal: (c) => { line(c, 'wind', 0, -12, 0, 90); line(c, 'wind', 0, 8, 0.08, 90); rise(c, star('#e8fff0'), 20, 20, 0, 30, 0, -40, 0.1); ring(c, 100, '#4fd08a', 0.2, 3); orb(c, '#7fe0a0', 40, -24); },
+    preyTracking: (c) => { ring(c, 74, '#4fd08a', 0, 3); ring(c, 40, '#ff5a5a', 0.1, 2.5); rise(c, flame('#4fd08a', '#e8fff0'), 24, 38, -20, 26, -20, -32, 0.1); rise(c, flame('#4fd08a', '#e8fff0'), 24, 38, 20, 26, 20, -32, 0.16); orb(c, '#e8fff0', 0, -34); },
+    huntKingOath: (c) => { pillar(c, 60, 124, grad('rgba(90,200,130,', 'rgba(110,220,150,.85)'), '#4fd08a', 0); for (let i = 0; i < 3; i++) rise(c, star('#e8fff0'), 18, 18, -28 + i * 28, 30, -28 + i * 28, -40, 0.08 * i); ring(c, 110, '#7fe0a0', 0.1, 3); ring(c, 150, '#4fd08a', 0.22, 3); orb(c, '#e8fff0', -46, -28); },
     windVeil: (c) => { line(c, 'wind', 0, -12, 0, 90); line(c, 'wind', 0, 8, 0.1, 90); pop(c, sil('rgba(140,230,200,.45)'), 28, 64, 0, 0, 0, 0.05); orb(c, '#8fe8c8', -40, -20); },
     hawkEye: (c) => { ring(c, 70, '#ffd45a', 0, 3); ring(c, 38, '#ff5a5a', 0.1, 2.5); line(c, 'heavy', 0, 0, 0.05, 90); line(c, 'heavy', 90, 0, 0.1, 90); orb(c, '#ffd45a', -40, -30); orb(c, '#ffd45a', 40, -30); },
     huntersMark: (c) => { for (let i = 0; i < 3; i++) rise(c, flame('#7fe0a0', '#e8fff0'), 24, 38, -22 + i * 22, 20, -22 + i * 22, -30, 0.07 * i); ring(c, 92, '#7fe0a0', 0.2, 3); orb(c, '#7fe0a0', -36, -26); },

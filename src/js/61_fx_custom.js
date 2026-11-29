@@ -326,6 +326,18 @@ const FX_CUSTOM = (() => {
       ring(c, 130, '#ff9a2e', 0.5, 4);
       spark(c, -50, 30); spark(c, 50, 30);
     },
+    finishingArrow: (c) => { // 仕留めの矢：印に吸い込まれる一矢
+      ring(c, 90, '#7fe0a0', 0, 2.5); ring(c, 50, '#ff5a5a', 0.1, 2.5);
+      slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span + 30, 0, 0, 0.3);
+      slash(c, SW(50, 0, 50, 100, 'thin'), 90, 0, 0, 0.05);
+      spark(c, 0, 0, ['#fff', '#7fe0a0']); spark(c, 30, -20);
+    },
+    curtainArrow: (c) => { // 終幕の矢：緑の背景に降り注ぐ矢
+      bg(c, 'heal');
+      for (let i = 0; i < 4; i++) slash(c, SW(20 + i * 20, 0, 50, 100, 'wind'), c.spec.span * 0.8, -60 + i * 40, 0, 0.08 * i);
+      ring(c, 140, '#7fe0a0', 0.5, 4);
+      spark(c, -60, 20); spark(c, 60, 20); spark(c, 0, -50);
+    },
     stormOfArrows: (c) => { // 矢の嵐：渦を巻く矢
       bg(c, 'heal');
       for (let i = 0; i < 5; i++) slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span * 0.8, -72 + i * 36, ((i * 23) % 44) - 22, 0.07 * i);
@@ -394,6 +406,10 @@ const FX_BUFF = (() => {
     unyieldingWill: (c) => { pop(c, shield('rgba(255,210,120,.55)', '#ffd890'), 50, 60, 0, 0, 0, 0.03); for (let i = 0; i < 3; i++) rise(c, star('#fff0c0'), 16, 16, -26 + i * 26, 30, -26 + i * 26, -36, 0.08 * i); ring(c, 100, '#ffd890', 0.2, 3); },
     steelGiant: (c) => { for (let i = 0; i < 2; i++) pop(c, shield('rgba(150,185,230,.55)', '#a8c8ff'), 52 + i * 14, 62 + i * 14, 0, 0, 0, 0.05 * i); pillar(c, 52, 110, grad('rgba(150,190,255,', 'rgba(170,205,255,.8)'), '#a8c8ff', 0.04); rise(c, flame('#ffb070', '#fff0d8'), 26, 40, 0, 30, 0, -34, 0.12); ring(c, 118, '#a8c8ff', 0.22, 3); },
     unyieldingGiant: (c) => { pillar(c, 74, 146, grad('rgba(255,200,120,', 'rgba(255,170,90,.9)'), '#ff9a4a', 0); pop(c, shield('rgba(255,220,150,.65)', '#ffd890'), 70, 82, 0, 4, 0, 0.1); for (let i = 0; i < 3; i++) rise(c, flame('#ff8a4a', '#ffe0b0'), 24, 38, -28 + i * 28, 30, -28 + i * 28, -40, 0.06 * i); ring(c, 112, '#ffd890', 0.06, 3); ring(c, 154, '#ff9a4a', 0.18, 3); ring(c, 190, '#ffe0b0', 0.3, 2.5); orb(c, '#ffd890', -52, -34); orb(c, '#ffd890', 52, -34); },
+    tailwindMark: (c) => { line(c, 'wind', 0, -10, 0, 90); rise(c, flame('#7fe0a0', '#e8fff0'), 24, 38, 0, 24, 0, -30, 0.08); ring(c, 90, '#7fe0a0', 0.2, 3); orb(c, '#e8fff0', -36, -22); },
+    huntSignal: (c) => { line(c, 'wind', 0, -12, 0, 90); line(c, 'wind', 0, 8, 0.08, 90); rise(c, star('#e8fff0'), 20, 20, 0, 30, 0, -40, 0.1); ring(c, 100, '#4fd08a', 0.2, 3); orb(c, '#7fe0a0', 40, -24); },
+    preyTracking: (c) => { ring(c, 74, '#4fd08a', 0, 3); ring(c, 40, '#ff5a5a', 0.1, 2.5); rise(c, flame('#4fd08a', '#e8fff0'), 24, 38, -20, 26, -20, -32, 0.1); rise(c, flame('#4fd08a', '#e8fff0'), 24, 38, 20, 26, 20, -32, 0.16); orb(c, '#e8fff0', 0, -34); },
+    huntKingOath: (c) => { pillar(c, 60, 124, grad('rgba(90,200,130,', 'rgba(110,220,150,.85)'), '#4fd08a', 0); for (let i = 0; i < 3; i++) rise(c, star('#e8fff0'), 18, 18, -28 + i * 28, 30, -28 + i * 28, -40, 0.08 * i); ring(c, 110, '#7fe0a0', 0.1, 3); ring(c, 150, '#4fd08a', 0.22, 3); orb(c, '#e8fff0', -46, -28); },
     windVeil: (c) => { line(c, 'wind', 0, -12, 0, 90); line(c, 'wind', 0, 8, 0.1, 90); pop(c, sil('rgba(140,230,200,.45)'), 28, 64, 0, 0, 0, 0.05); orb(c, '#8fe8c8', -40, -20); },
     hawkEye: (c) => { ring(c, 70, '#ffd45a', 0, 3); ring(c, 38, '#ff5a5a', 0.1, 2.5); line(c, 'heavy', 0, 0, 0.05, 90); line(c, 'heavy', 90, 0, 0.1, 90); orb(c, '#ffd45a', -40, -30); orb(c, '#ffd45a', 40, -30); },
     huntersMark: (c) => { for (let i = 0; i < 3; i++) rise(c, flame('#7fe0a0', '#e8fff0'), 24, 38, -22 + i * 22, 20, -22 + i * 22, -30, 0.07 * i); ring(c, 92, '#7fe0a0', 0.2, 3); orb(c, '#7fe0a0', -36, -26); },

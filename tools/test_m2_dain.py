@@ -37,6 +37,18 @@ with sync_playwright() as p:
     check('HPコストが減る', r['cost'] == r['costWant'] and r['cost'] > 0, r)
     check('攻撃バフが乗る', r['atkMult'] >= 2.5, r)
     check('被弾で層が増え攻撃倍率が上がる', r['stk'] and r['stk'] >= 1 and r['stackUp'], r)
+    r2 = pg.evaluate("""() => { const R = __rogue, G = R.G, o = {};
+      G.tutorial = null; G.p = R.newPlayer(); const p = G.p; p.skin = 'rio'; R.syncActiveCharState(p); p.ending = true; p.sp = 999; p.lv = 60;
+      R.ACTS.spAlloc({ tree: 'sword', amount: 15 }); R.ACTS.spAlloc({ tree: 'sword_c', amount: 15 }); R.ACTS.spAlloc({ tree: 'sword_a', amount: 5 });
+      o.learn = !!p.skills.finishingArrow; o.excl = (p.skillPts.sword_a || 0);
+      G.run = { enemy: { hp: 1e12, maxHp: 1e12, def: 0, atk: 1 }, skillCt: {}, potions: { hp: 0, mp: 0 }, gen: null, turn: 0 };
+      p.hp = R.maxHp(p); p.mp = R.maxMp(p);
+      R.useSkillEffect('tailwindMark'); const m0 = R.genBuffMult(G.run, 'atk');
+      p.equippedSkills = ['tailwindMark', 'rapidFire', null]; R.playerAct(); R.playerAct();
+      o.stk = G.run.gen && G.run.gen.stk; o.up = R.genBuffMult(G.run, 'atk') > m0;
+      return o; }""")
+    check('リオ狩猟ルート: 習得・排他', r2['learn'] and r2['excl'] == 0, r2)
+    check('リオ: 矢が当たると印が増える', (r2['stk'] or 0) >= 1 and r2['up'], r2)
     check('ページエラーなし', not errs, errs)
     b.close()
 print('RESULT: ' + ('FAIL' if fails else 'OK'))
