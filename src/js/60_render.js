@@ -276,7 +276,7 @@ function openGearInfo(slot, star, kind, back) {
   $('#modal').hidden = false; G.modalOpen = true;
 }
 function dgDropCell(p, d, e) {
-  const got = !!(p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]);
+  const got = !!((p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]) || (e.slot && p.dex && p.dex.gear && p.dex.gear[e.key]));
   if (!got) return `<div class="dd-cell unk"><span class="dd-q">？？？</span>${e.boss ? '<small>ボス限定</small>' : ''}</div>`;
   let ic, nm;
   if (e.slot === 'acc') { ic = `<span class="it-ico" style="font-size:22px">💍</span>`; nm = `${ACC_MATS[e.star].replace('の', '')}のアクセサリー`; }
@@ -290,7 +290,7 @@ function openDgDrops(id) {
   const d = dungeonOf(id), p = G.p; if (!d) return;
   const T = { weapon: '⚔️ 武器', armor: '🛡️ 防具', acc: '💍 アクセサリー', etc: '🎒 その他' };
   const secs = dgDropEntries(d).map(c => `<div><p class="slot-t">${T[c.cat]}</p><div class="dd-grid">${c.items.map(e => dgDropCell(p, d, e)).join('')}</div></div>`).join('');
-  const all = dgDropEntries(d).flatMap(c => c.items), n = all.filter(e => p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]).length;
+  const all = dgDropEntries(d).flatMap(c => c.items), n = all.filter(e => (p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]) || (e.slot && p.dex && p.dex.gear && p.dex.gear[e.key])).length;
   $('#m-sheet').innerHTML = `<h2 id="m-title">📦 ダンジョン${d.id}「${esc(d.name)}」のドロップ</h2><p class="sub" style="margin:0">入手済み <b>${n} / ${all.length}</b>　（まだ手に入れていないものは「？？？」）</p><div class="stack" style="gap:10px;margin-top:8px">${secs}</div><div class="act"><button class="btn primary" data-act="dgDropsClose">閉じる</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }

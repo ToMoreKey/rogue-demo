@@ -94,7 +94,7 @@ with sync_playwright() as pw:
       R.ACTS.pause(); return { on, same, off: [G.paused, btn.getAttribute('aria-label')] }; }""")
     check('一時停止でtickが進まず、再開できる', r['on'] == [True, '再開'] and r['same'] and r['off'] == [False, '一時停止'], r)
     # ダンジョン別ドロップ一覧
-    r = pg.evaluate("""() => { const R = __rogue; G.run = null; G.p.dex.drops = {}; G.p.bag = []; G.view = 'dungeon'; R.renderAll();
+    r = pg.evaluate("""() => { const R = __rogue; G.run = null; G.p.dex.drops = {}; G.p.dex.gear = {}; G.p.bag = []; G.view = 'dungeon'; R.renderAll();
       const btn = !!document.querySelector('[data-act="dgDrops"][data-d="A"]');
       R.openDgDrops('A'); const t0 = document.querySelector('#m-sheet').innerText;
       const unk0 = document.querySelectorAll('#m-sheet .dd-cell.unk').length, all = document.querySelectorAll('#m-sheet .dd-cell').length;
@@ -102,10 +102,10 @@ with sync_playwright() as pw:
       const d = G.p.dex.drops; G.run = null; R.openDgDrops('A'); const unk1 = document.querySelectorAll('#m-sheet .dd-cell.unk').length, t1 = document.querySelector('#m-sheet').innerText;
       R.openDgDrops('B'); const bUnk = document.querySelectorAll('#m-sheet .dd-cell.unk').length, bAll = document.querySelectorAll('#m-sheet .dd-cell').length;
       return { btn, unk0, all, unk1, rec: d && d.A && d.A.weapon_2, hasName: t1.includes('鉄の剣'), q: t0.includes('？？？'), bUnk, bAll }; }""")
-    check('ドロップ一覧: 未入手は？？？・入手すると名前が出る・ダンジョンごとに別記録', r['btn'] and r['q'] and r['unk0'] == r['all'] and r['unk1'] == r['all'] - 1 and r['rec'] and r['hasName'] and r['bUnk'] == r['bAll'], r)
+    check('ドロップ一覧: 未入手は？？？・入手すると名前が出る・装備は他のダンジョンでも共通で埋まる', r['btn'] and r['q'] and r['unk0'] == r['all'] and r['unk1'] == r['all'] - 1 and r['rec'] and r['hasName'] and r['bUnk'] == r['bAll'] - 1, r)
     pg.evaluate("() => { __rogue.closeModal(); }")
     # 装備の説明画面
-    r = pg.evaluate("""() => { const R = __rogue; G.p.dex.drops = { A: { weapon_2: true, acc_3: true } }; R.openDgDrops('A');
+    r = pg.evaluate("""() => { const R = __rogue; G.p.dex.gear = {}; G.p.dex.drops = { A: { weapon_2: true, acc_3: true } }; R.openDgDrops('A');
       const cell = document.querySelector('#m-sheet .dd-cell.tap'); cell.click(); const t = document.querySelector('#m-sheet').innerText;
       const w = t.includes('鉄の剣') && t.includes('効果のしくみ') && t.includes('コモン') && t.includes('狂気');
       document.querySelector('[data-act="gearInfoClose"]').click(); const back = document.querySelector('#m-sheet').innerText.includes('のドロップ');
@@ -114,6 +114,15 @@ with sync_playwright() as pw:
       document.querySelector('[data-act="gearInfoClose"]').click(); R.closeModal();
       return { w, back, ai, p: ['weapon','armor'].every(s => [1,2,3,4,5,6,7,8,9].every(n => R.gearInfoHtml(s, n, 'hp').length > 200)) }; }""")
     check('装備の説明: ドロップ一覧から開き、戻れる。全★に説明がある', r['w'] and r['back'] and r['ai'] and r['p'], r)
+    # 入手した装備は全ダンジョン共通でドロップ一覧が埋まる
+    r = pg.evaluate("""() => { const R = __rogue; G.run = null; G.p.dex.drops = {}; G.p.dex.gear = {}; G.p.bag = [];
+      const cnt = id => { R.openDgDrops(id); const n = document.querySelectorAll('#m-sheet .dd-cell:not(.unk)').length; R.closeModal(); return n; };
+      const b0 = [cnt('A'), cnt('B')];
+      const wi = R.genItem(R.DIFFS[1], false, 'weapon', 3), ai = R.genItem(R.DIFFS[1], false, 'acc', 2); G.p.bag.push(wi, ai); window.__k = ['weapon_' + wi.star, 'acc_' + ai.star];
+      const b1 = [cnt('A'), cnt('B'), cnt('C')]; R.save(); return { b0, b1, saved: JSON.parse(localStorage.getItem(R.SAVE_KEY)).p.dex.gear, k: window.__k }; }""")
+    check('入手した装備がA・B・Cすべてのドロップ一覧に反映される', r['b0'] == [0, 0] and all(x >= 2 for x in r['b1']) and r['saved'].get(r['k'][0]) and r['saved'].get(r['k'][1]), r)
+    pg.goto(BASE); pg.wait_for_timeout(700)
+    check('再読み込み後も入手済みが残る', pg.evaluate("() => !!(G.p.dex.gear && Object.keys(G.p.dex.gear).length >= 2)"))
     # UI
     pg.evaluate("() => { G.run = null; G.paused = false; G.p.bag.push({ id: G.p.nextId++, slot: 'acc', kind: 'hp', star: 3, rarity: 1, roll: 0.9, prop: null, props: [], locked: false }); G.view = 'status'; G.statusTab = 'gear'; G.gearSlot = 'acc'; G.p.accs = [null, null]; __rogue.renderAll(); }")
     pg.wait_for_timeout(200)
