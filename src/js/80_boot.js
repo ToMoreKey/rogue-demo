@@ -19,6 +19,10 @@ function boot() {
     const b = e.target.closest('[data-act]');
     if (!b) return;
 
+    // チュートリアルの戦闘中（step 2）は操作は自由だが、撤退だけはルルの指示（step 3）まで押せない
+    if (G.tutorial && !G.tutorial.done && G.tutorial.step === 2 && b.dataset.act === 'retreat') {
+      e.stopPropagation(); e.preventDefault(); toast('ルルの合図があるまで、撤退は待ってね'); return;
+    }
     // チュートリアル中は許可チェック → 不許可ならブロックして終了
     if (G.tutorial && !G.tutorial.done && G.tutorial.step !== 2) {
       const allow = tutAllowClick(G.tutorial.step, b);

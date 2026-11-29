@@ -1076,7 +1076,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v147';
+const APP_VERSION = 'rogue-v148';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -5966,6 +5966,7 @@ const ACTS = {
   potion(d) { usePotion(d.k); },
   retreat() {
     if (!G.run) return;
+    if (G.tutorial && !G.tutorial.done && G.tutorial.step < 3) return;   // チュートリアル中はルルの指示（step 3）まで撤退できない
     finishRun('retreat');
     // チュートリアル step 3: 撤退後はモーダルを自動で閉じて街に戻り、step 4 へ
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 3) {
@@ -10900,6 +10901,10 @@ function boot() {
     const b = e.target.closest('[data-act]');
     if (!b) return;
 
+    // チュートリアルの戦闘中（step 2）は操作は自由だが、撤退だけはルルの指示（step 3）まで押せない
+    if (G.tutorial && !G.tutorial.done && G.tutorial.step === 2 && b.dataset.act === 'retreat') {
+      e.stopPropagation(); e.preventDefault(); toast('ルルの合図があるまで、撤退は待ってね'); return;
+    }
     // チュートリアル中は許可チェック → 不許可ならブロックして終了
     if (G.tutorial && !G.tutorial.done && G.tutorial.step !== 2) {
       const allow = tutAllowClick(G.tutorial.step, b);

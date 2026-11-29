@@ -7,7 +7,21 @@ F = 0
 def check(n, c, d=''):
     global F
     print('PASS' if c else 'FAIL', n, '' if c else d); F += 0 if c else 1
+def retreat_test(pw):
+    b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 844})
+    pg.goto('file://' + ROOT + '/index.html'); pg.wait_for_timeout(1000)
+    pg.evaluate("() => { G._titleUp = false; G._charSelectOpen = false; const m = document.getElementById('modal'); if (m) m.hidden = true; G.modalOpen = false; G.tutorial = { step: 2, done: false }; G.view = 'dungeon'; __rogue.startRun('A', 'novice'); __rogue.renderAll(); }")
+    pg.wait_for_timeout(300)
+    pg.evaluate("() => { document.querySelector('[data-act=\"retreat\"]').click(); }"); pg.wait_for_timeout(300)
+    check('チュートリアル戦闘中（step2）は撤退ボタンを押しても撤退しない', pg.evaluate('() => !!G.run'))
+    pg.evaluate("() => { __rogue.ACTS.retreat(); }")
+    check('撤退の処理を直接呼んでも撤退しない', pg.evaluate('() => !!G.run'))
+    pg.evaluate("() => { G.tutorial = { step: 3, done: false }; __rogue.renderAll(); }"); pg.wait_for_timeout(300)
+    pg.evaluate("() => { document.querySelector('[data-act=\"retreat\"]').click(); }"); pg.wait_for_timeout(500)
+    check('ルルの指示（step3）になれば撤退できる', pg.evaluate('() => !G.run'))
+    b.close()
 with sync_playwright() as pw:
+    retreat_test(pw)
     b = pw.chromium.launch()
     for (w, h) in [(360, 520), (396, 640), (412, 780)]:
         pg = b.new_page(viewport={'width': w, 'height': h}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
