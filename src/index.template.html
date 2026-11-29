@@ -41,12 +41,13 @@
       <div id="dg-select" class="stack"><div id="dg-list" class="stack"></div></div>
       <div id="dg-battle" hidden>
         <div class="battle-head">
-          <div><div class="b-title" id="b-title"></div><div class="pips" id="b-pips"></div></div>
+          <div class="bh-ti"><div class="b-title" id="b-title"></div></div>
           <div class="speed" role="group" aria-label="戦闘速度">
             <button class="btn" data-act="speed" data-v="1">×1</button>
             <button class="btn" data-act="speed" data-v="2">×2</button>
             <button class="btn" data-act="speed" data-v="4">×4</button>
           </div>
+          <button class="btn pause-btn" id="btn-pause" data-act="pause" aria-pressed="false" aria-label="一時停止"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1" fill="currentColor"/><rect x="9.4" y="2" width="3.6" height="12" rx="1" fill="currentColor"/></svg></button>
         </div>
         <div class="arena" id="arena">
           <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>

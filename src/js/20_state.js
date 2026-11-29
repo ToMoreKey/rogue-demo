@@ -92,20 +92,35 @@ function abyssEff(run) {
   };
 }
 
-const maxHp = p => Math.round((60 + p.lv * 12) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1));
-const maxMp = p => Math.round((16 + p.lv * 4) * (p.passiveSkills ? passiveBonus(p).mpMult : 1) * (p.mastery ? masteryBonus(p).mpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).mpMult : 1) * (G.run && G.run.abyss ? abyssEff(G.run).mpMult : 1));
+const maxHp = p => Math.round((60 + p.lv * 12) * (1 + accBonus(p).hp) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1));
+const maxMp = p => Math.round((16 + p.lv * 4) * (1 + accBonus(p).mp) * (p.passiveSkills ? passiveBonus(p).mpMult : 1) * (p.mastery ? masteryBonus(p).mpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).mpMult : 1) * (G.run && G.run.abyss ? abyssEff(G.run).mpMult : 1));
 const baseAtk = p => 8 + p.lv * 2;
 const baseDef = p => 2 + p.lv;
 const expNeed = lv => Math.round(17.5 * Math.pow(lv, 1.55) * (lv >= 30 ? 1 + (lv - 29) * 0.015 : 1) * (lv >= 56 ? 1 + (lv - 55) * 0.022 : 1));
 
 const itemProps = it => !it ? [] : (Array.isArray(it.props) && it.props.length ? it.props : (it.prop ? [it.prop] : []));
 const hasProp = (it, k) => itemProps(it).includes(k);
-const propMeta = (slot, k) => (slot === 'armor' ? ARMOR_PROPS[k] : PROPS[k]);
-const itemPower = it => Math.max(1, Math.round((it.slot === 'weapon' ? WEAPON_BASE : ARMOR_BASE)[it.star] * RARITY[it.rarity].mult * it.roll));
+const propMeta = (slot, k) => (slot === 'armor' ? ARMOR_PROPS[k] : slot === 'acc' ? ACC_PROPS[k] : PROPS[k]);
+// ---- アクセサリー ----
+const accVal = it => !it || it.slot !== 'acc' || !ACC_KINDS[it.kind] ? 0 : ACC_KINDS[it.kind].base[it.star - 1] / 100 * ACC_RMULT[it.rarity] * it.roll * itemProps(it).reduce((m, k) => m * ((ACC_PROPS[k] && ACC_PROPS[k].mult) || 1), 1);
+const accList = p => (p && Array.isArray(p.accs) ? p.accs : []).filter(Boolean);
+const allGear = p => [p.weapon, p.armor, ...(Array.isArray(p.accs) ? p.accs : []), ...p.bag].filter(Boolean);
+function accBonus(p) {
+  const b = { hp: 0, mp: 0, gold: 0, exp: 0, drop: 0 };
+  for (const it of accList(p)) {
+    b[it.kind] += accVal(it);
+    for (const k of itemProps(it)) { const m = ACC_PROPS[k]; if (m) { b.hp += m.hp || 0; b.mp += m.mp || 0; b.drop += m.drop || 0; } }
+  }
+  for (const k of Object.keys(b)) b[k] = Math.min(b[k], ACC_KINDS[k].cap);
+  return b;
+}
+const accText = it => { const m = ACC_KINDS[it.kind]; return m ? `${m.short} +${Math.round(accVal(it) * 1000) / 10}%` : ''; };
+const itemPower = it => it.slot === 'acc' ? Math.round(accVal(it) * 100) : Math.max(1, Math.round((it.slot === 'weapon' ? WEAPON_BASE : ARMOR_BASE)[it.star] * RARITY[it.rarity].mult * it.roll));
 const weaponAtk = it => it ? Math.round(itemPower(it) * itemProps(it).reduce((m, k) => m * ((PROPS[k] && PROPS[k].atkMult) || 1), 1)) : 0;
 const armorDef = it => it ? Math.round(itemPower(it) * itemProps(it).reduce((m, k) => m * ((ARMOR_PROPS[k] && ARMOR_PROPS[k].defMult) || 1), 1)) : 0;
 const itemName = (it, skinId) => {
   const sk = skinId || (G.p && G.p.skin) || 'ruby';
+  if (it.slot === 'acc') return ACC_MATS[it.star] && (PREFIX[it.rarity] + ACC_MATS[it.star] + (ACC_KINDS[it.kind] ? ACC_KINDS[it.kind].name : 'アクセサリー'));
   const base = it.slot === 'weapon'
     ? WEAPON_NAMES[it.star]
     : (it.star === 5 && ARMOR_STAR5_NAMES[sk]) || ARMOR_NAMES[it.star];
@@ -113,11 +128,12 @@ const itemName = (it, skinId) => {
 };
 const sellValue = it => Math.max(1, Math.round(RARITY[it.rarity].sell * 0.65 * (1 + (it.star - 1) * 0.5) * (0.6 + 0.4 * it.roll)));
 // 戦力値（表示用）: 武器は実効攻撃力、防具は実効防御力
-const gearPower = it => !it ? 0 : (it.slot === 'weapon' ? weaponAtk(it) : armorDef(it));
+const gearPower = it => !it ? 0 : (it.slot === 'weapon' ? weaponAtk(it) : it.slot === 'acc' ? Math.round(accVal(it) * 100) : armorDef(it));
 // 自動装備・おすすめ判定用スコア（P1前と同等: 狂気はHP消費リスクのため攻撃2倍を評価せず倍率1.0）
 const gearScore = it => {
   if (!it) return 0;
   const pw = itemPower(it), ps = itemProps(it);
+  if (it.slot === 'acc') return accVal(it) * 100 + ps.length * 3;
   if (it.slot === 'armor') return Math.round(armorDef(it) * (1 + ps.filter(k => k !== 'aegis').length * 0.08));
   return pw * ps.reduce((m, k) => m * (k === 'flame' ? 1.2 : k === 'vamp' ? 1.05 : 1), 1);
 };
@@ -169,7 +185,15 @@ function powerVerdict(mine, ref, lv, rec) {
 const gearSnap = it => it ? { id: it.id, name: itemName(it), pw: gearPower(it), score: gearScore(it) } : null;
 const statSnap = p => ({ lv: p.lv, atk: playerAtk(p), def: playerDef(p), hp: maxHp(p), mp: maxMp(p), power: playerPower(p), weapon: gearSnap(p.weapon), armor: gearSnap(p.armor) });
 
+// 入手した装備の記録（ダンジョンのドロップ一覧で、全ダンジョン共通の「入手済み」に使う）
+function markGear(p, slot, star) {
+  if (!p || !slot || !(star >= 1)) return;
+  p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
+  (p.dex.gear = p.dex.gear || {})[slot + '_' + star] = true;
+}
 function mkItem(p, o) {
+  markGear(p, o.slot, o.star);
+  if (o.slot === 'acc') return { id: p.nextId++, slot: 'acc', kind: o.kind, star: o.star, rarity: o.rarity, roll: o.roll, prop: (o.props && o.props[0]) || null, props: o.props ? [...new Set(o.props)] : [], locked: false };
   const ps = Array.isArray(o.props) ? [...new Set(o.props)] : (o.prop ? [o.prop] : []);
   return { id: p.nextId++, slot: o.slot, star: o.star, rarity: o.rarity, roll: o.roll, prop: ps[0] || null, props: ps, locked: false };
 }
@@ -263,7 +287,7 @@ function syncActiveCharState(p) {
 function newPlayer() {
   const stones = {}; for (const st of STONES) stones[st.id] = 0;
   const chars = makeDefaultChars();
-  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, weapon: null, armor: null, bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
+  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
   p.weapon = mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 });
   p.armor = mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 });
   p.hp = maxHp(p); p.mp = maxMp(p);
@@ -291,6 +315,7 @@ function recordDexEnemy(p, id, isKill = false) {
 }
 function recordDexItem(p, it) {
   if (!p || !it) return;
+  markGear(p, it.slot, it.star);
   p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
   p.dex.items = p.dex.items || {};
   const k = dexItemKey(it);
