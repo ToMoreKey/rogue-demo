@@ -799,8 +799,11 @@ function tick() {
   // チュートリアル step 2: HP50%以下になったら一時停止して撤退を促す
   if (G.tutorial && !G.tutorial.done && G.tutorial.step === 2 && G.run) {
     const p = G.p;
-    if (p.hp / maxHp(p) < 0.5) {
+    // HPが半分を切るか、3階に着いたら撤退の練習へ（やり直しで強いままだと、ボスまで倒せてしまうため）
+    const lowHp = p.hp / maxHp(p) < 0.5;
+    if (lowHp || G.run.floor >= 3) {
       G.noTimer = true;
+      G.tutorial.byHp = lowHp;
       tutStep(3);
     }
   }

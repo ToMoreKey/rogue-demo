@@ -14,6 +14,13 @@ const ACTS = {
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 4 && v === 'status') {
       G.statusTab = 'skill';
       G.view = v; renderAll(); ensureLoop();
+      // やり直し: すでに覚えている/セット済みなら、SP振り・スキルセットはやらせない
+      const tt = getCharTutorialTarget(G.p.skin);
+      if (G.p.skills[tt.skillId]) {
+        const eq = (G.p.equippedSkills || []).includes(tt.skillId);
+        setTimeout(() => tutStep(eq ? 6 : 5), 300);
+        return;
+      }
       setTimeout(() => {
         if (G.p.sp < 3) { G.p.sp = 3; renderHUD(); renderStatus(); }
         G.tutorial.step = 41; renderStatus(); renderTutorial();

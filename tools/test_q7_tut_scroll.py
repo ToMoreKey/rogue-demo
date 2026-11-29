@@ -20,8 +20,31 @@ def retreat_test(pw):
     pg.evaluate("() => { document.querySelector('[data-act=\"retreat\"]').click(); }"); pg.wait_for_timeout(500)
     check('ルルの指示（step3）になれば撤退できる', pg.evaluate('() => !G.run'))
     b.close()
+def redo_test(pw):
+    b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 844})
+    pg.goto('file://' + ROOT + '/index.html'); pg.wait_for_timeout(1000)
+    # 強いキャラでチュートリアルをやり直す → 3階で撤退を促し、ボスまで進めない
+    r = pg.evaluate("""() => { G._titleUp = false; G._charSelectOpen = false; const m = document.getElementById('modal'); if (m) m.hidden = true; G.modalOpen = false;
+      G.p.lv = 60; G.p.hp = __rogue.maxHp(G.p); G.tutorial = { step: 2, done: false }; G.view = 'dungeon'; __rogue.startRun('A', 'novice');
+      let n = 0; while (G.run && G.tutorial.step === 2 && n++ < 4000) { __rogue.tick(); }
+      return { step: G.tutorial.step, floor: G.run && G.run.floor, run: !!G.run, byHp: G.tutorial.byHp }; }""")
+    check('やり直しで強くても、3階までに撤退の指示が出る（ボスを倒せない）', r['step'] == 3 and r['run'] and r['floor'] <= 3, r)
+    # 覚え済み/セット済みなら、SP振り・スキルセットをやらせない
+    r = pg.evaluate("""() => { const R = __rogue; const tt = (typeof getCharTutorialTarget === 'function') ? getCharTutorialTarget(G.p.skin) : null; return !!tt; }""") if False else None
+    r = pg.evaluate("""() => { const R = __rogue, p = G.p; G.run = null; G.noTimer = false; const sid = R.tutSkillId(p.skin);
+      p.skills[sid] = 1; p.equippedSkills = [sid, null, null]; const sp0 = p.sp;
+      G.tutorial = { step: 4, done: false }; G.view = 'town'; R.ACTS.nav({ v: 'status' });
+      return { sid, sp0 }; }""")
+    pg.wait_for_timeout(700)
+    r2 = pg.evaluate("() => ({ step: G.tutorial.step, sp: G.p.sp })")
+    check('覚え済み＋セット済みならスキルの手順を飛ばして最後へ（SPも増えない）', r2['step'] == 6 and r2['sp'] == r['sp0'], r2)
+    r = pg.evaluate("""() => { const R = __rogue, p = G.p; p.equippedSkills = [null, null, null]; G.tutorial = { step: 4, done: false }; G.view = 'town'; R.ACTS.nav({ v: 'status' }); return 1; }""")
+    pg.wait_for_timeout(700)
+    check('覚え済みでも未セットなら、スキルセットの手順だけ行う', pg.evaluate('() => G.tutorial.step') == 5)
+    b.close()
 with sync_playwright() as pw:
     retreat_test(pw)
+    redo_test(pw)
     b = pw.chromium.launch()
     for (w, h) in [(360, 520), (396, 640), (412, 780)]:
         pg = b.new_page(viewport={'width': w, 'height': h}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

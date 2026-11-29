@@ -82,6 +82,9 @@ function getTutMsg(step) {
       place: 'below'
     };
   }
+  if (step === 3 && G.tutorial && G.tutorial.byHp === false) {
+    return { ex: 'normal', body: 'ここまでにしましょう。無理は禁物です！ <b>撤退</b> を押して、街へ帰りましょう！', place: 'above' };
+  }
   return TUT_MSGS[step] || null;
 }
 
