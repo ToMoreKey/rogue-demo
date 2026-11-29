@@ -212,11 +212,11 @@ function openGachaCollection(tab, keepScroll) {
   if (st.atk && hasAtk) gcStartLoop(pf[0], pf[1]); else clearInterval(G._gcT);
   if (sc0) { sh0.scrollTop = sc0[0]; const bd1 = sh0.querySelector('.gc-body'); if (bd1) bd1.scrollTop = sc0[1]; }   // 試着のたびにスクロールが戻らないように
 }
-function openHairNoEffectModal(name) {
+function openHairNoEffectModal(name, act) {
   $('#m-sheet').innerHTML = `
     <h2 id="m-title">髪染めが効きません</h2>
     <p style="margin:10px 0;font-size:14px">${esc(name)}は兜と髪の境目をきれいに染め分けられないため、髪染めの対象外です。装備しても見た目は変わりません。</p>
-    <div class="act"><button class="btn primary" data-act="gachaCollection">わかった</button></div>`;
+    <div class="act"><button class="btn primary" data-act="${act || 'gachaCollection'}">わかった</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }
 function gcClose() { clearInterval(G._gcT); G._gc = null; closeModal(); renderTown(); }

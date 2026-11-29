@@ -120,9 +120,10 @@ with sync_playwright() as pw:
     r = pg.evaluate("""() => { const R = __rogue, G = R.G; const g = R.ensureGacha(G.p); g.owned['cos:c_tint_red'] = 1; G.p.skin = 'dain';
       G._gc = null; R.openGachaCollection('cos'); const st = R.gcState(); st.eq.tint = 'c_tint_red'; st.view = 'dain'; R.openGachaCollection(null, true);
       const warn = document.querySelector('#m-sheet').textContent.includes('髪染めが効きません');
+      R.ACTS.gcTry({ slot: 'tint', id: 'c_tint_red' }); const tryPop = document.querySelector('#m-sheet').textContent.includes('装備しても見た目は変わりません'); R.ACTS.gcBack();
       R.ACTS.gcApply(); const pop = document.querySelector('#m-sheet').textContent.includes('髪染めが効きません');
-      g.eq.tint = null; G.p.skin = 'ruby'; return [warn, pop]; }""")
-    check('ダイン: 髪染めの警告表示とポップアップ', r[0] and r[1], r)
+      g.eq.tint = null; G.p.skin = 'ruby'; return [warn, pop, tryPop]; }""")
+    check('ダイン: 髪染めの警告表示とポップアップ', r[0] and r[1] and r[2], r)
     # 引く演出（?reveal=1 で有効）
     pg.goto(URL + '?reveal=1'); pg.wait_for_timeout(600)
     pg.evaluate("() => { G._titleUp = false; G.p.gacha.drops = 50; __rogue.renderAll(); }")

@@ -420,7 +420,11 @@ const ACTS = {
   gachaEquip(d) { const g = ensureGacha(G.p); if (!COS_SLOTS.some(s => s.k === d.slot)) return; if (!d.id) g.eq[d.slot] = null; else if (g.owned['cos:' + d.id] && cosById(d.id) && cosById(d.id).slot === d.slot) g.eq[d.slot] = d.id; save(); renderTown(); },
   gachaCollection() { G._gc = null; openGachaCollection('cos'); },
   gcTab(d) { openGachaCollection(d.tab); },
-  gcTry(d) { const st = gcState(); if (!COS_SLOTS.some(s => s.k === d.slot)) return; if (!d.id) st.eq[d.slot] = null; else if (cosById(d.id) && cosById(d.id).slot === d.slot) st.eq[d.slot] = d.id; openGachaCollection(null, true); },
+  gcTry(d) { const st = gcState(); if (!COS_SLOTS.some(s => s.k === d.slot)) return; if (!d.id) st.eq[d.slot] = null; else if (cosById(d.id) && cosById(d.id).slot === d.slot) st.eq[d.slot] = d.id;
+    const vk = CHAR_SKINS.find(h => h.id === (st.view || G.p.skin || 'ruby'));
+    if (d.id && vk && hairCosSelected(d.id) && hairUnsupported(vk.id)) { openGachaCollection(null, true); openHairNoEffectModal(vk.name, 'gcBack'); return; }   // 試着でも染めが効かないことを案内
+    openGachaCollection(null, true); },
+  gcBack() { openGachaCollection(null, true); },
   gcFrame(d) { const st = gcState(); st.frame = d.id && DEX_FRAMES.some(f => f.id === d.id) ? d.id : null; openGachaCollection(null, true); },
   gcOutfit(d) { const st = gcState(), t = /^\d+$/.test(String(d.tier)) ? Number(d.tier) : String(d.tier || ''); if (!CHAR_SKINS.some(h => h.id === d.skin) || (t && !outfitValid(d.skin, t))) return; st.outfit[d.skin] = t; st.view = d.skin; openGachaCollection(null, true); },
   gcTitle(d) { const p = G.p, g = ensureGacha(p); if (!g.owned['title:' + d.id]) { toast('未入手の称号です'); return; } p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] }; p.tower.title = p.tower.title === d.id ? null : d.id; save(); openGachaCollection(null, true); },

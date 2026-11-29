@@ -1077,7 +1077,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v177';
+const APP_VERSION = 'rogue-v178';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -6481,7 +6481,11 @@ const ACTS = {
   gachaEquip(d) { const g = ensureGacha(G.p); if (!COS_SLOTS.some(s => s.k === d.slot)) return; if (!d.id) g.eq[d.slot] = null; else if (g.owned['cos:' + d.id] && cosById(d.id) && cosById(d.id).slot === d.slot) g.eq[d.slot] = d.id; save(); renderTown(); },
   gachaCollection() { G._gc = null; openGachaCollection('cos'); },
   gcTab(d) { openGachaCollection(d.tab); },
-  gcTry(d) { const st = gcState(); if (!COS_SLOTS.some(s => s.k === d.slot)) return; if (!d.id) st.eq[d.slot] = null; else if (cosById(d.id) && cosById(d.id).slot === d.slot) st.eq[d.slot] = d.id; openGachaCollection(null, true); },
+  gcTry(d) { const st = gcState(); if (!COS_SLOTS.some(s => s.k === d.slot)) return; if (!d.id) st.eq[d.slot] = null; else if (cosById(d.id) && cosById(d.id).slot === d.slot) st.eq[d.slot] = d.id;
+    const vk = CHAR_SKINS.find(h => h.id === (st.view || G.p.skin || 'ruby'));
+    if (d.id && vk && hairCosSelected(d.id) && hairUnsupported(vk.id)) { openGachaCollection(null, true); openHairNoEffectModal(vk.name, 'gcBack'); return; }   // 試着でも染めが効かないことを案内
+    openGachaCollection(null, true); },
+  gcBack() { openGachaCollection(null, true); },
   gcFrame(d) { const st = gcState(); st.frame = d.id && DEX_FRAMES.some(f => f.id === d.id) ? d.id : null; openGachaCollection(null, true); },
   gcOutfit(d) { const st = gcState(), t = /^\d+$/.test(String(d.tier)) ? Number(d.tier) : String(d.tier || ''); if (!CHAR_SKINS.some(h => h.id === d.skin) || (t && !outfitValid(d.skin, t))) return; st.outfit[d.skin] = t; st.view = d.skin; openGachaCollection(null, true); },
   gcTitle(d) { const p = G.p, g = ensureGacha(p); if (!g.owned['title:' + d.id]) { toast('未入手の称号です'); return; } p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] }; p.tower.title = p.tower.title === d.id ? null : d.id; save(); openGachaCollection(null, true); },
@@ -10612,11 +10616,11 @@ function openGachaCollection(tab, keepScroll) {
   if (st.atk && hasAtk) gcStartLoop(pf[0], pf[1]); else clearInterval(G._gcT);
   if (sc0) { sh0.scrollTop = sc0[0]; const bd1 = sh0.querySelector('.gc-body'); if (bd1) bd1.scrollTop = sc0[1]; }   // 試着のたびにスクロールが戻らないように
 }
-function openHairNoEffectModal(name) {
+function openHairNoEffectModal(name, act) {
   $('#m-sheet').innerHTML = `
     <h2 id="m-title">髪染めが効きません</h2>
     <p style="margin:10px 0;font-size:14px">${esc(name)}は兜と髪の境目をきれいに染め分けられないため、髪染めの対象外です。装備しても見た目は変わりません。</p>
-    <div class="act"><button class="btn primary" data-act="gachaCollection">わかった</button></div>`;
+    <div class="act"><button class="btn primary" data-act="${act || 'gachaCollection'}">わかった</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }
 function gcClose() { clearInterval(G._gcT); G._gc = null; closeModal(); renderTown(); }
