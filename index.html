@@ -249,12 +249,24 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 /* battle */
 .battle-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap}
 .b-title{font-family:var(--font-display);font-size:17px}
-.pips{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px;max-width:260px}
-.pip{width:10px;height:6px;background:var(--ink);border:1px solid var(--line)}
-.pip.done{background:var(--accent);border-color:var(--accent)} .pip.cur{background:var(--fg);border-color:var(--fg)}
-.pip.boss{width:14px}
 .speed{display:flex;gap:4px}
+.dd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.dd-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:6px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel2,rgba(255,255,255,.04));text-align:center}
+.dd-cell.unk{background:#000;border-color:#222;color:#6a6a6a}
+.dd-cell.tap{cursor:pointer;font:inherit;color:inherit}
+.dd-more{color:var(--accent,#e8d27a);opacity:.8}
+.gi-head{display:flex;align-items:center;gap:10px}
+.gi-ic .it-ico{width:48px;height:48px}.gi-ic .it-ico img{width:40px;height:40px}
+.gi-flavor{margin:0;padding:8px 10px;border-left:3px solid var(--accent,#e8d27a);background:rgba(255,255,255,.04);font-size:13px;line-height:1.6}
+.gi-tbl{width:100%;border-collapse:collapse;font-size:12px}.gi-tbl td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}.gi-tbl td:first-child{white-space:nowrap;color:var(--muted)}
+.gi-btn{margin-left:6px;min-width:32px;min-height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--accent,#e8d27a);font-size:14px;cursor:pointer}
+.dd-q{font-weight:700;letter-spacing:.1em}
+.dd-nm{font-size:11px;line-height:1.25}
+.dd-cell small{font-size:10px;color:var(--muted,#9aa)}
 .speed .btn{min-height:32px;padding:3px 10px;font-size:13px}
+.speed .btn.locked{opacity:.65}
+.battle-head .pause-btn{margin-left:auto;min-width:44px;min-height:32px;padding:3px 10px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.battle-head .bh-ti{flex:1 1 100%;min-width:0}
 .arena{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:linear-gradient(rgba(6,8,12,.26),rgba(6,8,12,.62)),var(--scene,none) center/cover no-repeat,linear-gradient(var(--a1),var(--a2));padding:14px 12px 12px;margin-bottom:10px}
 .arena.rage-active{box-shadow:inset 0 0 28px rgba(235,45,75,.38);border-color:#9e3348}
 .arena.rage-burst::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,60,80,.55),rgba(180,20,50,.35) 70%);pointer-events:none;z-index:5;animation:rageFlash .32s ease-out forwards}
@@ -631,6 +643,7 @@ body[data-view="help"]{--h1:#ffd05a;--h2:#4fd08a;--h3:#5aa6ee}
   .g-label{font-size:11px}
   .battle-head{flex-wrap:nowrap;gap:6px;margin-bottom:4px;align-items:center}
   .battle-head .b-title{font-size:13px;line-height:1.25}
+  .battle-head .bh-ti{flex:1 1 0}
   .speed .btn{padding:3px 8px;min-height:30px}
   .arena{margin-bottom:4px}
   .log{height:64px;font-size:12px;padding:4px 8px;line-height:1.5}
@@ -976,12 +989,13 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
       <div id="dg-select" class="stack"><div id="dg-list" class="stack"></div></div>
       <div id="dg-battle" hidden>
         <div class="battle-head">
-          <div><div class="b-title" id="b-title"></div><div class="pips" id="b-pips"></div></div>
+          <div class="bh-ti"><div class="b-title" id="b-title"></div></div>
           <div class="speed" role="group" aria-label="戦闘速度">
             <button class="btn" data-act="speed" data-v="1">×1</button>
             <button class="btn" data-act="speed" data-v="2">×2</button>
             <button class="btn" data-act="speed" data-v="4">×4</button>
           </div>
+          <button class="btn pause-btn" id="btn-pause" data-act="pause" aria-pressed="false" aria-label="一時停止"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1" fill="currentColor"/><rect x="9.4" y="2" width="3.6" height="12" rx="1" fill="currentColor"/></svg></button>
         </div>
         <div class="arena" id="arena">
           <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>
@@ -1058,7 +1072,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v127';
+const APP_VERSION = 'rogue-v144';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1102,6 +1116,23 @@ const ARMOR_PROPS = {
   thorns: { name: '棘の鎧', desc: '受けたダメージの15%を敵に反射', defMult: 1 },
   regen:  { name: '再生',   desc: '毎ターン最大HPの3%回復', defMult: 1 }
 };
+// ---- アクセサリー（2枠・補助効果） ----
+const ACC_KINDS = {
+  hp:   { name: '生命の指輪',   short: '最大HP',     w: 30, cap: 1.0, base: [3, 4, 5, 6, 8, 10, 12, 15, 18] },
+  mp:   { name: '魔力の首飾り', short: '最大MP',     w: 25, cap: 1.0, base: [4, 5, 6, 8, 10, 12, 15, 18, 22] },
+  gold: { name: '黄金の腕輪',   short: '獲得ゴールド', w: 15, cap: 0.5, base: [2, 3, 4, 5, 6, 8, 10, 12, 15] },
+  exp:  { name: '叡智の耳飾り', short: '獲得EXP',    w: 15, cap: 0.5, base: [2, 3, 4, 5, 6, 8, 10, 12, 15] },
+  drop: { name: '幸運のお守り', short: '装備ドロップ率', w: 15, cap: 0.5, base: [2, 3, 4, 5, 6, 8, 10, 12, 15] }
+};
+const ACC_RMULT = [1.0, 1.2, 1.5, 2.0, 2.6];
+const ACC_MATS = ['', '木の', '銅の', '銀の', '金の', '星屑の', '竜玉の', '時渡りの', '機神の', '創世の'];
+const ACC_PROPS = {
+  bless:  { name: '祝福', desc: '主効果が1.25倍', mult: 1.25 },
+  vital:  { name: '活力', desc: '最大HP +3%', hp: 0.03 },
+  mystic: { name: '神秘', desc: '最大MP +3%', mp: 0.03 },
+  luck:   { name: '強運', desc: '装備ドロップ率 +3%', drop: 0.03 }
+};
+const ACC_SLOTS = 2;
 const WEAPON_BASE = [0, 6, 12, 20, 32, 50, 80, 125, 190, 280];
 const ARMOR_BASE  = [0, 3, 6, 10, 16, 25, 40, 62, 95, 140];
 const WEAPON_NAMES = ['', '見習いの剣', '鉄の剣', '鋼の長剣', '魔銀の大剣', '星砕きの聖剣', '竜殺しの大剣', '時渡りの剣', '魔王殺しの神剣', '創世の剣'];
@@ -1127,6 +1158,40 @@ const SHOP_ITEMS = [
   { id: 'stone_hi',  kind: 'stone',  key: 'stone_hi',  name: '上級の強化石', desc: '★5→6強化用', price: 9000 }
 ];
 const BAG_EXPAND_COSTS = { 60: 4000, 70: 8000, 80: 16000, 90: 26000, 100: 40000, 110: 56000 };
+// 装備の説明文（設定文）。ドロップ一覧・装備カードの「ⓘ」から開く詳細画面で使う
+const WEAPON_DESC = ['',
+  '駆け出しの冒険者に配られる、飾り気のない練習用の剣。刃こぼれだらけだが、不思議と手になじむ。',
+  '街の鍛冶屋が量産する頑丈な鉄の剣。扱いやすく、初めての迷宮探索の相棒に選ばれることが多い。',
+  '鍛え抜かれた鋼を長く打ち伸ばした一振り。しなやかで折れにくく、熟練の戦士に好まれる。',
+  '魔力を帯びた銀の合金で作られた大剣。刃が淡く光り、闇に潜む者たちの気配を斬り分ける。',
+  '流れ星の欠片を鍛えて生まれたと伝わる聖なる剣。振るたびに、夜空の瞬きのような光が尾を引く。',
+  '古の竜を討った英雄が携えたとされる大剣。竜の鱗さえ断つ重い一撃を秘めている。',
+  '時の流れを渡る旅人が愛用したという剣。刃に映る景色が、いつも少しだけ過去か未来のものになる。',
+  '魔王を討つために鍛えられた神剣。手にした者の覚悟に応えて、刃が静かに熱を帯びる。',
+  '世界が生まれた最初の鐘の音から打たれたと言われる剣。すべての始まりの力が宿っている。'];
+const ARMOR_DESC = ['',
+  '旅人が着る質素な布の服。防御力はほとんどないが、動きやすさだけは一流。',
+  'なめした獣の革を縫い合わせた軽い鎧。急所だけをしっかり守る、新米冒険者の定番。',
+  '細かな鉄の輪を編み込んだ鎖かたびら。斬撃をよく受け流し、重さのわりに頼もしい。',
+  '魔力を帯びた銀の合金で作られた鎧。身につけると、体の奥から静かな力が湧いてくる。',
+  '竜の鱗を重ねて仕立てた鎧。（キャラクターごとに見た目の違う、特別な★5装備もあります）',
+  '年を経た竜の硬い鱗で作られた重厚な鎧。炎も氷も、ほとんど寄せつけない。',
+  '雷の力を宿した鎧。身にまとうと髪が逆立ち、触れた敵を思わず退ける。',
+  '古代の機巧が作り上げた、歯車仕掛けの鎧。持ち主の動きに合わせて、自ら形を変えて守る。',
+  '世界の始まりの光で織られた鎧。傷ついても、鐘の音とともに静かに輝きを取り戻す。'];
+const ARMOR_STAR5_DESC = {
+  ruby:   '星々の動きを読み解く魔法使いのためのローブ。裾に縫い込まれた星屑が、夜道を明るく照らす。',
+  stella: '竜と心を通わせた騎士のための鎧。鱗の輝きが、仲間の背中をそっと押してくれる。',
+  silia:  '聖女が祈りを捧げるときに纏う法衣。柔らかな光が、傷ついた者の心まで包み込む。',
+  chloe:  '影の中を音もなく駆ける者の装束。縫い目ひとつにも、見つからないための工夫が込められている。'
+};
+const ACC_DESC = {
+  hp:   '持ち主の生命力を高める指輪。はめていると、不思議と体が軽く、疲れにくくなる。',
+  mp:   '魔力を静かに蓄える首飾り。胸元の石が、持ち主の呼吸に合わせてゆっくり脈打つ。',
+  gold: '財の巡りを呼び込むと言われる腕輪。不思議と、拾える硬貨が少しだけ増える。',
+  exp:  '経験を知恵に変える耳飾り。戦いの記憶が、いつもより深く心に刻まれる。',
+  drop: '幸運を運ぶと伝わるお守り。宝箱の気配に、いち早く気づけるようになる。'
+};
 // 装備アイコン（★1〜9。レア度は枠の色で表現）
 const ITEM_ICON = {
   weapon: ['', 'data:image/png;base64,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', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAABIFBMVEULLSEwG1dTF2k1CUlgMhtXK2moXz2qZEkhFTYlBzMyJkVDF1puCoReQTNfX19gX2rz9PsAAAAFBBNZWWVlZXAPBiWZmKMCATmnpq+JiZRISFOTkpwnKDISCSbGxc55eYM4OUW7usMVCipSUlwTBycuFxIUFiQTDCkVCiqysroTCCdLJxhycnwAAFUTEhkVFCswMjtrOibm5u7R0tleYWocFDIcISw8QUuGSi/a2uMAAH82ADZYNSaVVTkuB0QvC0U5JBoFGg8jCzYsGTZVAFVSLCJ2RC9+gIudoKegnqgcEzEnBTkoGS0zLUJCCFdWCm7Av8cA/wAkDAQhCjUlCTkuHUI5OTlGCFpCHg65aUcGDRQQCh8RCx8PBx8MBx0cESuQtJ5pAAAAYHRSTlMME/CV/wb//1Wi2Ff//wj//wD9/v73/gb+/v7//o3+/v7+cf7O/v0tUP+x//4D/RT9/////yn9/f//AgT///tz/wxREgP///3+/03+/Pz0//8B/26W+QnV//8leYCzz3TFycZyAAAHC0lEQVR42rWah3LbyhWGad+WnuzB7mIXAFFJgCDBTomiqnu5rre3lPd/i/wHcGaSWLIlcb0zGmo0FL49vZA94e5c3FVEpHLh/9cfey6e7OOMHoxe3y3LqKS+ewBOny9PC2k8ci6BP8/zfw1oFgVBkzwNPoEEB+3to2S9XmVBBIBwCvDzMUVPk8TqrLaJt6C/OwY8xP3T1Wq1zowOAgBcS3CHyOo4y2oTZ0XRpK5t4N+hWRbXBieOgyJxbuQxkbfLQq2zdVN40joGzKsBu09mta4zGbQAh3Hgt/GVrcMw1HETFJ4nQ6cSAECvgjpjgJFbb7ORMnUbyX16ttI2DK2xKRQkvZJo5MpNp8dV/w+BWWu+fyihoY0sSKmROwlySk0WPw/ts52NPLnZNACcOwNUA0VJbAw81EgJC2+8NKLByHejoqkYwYP0yoT6+dosCgkB2AL9/3vfHhJ8TWmM62tTh7g/DCw3RG8u/BM3AFQBKla11WFtkoIBQJD66aEzCRTJODPWhnGYBnh6k0BBg/eedzvA1K9yNbOxeY4coZOg4OvDAoM+bONGAnhQtKuttdk6SFk9NkII/Pj+G28DOBajvlJeUhuLCLPvDBDROH/v/rcDTMUYHrrbIQWZ2Is6+0JBB5e9uXfLIpAmcRzCg2ovaAFBdH5ePXII8OI40zrMDOdonAW9/km4keBYcJExsXmmTWw7/Qccwr/6bgD+AapMEMccw2+btAWkxFnaCcBvU1Cy4xwR6237+E1wSOPKF05U5Ps5mkTbFoHYdgb2Fi/Vb8IRYIoct12ZtogZDmApE0nnf7x/IhxJkI9nzZoBBimiBRQpDa7+h5sC5uhy47fIcTYOIwYkyHFq7AhwLPrwUORnDf0ksrVAkJLqj1xJ8KNSlP4tg4LiOE05QchD+pCCbgSYos1S5TPDVVjbxutOSXnlTx0BOEevY4tGVEuvzXBFMKO5cCQBpyBpYABtsxqTABjJAiFcOQL4/sGA7FuDNkJj1EjfFQFSrgAih4LiNXK0WSURqz8pcP/8wxq6PqDKB5hSs4wBNTwUR27hQZVwAuhynG0b3dB4hWRAeohOWjgD4P5hzY16bVsDS+/w5evvxIkbwLF4QF6X457vuAh43lNJL/70QDxyA0ARK9EGAZBpj9uIptlGHzfAtQHfjNRsYWLNfZyJ2MLvctzUDeA+QjiNa819aBD8J0eo0XzqSII5chAaXURYbdIOEGw/nONuBvgLlTEmDXiQla0E6KMRwr39ALxl8tvXUa62XRdhGrYwDodY35kEAyKzQxGwKALt/ROkILoj9gEgsPo4efuLosK0jS6qcMD6QZsy6M/FfhIMeMmkOEfzMJ+hCJuV5BwnrYcqdnDdHNa7YsDDY2VC3JH3SYamu7/XelATqEE+9/cB8IqAqI5npAYPB2RWqPK61u88tN0WHO8lAa8IPJ0kpoGWVJDBg7Aw81pA4pXYXPr+3gCZNTKzsxmVKAIay4K66ADFe7vX2wHawSvJJGZJTkHrLoTRSJc0novrnyuMnA9esUMmdRM1aOMQYzYt2hDGrNe/Ro77qJt+MSZubRu9k7NEx3WUdgZe0D+/uFGv1vvAGLYNvAaLIJ5Rk05B2Ha8GH+0xlwToEhFQdJ4ZlVEUdtFFA286s1n4o4TQJXn35eHrwKZQASLfRZEwN5YXVTCjYr48EYa1dfqXRbxxizqkocjAJI1emkquyFAN1HEo2R1ItxJ4Ldb9ZR7IMQcP189+EY4BGArTcNlpKJ0w56kDato7gxwUo3w/MmTIUVRwEtjXQeHSv3uoPIdSYBWYna2HE5O772kGW/MEpOVrLS+8B0A/AtYYHh2NJmcDmc02/JAZnWwSH+gsQPAifgMn1kNJ199ebbkAkx02E40qPt3nUhwIn5/roany+Xy88k9pLexKheLiKUIfqC+o1w0nJwdfTvEIfVwziHReixe9lcRavKAFXR0tJzAAOMR90YYQMroEB3pd9XeEnQ1mQHwIkxJXf7vPoujsZM4AGB4dDaZfH6PxzBUYG7zqgOc6mZhcClgKipY4OejrybDybDd10/Frc+lElRQBkJ4+OdTKKg/F/ucSwA+msXZcMkh9pi4AvuOARVccvbz0S9fnkFBL95U+yjoCgAUtFw+WbIHqYv7wrWKegiB5S/IcvAgjGHHLgHcEP0DffXp4y7HqZtXsI9I0Gu7dnry+NvJKe4/EHuf3v/en/cFWhbDyWTIIVz5TgGcIVRpMiuje4/xfJoL4RiQk9RZJv+KjzyhoPP7zgHo2rHQ4iEAPYT6vvcJAE9j2XW5EY32i7ArVBTwqhI/DQCPfPcSwIvQoNhC2vSqff1ecVDxXg5fwMC3F8pPAujG43Kh4UXqUwDwAdzoa5aCC7GLKLi84FD3JZ5jJ4B/A66x1ICxnet0AAAAAElFTkSuQmCC', 'data:image/png;base64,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', 'data:image/png;base64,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', 'data:image/png;base64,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', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAAAwFBMVEUhCiIiAiSNnKhjZm4WAiUdAB5bC1lVJycqKUK3ytVNAk7G2eXyEu6mt8ahGCE9T11NF1AMAFMA/wBjbYE8BkNIK0tkRjkAfwB9kZyRXUtqamqeEaA8CkH///9MAB9BAj17D4eQEW6AdI3iVeLbhob/nf8Af39CHD1VVar/AH/KZm7zgHz6y7oAAAAvOUlJWWlWZ3Q4RVEoKDUQBRQ4ADdpd4gXGSgaJDNGVVpVAFQmGiwqNDpzhpF5AHhESlUvAjAiM6BrAAAAQHRSTlPom/39IVsl/fX9T/sG/f7+kQcB/WTx/QL+/AISnQEebBkK/wb/BQK1AwL///8A/v7+/v76B/7+/v0E/P79CP5wm5JDKQAABp5JREFUeNq1WulaHDcQ1DHHXrDLchrjOLGdO7rnPt//rdKt2RAcQ7zsCP2E+apUXd2tloCIsCsmsK5E/fgDEgz6QoifKXGc8eJBZG9AgPDsjC2ZHZN/BQQiiHxwPgE660p39URAMAWwe7Y8y1WuircgiCnAs1yrS2NsfP/0VyEINrTB3WtV5ao0NhIhCTKMTs6WnVYK4lPKqokwocIp2NCcrVmuEF8vFko+JH1ABZv4V7Ze57h9pfVCSmXjJ1U2l+BDtvvE1md++yBALiTXQQluL3aXGB494VsQEJagFivCusP+FQRIKvNQCxGWYAoQGCyNNLqJn1bZXIIk2eWTA1pLwIcINVf7YAQQi6hZM+3xS8SX2iyS2z6cgmjHz7wFeWmlgaWb6L/fzCCIY5KvGeJfmlLKhTVKFdE+EMFttBsGPpWwVoWFtVC6JFkgBbWIh/V6yS69AcWUofJ60YtwBJKd3U0VZhbeX0foTyIUwYWIbZcb3D+2UNy/I++f+/JEgmh/lZ/5/V9O+IMjG5EFI/hFRMOUQFgBgK8c3Yg6pIIdX7IJH1qc0ZZ8fuHLUwjus53l66nCMEAG0vP98/s/iSATMYcM1VMFAD4YTH+qAyoQlE8tKNeIDwn68PK35IQhK7bsscWhAAkJFI6gRwE+Q3UO7ccLWL1kwEkKesoPBvASG2jl6P99/lqCzdjky7PDEAT755rQTUiCD5Stl912aqHosKQfREgCQWGKU//gD1x+D+B1BPU+5v4QhgTyFTaQPiiBF+ANlgW26MElIiwBzdd33mDEhxmCPttBTyeIpxaXX1pvcPH8EXA6wViwqYVaNCA3JBEhCX4bXbfUAwjYFr6CAb8OqoB4A7Y5tiCVd8P3DXgdAYVJWnEzZehWy+tEbEISUG8w16qcejRNjpN97E0stsulNjik+AytiqMCdBRBjUCjY8t8+3gNUJYkWUAFMXV8mUuu8hyvATyXkEF9GIIe0KkburMcI6/wjNkqQ6LjAvR9gn7fN5x3S8SXklvfgnQzHov/fwT1JCCBazzkD+IbHNPB6HaRREIEUiASUnUa4cFaP8WBAdkrqvPFxExiWGKz74n24QFonOKABiosm0sAEXiQrYXz/P5Hojq8f0lfwXI4pkcfoSAmmt0ZOE/u3xOlkWAaoyVMQVEtZhJkPXWaqRYGHhizrjv1aADiH1sBLxNciCtXcN7483Bc3OUKc8cPEUbZj68J0PMEfUTbAZ6uqIii8ZphDhlTTAYYkt2LeQQXPS0Ug+tjQSNiBxhDMTQeHwQ0sajnEcD7g2u5HkrT0gimXDQA7qiFz1A4hV/nwHMKamxtjrS8op/pogPcRSHVRDAcdUp+14NkRYu20hUVqwXUmC1zeAwFggW+x0ViLkEfkablndYD/XEEgqLsuEF8OCeb6FbMJIjgEbFijBlTVY64NrctgzqbCIbitft/TgFVDOaesmhh8idG2jtuDgJM4ZI6m0eQibHptHe0BYaWWIiPMcRbvC1WYq6CTFCY21rbyhbeWMuh42q7NUhYVZVuVmKM5xLEqmoLB6s0g72sYAitDMHHJgK5m9CmWe3rGQTgMZhLoyyLm1ZqmX5JrYGcrQpHLrJMkNbGsxREMJ9UE8YVDKDplz/PgYBYQhKc4qirZDQzizbUNvEen7QKJdPz87SB6JBV73/lTGdnEmRiR1a+IUeF1ul5SoxtVYFX7ZE0leYzQ4SVnLyfHuXgSEhTyJ/SwqMZ/G1p0JqrlkTze9EhnSzvKjxklK780nlVfvM0fQoBAvR9QizOugoiZFo7VJWSvLIlNIs6hAKoaFdqyH4LNWGNtXDjdp0u3dhfhAlRTTE3IftXP+yati0MXLnBijFAs3t04IY0zl/zHJGlhiOBwHmwD0IA+OTmXYrlJbKsvnISzpxmjAiJgijIRJbyd5Ci7jCku7ZkOIRFYx8mRAlJ392kKfEzIvptFYNLdyaECECA87RDAeRwzwZ8fTddurMQBLBjcnNzk04GwwOXbTUcyuPvtQiiIMMAcdg+mY6vGk+zwo3ixPWtgoSm2IMOLU/U4xjH9KMIRZBBi8AmR6jIRIj1NUF9D5am3uBVdkhJOMeyLAumICItGExIIgKtrwiieGFJVVnidqJ+A4LkWuZMuXIAAT/0wQlgJMo7zgdzaHHBCWBi4Zxfp6kkcaAM+oageffXH+cp/Nn/VrwVwTnMKcNrB4ejTaYW8S0SvFGIwIC0abFL1G9DIPEQc0HxnxBcbPy/7oRMUVx/AysnCD2I8OSRAAAAAElFTkSuQmCC', 'data:image/png;base64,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', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAAAwFBMVEUjDyOboajW4OViX2RbBlwvXa+p3utQoOPy1mAkASkjASNdbZvSsFN4iJzk4JclBB+WaiKqlV7SnzRrTiuXpsmziS1r0fFQMCpOCE6MdFFMNkwzb8k0ktgA/wAAbwBNFEr/+P8hBVIoOZA1AEI4MEVXABJvX2+TH5mwTbC9xKr/IPf/nf81BUNEDzVNfMuLeo1BCDaHEHvFvaEqAKo5QUowhr1VVQB//3+qVVX/f/8AAADz+Pk7ADuJlqnP2uast87PSh/zAAAAQHRSTlPt/f79FP/+//1inP7+/v0e/v79/v39//ZT/uz//wECjQEX/4L7CQgYB/0FBlmQ//5fH/8G//8DAgMCAP0E/v79yemi5AAABjxJREFUeNq1Wdd22zoQBAiwgp1UIVXcHcdOub1AFPn/f3VnITs3TmxZlGA8JMfJOTPcHcwWmGnLZ84Yu9Ldt5+ZPWip9TnguSOi7/6V2fz6iH11nE3/LgT4/DDi3Nlsev4eBJ0OGaE7Tr+t3yWCsOUE7zh8O7wHQfjV2Tg9BPCSdyGIxIbw+43DE85bubZK0MkQ+L3B326T5xrbiYDhbjqUIZ5st4OKzq0SZLieQEcEG+AnfHsdWo1g/S8zCdpsNgMSlNSCSbspCo3Am3o7cA6GWoU6s0cg7+YQANezdi9rIuBbFq3sRSCzD4wTvu/6i5rwPfU8QycSrOEwkx93OnV9ThK3zzN0GsH63jhgM7hTz1c1Jxf/EMBJBBICkwCe63ueW+MSeRz4FlMU7gR2l8BX9TYZtizTF9Yi+PuCBO43PvB95VEVYuF3zfL0CM4M/uB6ju/2JABjHy60LYKVRAlF/YHAEKF2kCD1kwAnEHS3Z8JUIBJgqTwjwM8JOppA6oyZEm0EcNHH+PAi/rEEaypBwIfDvKnv1KjS10y+WMqPTFBEFcLpIcDU9Z4cJm0RdHrXw3oFhy2+oM8Y/M5aBOch+0gTirsAvuohMH8N/xgCucqYuaH1ghxAfZIzdv5aOz2yx6ABD0aAftg5TNsjuCOHOf3g+nCYgsO4ekXgowggcEsT3OCaEuTAAPvwj4hAmh7mKJcc3HOcffhjCS70BTMCkMOoxKFJXkevXKDjIghJACR/ih7gOMnWE+x+71A23mFGAOphSBAGRSa1NQK5EwAONj0MJQIOm2tpi4DwTQBGAOArOCx6a24dM4VSk+89xwwR7oD8wGHaIgHhO16/E2AggdUbAowikFgzgP8ocEIO4yzTFiOYQ2DPg8NIgN4IHO5zwFiCB5ZsIECNAJ4EOAD/YIKM9rBdgjCGDoP6Ydc7PQIjsOOpBfCTXr3tsJEE4TVWVKdXC3+KKTFR2APm2h7BHQmMALau739R/aA4OSyzGAFDgnhKAvhu3UOAPw5L0KEEGcZ0XhRIkO8qjOkQYK5PIZDPS+gnRvixcAmf88QhB2e2IujgsO3GMfhLVxQcq0x7iAP2EGTZUwwSOBk91BQxx/cvLotC1AOLDvf/CwT/6LP24luqsqxN8MZRxCTApSgETYnzkwh02BTs4emdgNEaRgIYgeNGeWJvk3+boNNREzNq5CsthaB3Jj7ZCSx+Q4JoD+v0SQShSHlLKFlLz0y/FSTw0l+IGPgHldC3IqiClLPb9QpbHgafIgjE5YIEDho8yI2cQ14iOJvFaSqiB401zONxgMSTACJuuBFYnkzAqiBIBftVd2zgk0AoI0BQCJ60I/FfJLiq8jJIU4aXK8YhMOH7lzECIAGy01MUNQExfMT/7QioxIkUFlAsXEttIYIgzkuEYAiKhhIEhQtFT66dtiFykcYTREApShvcUFeIuBT0oLiyQkAiT0wE17wQ5gLF5Y7ASgRhE0/iSfCR3Z/VXChPtU1e5QKjugitEECDMp8EKX4X0DRwhGgAjlPX7WcLBBL9ZRKUkyAoWBOkQVkJkeyOnQj0jY5mcTApy4n5+qDhSl2z3RlpglfKdXb7eVbGExAkU18EuUJ9yHBupNRWCPT694gYUrwULEVQzY748P0EtGlUCMCd+n+KmKEo3UeM5pRO2iGg90SWB2K5XIo4n1HyeZq2RwXyanXPqkC4X+CwHLU7Re1LUz6L5rYIJBGUgvDL4PGAokA0kbRB8Fc3A3IMfBxcWPorJpa4qE5tmU+/tcI1BTBqUEwU9Gdewh7VyJbAXhvmRJ5XFWNVRYFQnuK4YjOkKLs5OUVyhX3Y4UKwMAyjWRWjXMwq0EVhOP9gQ+TzaIZHFNHK3QM1wIkqDB/sXFP0TEyjvMCS3XXQc3716erxeuJnaaFcZwafJsSb/0d5KW+kpVJxG+0EeDKVPOK79xHc7fBn89Gl/yCCRwFEG+lMvwNBdw4B0GaQoBPSsjdF+L0hP3TJPoJAfq68tBHsFzsC/EwQVRPBx64AIwjaKg8mgkX28L8nWEkaJvKyGrWDjYkgwi4T5JOZxQS9QBCUs/ET7kEEeHIq0HzLHBHcvBtBkBO+PQV+IMjRtGABq4c9q0KMhdry+Q8Pa/dbYatQNQAAAABJRU5ErkJggg==', 'data:image/png;base64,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'],
@@ -2458,7 +2523,7 @@ const DEX_ITEM_HINTS = {
   m9: '深淵ダンジョンの主を撃破すると低確率でドロップ'
 };
 
-const dexItemKey = it => it ? `${it.slot}_${it.rarity === 4 ? 'm' : ''}${it.star}` : '';
+const dexItemKey = it => it && it.slot !== 'acc' ? `${it.slot}_${it.rarity === 4 ? 'm' : ''}${it.star}` : '';
 
 function dexEnemyGroups() {
   const groups = DUNGEONS.map(d => {
@@ -2980,7 +3045,9 @@ const PAL = {
   N: { slime: { o: '#361c10', b: '#d66838', h: '#ffb87a', w: '#fff0d6', e: '#ffe64d' }, bat: { o: '#2e1a12', b: '#b84c2e', e: '#ffae42' }, skull: { o: '#2b221c', w: '#e8dcd0', r: '#e04f26' }, boss: { o: '#29140c', b: '#c44b28', r: '#ffcf4d', e: '#ff8833', w: '#fff2e0' } },
   O: { slime: { o: '#0e0c1a', b: '#6b42a8', h: '#c29eff', w: '#f2e8ff', e: '#ff3b7f' }, bat: { o: '#140e24', b: '#8b4bc9', e: '#70f8ff' }, skull: { o: '#181424', w: '#d6cce6', r: '#b83bff' }, boss: { o: '#090714', b: '#582e96', r: '#ff5992', e: '#80ffff', w: '#ffffff' } }
 };
+const ACC_EMOJI = { hp: '💍', mp: '📿', gold: '🪙', exp: '🧿', drop: '🍀' };
 const itemIcon = it => {
+  if (it.slot === 'acc') return `<span class="it-ico" style="font-size:22px">${ACC_EMOJI[it.kind] || '💍'}</span>`;
   const arr = ITEM_ICON[it.slot] || [];
   const src = arr[it.star] || arr[Math.min(it.star, 5)];
   const badge = it.star >= 6 && !arr[it.star] ? `<i class="it-sb">★${it.star}</i>` : '';
@@ -3183,20 +3250,35 @@ function abyssEff(run) {
   };
 }
 
-const maxHp = p => Math.round((60 + p.lv * 12) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1));
-const maxMp = p => Math.round((16 + p.lv * 4) * (p.passiveSkills ? passiveBonus(p).mpMult : 1) * (p.mastery ? masteryBonus(p).mpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).mpMult : 1) * (G.run && G.run.abyss ? abyssEff(G.run).mpMult : 1));
+const maxHp = p => Math.round((60 + p.lv * 12) * (1 + accBonus(p).hp) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1));
+const maxMp = p => Math.round((16 + p.lv * 4) * (1 + accBonus(p).mp) * (p.passiveSkills ? passiveBonus(p).mpMult : 1) * (p.mastery ? masteryBonus(p).mpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).mpMult : 1) * (G.run && G.run.abyss ? abyssEff(G.run).mpMult : 1));
 const baseAtk = p => 8 + p.lv * 2;
 const baseDef = p => 2 + p.lv;
 const expNeed = lv => Math.round(17.5 * Math.pow(lv, 1.55) * (lv >= 30 ? 1 + (lv - 29) * 0.015 : 1) * (lv >= 56 ? 1 + (lv - 55) * 0.022 : 1));
 
 const itemProps = it => !it ? [] : (Array.isArray(it.props) && it.props.length ? it.props : (it.prop ? [it.prop] : []));
 const hasProp = (it, k) => itemProps(it).includes(k);
-const propMeta = (slot, k) => (slot === 'armor' ? ARMOR_PROPS[k] : PROPS[k]);
-const itemPower = it => Math.max(1, Math.round((it.slot === 'weapon' ? WEAPON_BASE : ARMOR_BASE)[it.star] * RARITY[it.rarity].mult * it.roll));
+const propMeta = (slot, k) => (slot === 'armor' ? ARMOR_PROPS[k] : slot === 'acc' ? ACC_PROPS[k] : PROPS[k]);
+// ---- アクセサリー ----
+const accVal = it => !it || it.slot !== 'acc' || !ACC_KINDS[it.kind] ? 0 : ACC_KINDS[it.kind].base[it.star - 1] / 100 * ACC_RMULT[it.rarity] * it.roll * itemProps(it).reduce((m, k) => m * ((ACC_PROPS[k] && ACC_PROPS[k].mult) || 1), 1);
+const accList = p => (p && Array.isArray(p.accs) ? p.accs : []).filter(Boolean);
+const allGear = p => [p.weapon, p.armor, ...(Array.isArray(p.accs) ? p.accs : []), ...p.bag].filter(Boolean);
+function accBonus(p) {
+  const b = { hp: 0, mp: 0, gold: 0, exp: 0, drop: 0 };
+  for (const it of accList(p)) {
+    b[it.kind] += accVal(it);
+    for (const k of itemProps(it)) { const m = ACC_PROPS[k]; if (m) { b.hp += m.hp || 0; b.mp += m.mp || 0; b.drop += m.drop || 0; } }
+  }
+  for (const k of Object.keys(b)) b[k] = Math.min(b[k], ACC_KINDS[k].cap);
+  return b;
+}
+const accText = it => { const m = ACC_KINDS[it.kind]; return m ? `${m.short} +${Math.round(accVal(it) * 1000) / 10}%` : ''; };
+const itemPower = it => it.slot === 'acc' ? Math.round(accVal(it) * 100) : Math.max(1, Math.round((it.slot === 'weapon' ? WEAPON_BASE : ARMOR_BASE)[it.star] * RARITY[it.rarity].mult * it.roll));
 const weaponAtk = it => it ? Math.round(itemPower(it) * itemProps(it).reduce((m, k) => m * ((PROPS[k] && PROPS[k].atkMult) || 1), 1)) : 0;
 const armorDef = it => it ? Math.round(itemPower(it) * itemProps(it).reduce((m, k) => m * ((ARMOR_PROPS[k] && ARMOR_PROPS[k].defMult) || 1), 1)) : 0;
 const itemName = (it, skinId) => {
   const sk = skinId || (G.p && G.p.skin) || 'ruby';
+  if (it.slot === 'acc') return ACC_MATS[it.star] && (PREFIX[it.rarity] + ACC_MATS[it.star] + (ACC_KINDS[it.kind] ? ACC_KINDS[it.kind].name : 'アクセサリー'));
   const base = it.slot === 'weapon'
     ? WEAPON_NAMES[it.star]
     : (it.star === 5 && ARMOR_STAR5_NAMES[sk]) || ARMOR_NAMES[it.star];
@@ -3204,11 +3286,12 @@ const itemName = (it, skinId) => {
 };
 const sellValue = it => Math.max(1, Math.round(RARITY[it.rarity].sell * 0.65 * (1 + (it.star - 1) * 0.5) * (0.6 + 0.4 * it.roll)));
 // 戦力値（表示用）: 武器は実効攻撃力、防具は実効防御力
-const gearPower = it => !it ? 0 : (it.slot === 'weapon' ? weaponAtk(it) : armorDef(it));
+const gearPower = it => !it ? 0 : (it.slot === 'weapon' ? weaponAtk(it) : it.slot === 'acc' ? Math.round(accVal(it) * 100) : armorDef(it));
 // 自動装備・おすすめ判定用スコア（P1前と同等: 狂気はHP消費リスクのため攻撃2倍を評価せず倍率1.0）
 const gearScore = it => {
   if (!it) return 0;
   const pw = itemPower(it), ps = itemProps(it);
+  if (it.slot === 'acc') return accVal(it) * 100 + ps.length * 3;
   if (it.slot === 'armor') return Math.round(armorDef(it) * (1 + ps.filter(k => k !== 'aegis').length * 0.08));
   return pw * ps.reduce((m, k) => m * (k === 'flame' ? 1.2 : k === 'vamp' ? 1.05 : 1), 1);
 };
@@ -3260,7 +3343,15 @@ function powerVerdict(mine, ref, lv, rec) {
 const gearSnap = it => it ? { id: it.id, name: itemName(it), pw: gearPower(it), score: gearScore(it) } : null;
 const statSnap = p => ({ lv: p.lv, atk: playerAtk(p), def: playerDef(p), hp: maxHp(p), mp: maxMp(p), power: playerPower(p), weapon: gearSnap(p.weapon), armor: gearSnap(p.armor) });
 
+// 入手した装備の記録（ダンジョンのドロップ一覧で、全ダンジョン共通の「入手済み」に使う）
+function markGear(p, slot, star) {
+  if (!p || !slot || !(star >= 1)) return;
+  p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
+  (p.dex.gear = p.dex.gear || {})[slot + '_' + star] = true;
+}
 function mkItem(p, o) {
+  markGear(p, o.slot, o.star);
+  if (o.slot === 'acc') return { id: p.nextId++, slot: 'acc', kind: o.kind, star: o.star, rarity: o.rarity, roll: o.roll, prop: (o.props && o.props[0]) || null, props: o.props ? [...new Set(o.props)] : [], locked: false };
   const ps = Array.isArray(o.props) ? [...new Set(o.props)] : (o.prop ? [o.prop] : []);
   return { id: p.nextId++, slot: o.slot, star: o.star, rarity: o.rarity, roll: o.roll, prop: ps[0] || null, props: ps, locked: false };
 }
@@ -3354,7 +3445,7 @@ function syncActiveCharState(p) {
 function newPlayer() {
   const stones = {}; for (const st of STONES) stones[st.id] = 0;
   const chars = makeDefaultChars();
-  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, weapon: null, armor: null, bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
+  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
   p.weapon = mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 });
   p.armor = mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 });
   p.hp = maxHp(p); p.mp = maxMp(p);
@@ -3382,6 +3473,7 @@ function recordDexEnemy(p, id, isKill = false) {
 }
 function recordDexItem(p, it) {
   if (!p || !it) return;
+  markGear(p, it.slot, it.star);
   p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
   p.dex.items = p.dex.items || {};
   const k = dexItemKey(it);
@@ -3586,13 +3678,16 @@ function save(milestone) {
 }
 function cleanItem(it) {
   if (!it || typeof it !== 'object') return null;
-  const slot = it.slot === 'weapon' || it.slot === 'armor' ? it.slot : null;
+  const slot = it.slot === 'weapon' || it.slot === 'armor' || it.slot === 'acc' ? it.slot : null;
   const star = Math.round(Number(it.star)), rarity = Math.round(Number(it.rarity)), roll = Number(it.roll);
   if (!slot || !(star >= 1 && star <= MAX_STAR) || !(rarity >= 0 && rarity <= MAX_RARITY) || !isFinite(roll)) return null;
-  const dict = slot === 'armor' ? ARMOR_PROPS : PROPS;
+  if (slot === 'acc' && !ACC_KINDS[it.kind]) return null;
+  const dict = slot === 'armor' ? ARMOR_PROPS : slot === 'acc' ? ACC_PROPS : PROPS;
   const rawPs = Array.isArray(it.props) && it.props.length ? it.props : (it.prop ? [it.prop] : []);
   const props = [...new Set(rawPs.filter(k => dict[k]))];
-  return { id: Number(it.id) || 0, slot, star, rarity, roll: clamp(roll, 0.5, 1), prop: props[0] || null, props, locked: !!it.locked };
+  const o = { id: Number(it.id) || 0, slot, star, rarity, roll: clamp(roll, 0.5, 1), prop: props[0] || null, props, locked: !!it.locked };
+  if (slot === 'acc') o.kind = it.kind;
+  return o;
 }
 function load() {
   try {
@@ -3607,6 +3702,7 @@ function load() {
     p.lv = num(s.lv, 1, 1, LV_CAP); p.exp = num(s.exp, 0); p.sp = num(s.sp, 0); p.gold = num(s.gold, 50); p.bank = num(s.bank, 0);
     p.bagCap = num(s.bagCap, BAG_CAP, BAG_CAP, MAX_BAG_CAP);
     p.weapon = cleanItem(s.weapon); p.armor = cleanItem(s.armor);
+    p.accs = [0, 1].map(i => { const a = Array.isArray(s.accs) ? cleanItem(s.accs[i]) : null; return a && a.slot === 'acc' ? a : null; });
     p.bag = Array.isArray(s.bag) ? s.bag.map(cleanItem).filter(Boolean).slice(0, p.bagCap) : [];
     p.cleared = {};
     if (s.cleared && typeof s.cleared === 'object') {
@@ -3662,8 +3758,16 @@ function load() {
       if (s.dex.rewards && typeof s.dex.rewards === 'object') {
         for (const [k, v] of Object.entries(s.dex.rewards)) if (v) p.dex.rewards[k] = true;
       }
+      if (s.dex.drops && typeof s.dex.drops === 'object') {
+        p.dex.drops = {};
+        for (const [dk, dv] of Object.entries(s.dex.drops)) if (dv && typeof dv === 'object' && DUNGEONS.some(x => x.id === dk)) { p.dex.drops[dk] = {}; for (const [k, v] of Object.entries(dv)) if (v && /^(weapon|armor|acc)_[1-9]$|^stone_[a-z]+$|^potion_(hp|mp)$/.test(k)) p.dex.drops[dk][k] = true; }
+      }
     }
-    for (const it of [p.weapon, p.armor, ...p.bag]) recordDexItem(p, it);
+    // 入手済み装備（全ダンジョン共通）: 保存値 ＋ 装備図鑑の記録 ＋ 持っている装備から復元
+    p.dex.gear = {};
+    if (s.dex && s.dex.gear && typeof s.dex.gear === 'object') for (const [k, v] of Object.entries(s.dex.gear)) if (v && /^(weapon|armor|acc)_[1-9]$/.test(k)) p.dex.gear[k] = true;
+    for (const k of Object.keys(p.dex.items || {})) { const m = /^(weapon|armor)_m?([1-9])$/.exec(k); if (m) p.dex.gear[m[1] + '_' + m[2]] = true; }
+    for (const it of allGear(p)) recordDexItem(p, it);
     p.ach = {};
     if (s.ach && typeof s.ach === 'object') {
       for (const [k, v] of Object.entries(s.ach)) if (typeof v === 'string' && v) p.ach[k] = v;
@@ -3740,6 +3844,8 @@ function load() {
     }
     p.gacha.outfit = {}; for (const sk of CHAR_SKINS) { let t = s.gacha && s.gacha.outfit && s.gacha.outfit[sk.id]; if (typeof t !== 'string') t = Number(t); const o = OUTFITS.find(x => x.skin === sk.id && x.tier === t); p.gacha.outfit[sk.id] = o && p.gacha.owned['outfit:' + o.id] ? t : 0; }
     p.login = { last: typeof (s.login && s.login.last) === 'string' ? s.login.last.slice(0, 10) : '', claims: num(s.login && s.login.claims, 0, 0, 99999) };
+    p.iap = {}; for (const k of ['speed4', 'adfree', 'bundle']) p.iap[k] = !!(s.iap && s.iap[k] === true);
+    p.ads = { date: typeof (s.ads && s.ads.date) === 'string' ? s.ads.date.slice(0, 10) : '', drops: num(s.ads && s.ads.drops, 0, 0, 99), daily: num(s.ads && s.ads.daily, 0, 0, 99) };
     p.daily = { date: typeof (s.daily && s.daily.date) === 'string' ? s.daily.date.slice(0, 10) : '', used: num(s.daily && s.daily.used, 0, 0, 99), clears: num(s.daily && s.daily.clears, 0, 0, 99999) };
     p.goalDrops = {}; if (s.goalDrops && typeof s.goalDrops === 'object') for (const k of Object.keys(s.goalDrops)) if (s.goalDrops[k]) p.goalDrops[String(k).slice(0, 30)] = true;
     p.goalsHidden = !!s.goalsHidden;
@@ -3748,7 +3854,7 @@ function load() {
     if (s.stones && typeof s.stones === 'object') {
       for (const st of STONES) p.stones[st.id] = num(s.stones[st.id], 0, 0, 999);
     }
-    let id = 1; [p.weapon, p.armor, ...p.bag].forEach(it => { if (it) it.id = id++; }); p.nextId = id;
+    let id = 1; allGear(p).forEach(it => { it.id = id++; }); p.nextId = id;
     p.hp = clamp(num(s.hp, maxHp(p)), 1, maxHp(p)); p.mp = clamp(num(s.mp, maxMp(p)), 0, maxMp(p));
     G.p = p;
     if (migrated || !s.ach) checkAchievements(null, true);
@@ -4607,8 +4713,14 @@ function genItem(diff, boost = false, slot = null, maxStar = MAX_STAR, forceStar
   const p = G.p;
   const pairs = diff.stars.filter(([s]) => s <= maxStar);
   const star = forceStar || weighted(pairs.length ? pairs : [[maxStar, 100]]);
+  const sl = slot || weighted([['weapon', 40], ['armor', 40], ['acc', 20]]);
+  if (sl === 'acc') {
+    const kind = weighted(Object.keys(ACC_KINDS).map(k => [k, ACC_KINDS[k].w]));
+    const props = rnd() < 0.25 ? [pick(Object.keys(ACC_PROPS))] : [];
+    return mkItem(p, { slot: 'acc', kind, star, rarity: rollRarity(diff, boost), roll: Math.round((0.5 + rnd() * 0.5) * 100) / 100, props });
+  }
   const it = mkItem(p, {
-    slot: slot || (rnd() < 0.5 ? 'weapon' : 'armor'),
+    slot: sl,
     star,
     rarity: rollRarity(diff, boost),
     roll: Math.round((0.5 + rnd() * 0.5) * 100) / 100,
@@ -4632,11 +4744,35 @@ function genMythic9(slot) {
   return mkItem(G.p, { slot: s, star: 9, rarity: 4, roll: Math.round((0.75 + rnd() * 0.25) * 100) / 100, props: ps });
 }
 // returns a short outcome string for the log: 'equipped' | 'bag' | 'sold'
+// ダンジョン別のドロップ記録（ダンジョン選択のドロップ一覧用）。通常ダンジョンの探索中のみ
+function recDungeonDrop(key) {
+  const r = G.run, p = G.p;
+  if (!r || !r.d || r.tower || r.abyss || r.daily || !p) return;
+  p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
+  const d = p.dex.drops = p.dex.drops || {};
+  (d[r.d.id] = d[r.d.id] || {})[key] = true;
+}
 function receiveItem(it) {
   const p = G.p, slot = it.slot, cap = p.bagCap || BAG_CAP;
+  recDungeonDrop(slot + '_' + it.star);
   if (it.rarity >= 1) Sound.play('drop' + Math.min(4, it.rarity));
   recordDexItem(p, it);
   checkAchievements('item');
+  if (slot === 'acc') {
+    // アクセサリー: 自動装備ONなら、空き枠か同じ種類の弱い装備と入れ替える
+    const si = G.opts.autoEquip ? accAutoSlot(p, it) : -1;
+    if (si >= 0) {
+      const old = p.accs[si]; p.accs[si] = it;
+      if (old) { if (p.bag.length < cap) p.bag.push(old); else p.gold += sellValue(old); }
+      return 'equipped';
+    }
+    // 自動売却するのは「同じ種類を装備中で、それより強くない」ものだけ（違う種類・空き枠があるときは売らない）
+    const sameEq = accList(p).filter(x => x.kind === it.kind);
+    const weak = p.accs.every(Boolean) && sameEq.length > 0 && sameEq.every(x => gearScore(x) >= gearScore(it));
+    if (G.autoSellRarity >= 0 && it.rarity <= G.autoSellRarity && !it.locked && weak) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
+    if (p.bag.length >= cap) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
+    p.bag.push(it); return 'bag';
+  }
   if (G.opts.autoEquip && !hasProp(it, 'madness') && gearScore(it) > gearScore(p[slot])) {
     const old = p[slot];
     p[slot] = it;
@@ -4655,8 +4791,30 @@ function receiveItem(it) {
   p.bag.push(it);
   return 'bag';
 }
+// アクセサリーを付ける枠: 空き枠を優先、なければ同じ種類で自分より弱いもの（なければ-1）
+function accAutoSlot(p, it) {
+  p.accs = Array.isArray(p.accs) ? p.accs : [null, null];
+  for (let i = 0; i < ACC_SLOTS; i++) if (!p.accs[i]) return i;
+  let bi = -1, bs = gearScore(it);
+  for (let i = 0; i < ACC_SLOTS; i++) { const c = p.accs[i]; if (c.kind === it.kind && gearScore(c) < bs) { bi = i; bs = gearScore(c); } }
+  return bi;
+}
+function equipBestAcc() {
+  const p = G.p; p.accs = Array.isArray(p.accs) ? p.accs : [null, null];
+  const all = [...p.accs.filter(Boolean), ...p.bag.filter(x => x.slot === 'acc')];
+  // 種類ごとの効果は足し算（上限あり）なので、スコア上位2つを選ぶ
+  all.sort((a, b) => gearScore(b) - gearScore(a));
+  const pick2 = all.slice(0, ACC_SLOTS);
+  const same = pick2.every(x => p.accs.includes(x)) && p.accs.filter(Boolean).length === pick2.length;
+  if (same) return 0;
+  const old = p.accs.filter(Boolean);
+  p.bag = p.bag.filter(x => !pick2.includes(x));
+  for (const o of old) if (!pick2.includes(o)) p.bag.push(o);
+  p.accs = [pick2[0] || null, pick2[1] || null];
+  return 1;
+}
 function equipBest() {
-  const p = G.p; let n = 0;
+  const p = G.p; let n = equipBestAcc();
   for (const slot of ['weapon', 'armor']) {
     const cur = p[slot];
     let best = cur && !hasProp(cur, 'madness') ? cur : null;
@@ -4860,7 +5018,7 @@ function runEvent() {
       addLog(`【${run.floor}F】回復の泉だ。HPとMPが全回復した！`, 'l-good');
     }
   } else {
-    const pool = [p.weapon, p.armor, ...p.bag].filter(Boolean);
+    const pool = allGear(p);
     addLog(`【${run.floor}F】鍛冶屋の祝福を受けた。`, 'l-good');
     if (!pool.length) addLog('強化できる装備がなかった。', 'l-sys');
     else {
@@ -4877,7 +5035,7 @@ function runEvent() {
 
 function logDrop(it, out) {
   const tail = out === 'equipped' ? '（装備した）' : out === 'sold' ? '（バッグがいっぱいで売却）' : '';
-  const stat = it.slot === 'weapon' ? `攻${gearPower(it)}` : `防${gearPower(it)}`;
+  const stat = it.slot === 'acc' ? accText(it) : it.slot === 'weapon' ? `攻${gearPower(it)}` : `防${gearPower(it)}`;
   const ps = itemProps(it).map(k => propMeta(it.slot, k)?.name).filter(Boolean);
   addLog(`入手：${itemName(it)} ★${it.star}${ps.length ? ' ［' + ps.join('・') + '］' : ''} ${stat}${tail}`, 'l-r' + it.rarity);
 }
@@ -5108,8 +5266,9 @@ function onKill() {
   const fxMs = killFx(en.boss);
   if (fxMs) run.introUntil = Date.now() + fxMs; // ボス撃破演出が終わるまでリザルト・次の階へ進まない
   recordDexEnemy(p, en.id, true);
-  const expGain = Math.round(en.exp * te.expMult * pb.expMult);
-  const goldGain = Math.round(en.gold * te.goldMult * pb.goldMult);
+  const ab = accBonus(p);
+  const expGain = Math.round(en.exp * te.expMult * pb.expMult * (1 + ab.exp));
+  const goldGain = Math.round(en.gold * te.goldMult * pb.goldMult * (1 + ab.gold));
   addLog(`${en.name}を倒した！ EXP+${expGain}　${goldGain}G`, 'l-gold');
   p.gold += goldGain; run.gold += goldGain;
   p.achStats = p.achStats || { totalGold: 0, blessings: 0, noDmgBoss: false };
@@ -5158,30 +5317,30 @@ function onKill() {
         logDrop(m9, out);
       }
     } else if (en.miniboss) drops.push(rollBossItem());
-    else if (rnd() < 0.3 * (ae ? ae.dropMult : 1)) drops.push(genItem(run.df, false, null, capStar));
+    else if (rnd() < 0.3 * (ae ? ae.dropMult : 1) * (1 + ab.drop)) drops.push(genItem(run.df, false, null, capStar));
     for (const it of drops) { const out = receiveItem(it); run.items.push(it); logDrop(it, out); }
     const r = rnd();
-    if (r < 0.05) { p.potions.hp = Math.min(99, p.potions.hp + 1); run.potions.hp++; addLog('生命の薬を手に入れた！', 'l-good'); }
-    else if (r < 0.10) { p.potions.mp = Math.min(99, p.potions.mp + 1); run.potions.mp++; addLog('魔力の薬を手に入れた！', 'l-good'); }
+    if (r < 0.05) { p.potions.hp = Math.min(99, p.potions.hp + 1); run.potions.hp++; recDungeonDrop('potion_hp'); addLog('生命の薬を手に入れた！', 'l-good'); }
+    else if (r < 0.10) { p.potions.mp = Math.min(99, p.potions.mp + 1); run.potions.mp++; recDungeonDrop('potion_mp'); addLog('魔力の薬を手に入れた！', 'l-good'); }
     // 強化石ドロップ（ダンジョンA→初級、B→中級、C→上級 8% ／ D〜Fボス80%・強敵40%→時の欠片 ／ H〜Iボス80%・強敵40%→機神の核）
     if ((en.boss || en.miniboss) && ['D', 'E', 'F'].includes(run.d.id)) {
       if (rnd() < (en.boss ? 0.8 : 0.4)) {
-        p.stones.stone_time = Math.min(999, (p.stones.stone_time || 0) + 1);
+        p.stones.stone_time = Math.min(999, (p.stones.stone_time || 0) + 1); recDungeonDrop('stone_time');
         addLog('時の欠片を手に入れた！', 'l-good');
       }
     } else if ((en.boss || en.miniboss) && ['H', 'I'].includes(run.d.id)) {
       if (rnd() < (en.boss ? 0.8 : 0.4)) {
-        p.stones.stone_core = Math.min(999, (p.stones.stone_core || 0) + 1);
+        p.stones.stone_core = Math.min(999, (p.stones.stone_core || 0) + 1); recDungeonDrop('stone_core');
         addLog('機神の核を手に入れた！', 'l-good');
       }
     } else if ((en.boss || en.miniboss) && run.d.id === 'O') {
       if (rnd() < (en.boss ? 0.8 : 0.4)) {
-        p.stones.stone_genesis = Math.min(999, (p.stones.stone_genesis || 0) + 1);
+        p.stones.stone_genesis = Math.min(999, (p.stones.stone_genesis || 0) + 1); recDungeonDrop('stone_genesis');
         addLog('創世の欠片を手に入れた！', 'l-good');
       }
     } else if (rnd() < 0.08) {
       const st = STONES.find(s => s.dId === run.d.id);
-      if (st) { p.stones[st.id] = Math.min(999, (p.stones[st.id] || 0) + 1); addLog(`${st.name}を手に入れた！`, 'l-good'); }
+      if (st) { p.stones[st.id] = Math.min(999, (p.stones[st.id] || 0) + 1); recDungeonDrop(st.id); addLog(`${st.name}を手に入れた！`, 'l-good'); }
     }
   }
   run.guard = 0;
@@ -5311,7 +5470,7 @@ function finishRun(result) {
     lvFrom: run.startLv, lvTo: p.lv, snap: run.snap || null, after: statSnap(p), kills: run.kills, part1End, ending, tower: towerRes, daily: dailyRes,
     abyss: run.abyss ? { lv: run.abyss.lv, coins: result === 'clear' ? run.abyss.dfA.coins : 0, mythicDrops: run.abyss.mythicDrops } : null
   };
-  G.run = null;
+  G.run = null; G.paused = false;
   if (typeof clearAllBattleFx === 'function') clearAllBattleFx();
   G.townView = 'plaza';  // 街帰還時は広場に戻る
   save(true);   // ダンジョン帰還は自動バックアップの区切り
@@ -5327,7 +5486,7 @@ function finishRun(result) {
 let loopTimer = null;
 function tick() {
   const run = G.run; if (!run) return;
-  if (G._titleUp || G._storyUp) return; // タイトル表示中は進めない
+  if (G._titleUp || G._storyUp || G.paused) return; // タイトル表示中・一時停止中は進めない
   if (run.introUntil && Date.now() < run.introUntil) return; // ボス登場演出中は戦闘を止める
   try {
     if (run.phase === 'next') nextFloor();
@@ -5346,7 +5505,7 @@ function tick() {
 }
 function ensureLoop() {
   clearTimeout(loopTimer); loopTimer = null;
-  if (G.noTimer) return;
+  if (G.noTimer || G.paused) return;
   if (G.run && G.view === 'dungeon' && !G.modalOpen && G.run.phase !== 'bless') {
     loopTimer = setTimeout(() => { loopTimer = null; tick(); ensureLoop(); }, Math.round(TICK_MS / G.opts.speed));
   }
@@ -5473,7 +5632,7 @@ function resetAllTrees() {
 }
 function smithUpgrade(id) {
   const p = G.p;
-  const it = [p.weapon, p.armor, ...p.bag].find(x => x && x.id === Number(id));
+  const it = allGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   if (it.star >= SMITH_MAX_STAR) { toast('これ以上強化できません'); return; }
   const cost = smithCost(it);
@@ -5497,9 +5656,10 @@ function smithUpgrade(id) {
 }
 function smithReforge(id) {
   const p = G.p;
-  const it = [p.weapon, p.armor, ...p.bag].find(x => x && x.id === Number(id));
+  const it = allGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   const isMythic9 = it.rarity === 4 && it.star === 9;
+  if (it.slot === 'acc') { toast('アクセサリーは再鍛造できません'); return; }
   if (it.slot !== 'weapon' && !isMythic9) { toast('特性の付与は武器のみ行えます'); return; }
   const cost = reforgeCost(it);
   if (p.gold < cost) { toast(`所持金が足りません（${fmt(cost)}G必要）`); return; }
@@ -5778,7 +5938,22 @@ const ACTS = {
   },
   dangerCancel() { G._pendingRun = null; closeModal(); },
   dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) startRun(r.d, r.df); },
-  speed(d) { G.opts.speed = Number(d.v); save(); renderBattle(); ensureLoop(); },
+  speed(d) { const v = Number(d.v); if (speedLocked(v)) { openMonetShop(); return; } G.opts.speed = v; save(); renderBattle(); ensureLoop(); },
+  dgDrops(d) { openDgDrops(d.d); },
+  gearInfo(d) { const inModal = !$('#modal').hidden; openGearInfo(d.slot, d.star, d.kind, d.back || (inModal ? 'modal' : null)); },
+  gearInfoClose() {
+    const b = G._infoBack; G._infoBack = null;
+    if (b && b.startsWith('dg:')) openDgDrops(b.slice(3));
+    else if (b === 'modal' && G.last) openModal();
+    else closeModal();
+  },
+  dgDropsClose() { closeModal(); },
+  pause() { if (!G.run) return; G.paused = !G.paused; renderBattle(); ensureLoop(); toast(G.paused ? '⏸ 一時停止中（もう一度押すと再開）' : '▶ 再開しました'); },
+  monetShop() { openMonetShop(); },
+  monetBuy(d) { monetBuy(d.id); },
+  monetRestore() { monetRestore(); },
+  monetReward(d) { monetReward(d.kind); },
+  monetClose() { closeModal(); },
   autoSkill() { G.opts.autoSkill = !G.opts.autoSkill; save(); renderBattle(); },
   skill(d) {
     const run = G.run; if (!run) return;
@@ -5799,12 +5974,24 @@ const ACTS = {
       }, 600);
     }
   },
-  gearSlot(d) { G.gearSlot = d.slot === 'armor' ? 'armor' : 'weapon'; renderStatus(); },
+  gearSlot(d) { G.gearSlot = d.slot === 'armor' ? 'armor' : d.slot === 'acc' ? 'acc' : 'weapon'; renderStatus(); },
   equip(d) {
     const p = G.p, it = p.bag.find(x => x.id === Number(d.id)); if (!it) return;
     p.bag = p.bag.filter(x => x !== it);
-    if (p[it.slot]) p.bag.push(p[it.slot]);
-    p[it.slot] = it; (p.goalFlags = p.goalFlags || {}).equip = true; save(); renderAll();
+    if (it.slot === 'acc') {
+      p.accs = Array.isArray(p.accs) ? p.accs : [null, null];
+      let si = Number(d.si); if (!(si >= 0 && si < ACC_SLOTS)) si = accAutoSlot(p, it); if (si < 0) si = 0;
+      if (p.accs[si]) p.bag.push(p.accs[si]);
+      p.accs[si] = it;
+    } else {
+      if (p[it.slot]) p.bag.push(p[it.slot]);
+      p[it.slot] = it;
+    } (p.goalFlags = p.goalFlags || {}).equip = true; save(); renderAll();
+  },
+  unequipAcc(d) {
+    const p = G.p, si = Number(d.si), it = p.accs && p.accs[si]; if (!it) return;
+    if (p.bag.length >= (p.bagCap || BAG_CAP)) { toast('バッグがいっぱいです'); return; }
+    p.accs[si] = null; p.bag.push(it); save(); renderAll();
   },
   mEquip(d) {
     // 結果画面から装備を変更し、比較表示を更新する（スクロール位置は維持）
@@ -6016,16 +6203,21 @@ const ACTS = {
     // tutInitの遅延をなくし即座に開始（遅延中にユーザーが操作するのを防ぐ）
     tutInit();
   },
-  // テスト用: 全種類の武器・防具（★1〜5 × レア度4種）をバッグに追加
+  // テスト用: 全種類の武器・防具（★1〜5 × レア度4種）とアクセサリー（5種 × ★1〜5）をバッグに追加
   debugAllGear() {
     if (!IS_DEV_BUILD) return;
     if (G.run) { toast('探索中は使えません'); return; }
-    const p = G.p; let n = 0;
-    for (const slot of ['weapon', 'armor']) for (let star = 1; star <= SMITH_MAX_STAR; star++) for (let r = 0; r < 4; r++) {
-      if (p.bag.length >= (p.bagCap || BAG_CAP)) break;
-      p.bag.push(mkItem(p, { slot, star, rarity: r, roll: 1 })); n++;
+    const p = G.p, cnt = { weapon: 0, armor: 0, acc: 0 };
+    // 全部入るようにバッグ容量を上限まで広げる（テスト用）
+    p.bagCap = Math.max(p.bagCap || BAG_CAP, Math.min(MAX_BAG_CAP, p.bag.length + 2 * SMITH_MAX_STAR * 4 + Object.keys(ACC_KINDS).length * SMITH_MAX_STAR));
+    const add = o => { if (p.bag.length >= p.bagCap) return; p.bag.push(mkItem(p, o)); cnt[o.slot]++; };
+    // ★ごとに 武器4 → 防具4 → アクセ5種 の順に追加（容量が足りなくても各種類が出るように）
+    for (let star = 1; star <= SMITH_MAX_STAR; star++) {
+      for (let r = 0; r < 4; r++) add({ slot: 'weapon', star, rarity: r, roll: 1 });
+      for (let r = 0; r < 4; r++) add({ slot: 'armor', star, rarity: r, roll: 1 });
+      Object.keys(ACC_KINDS).forEach((kind, k) => add({ slot: 'acc', kind, star, rarity: (star + k) % 4, roll: 1 }));
     }
-    save(); toast(`テスト用装備を${n}個追加しました`); renderAll();
+    save(); toast(`テスト用装備を追加（武器${cnt.weapon}・防具${cnt.armor}・アクセ${cnt.acc}）`); renderAll();
   },
   openFxDebug() {
     if (!IS_DEV_BUILD) return;
@@ -6426,7 +6618,7 @@ const ACTS = {
 
 /* ================= render: HUD ================= */
 // 戦力が変わる操作（装備・鍛冶・スキル・極意）。操作直後のHUD更新で「戦力 A → B ▲」を表示する
-const POWER_ACTS = { equip: 1, equipBest: 1, autoEquipNow: 1, smithUpgrade: 1, smithReforge: 1, spAlloc: 1, spAllocReset: 1, resetAllTrees: 1, switchBuild: 1, masteryUp: 1, masteryReset: 1, mEquip: 1 };
+const POWER_ACTS = { unequipAcc: 1, equip: 1, equipBest: 1, autoEquipNow: 1, smithUpgrade: 1, smithReforge: 1, spAlloc: 1, spAllocReset: 1, resetAllTrees: 1, switchBuild: 1, masteryUp: 1, masteryReset: 1, mEquip: 1 };
 function showPowerChange(a, b) {
   const d = b - a, el = $('#h-pw');
   if (!el || d === 0) return;
@@ -6490,10 +6682,11 @@ function renderPlaza() {
   const FACILITIES = [
     { v: 'inn',   icon: '🏨', name: '宿屋「満月亭」',       desc: 'アイテム購入・MP回復' },
     { v: 'shop',  icon: '💰', name: '売却専門ショップ',       desc: 'アイテム売却・自動売却設定' },
-    { v: 'smith', icon: '🔨', name: '鍛冶屋「鉄の大地」',     desc: '武器・防具の強化' },
+    { v: 'smith', icon: '🔨', name: '鍛冶屋「鉄の大地」',     desc: '武器・防具・アクセサリーの強化' },
     { v: 'bank',  icon: '🏦', name: '福音銀行',               desc: 'ゴールドの預け入れ・引き出し' },
     { v: 'gacha', icon: '🔔', name: '福音のくじ',             desc: '鐘のしずくで回す・着せ替え' },
   ];
+  if (monetMode() !== 'free') FACILITIES.push({ v: 'premium', icon: '💎', name: 'プレミアム売店', desc: '4倍速・広告スキップ（買い切り）' });
 
   $('#view-town').innerHTML = `
     ${viewHero('town', '🏘️', '福音の里　広場', 'ここにいる間、HPが1秒ごとに <b>+2</b> 回復します。')}
@@ -6521,6 +6714,8 @@ function renderFacility(fac) {
 
   if (fac === 'gacha') {
     content = renderGachaFacility(p);
+  } else if (fac === 'premium') {
+    content = `<h2>💎 プレミアム売店</h2><p class="sub" style="margin:0 0 10px">4倍速・広告スキップ・お得セット（すべて買い切り）。購入済みの内容は、端末を変えても「購入を復元」で戻せます。</p><div class="stack" style="gap:8px">${monetShopHtml(true)}</div>`;
   } else if (fac === 'inn') {
     content = `
       <h2>宿屋「満月亭」</h2>
@@ -6575,7 +6770,7 @@ function renderFacility(fac) {
       <div class="pill-row" id="auto-sell-pills">${autoPills}</div>
       <p class="sub" id="auto-sell-note" style="margin:6px 0 0">${autoNote}</p>`;
   } else if (fac === 'smith') {
-    const smithItems = [p.weapon, p.armor, ...p.bag].filter(Boolean);
+    const smithItems = allGear(p);
     const smithHTML = smithItems.length ? smithItems.map(it => {
       const maxed = it.star >= SMITH_MAX_STAR;
       const cost = smithCost(it);
@@ -6586,16 +6781,16 @@ function renderFacility(fac) {
       const canUpgrade = !maxed && canAfford && hasStone;
       const rfCost = reforgeCost(it);
       const canReforge = it.slot === 'weapon' && p.gold >= rfCost;
-      const loc = it === p.weapon ? '【装備中・武器】' : it === p.armor ? '【装備中・防具】' : '【バッグ】';
+      const loc = it === p.weapon ? '【装備中・武器】' : it === p.armor ? '【装備中・防具】' : accList(p).includes(it) ? '【装備中・アクセ】' : '【バッグ】';
       return `<div class="smith-item">
         <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}${maxed ? '' : '☆'.repeat(SMITH_MAX_STAR - it.star)}</span><span class="sub" style="margin-left:4px">${loc}</span></div>
-        <div class="it-meta"><span class="rc r${it.rarity}">${RARITY[it.rarity].name}</span><span>戦力 <b>${fmt(gearPower(it))}</b></span>${itemProps(it).map(k => `<span class="badge ${k}">${propMeta(it.slot, k)?.name || k}</span>`).join('')}<span>${maxed ? '<b>MAX強化済み</b>' : `強化費用 <b>${fmt(cost)}G</b>${stReq ? ` ＋ <span style="color:${stReq.color}">${stReq.name} ×1</span>（所持:${p.stones[stReq.id] || 0}）` : ''}`}</span></div>
+        <div class="it-meta"><span class="rc r${it.rarity}">${RARITY[it.rarity].name}</span>${it.slot === 'acc' ? `<span><b>${accText(it)}</b></span>` : `<span>戦力 <b>${fmt(gearPower(it))}</b></span>`}${itemProps(it).map(k => `<span class="badge ${k}">${propMeta(it.slot, k)?.name || k}</span>`).join('')}<span>${maxed ? '<b>MAX強化済み</b>' : `強化費用 <b>${fmt(cost)}G</b>${stReq ? ` ＋ <span style="color:${stReq.color}">${stReq.name} ×1</span>（所持:${p.stones[stReq.id] || 0}）` : ''}`}</span></div>
         <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化</button>`}${it.slot === 'weapon' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>再鍛造 (${fmt(rfCost)}G)</button>` : ''}</div>
       </div>`;
     }).join('') : '<p class="empty">強化できる装備がありません。</p>';
     content = `
       <h2>鍛冶屋「鉄の大地」</h2>
-      <p class="sub">Gold と強化石を使って、武器・防具を強化します。★3→4初級石、★4→5中級石、★5→6上級石、★6→7時の欠片が必要です。</p>
+      <p class="sub">Gold と強化石を使って、武器・防具・アクセサリーを強化します。★3→4初級石、★4→5中級石、★5→6上級石、★6→7時の欠片が必要です。</p>
       <div id="smith-items" class="stack" style="gap:8px;margin-top:8px">${smithHTML}</div>`;
   } else if (fac === 'bank') {
     content = `
@@ -6610,9 +6805,9 @@ function renderFacility(fac) {
       </div>`;
   }
 
-  const FAC_NAMES = { inn: '宿屋「満月亭」', shop: '売却専門ショップ', smith: '鍛冶屋「鉄の大地」', bank: '福音銀行', gacha: '福音のくじ' };
+  const FAC_NAMES = { inn: '宿屋「満月亭」', shop: '売却専門ショップ', smith: '鍛冶屋「鉄の大地」', bank: '福音銀行', gacha: '福音のくじ', premium: 'プレミアム売店' };
   $('#view-town').innerHTML = `
-    ${viewHero(fac === 'gacha' ? 'town' : fac, { inn: '🏨', shop: '💰', smith: '🔨', bank: '🏦', gacha: '🔔' }[fac] || '', FAC_NAMES[fac] || '', '')}
+    ${viewHero((fac === 'gacha' || fac === 'premium') ? 'town' : fac, { inn: '🏨', shop: '💰', smith: '🔨', bank: '🏦', gacha: '🔔', premium: '💎' }[fac] || '', FAC_NAMES[fac] || '', '')}
     <div class="facility-back-bar">
       <button class="btn small" data-act="townBack">← 広場に戻る</button>
     </div>
@@ -6646,6 +6841,79 @@ function dgBadge(p, d, goal) {
   if (n === 0) return rec + '<span class="dc-badge b-new">未踏破</span>';
   return rec + `<span class="dc-badge b-part">踏破 ${n}/${DIFFS.length}</span>`;
 }
+// ---- ダンジョン別ドロップ一覧 ----
+function dgDropEntries(d) {
+  const sel = [];
+  const all = [...new Set(DIFFS.flatMap(df => df.stars.map(a => a[0])))].filter(s => s <= (d.maxStar || MAX_STAR)).sort((a, b) => a - b);
+  const stars = [...all]; for (let s = (d.maxStar || MAX_STAR) + 1; s <= (d.bossMaxStar || 0); s++) stars.push(s);
+  for (const slot of ['weapon', 'armor', 'acc']) sel.push({ cat: slot, items: stars.map(s => ({ key: slot + '_' + s, slot, star: s, boss: s > (d.maxStar || MAX_STAR) })) });
+  const sid = ['D', 'E', 'F'].includes(d.id) ? 'stone_time' : ['H', 'I'].includes(d.id) ? 'stone_core' : d.id === 'O' ? 'stone_genesis' : (STONES.find(x => x.dId === d.id) || {}).id;
+  const etc = [];
+  if (sid) etc.push({ key: sid, stone: STONES.find(x => x.id === sid) });
+  etc.push({ key: 'potion_hp', potion: '生命の薬' }, { key: 'potion_mp', potion: '魔力の薬' });
+  sel.push({ cat: 'etc', items: etc });
+  return sel;
+}
+// ---- 装備の詳細（説明）画面 ----
+function gearInfoHtml(slot, star, kind) {
+  const p = G.p;
+  let nm, flavor, ic, tbl = '', how = '', props = '';
+  const rows = fn => RARITY.map((r, i) => `<tr><td>${r.name}</td><td>${fn(i)}</td></tr>`).join('');
+  if (slot === 'weapon') {
+    nm = WEAPON_NAMES[star]; flavor = WEAPON_DESC[star]; ic = itemIcon({ slot, star });
+    tbl = rows(i => `攻撃力 +${Math.round(WEAPON_BASE[star] * RARITY[i].mult)}（品質100%）`);
+    how = '攻撃力 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。実際の攻撃は「基本ATK（8＋Lv×2）＋武器の攻撃力」にスキル・極意の倍率が掛かります。同じ★でもレア度と品質で強さが変わります。';
+    props = Object.values(PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">特性は武器のみ。ドロップ時に30%の確率で1つ付きます（★9神話は再鍛造で複数付くことも）。</p>';
+  } else if (slot === 'armor') {
+    nm = (star === 5 && ARMOR_STAR5_NAMES[p.skin]) || ARMOR_NAMES[star];
+    flavor = (star === 5 && ARMOR_STAR5_DESC[p.skin]) || ARMOR_DESC[star]; ic = itemIcon({ slot, star });
+    tbl = rows(i => `防御力 +${Math.round(ARMOR_BASE[star] * RARITY[i].mult)}（品質100%）`);
+    how = '防御力 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。実際の防御は「基本DEF（2＋Lv）＋防具の防御力」に極意の倍率が掛かります。受けるダメージは、防御が高いほど減ります。';
+    props = Object.values(ARMOR_PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">防具の特性は★9神話のドロップ品にだけ付きます。</p>';
+  } else if (kind === 'all') {
+    nm = ACC_MATS[star] + 'アクセサリー'; flavor = '宝箱から出る補助装備。種類ごとに効果が違い、2枠まで同時に装備できます。'; ic = itemIcon({ slot: 'acc', kind: 'hp', star });
+    how = '効果 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。装備中のアクセサリーの効果は足し算になり、種類ごとに合計の上限があります。';
+    tbl = Object.entries(ACC_KINDS).map(([kk, k]) => `<tr><td>${esc(k.name)}</td><td>${k.short} +${Math.round(k.base[star - 1] * 10) / 10}%〜+${Math.round(k.base[star - 1] * ACC_RMULT[4] * 10) / 10}%（上限 ${Math.round(k.cap * 100)}%）<br><span class="it-desc">${esc(ACC_DESC[kk])}</span></td></tr>`).join('');
+    props = Object.values(ACC_PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">特性はドロップ時に25%の確率で1つ付きます。</p>';
+  } else {
+    const k = ACC_KINDS[kind] || ACC_KINDS.hp;
+    nm = ACC_MATS[star] + k.name; flavor = ACC_DESC[kind] || ACC_DESC.hp; ic = itemIcon({ slot: 'acc', kind, star });
+    tbl = rows(i => `${k.short} +${Math.round(k.base[star - 1] * ACC_RMULT[i] * 10) / 10}%（品質100%）`);
+    how = `効果 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。装備中のアクセサリーの効果は足し算になり、${k.short}の合計は最大 +${Math.round(k.cap * 100)}% までです。2枠とも同じ種類でも構いません。`;
+    props = Object.values(ACC_PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">特性はドロップ時に25%の確率で1つ付きます。</p>';
+  }
+  return `<div class="gi-head"><span class="gi-ic">${ic}</span><div><b>${esc(nm)}</b><div class="it-star">${'★'.repeat(star)}</div></div></div>
+    <p class="gi-flavor">${esc(flavor)}</p>
+    <p class="slot-t">効果のしくみ</p><p class="sub" style="margin:0">${how}</p>
+    <p class="slot-t">${kind === 'all' ? '種類ごとの効果（コモン〜神話）' : 'レア度ごとの数値'}</p><table class="gi-tbl">${tbl}</table>
+    <p class="slot-t">つく特性</p>${props}`;
+}
+function openGearInfo(slot, star, kind, back) {
+  G._infoBack = back || null;
+  $('#m-sheet').innerHTML = `<h2 id="m-title">📖 装備の説明</h2><div class="stack" style="gap:8px">${gearInfoHtml(slot, Number(star), kind)}</div><div class="act"><button class="btn primary" data-act="gearInfoClose">${back ? '戻る' : '閉じる'}</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+function dgDropCell(p, d, e) {
+  const got = !!((p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]) || (e.slot && p.dex && p.dex.gear && p.dex.gear[e.key]));
+  if (!got) return `<div class="dd-cell unk"><span class="dd-q">？？？</span>${e.boss ? '<small>ボス限定</small>' : ''}</div>`;
+  let ic, nm;
+  if (e.slot === 'acc') { ic = `<span class="it-ico" style="font-size:22px">💍</span>`; nm = `${ACC_MATS[e.star].replace('の', '')}のアクセサリー`; }
+  else if (e.slot) { ic = itemIcon({ slot: e.slot, star: e.star }); nm = e.slot === 'weapon' ? WEAPON_NAMES[e.star] : ((e.star === 5 && ARMOR_STAR5_NAMES[p.skin]) || ARMOR_NAMES[e.star]); }
+  else if (e.stone) { ic = `<span class="it-ico" style="font-size:22px;color:${e.stone.color}">💎</span>`; nm = e.stone.name; }
+  else { ic = `<span class="it-ico" style="font-size:22px">🧪</span>`; nm = e.potion; }
+  const tap = e.slot ? ` data-act="gearInfo" data-slot="${e.slot}" data-star="${e.star}" data-kind="${e.slot === 'acc' ? 'all' : 'hp'}" data-back="dg:${d.id}"` : '';
+  return `<${e.slot ? 'button type="button"' : 'div'} class="dd-cell${e.slot ? ' tap' : ''}"${tap}>${ic}<span class="dd-nm">${esc(nm)}</span>${e.star ? `<small>★${e.star}${e.boss ? '・ボス' : ''}</small>` : ''}${e.slot ? '<small class="dd-more">タップで説明</small>' : ''}</${e.slot ? 'button' : 'div'}>`;
+}
+function openDgDrops(id) {
+  const d = dungeonOf(id), p = G.p; if (!d) return;
+  const T = { weapon: '⚔️ 武器', armor: '🛡️ 防具', acc: '💍 アクセサリー', etc: '🎒 その他' };
+  const secs = dgDropEntries(d).map(c => `<div><p class="slot-t">${T[c.cat]}</p><div class="dd-grid">${c.items.map(e => dgDropCell(p, d, e)).join('')}</div></div>`).join('');
+  const all = dgDropEntries(d).flatMap(c => c.items), n = all.filter(e => (p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]) || (e.slot && p.dex && p.dex.gear && p.dex.gear[e.key])).length;
+  $('#m-sheet').innerHTML = `<h2 id="m-title">📦 ダンジョン${d.id}「${esc(d.name)}」のドロップ</h2><p class="sub" style="margin:0">入手済み <b>${n} / ${all.length}</b>　（まだ手に入れていないものは「？？？」）</p><div class="stack" style="gap:10px;margin-top:8px">${secs}</div><div class="act"><button class="btn primary" data-act="dgDropsClose">閉じる</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+const PAUSE_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1" fill="currentColor"/><rect x="9.4" y="2" width="3.6" height="12" rx="1" fill="currentColor"/></svg>';
+const PLAY_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>';
 function renderDungeonSelect() {
   const p0 = G.p;
   const learnable = SK_ORDER.filter(id => !p0.skills[id] && p0.sp >= SK[id].sp);
@@ -6676,6 +6944,7 @@ function renderDungeonSelect() {
       <p class="dc-info">${dgUnlocked
         ? `全 <b>${sel.floors}階層</b>　ドロップ <b>★${lo}〜★${hi}${d.bossMaxStar && d.bossMaxStar > hi ? `（ボス★${d.bossMaxStar}）` : ''}</b>　推奨 <b>Lv${rec}</b>〜<br>踏破報酬 <b>${fmt(Math.round(sel.clearGold * DUNGEON_REWARD[d.id]))}G</b> ＋ <b>SP${sel.clearSp}</b>${(() => { const ri = DIFFS.findIndex(x => x.id === sel.id), rf = refPower(d, ri), v = powerVerdict(playerPower(p0), rf, p0.lv, rec); return `<br><span class="dc-pw v-${v.k}">目安戦闘力 <b>${fmt(rf)}</b>　あなた <b>${fmt(playerPower(p0))}</b>　<em>${v.label}</em>${v.lvLow ? `<br>推奨Lv${rec}／あなた Lv${p0.lv}（Lv不足）` : ''}</span>`; })()}`
         : `解放条件：ダンジョン${d.unlock.d}（${unlockReqDf}）をクリア`}</p>
+      ${dgUnlocked ? `<button class="btn wide" style="margin-bottom:6px" data-act="dgDrops" data-d="${d.id}">📦 ドロップ一覧</button>` : ''}
       <button class="btn primary wide" data-act="go" data-d="${d.id}" ${dgUnlocked ? '' : 'disabled'}>${dgUnlocked ? '挑戦する' : '🔒 未解放'}</button></div></article>`;
   }).join('') + dgSection('エンドコンテンツ', '塔・深淵') + (() => {
     const twUnlocked = !!(p0 && p0.ending);
@@ -7408,26 +7677,8 @@ function renderBattle() {
   syncBuffAura();
   if (run.tower) {
     $('#b-title').textContent = `天蓋の塔　${Math.max(run.floor, 1)}F`;
-    let pips = '';
-    const f10 = ((Math.max(run.floor, 1) - 1) % 10) + 1;
-    for (let k = 1; k <= 10; k++) {
-      const isDone = k < f10 || (k === f10 && run.phase !== 'battle');
-      const isCur = !isDone && k === f10;
-      pips += `<i class="pip ${isDone ? 'done' : isCur ? 'cur' : ''} ${k === 10 ? 'boss' : ''}"></i>`;
-    }
-    $('#b-pips').innerHTML = pips;
   } else {
     $('#b-title').textContent = run.daily ? `🔔 鐘の試練「${run.daily.theme.name}」　${Math.min(Math.max(run.floor, 1), run.floors)} / ${run.floors}F` : `${run.d.id} ${run.d.name}（${run.df.name}）　${Math.min(Math.max(run.floor, 1), run.floors)} / ${run.floors}F`;
-    let pips = '';
-    const pipCount = Math.min(run.floors, 20);
-    for (let k = 1; k <= pipCount; k++) {
-      const fEnd = Math.round(k * run.floors / pipCount);
-      const fStart = Math.round((k - 1) * run.floors / pipCount) + 1;
-      const isDone = run.cleared >= fEnd;
-      const isCur = !isDone && run.floor >= fStart && run.floor <= fEnd;
-      pips += `<i class="pip ${isDone ? 'done' : isCur ? 'cur' : ''} ${k === pipCount ? 'boss' : ''}"></i>`;
-    }
-    $('#b-pips').innerHTML = pips;
   }
   $('#b-lv').textContent = p.lv;
   $('#b-php').style.width = clamp(p.hp / maxHp(p) * 100, 0, 100) + '%';
@@ -7449,7 +7700,8 @@ function renderBattle() {
   $('#b-status').innerHTML = run.tower
     ? `${esc(stTxt)} <button class="btn small" data-act="towerBlessList">✨祝福(${run.tower.blessings.length})</button>`
     : stTxt;
-  document.querySelectorAll('.speed .btn').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === G.opts.speed));
+  document.querySelectorAll('.speed .btn').forEach(b => { const v = Number(b.dataset.v), lk = speedLocked(v); b.classList.toggle('on', v === G.opts.speed); b.classList.toggle('locked', lk); b.textContent = (lk ? '🔒' : '') + '×' + v; });
+  const pb = $('#btn-pause'); if (pb) { pb.innerHTML = G.paused ? PLAY_SVG : PAUSE_SVG; pb.classList.toggle('on', !!G.paused); pb.setAttribute('aria-pressed', String(!!G.paused)); pb.setAttribute('aria-label', G.paused ? '再開' : '一時停止'); }
   const as = $('#btn-autoskill'); as.innerHTML = `スキル自動<small>${G.opts.autoSkill ? 'ON' : 'OFF'}</small>`; as.classList.toggle('on', G.opts.autoSkill);
   const bh = $('#btn-pot-hp'), bm = $('#btn-pot-mp');
   bh.textContent = `生命の薬 ×${p.potions.hp}`; bh.disabled = p.potions.hp <= 0;
@@ -7593,12 +7845,34 @@ function statDeltaHtml(d) {
   if (!d) return '';
   return `<span class="it-dl ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲+' : '▼−'}${fmt(Math.abs(d))}</span>`;
 }
+// アクセサリーを付ける枠（空き枠優先、なければ弱い方）
+function accTargetSlot(p, it) {
+  p.accs = Array.isArray(p.accs) ? p.accs : [null, null];
+  for (let i = 0; i < ACC_SLOTS; i++) if (!p.accs[i]) return i;
+  return gearScore(p.accs[0]) <= gearScore(p.accs[1]) ? 0 : 1;
+}
 function swapPower(it) {
-  const p = G.p, old = p[it.slot]; p[it.slot] = it;
+  const p = G.p;
+  if (it.slot === 'acc') { const si = accTargetSlot(p, it), old = p.accs[si]; p.accs[si] = it; try { return { pw: playerPower(p), atk: playerAtk(p), def: playerDef(p), hp: maxHp(p), mp: maxMp(p) }; } finally { p.accs[si] = old; } }
+  const old = p[it.slot]; p[it.slot] = it;
   try { return { pw: playerPower(p), atk: playerAtk(p), def: playerDef(p) }; } finally { p[it.slot] = old; }
 }
-function swapStatDelta(it) { const p = G.p, a = swapPower(it), isW = it.slot === 'weapon'; return (isW ? a.atk - playerAtk(p) : a.def - playerDef(p)); }
+function swapStatDelta(it) { const p = G.p, a = swapPower(it); if (it.slot === 'acc') return 0; const isW = it.slot === 'weapon'; return (isW ? a.atk - playerAtk(p) : a.def - playerDef(p)); }
+function accCmpHtml(it) {
+  const p = G.p, si = accTargetSlot(p, it), cur = p.accs[si], a = swapPower(it), b0 = playerPower(p);
+  const dp = a.pw - b0, k = dp > 0 ? 'up' : dp < 0 ? 'down' : 'same', ar = dp > 0 ? '▲' : dp < 0 ? '▼' : '＝';
+  return `<div class="swp ${k}">
+    <div class="swp-h"><span>枠${si + 1}と入れ替え</span><span>戦闘力</span></div>
+    <div class="swp-row"><span class="swp-l">今</span><span class="swp-c">${cur ? esc(itemName(cur)) + '（' + accText(cur) + '）' : 'なし'}</span><b>${fmt(b0)}</b></div>
+    <div class="swp-row to"><span class="swp-l">後</span><span class="swp-c">${esc(itemName(it))}（${accText(it)}）</span><b>${fmt(a.pw)}</b></div>
+    <div class="swp-v">${ar} ${dp > 0 ? '強くなる' : dp < 0 ? '弱くなる' : '変化なし（HP・MP以外の効果は戦闘力に出ません）'}${dp ? `（戦闘力 ${dp > 0 ? '+' : '−'}${fmt(Math.abs(dp))}）` : ''}</div></div>`;
+}
+function accEquipBtns(it, cls) {
+  const p = G.p;
+  return [0, 1].map(i => `<button class="btn small primary" data-act="${cls === 'm' ? 'mEquip' : 'equip'}" data-id="${it.id}" data-si="${i}">枠${i + 1}に装備${p.accs && p.accs[i] ? '（交換）' : ''}</button>`).join('');
+}
 function swapCmpHtml(it) {
+  if (it.slot === 'acc') return accCmpHtml(it);
   const p = G.p, cur = p[it.slot], isW = it.slot === 'weapon', lab = isW ? '攻撃力' : '防御力';
   const b0 = { pw: playerPower(p), v: isW ? playerAtk(p) : playerDef(p) }, a = swapPower(it), v1 = isW ? a.atk : a.def;
   const dp = a.pw - b0.pw, k = dp > 0 ? 'up' : dp < 0 ? 'down' : 'same';
@@ -7610,30 +7884,32 @@ function swapCmpHtml(it) {
     <div class="swp-v">${ar} ${dp > 0 ? '強くなる' : dp < 0 ? '弱くなる' : '変化なし'}${dp ? `（戦闘力 ${dp > 0 ? '+' : '−'}${fmt(Math.abs(dp))}）` : ''}</div></div>`;
 }
 function gearSlotPanels(p) {
-  const slot = G.gearSlot === 'armor' ? 'armor' : 'weapon', isW = slot === 'weapon';
-  const cur = p[slot];
+  const slot = G.gearSlot === 'armor' ? 'armor' : G.gearSlot === 'acc' ? 'acc' : 'weapon', isW = slot === 'weapon', isA = slot === 'acc';
+  p.accs = Array.isArray(p.accs) ? p.accs : [null, null];
+  const cur = isA ? null : p[slot];
   // 直前の表示から装備が変わっていたら「いま装備中」カードを光らせる（強化＝緑、弱体化＝赤）
   const seen = G._gearSeen = G._gearSeen || {}, prev = seen[slot], sc = gearScore(cur);
   let fx = '';
   if (prev && prev.id !== (cur ? cur.id : 0)) fx = sc >= prev.score ? ' swap-up' : ' swap-down';
   seen[slot] = { id: cur ? cur.id : 0, score: sc };
   for (const s2 of ['weapon', 'armor']) if (!seen[s2]) seen[s2] = { id: p[s2] ? p[s2].id : 0, score: gearScore(p[s2]) };
-  const slotBtn = (s, ic, nm) => { const it = p[s]; return `<button class="gs-btn${slot === s ? ' on' : ''}" data-act="gearSlot" data-slot="${s}" aria-pressed="${slot === s}"><span class="gs-ic">${ic}</span><span class="gs-nm">${nm}</span><small>${it ? esc(itemName(it)) : '装備なし'}</small></button>`; };
+  const slotBtn = (s, ic, nm) => { const it = s === 'acc' ? null : p[s]; return `<button class="gs-btn${slot === s ? ' on' : ''}" data-act="gearSlot" data-slot="${s}" aria-pressed="${slot === s}"><span class="gs-ic">${ic}</span><span class="gs-nm">${nm}</span><small>${s === 'acc' ? (accList(p).length + ' / ' + ACC_SLOTS + ' 装備中') : it ? esc(itemName(it)) : '装備なし'}</small></button>`; };
   const cands = p.bag.filter(it => it.slot === slot).sort((a, b) => gearScore(b) - gearScore(a));
-  const other = p.bag.filter(it => it.slot !== slot).length;
+  const other = p.bag.filter(it => it.slot !== slot).length, nm0 = isA ? 'アクセサリー' : isW ? '武器' : '防具';
   const eqPanel = `<div class="panel"><h2>装備</h2>
-      <div class="gs-row" role="group" aria-label="装備の種類">${slotBtn('weapon', '⚔️', '武器')}${slotBtn('armor', '🛡️', '防具')}</div>
-      <p class="slot-t" style="margin-top:12px">いま装備中の${isW ? '武器' : '防具'}</p>
-      <div class="cur-eq${fx}">${cur ? itemCard(cur, { showRec: false }) : '<p class="empty">装備なし</p>'}</div>
+      <div class="gs-row" role="group" aria-label="装備の種類">${slotBtn('weapon', '⚔️', '武器')}${slotBtn('armor', '🛡️', '防具')}${slotBtn('acc', '💍', 'アクセ')}</div>
+      ${isA ? `<p class="slot-t" style="margin-top:12px">いま装備中のアクセサリー（${ACC_SLOTS}枠）</p>${(() => { const b = accBonus(p), t = ['hp:最大HP', 'mp:最大MP', 'gold:ゴールド', 'exp:EXP', 'drop:装備ドロップ率'].map(s => s.split(':')).filter(([k]) => b[k] > 0).map(([k, n]) => `${n} +${Math.round(b[k] * 1000) / 10}%`); return `<p class="sub" style="margin:0 0 6px">効果の合計：${t.length ? t.join('／') : 'なし'}</p>`; })()}${[0, 1].map(i => `<div class="cur-eq"><p class="sub" style="margin:6px 0 2px">枠${i + 1}</p>${p.accs[i] ? itemCard(p.accs[i], { showRec: false }) + `<div class="it-act"><button class="btn small" data-act="unequipAcc" data-si="${i}">はずす</button></div>` : '<p class="empty">装備なし</p>'}</div>`).join('')}`
+      : `<p class="slot-t" style="margin-top:12px">いま装備中の${isW ? '武器' : '防具'}</p>
+      <div class="cur-eq${fx}">${cur ? itemCard(cur, { showRec: false }) : '<p class="empty">装備なし</p>'}</div>`}
       <div class="row" style="margin-top:10px">
         <button class="btn small" data-act="autoEquipNow">⚔ 最強装備</button>
         <button class="btn small ${G.opts.autoEquip ? 'on' : ''}" data-act="autoEquipToggle" aria-pressed="${G.opts.autoEquip}">拾った装備を自動で装備（通常はOFF）：${G.opts.autoEquip ? 'ON' : 'OFF'}</button>
       </div></div>`;
   const bagPanel = `<div class="panel"><h2>バッグ <span class="sub" style="font-size:13px">${p.bag.length} / ${p.bagCap || BAG_CAP}</span></h2>
-      <p class="sub" style="margin:0 0 10px">「${isW ? '武器' : '防具'}」の切り替え候補です（強い順）。ロックすると売却・自動売却から除外できます。</p>
+      <p class="sub" style="margin:0 0 10px">「${nm0}」の切り替え候補です（強い順）。ロックすると売却・自動売却から除外できます。</p>
       ${(p.bagCap || BAG_CAP) < MAX_BAG_CAP ? `<div class="row" style="margin-bottom:10px"><button class="btn small" data-act="expandBag" ${p.gold >= bagExpandCost(p.bagCap || BAG_CAP) ? '' : 'disabled'}>バッグ拡張 +10枠（${fmt(bagExpandCost(p.bagCap || BAG_CAP))}G）</button></div>` : ''}
-      ${cands.length ? `<div class="items">${cands.map(it => `<div class="swap-card">${itemCard(it, { showRec: false, actions: false, statDelta: swapStatDelta(it) })}${swapCmpHtml(it)}<div class="it-act"><button class="btn small primary" data-act="equip" data-id="${it.id}">この${isW ? '武器' : '防具'}に切り替える</button><button class="btn small ${it.locked ? 'on' : ''}" data-act="lock" data-id="${it.id}" aria-pressed="${!!it.locked}">${it.locked ? '🔒 ロック中' : 'ロック'}</button></div></div>`).join('')}</div>` : `<p class="empty">切り替えられる${isW ? '武器' : '防具'}はバッグにありません。</p>`}
-      ${other ? `<p class="sub" style="margin:10px 0 0">${isW ? '防具' : '武器'}が ${other}個 あります。上のボタンで切り替えて確認できます。</p>` : ''}</div>`;
+      ${cands.length ? `<div class="items">${cands.map(it => `<div class="swap-card">${itemCard(it, { showRec: false, actions: false, statDelta: swapStatDelta(it) })}${swapCmpHtml(it)}<div class="it-act">${isA ? accEquipBtns(it) : `<button class="btn small primary" data-act="equip" data-id="${it.id}">この${isW ? '武器' : '防具'}に切り替える</button>`}<button class="btn small ${it.locked ? 'on' : ''}" data-act="lock" data-id="${it.id}" aria-pressed="${!!it.locked}">${it.locked ? '🔒 ロック中' : 'ロック'}</button></div></div>`).join('')}</div>` : `<p class="empty">切り替えられる${nm0}はバッグにありません。</p>`}
+      ${other ? `<p class="sub" style="margin:10px 0 0">ほかの種類の装備が ${other}個 あります。上のボタンで切り替えて確認できます。</p>` : ''}</div>`;
   return eqPanel + bagPanel;
 }
 
@@ -7641,10 +7917,17 @@ function itemCard(it, o = {}) {
   const pw = itemPower(it), isW = it.slot === 'weapon';
   const gp = gearPower(it);
   const better = o.compare && gp > gearPower(G.p[it.slot]);
-  const isRec = o.showRec !== false && bestGearItem(G.p, it.slot) === it;
+  const isRec = o.showRec !== false && it.slot !== 'acc' && bestGearItem(G.p, it.slot) === it;
   const ps = itemProps(it);
+  if (it.slot === 'acc') return `<div class="item r${it.rarity}">
+    <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}</span><button type="button" class="gi-btn" data-act="gearInfo" data-slot="${it.slot}" data-star="${it.star}" data-kind="${it.kind || 'hp'}" aria-label="説明を見る">ⓘ</button></div>
+    <div class="it-stat">${accText(it)}</div>
+    <div class="it-meta"><span class="rc">${RARITY[it.rarity].name}</span><span>品質 ${Math.round(it.roll * 100)}%</span>${o.sell === false ? '' : `<span>売値 ${fmt(sellValue(it))}G</span>`}</div>
+    ${ps.length ? `<div>${ps.map(k => { const pm = ACC_PROPS[k]; return pm ? `<div><span class="badge ${k}">${pm.name}</span> <span class="it-desc">${pm.desc}</span></div>` : ''; }).join('')}</div>` : ''}
+    ${o.actions ? `<div class="it-act">${accEquipBtns(it)}<button class="btn small ${it.locked ? 'on' : ''}" data-act="lock" data-id="${it.id}" aria-pressed="${it.locked}">${it.locked ? 'ロック中' : 'ロック'}</button></div>` : ''}
+  </div>`;
   return `<div class="item r${it.rarity}">
-    <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}</span></div>
+    <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}</span><button type="button" class="gi-btn" data-act="gearInfo" data-slot="${it.slot}" data-star="${it.star}" data-kind="${it.kind || 'hp'}" aria-label="説明を見る">ⓘ</button></div>
     <div class="it-stat">${isW ? '攻撃力' : '防御力'} +${pw}${o.statDelta ? statDeltaHtml(o.statDelta) : ''}${gp !== pw ? `<span class="it-desc">（実効 +${gp}）</span>` : ''}　<span class="it-desc">戦力 ${fmt(gp)}</span></div>
     <div class="it-meta"><span class="rc">${RARITY[it.rarity].name}</span><span>品質 ${Math.round(it.roll * 100)}%</span>${o.sell === false ? '' : `<span>売値 ${fmt(sellValue(it))}G</span>`}${isRec ? '<span class="badge rec">おすすめ</span>' : ''}${better ? '<span class="badge up">今の装備より強い</span>' : ''}</div>
     ${ps.length ? `<div>${ps.map(k => { const pm = propMeta(it.slot, k); return pm ? `<div><span class="badge ${k}">${pm.name}</span> <span class="it-desc">${pm.desc}</span></div>` : ''; }).join('')}${ps.includes('madness') ? '<div class="it-desc">※自動装備の対象外（手動で装備）</div>' : ''}</div>` : ''}
@@ -8461,7 +8744,13 @@ function dropCompareHtml(it, snap) {
     <div class="cmp-v">${verdict}　${dsign(diff)}${pct != null ? `（${pct >= 0 ? '+' : '−'}${Math.abs(pct)}%）` : ''}${equipped ? '　✔ 装備中' : ''}</div></div>`;
 }
 function dropCardHtml(it, snap) {
-  const p = G.p, isW = it.slot === 'weapon', nm = isW ? '武器' : '防具';
+  const p = G.p, isW = it.slot === 'weapon', nm = it.slot === 'acc' ? 'アクセサリー' : isW ? '武器' : '防具';
+  if (it.slot === 'acc') {
+    const eqd = accList(p).includes(it), inB = p.bag.some(x => x.id === it.id);
+    if (!eqd && !inB) return `<div class="drop-sold">${itemCard(it, { sell: false, showRec: false })}<div class="ds-tag">💰 自動売却済み（+${fmt(it.soldFor || 0)}G）<small>今のアクセサリーより強くなかったため</small></div></div>`;
+    if (eqd) return itemCard(it, { sell: true, showRec: false }).replace(/<\/div>\s*$/, '<div class="cmp up"><div class="cmp-v">✔ 装備中</div></div></div>');
+    return `<div class="swap-card">${itemCard(it, { sell: true, showRec: false })}${accCmpHtml(it)}<div class="it-act">${accEquipBtns(it, 'm')}</div></div>`;
+  }
   if (it.soldFor != null && !p.bag.some(x => x.id === it.id) && !(p[it.slot] && p[it.slot].id === it.id)) {
     // 自動売却された装備（今の装備より弱いものだけが対象）。切り替えはできない
     return `<div class="drop-sold">${itemCard(it, { sell: false, showRec: false })}<div class="ds-tag">💰 自動売却済み（+${fmt(it.soldFor)}G）<small>今の${nm}より強くなかったため</small></div></div>`;
@@ -8828,7 +9117,8 @@ function renderHelp() {
       ${row('ショップ', '装備の売却・自動売却フィルターの設定、薬・強化石・ビルドの書の購入')}
       ${row('鍛冶屋「鉄の大地」', 'ゴールドと強化石で装備を★強化（最大★9。★6以上は上位の強化素材が必要）')}
       ${row('福音銀行', 'ゴールドの預け入れ・引き出し。敗北時のロストを防ぐ')}
-      ${row('福音のくじ', '鐘のしずくでくじを引く／衣装・おまけ装備の着せ替え（「くじ・着替え」を参照）')}
+      ${row('福音のくじ', '鐘のしずくでくじを引く／衣装・おまけ装備の着せ替え（「くじ」を参照）')}
+      ${monetAdsOn() ? row('プレミアム売店', '4倍速・広告スキップ・お得セットの購入と復元（アプリ版のみ）') : ''}
     </div>
   </div>
   <div class="panel">
@@ -8860,6 +9150,7 @@ function renderHelp() {
       ${row('難易度', 'やさしい／ふつう／むずかしい。むずかしいほど強敵で、貰えるしずくとゴールドが増える')}
       ${row('曜日テーマ', '曜日ごとに舞台と追加ボーナスが変わる（しずく増量、EXP・Gold倍率、装備宝箱、SP+1 など）')}
       ${row('クリア報酬', '鐘のしずく。くじで衣装などを手に入れるための主な入手源')}
+      ${monetAdsOn() ? row('回数の追加', '本日の3回を使い切ったとき、広告を見ると挑戦回数が +1（1日1回）') : ''}
     </div>
   </div>`;
   const _routeTable = (() => {
@@ -8916,10 +9207,11 @@ function renderHelp() {
     <p class="sub" style="margin:0 0 8px">上部の5つのタブ（勇者／装備／スキル／極意／データ）で項目を切り替えます。</p>
     <div class="help-table">
       ${row('勇者', 'レベル・HP/MP・ATK/DEF・SPの確認、キャラの切り替え、衣装の試着、図鑑・実績・称号')}
-      ${row('装備', '装備中の武器・防具、おまかせ装備・自動装備、バッグ（ロック・拡張）、薬の使用、強化石の所持数')}
+      ${row('装備', '装備中の武器・防具・アクセサリー（2枠）、おまかせ装備・自動装備、バッグ（ロック・拡張）、薬の使用、強化石の所持数')}
+      ${row('アクセサリー', 'ダンジョンで武器・防具と同じ宝箱から出る補助装備。最大HP／最大MP／ゴールド／EXP／装備ドロップ率が上がる。鍛冶屋で★強化できる（再鍛造・装備図鑑の対象外）')}
       ${row('スキル', 'ビルド切り替え、スキルセット（S1〜S3）、スキル枠へのSP割り振り・リセット')}
       ${row('極意', '本編クリア後に解放。全キャラ共通のパッシブ（10項目・各最大Lv10）の強化とリセット')}
-      ${row('データ', 'セーブの書き出し・読み込み、不具合・ご意見の送信、匿名送信の設定、初期化')}
+      ${row('データ', 'セーブの書き出し・読み込み、不具合・ご意見の送信、匿名送信の設定、初期化。')}
     </div>
   </div>
   <div class="panel">
@@ -8952,6 +9244,7 @@ function renderHelp() {
       ${row('限定ダンジョン', '「鐘の試練」のクリア報酬（1日3回）')}
       ${row('初踏破', '各ダンジョンを初めてクリアした難易度（初級〜上級）ごと')}
       ${row('実績・目標', '実績の初達成、「はじめの目標」の達成')}
+      ${monetAdsOn() ? row('広告（任意）', 'くじ画面で広告を見ると +1（1日3回まで）。「広告スキップ」を購入すると、広告を見ずに受け取れる') : ''}
     </div>
   </div>
   <div class="panel">
@@ -9790,6 +10083,7 @@ function renderGachaFacility(p) {
     <div class="act" style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn primary" style="flex:1;min-width:120px" data-act="gachaPull" data-n="1" ${g.drops >= GACHA_CFG.costSingle ? '' : 'disabled'}>1回（💧${GACHA_CFG.costSingle}）</button>
       <button class="btn primary" style="flex:1;min-width:120px" data-act="gachaPull" data-n="10" ${g.drops >= GACHA_CFG.costTen ? '' : 'disabled'}>10連（💧${GACHA_CFG.costTen}）</button></div>
+    ${adButtonHtml('drops')}
     <button class="btn wide gc-coll" data-act="gachaCollection">📖 景品一覧・着せ替え<small>集めた景品 ${total} / ${all}</small></button>
     <details class="gc-det"><summary>${gr.name}くじの提供割合・天井</summary>${gachaRatesHtml(gk)}</details>
     <p class="sub" style="margin:10px 0 0"><b>しずくの集め方</b>：ログインボーナス／実績の初達成／ダンジョンの初踏破／はじめの目標／限定ダンジョン</p>`;
@@ -10027,6 +10321,7 @@ function renderDailyCard(p) {
     <div class="seg dl-seg" role="group" aria-label="難易度">${seg}</div>
     <p class="dc-info">全 <b>${DAILY_CFG.floors}階層</b>　今日の曜日ボーナス <b>${esc(th.bonusTxt)}</b><br>踏破報酬 <b>💧${dfx.drops + (th.bonus.drops || 0)}</b> ＋ Gold<span class="dl-pips" aria-label="残り${left}回">${pips}</span> 残り <b>${left}</b> / ${DAILY_CFG.perDay} 回</p>
     <button class="btn primary wide" data-act="goDaily" ${left > 0 ? '' : 'disabled'}>${left > 0 ? `${dfx.name}で挑戦する` : '本日は終了（明日また）'}</button>
+    ${left === 0 ? adButtonHtml('daily') : ''}
     </div></article>`;
 }
 /* ================= おまけ装備「髪染め」: 立ち絵の髪の色だけを変える =================
@@ -10168,6 +10463,138 @@ function hairReady() {
     if (G._gc && G.modalOpen && typeof openGachaCollection === 'function') openGachaCollection(null, true);
     else if (typeof renderAll === 'function') renderAll();
   } catch (e) {}
+}
+/* ================= 課金（倍速・広告スキップ）とリワード広告 =================
+   モード:
+     'free'   … ウェブ版（PWA）。課金も広告もなし。倍速は全部使える（従来どおり）
+     'native' … Capacitor 製アプリ。Play Billing（買い切り）と AdMob（リワード）を使う
+     'mock'   … テスト版（dev）で URL に ?monet=mock を付けたとき。購入・広告を画面上で疑似的に再現する（本番ビルドでは無効）
+   商品: speed4（4倍速）・adfree（広告スキップ）・bundle（上の2つのセット）。2倍速は無料。価格は表示時にストアから取る。 */
+const MONET_PRODUCTS = [
+  { id: 'speed4', name: '4倍速', icon: '⏭️', desc: '戦闘を4倍の速さで進められます（買い切り）' },
+  { id: 'adfree', name: '広告スキップ', icon: '📺', desc: 'リワード広告を見ずに、報酬をすぐ受け取れます（買い切り）' },
+  { id: 'bundle', name: 'お得セット', icon: '🎁', desc: '4倍速＋広告スキップのセット（買い切り）' }
+];
+const BUNDLE_INCLUDES = ['speed4', 'adfree'];
+const AD_CFG = { dropsPerDay: 3, dropsReward: 1, dailyPerDay: 1 };
+const monetProduct = id => MONET_PRODUCTS.find(x => x.id === id);
+function monetMode() {
+  try { if (IS_DEV_BUILD && /[?&]monet=mock\b/.test(location.search)) return 'mock'; } catch (e) {}   // テスト版のみ。本番ビルドでは無視する
+  try { if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return 'native'; } catch (e) {}
+  return 'free';
+}
+function ensureIap(p) {
+  if (!p.iap || typeof p.iap !== 'object') p.iap = {};
+  for (const x of MONET_PRODUCTS) p.iap[x.id] = p.iap[x.id] === true;
+  if (!p.ads || typeof p.ads !== 'object') p.ads = {};
+  if (p.ads.date !== todayStr()) { p.ads.date = todayStr(); p.ads.drops = 0; p.ads.daily = 0; }
+  p.ads.drops = Math.max(0, Math.floor(Number(p.ads.drops) || 0)); p.ads.daily = Math.max(0, Math.floor(Number(p.ads.daily) || 0));
+  return p;
+}
+// 所有しているか（ウェブ版は常に所有扱い）
+function ownsIap(id) { if (monetMode() === 'free') return true; const p = G.p; if (!(p && p.iap)) return false; return p.iap[id] === true || (BUNDLE_INCLUDES.includes(id) && p.iap.bundle === true); }
+function speedLocked(v) { return v === 4 && !ownsIap('speed4'); }   // ×2は無料
+function monetClampSpeed() { if (G.opts && speedLocked(G.opts.speed)) G.opts.speed = 2; }
+function monetAdsOn() { return monetMode() !== 'free'; }
+
+// ---------- 提供元（プロバイダ） ----------
+const MonetMock = {
+  price: id => '（テスト）',
+  async buy(id) { return true; },
+  async restore() { return []; },
+  async rewarded() {
+    return new Promise(res => {
+      const el = document.createElement('div'); el.id = 'mock-ad';
+      el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000d;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:16px';
+      el.innerHTML = '<div>📺 広告（テスト表示）</div><div id="mock-ad-n">2</div>'; document.body.appendChild(el);
+      let n = 2; const t = setInterval(() => { n--; const e = document.getElementById('mock-ad-n'); if (e) e.textContent = String(Math.max(n, 0)); if (n <= 0) { clearInterval(t); el.remove(); res(true); } }, 500);
+    });
+  }
+};
+// Capacitor 版（端末上でのみ動く）。プラグイン: @capacitor-community/admob、cordova-plugin-purchase
+const MonetNative = {
+  _prices: {}, _ready: false, _admobReady: false,
+  price(id) { return this._prices[id] || ''; },
+  _store() { return window.CdvPurchase && window.CdvPurchase.store; },
+  async init() {
+    if (this._ready) return; this._ready = true;
+    try {
+      const S = this._store(), C = window.CdvPurchase; if (!S) return;
+      for (const x of MONET_PRODUCTS) S.register({ id: x.id, type: C.ProductType.NON_CONSUMABLE, platform: C.Platform.GOOGLE_PLAY });
+      S.when().approved(t => t.verify()).verified(r => r.finish());
+      S.when().productUpdated(() => { for (const x of MONET_PRODUCTS) { const pr = S.get(x.id, C.Platform.GOOGLE_PLAY); if (pr && pr.pricing) this._prices[x.id] = pr.pricing.price; } });
+      S.when().finished(t => { for (const pr of t.products) if (monetProduct(pr.id) && G.p) { ensureIap(G.p).iap[pr.id] = true; save(); try { renderAll(); } catch (e) {} } });
+      await S.initialize([C.Platform.GOOGLE_PLAY]);
+      for (const x of MONET_PRODUCTS) { const pr = S.get(x.id, C.Platform.GOOGLE_PLAY); if (pr && pr.owned && G.p) ensureIap(G.p).iap[x.id] = true; }
+    } catch (e) { console.warn('billing init', e); }
+  },
+  async buy(id) {
+    try { const S = this._store(), C = window.CdvPurchase, pr = S.get(id, C.Platform.GOOGLE_PLAY); if (!pr) return false; const off = pr.getOffer(); if (!off) return false; const err = await off.order(); return !err; } catch (e) { return false; }
+  },
+  async restore() { try { await this._store().restorePurchases(); } catch (e) {} const S = this._store(), C = window.CdvPurchase, got = []; try { for (const x of MONET_PRODUCTS) { const pr = S.get(x.id, C.Platform.GOOGLE_PLAY); if (pr && pr.owned) got.push(x.id); } } catch (e) {} return got; },
+  async rewarded() {
+    try {
+      const C = window.Capacitor, A = (C.registerPlugin ? C.registerPlugin('AdMob') : C.Plugins.AdMob); if (!A) return false;
+      if (!this._admobReady) { await A.initialize({}); this._admobReady = true; }
+      let ok = false; const h = await A.addListener('onRewardedVideoAdReward', () => { ok = true; });
+      await A.prepareRewardVideoAd({ adId: MONET_AD_UNIT_REWARDED, isTesting: MONET_AD_TESTING });
+      const item = await A.showRewardVideoAd();
+      if (item && typeof item.amount === 'number') ok = true;
+      try { h && h.remove && h.remove(); } catch (e) {}
+      return ok;
+    } catch (e) { return false; }
+  }
+};
+const MONET_AD_TESTING = true;   // 公開前に false にする
+const MONET_AD_UNIT_REWARDED = 'ca-app-pub-3940256099942544/5224354917';   // Google の公開テスト用ID。本番IDに差し替える
+function monetProvider() { return monetMode() === 'native' ? MonetNative : MonetMock; }
+async function monetBoot() {
+  if (monetMode() === 'native') { await MonetNative.init(); }
+  if (G.p) ensureIap(G.p);
+  monetClampSpeed();
+}
+
+// ---------- 購入 ----------
+async function monetBuy(id) {
+  if (!monetProduct(id) || ownsIap(id)) return;
+  const ok = await monetProvider().buy(id);
+  if (ok) { ensureIap(G.p).iap[id] = true; save(); toast(`「${monetProduct(id).name}」を購入しました`); renderAll(); if (G.modalOpen) openMonetShop(); }
+  else toast('購入できませんでした');
+}
+async function monetRestore() {
+  const got = await monetProvider().restore(); let n = 0;
+  for (const id of got) if (monetProduct(id) && !G.p.iap[id]) { ensureIap(G.p).iap[id] = true; n++; }
+  save(); renderAll(); toast(n ? `購入を${n}件復元しました` : '復元できる購入はありませんでした'); if (G.modalOpen) openMonetShop();
+}
+function monetShopHtml(inTown) {
+  const showBundle = !BUNDLE_INCLUDES.some(id => ownsIap(id));   // どちらかを持っていたらセットは出さない（二重払い防止）
+  return MONET_PRODUCTS.filter(x => x.id !== 'bundle' || showBundle).sort((a, b) => (b.id === 'bundle') - (a.id === 'bundle')).map(x => { const own = ownsIap(x.id), pr = monetProvider().price(x.id);
+    return `<div class="smith-item"><div class="it-h"><span class="it-name">${x.icon} ${x.name}</span><span class="sub" style="margin-left:auto">${own ? '✔ 購入済み' : esc(pr || '')}</span></div>
+      <div class="it-meta"><span>${x.desc}</span></div>
+      <button class="btn small${own ? '' : ' primary'}" data-act="monetBuy" data-id="${x.id}" ${own ? 'disabled' : ''}>${own ? '購入済み' : '購入する'}</button></div>`; }).join('')
+    + `<div class="act"><button class="btn small" data-act="monetRestore">購入を復元</button>${inTown ? '' : '<button class="btn" data-act="monetClose">閉じる</button>'}</div>`;
+}
+function openMonetShop() { $('#m-sheet').innerHTML = '<h2 id="m-title">💎 ショップ</h2><div class="stack" style="gap:8px">' + monetShopHtml() + '</div>'; $('#modal').hidden = false; G.modalOpen = true; }
+
+// ---------- リワード広告 ----------
+function adLeft(kind) { const a = ensureIap(G.p).ads; return Math.max(0, (kind === 'drops' ? AD_CFG.dropsPerDay : AD_CFG.dailyPerDay) - (a[kind] || 0)); }
+async function monetReward(kind) {
+  if (!monetAdsOn() || adLeft(kind) <= 0) return;
+  if (G._adBusy) return; G._adBusy = true;
+  try {
+    const ok = ownsIap('adfree') ? true : await monetProvider().rewarded(kind);   // 広告スキップ購入済みなら、見ずに受け取れる
+    if (!ok) { toast('広告を最後まで見られませんでした'); return; }
+    const p = G.p, a = ensureIap(p).ads;
+    if (kind === 'drops') { ensureGacha(p).drops += AD_CFG.dropsReward; a.drops++; toast(`💧 鐘のしずく +${AD_CFG.dropsReward}`); }
+    else if (kind === 'daily') { const d = ensureDaily(p); d.used = Math.max(0, d.used - 1); a.daily++; toast('限定ダンジョンの挑戦回数 +1'); }
+    save(); renderAll();
+  } finally { G._adBusy = false; }
+}
+function adButtonHtml(kind) {
+  if (!monetAdsOn()) return '';
+  const left = adLeft(kind), skip = ownsIap('adfree');
+  const label = kind === 'drops' ? `鐘のしずく +${AD_CFG.dropsReward}` : '挑戦回数 +1';
+  return `<button class="btn small wide" data-act="monetReward" data-kind="${kind}" ${left > 0 ? '' : 'disabled'}>${skip ? '🎁' : '📺'} ${skip ? '受け取る' : '広告を見て'}：${label}（今日 あと${left}回）</button>`;
 }
 /* ================= tutorial ================= */
 const TUT_SAVE_KEY = 'rogue_tut_done_v1';
@@ -10469,6 +10896,7 @@ function boot() {
   flushBugQueue();
   recordAnalyticsLaunch();
   maybeSendAnalytics();
+  try { monetBoot().then(() => { try { renderAll(); } catch (e) {} }); } catch (e) {}
   renderAll();
   renderSaveWarn();
   if (hadLocalSave && !corrupt) setTimeout(() => idbMirrorSave(true), 1500);   // 起動時にも1世代
@@ -10493,10 +10921,11 @@ function boot() {
 
 window.G = G;
 window.__rogue = {
+  monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save,
   hairCached, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   TUNE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
-  smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
+  openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
   maxHp, maxMp, playerAtk, playerDef, armorDef, skillMpCost, expNeed, renderAll, renderBattle, renderEnemy, save, load, equipBest, newPlayer, usePotion, scaleOf,
   SKILL_FX_MAP, getSkillFxSpec, playSkillFx, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isReducedMotion, openFxDebugModal, fxDebugTarget,
   playerAct, enemyAct, useSkillEffect, genBuffMult, statSnap, playerPower, powerRank, powerVerdict, refPower, powerAfterimage, POWER_RANKS, openModal, dropsHtml, growthHtml, sceneUri, SCENE_ACCENT, weaponAtk,

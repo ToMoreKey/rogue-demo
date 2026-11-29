@@ -68,7 +68,22 @@ const ACTS = {
   },
   dangerCancel() { G._pendingRun = null; closeModal(); },
   dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) startRun(r.d, r.df); },
-  speed(d) { G.opts.speed = Number(d.v); save(); renderBattle(); ensureLoop(); },
+  speed(d) { const v = Number(d.v); if (speedLocked(v)) { openMonetShop(); return; } G.opts.speed = v; save(); renderBattle(); ensureLoop(); },
+  dgDrops(d) { openDgDrops(d.d); },
+  gearInfo(d) { const inModal = !$('#modal').hidden; openGearInfo(d.slot, d.star, d.kind, d.back || (inModal ? 'modal' : null)); },
+  gearInfoClose() {
+    const b = G._infoBack; G._infoBack = null;
+    if (b && b.startsWith('dg:')) openDgDrops(b.slice(3));
+    else if (b === 'modal' && G.last) openModal();
+    else closeModal();
+  },
+  dgDropsClose() { closeModal(); },
+  pause() { if (!G.run) return; G.paused = !G.paused; renderBattle(); ensureLoop(); toast(G.paused ? '⏸ 一時停止中（もう一度押すと再開）' : '▶ 再開しました'); },
+  monetShop() { openMonetShop(); },
+  monetBuy(d) { monetBuy(d.id); },
+  monetRestore() { monetRestore(); },
+  monetReward(d) { monetReward(d.kind); },
+  monetClose() { closeModal(); },
   autoSkill() { G.opts.autoSkill = !G.opts.autoSkill; save(); renderBattle(); },
   skill(d) {
     const run = G.run; if (!run) return;
@@ -89,12 +104,24 @@ const ACTS = {
       }, 600);
     }
   },
-  gearSlot(d) { G.gearSlot = d.slot === 'armor' ? 'armor' : 'weapon'; renderStatus(); },
+  gearSlot(d) { G.gearSlot = d.slot === 'armor' ? 'armor' : d.slot === 'acc' ? 'acc' : 'weapon'; renderStatus(); },
   equip(d) {
     const p = G.p, it = p.bag.find(x => x.id === Number(d.id)); if (!it) return;
     p.bag = p.bag.filter(x => x !== it);
-    if (p[it.slot]) p.bag.push(p[it.slot]);
-    p[it.slot] = it; (p.goalFlags = p.goalFlags || {}).equip = true; save(); renderAll();
+    if (it.slot === 'acc') {
+      p.accs = Array.isArray(p.accs) ? p.accs : [null, null];
+      let si = Number(d.si); if (!(si >= 0 && si < ACC_SLOTS)) si = accAutoSlot(p, it); if (si < 0) si = 0;
+      if (p.accs[si]) p.bag.push(p.accs[si]);
+      p.accs[si] = it;
+    } else {
+      if (p[it.slot]) p.bag.push(p[it.slot]);
+      p[it.slot] = it;
+    } (p.goalFlags = p.goalFlags || {}).equip = true; save(); renderAll();
+  },
+  unequipAcc(d) {
+    const p = G.p, si = Number(d.si), it = p.accs && p.accs[si]; if (!it) return;
+    if (p.bag.length >= (p.bagCap || BAG_CAP)) { toast('バッグがいっぱいです'); return; }
+    p.accs[si] = null; p.bag.push(it); save(); renderAll();
   },
   mEquip(d) {
     // 結果画面から装備を変更し、比較表示を更新する（スクロール位置は維持）
@@ -306,16 +333,21 @@ const ACTS = {
     // tutInitの遅延をなくし即座に開始（遅延中にユーザーが操作するのを防ぐ）
     tutInit();
   },
-  // テスト用: 全種類の武器・防具（★1〜5 × レア度4種）をバッグに追加
+  // テスト用: 全種類の武器・防具（★1〜5 × レア度4種）とアクセサリー（5種 × ★1〜5）をバッグに追加
   debugAllGear() {
     if (!IS_DEV_BUILD) return;
     if (G.run) { toast('探索中は使えません'); return; }
-    const p = G.p; let n = 0;
-    for (const slot of ['weapon', 'armor']) for (let star = 1; star <= SMITH_MAX_STAR; star++) for (let r = 0; r < 4; r++) {
-      if (p.bag.length >= (p.bagCap || BAG_CAP)) break;
-      p.bag.push(mkItem(p, { slot, star, rarity: r, roll: 1 })); n++;
+    const p = G.p, cnt = { weapon: 0, armor: 0, acc: 0 };
+    // 全部入るようにバッグ容量を上限まで広げる（テスト用）
+    p.bagCap = Math.max(p.bagCap || BAG_CAP, Math.min(MAX_BAG_CAP, p.bag.length + 2 * SMITH_MAX_STAR * 4 + Object.keys(ACC_KINDS).length * SMITH_MAX_STAR));
+    const add = o => { if (p.bag.length >= p.bagCap) return; p.bag.push(mkItem(p, o)); cnt[o.slot]++; };
+    // ★ごとに 武器4 → 防具4 → アクセ5種 の順に追加（容量が足りなくても各種類が出るように）
+    for (let star = 1; star <= SMITH_MAX_STAR; star++) {
+      for (let r = 0; r < 4; r++) add({ slot: 'weapon', star, rarity: r, roll: 1 });
+      for (let r = 0; r < 4; r++) add({ slot: 'armor', star, rarity: r, roll: 1 });
+      Object.keys(ACC_KINDS).forEach((kind, k) => add({ slot: 'acc', kind, star, rarity: (star + k) % 4, roll: 1 }));
     }
-    save(); toast(`テスト用装備を${n}個追加しました`); renderAll();
+    save(); toast(`テスト用装備を追加（武器${cnt.weapon}・防具${cnt.armor}・アクセ${cnt.acc}）`); renderAll();
   },
   openFxDebug() {
     if (!IS_DEV_BUILD) return;

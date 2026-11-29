@@ -15,7 +15,7 @@ const DEX_ITEM_HINTS = {
   m9: '深淵ダンジョンの主を撃破すると低確率でドロップ'
 };
 
-const dexItemKey = it => it ? `${it.slot}_${it.rarity === 4 ? 'm' : ''}${it.star}` : '';
+const dexItemKey = it => it && it.slot !== 'acc' ? `${it.slot}_${it.rarity === 4 ? 'm' : ''}${it.star}` : '';
 
 function dexEnemyGroups() {
   const groups = DUNGEONS.map(d => {
