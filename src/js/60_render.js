@@ -498,6 +498,19 @@ const SKILL_FX_MAP = {
   titanGuard: { cat: 'buff', tone: 'def' },
   bastion: { cat: 'buff', tone: 'def' },
   guardianAdvent: { cat: 'buff', tone: 'all' },
+  // M2: ダイン新ルート
+  sacrificeStrike: { cat: 'slash', tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_sacrificeStrike', color: 'gold' },
+  lastStandHammer: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_lastStandHammer', color: 'gold' },
+  unyieldingHammer: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_unyieldingHammer', color: 'gold' },
+  martyrBlow: { cat: 'ult', tier: 'U1', rank: 1, durMs: 740, nodes: 7, span: 145, sig: 'ult_u1_martyrBlow', style: 'slash' },
+  bloodOath: { cat: 'buff', tone: 'atk' },
+  bloodArmor: { cat: 'buff', tone: 'atk' },
+  martyrGod: { cat: 'buff', tone: 'atk' },
+  counterStance: { cat: 'buff', tone: 'atk' },
+  steelSpirit: { cat: 'buff', tone: 'def' },
+  unyieldingWill: { cat: 'buff', tone: 'def' },
+  steelGiant: { cat: 'buff', tone: 'def' },
+  unyieldingGiant: { cat: 'buff', tone: 'all' },
   windVeil: { cat: 'buff', tone: 'def' },
   hawkEye: { cat: 'buff', tone: 'atk' },
   huntersMark: { cat: 'buff', tone: 'atk' },
@@ -1482,7 +1495,7 @@ function renderSkillTrees(p) {
   return `<div class="panel" id="skill-trees-panel">
     <h2>スキル枠（${esc(cMeta.name)}・${esc(cMeta.job)}）</h2>
     ${buildPanel}
-    <p class="sub">SP（全キャラ共通プール）を現在のキャラの枠に割り振ると自動でスキルを習得します。<br>各ツリーは途中から<b>2つのルートに分かれ、どちらか一方しか進められません</b>（リセットで選び直せます）。<br>残りSP: <b style="color:var(--accent)">${p.sp}</b></p>
+    <p class="sub">SP（全キャラ共通プール）を現在のキャラの枠に割り振ると自動でスキルを習得します。<br>各ツリーは途中から<b>2〜3つのルートに分かれ、1つしか進められません</b>（リセットで選び直せます）。<br>残りSP: <b style="color:var(--accent)">${p.sp}</b></p>
     <div class="st-grid">${baseTrees.map(treeCard).join('')}</div>
     ${unlockedEvo.length ? `<div style="margin-top:12px"><p class="sub" style="margin:0 0 8px">── 進化枠（解放済み）──</p><div class="st-grid">${unlockedEvo.map(treeCard).join('')}</div></div>` : ''}
     ${lockedEvo.length ? `<div style="margin-top:12px"><p class="sub" style="margin:0 0 8px">── 進化枠（未解放）──</p><div class="st-grid locked-trees">${lockedEvo.map(treeCard).join('')}</div></div>` : ''}
@@ -2651,7 +2664,7 @@ function renderHelp() {
   </div>
   <div class="panel">
     <h2>🌿 ルート式スキルツリー</h2>
-    <p class="sub" style="margin:0 0 8px">各キャラのスキル枠は「共通枠 → 2つのルート」に分かれています。共通枠を進めるとルートA・Bが開き、<b>どちらか一方だけ</b>取得できます（もう一方は選べません）。</p>
+    <p class="sub" style="margin:0 0 8px">各キャラのスキル枠は「共通枠 → ルート（2〜3つ）」に分かれています。共通枠を進めるとルートが開き、<b>1つだけ</b>取得できます（ほかのルートは選べません）。</p>
     <div class="help-table">${_routeTable}</div>
     <ul class="help-tips" style="margin-top:10px">
       <li><b>選び直し</b>：ルートのリセット（ゴールドが必要）でSPが戻り、別ルートを選べる。共通枠をリセットすると、そこからつながるルートも戻る</li>

@@ -390,14 +390,23 @@ function tickSkillCt() {
 function genBuffMult(run, kind) {
   const g = run && run.gen;
   if (!g || !(g.turns > 0)) return 1;
-  if (kind === 'atk') return (g.atkMult || 1) * (g.allMult || 1);
+  if (kind === 'atk') return (g.atkMult || 1) * (g.allMult || 1) * (g.stackAtk ? 1 + g.stackAtk.per * (g.stk || 0) : 1);   // stackAtk=被弾の層（1回受けるごとに攻撃が増える）
   if (kind === 'def') return (g.defMult || 1) * (g.allMult || 1);
   return g.takenMult || 1;
+}
+// 防御→攻撃: バフ中、防御力の○%を攻撃力に加算（gen.defToAtk）
+function genDefAdd(run, p) { const g = run && run.gen; return g && g.turns > 0 && g.defToAtk ? g.defToAtk * playerDef(p) * genBuffMult(run, 'def') : 0; }
+// HPを払うスキル（SK.hpCost=最大HPの割合）。HPは最低1残る
+function payHpCost(s) {
+  if (!s || !s.hpCost) return;
+  const p = G.p, cost = Math.min(Math.ceil(maxHp(p) * s.hpCost), Math.max(0, p.hp - 1));
+  if (cost > 0) { p.hp -= cost; addLog(`${s.name}の代償でHPが${cost}減った。`, 'l-dmg'); popDamage('player', `-${cost}`, 'bad'); }
 }
 function useSkillEffect(id) {
   const p = G.p, run = G.run, en = run.enemy;
   const s = SK[id], te = towerEff(run), psb = p.passiveSkills ? passiveBonus(p) : { healMult: 1 }, pb = masteryBonus(p), ae = run.abyss ? abyssEff(run) : null;
   p.mp -= skillMpCost(p, s);
+  payHpCost(s);
   // CTをセット
   if (s.ct) run.skillCt[id] = Math.max(1, s.ct - te.ctRed + (ae ? ae.ctAdd : 0) - (psb.ctRed || 0));
   if (s.type === 'heal') {
@@ -413,13 +422,15 @@ function useSkillEffect(id) {
   if (s.type === 'buff') {
     Sound.play('buff');
     if (s.gen) {
-      run.gen = Object.assign({}, s.gen);
+      run.gen = Object.assign({}, s.gen); if (run.gen.stackAtk) run.gen.stk = 0;
       const parts = [];
       const g = s.gen;
       if (g.atkMult) parts.push(`攻撃力が${g.atkMult}倍`);
       if (g.defMult) parts.push(`防御力が${g.defMult}倍`);
       if (g.allMult) parts.push(`全ステータスが${g.allMult}倍`);
       if (g.takenMult) parts.push(`被ダメージが${g.takenMult}倍`);
+      if (g.stackAtk) parts.push(`攻撃を受けるたび攻撃力+${Math.round(g.stackAtk.per * 100)}%（最大${g.stackAtk.max}回）`);
+      if (g.defToAtk) parts.push(`防御力の${Math.round(g.defToAtk * 100)}%を攻撃に加算`);
       addLog(`${s.name}！ ${parts.join('・')}になった！`, 'l-good');
     }
     else if (id === 'guard') { run.guard = s.turns; addLog('鉄壁の構え！ 防御力が2倍になった。', 'l-good'); }
@@ -462,12 +473,17 @@ function playerAct() {
     p.mp -= skillMpCost(p, s);
     if (s.ct) run.skillCt[id] = Math.max(1, s.ct - te.ctRed + (ae ? ae.ctAdd : 0) - (pcb.ctRed || 0));
   }
+  // 倍率の特殊指定: lowHp=HPが低いほど強い（背水）／ stackMult=被弾の層で強くなる（層は使い切る）
+  let skMult = s.mult;
+  if (s.lowHp) skMult = s.lowHp.base + (s.lowHp.max - s.lowHp.base) * (1 - Math.max(0, Math.min(1, p.hp / maxHp(p))));
+  if (s.stackMult) { const stk = run.gen && run.gen.stackAtk ? (run.gen.stk || 0) : 0; skMult = s.stackMult.base + s.stackMult.per * stk; if (stk && run.gen) run.gen.stk = 0; }
+  if (id !== 'attack') payHpCost(s);
   if (hasProp(p.weapon, 'madness')) {
     const loss = Math.ceil(maxHp(p) * 0.1), before = p.hp;
     p.hp = Math.max(1, p.hp - loss);
     if (before - p.hp > 0) { addLog(`狂気の代償でHPが${before - p.hp}減った。`, 'l-dmg'); popDamage('player', `-${before - p.hp}`, 'bad'); }
   }
-  const pa = playerAtk(p) * (run.warGod > 0 ? 1.8 : 1) * (run.berserk > 0 ? 3 : 1) * (run.shura > 0 ? 4 : 1) * (run.kishin > 0 ? 5 : 1) * (run.awaken > 0 ? 2.5 : 1) * (run.advent > 0 ? 3.5 : 1) * (s.allMult || 1) * genBuffMult(run, 'atk');
+  const pa = (playerAtk(p) + genDefAdd(run, p)) * (run.warGod > 0 ? 1.8 : 1) * (run.berserk > 0 ? 3 : 1) * (run.shura > 0 ? 4 : 1) * (run.kishin > 0 ? 5 : 1) * (run.awaken > 0 ? 2.5 : 1) * (run.advent > 0 ? 3.5 : 1) * (s.allMult || 1) * genBuffMult(run, 'atk');
   const pb = masteryBonus(p);
   if (run.warGod > 0) run.warGod--;
   if (run.awaken > 0) run.awaken--;
@@ -479,7 +495,7 @@ function playerAct() {
     if (en.hp <= 0) break;
     const crit = (te.firstCrit && en.firstHit) ? true : (rnd() < (0.1 + pb.critAdd + (pcb.critAdd || 0)));
     en.firstHit = false;
-    const dmg = calcDmg(pa * s.mult * (crit ? 1.5 : 1) * te.dmgMult * pb.dmgMult * bossMult, en.def);
+    const dmg = calcDmg(pa * skMult * (crit ? 1.5 : 1) * te.dmgMult * pb.dmgMult * bossMult, en.def);
     en.hp = Math.max(0, en.hp - dmg); dealt += dmg; hits++; if (crit) crits++;
     popDamage('enemy', String(dmg), crit ? 'crit' : 'dmg');
   }
@@ -519,6 +535,7 @@ function enemyAct() {
   if (run.gen && run.gen.turns > 0) { run.gen.turns--; if (run.gen.turns === 0) run.gen = null; }
   if (run.defBuff > 0) run.defBuff--;
   p.hp = Math.max(0, p.hp - dmg);
+  if (run.gen && run.gen.stackAtk && dmg > 0 && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 被弾の層
   if (run.enemy && run.enemy.boss && dmg > 0) run.bossHitTaken = true;
   addLog(`${en.name}の${en.raged ? '終焉の一撃' : '攻撃'}！ ${dmg}ダメージを受けた。`, 'l-dmg');
   popDamage('player', String(dmg), 'bad'); hitFlash('player');

@@ -131,11 +131,28 @@ Object.assign(SK, {
   starShower: { id: 'starShower', name: '星降る矢', mp: 85, ct: 8, type: 'atk', hits: 8, mult: 3.0, desc: '8回攻撃（各3倍）' },
   skyArrow: { id: 'skyArrow', name: '天穹の千矢', mp: 95, ct: 9, type: 'atk', hits: 12, mult: 2.0, desc: '12回攻撃（各2倍）' }
 });
+// ---- M2: ダインの新ルート（捨て身=HPを払って火力 / 不屈=受けるほど強くなる） ----
+Object.assign(SK, {
+  sacrificeStrike: { id: 'sacrificeStrike', name: '捨て身の一撃', mp: 16, ct: 4, type: 'atk', hits: 1, mult: 6.5, hpCost: 0.20, desc: 'HPの20%を払い、6.5倍の一撃を放つ' },
+  bloodOath: { id: 'bloodOath', name: '血の誓い', mp: 12, ct: 6, type: 'buff', turns: 4, hpCost: 0.15, gen: { turns: 4, atkMult: 2.5 }, desc: 'HPの15%を払い、4ターン攻撃力2.5倍' },
+  lastStandHammer: { id: 'lastStandHammer', name: '背水の槌', mp: 36, ct: 7, type: 'atk', hits: 1, mult: 4.0, lowHp: { base: 4, max: 12 }, desc: 'HPが低いほど強い一撃（4倍〜12倍）' },
+  counterStance: { id: 'counterStance', name: '反撃の構え', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.15, max: 8 } }, desc: '5ターン、攻撃を受けるたび攻撃力+15%（最大8回）' },
+  steelSpirit: { id: 'steelSpirit', name: '鋼の闘気', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, defToAtk: 0.5 }, desc: '5ターン、防御力の50%を攻撃力に加算' },
+  unyieldingHammer: { id: 'unyieldingHammer', name: '不屈の槌', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 6.0, stackMult: { base: 6, per: 1 }, desc: '6倍の一撃。攻撃を受けた層1つにつき+1倍（最大14倍・層は使い切る）' },
+  bloodArmor: { id: 'bloodArmor', name: '血の鎧', mp: 24, ct: 7, type: 'buff', turns: 4, hpCost: 0.20, gen: { turns: 4, atkMult: 3.5, defMult: 0.7 }, desc: 'HPの20%を払い、4ターン攻撃力3.5倍・防御力0.7倍' },
+  martyrBlow: { id: 'martyrBlow', name: '殉教の一閃', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 15.0, hpCost: 0.25, desc: 'HPの25%を払い、15倍の一撃を放つ' },
+  martyrGod: { id: 'martyrGod', name: '守護神の殉教', mp: 65, ct: 8, type: 'buff', turns: 5, hpCost: 0.40, gen: { turns: 5, atkMult: 5, takenMult: 1.2 }, desc: 'HPの40%を払い、5ターン攻撃力5倍・被ダメ1.2倍' },
+  unyieldingWill: { id: 'unyieldingWill', name: '不屈の意志', mp: 22, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, takenMult: 0.8, stackAtk: { per: 0.2, max: 10 } }, desc: '5ターン、被ダメ0.8倍。攻撃を受けるたび攻撃力+20%（最大10回）' },
+  steelGiant: { id: 'steelGiant', name: '鋼の巨人', mp: 30, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, defMult: 3, defToAtk: 1.0 }, desc: '5ターン、防御力3倍＋防御力の100%を攻撃力に加算' },
+  unyieldingGiant: { id: 'unyieldingGiant', name: '不屈の巨人', mp: 65, ct: 8, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 3, takenMult: 0.7, defToAtk: 0.8, stackAtk: { per: 0.4, max: 10 } }, desc: '6ターン攻撃力3倍・被ダメ0.7倍・防御力の80%を攻撃に加算。攻撃を受けるたび攻撃力+40%（最大10回）' }
+});
+
 const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 'ult', 'flameSlash', 'warGod', 'skySlash', 'fireball', 'magicshield', 'thunder', 'meteor', 'blaze', 'lightningStorm', 'ultima', 'regen', 'barrier', 'fullheal', 'highRegen', 'holyBarrier', 'saintPrayer', 'berserk', 'shura', 'hagun', 'tenma', 'kishin', 'blizzard', 'iceAge', 'cosmicNova', 'zeroAbs', 'meteorNova', 'resurrection', 'holyLight', 'requiem', 'goddess', 'eternal', 'heroic', 'heroAwaken', 'starSword', 'heroAdvent', 'skyStar', 'genesisRay',
   // R1b 追加（キャラ専用）
   'shadowStep', 'rush', 'bladeDance', 'phantomSlash', 'swiftStance', 'shadowPierce', 'frenzyEdge', 'mirageStance', 'thousandCuts', 'nightParade', 'phantomAdvent', 'grandHeist', 'trumpCard', 'thousandMask', 'nightSky', 'swordGod', 'arcaneMiracle', 'starDust', 'skyMeteorite', 'endMagic', 'holyBolt', 'judgment', 'holyNova', 'divineWrath', 'angelMiracle', 'celestialLance', 'heavenStars', 'shuraSlash', 'thunderGod', 'holyBarrage', 'heavenLight', 'smite', 'assassinate', 'nightFall', 'mirageBlade', 'counterBlade',
   // M1 男キャラ
-  'shieldBash', 'ironSmash', 'ironWall', 'counterSmash', 'bulwark', 'crushBlow', 'earthBreaker', 'fortress', 'titanGuard', 'bastion', 'unbreakable', 'giantCrush', 'guardianAdvent', 'guardianMiracle', 'shieldStorm', 'titanFall', 'guardianGod', 'aimShot', 'windVeil', 'tripleShot', 'rapidFire', 'rainArrows', 'hawkEye', 'piercingShot', 'sniperShot', 'windArrow', 'huntersMark', 'predatorStance', 'barrage', 'stormOfArrows', 'phantomVolley', 'archerAdvent', 'arrowMiracle', 'meteorArrow', 'starShower', 'skyArrow'
+  'shieldBash', 'ironSmash', 'ironWall', 'counterSmash', 'bulwark', 'crushBlow', 'earthBreaker', 'fortress', 'titanGuard', 'bastion', 'unbreakable', 'giantCrush', 'guardianAdvent', 'guardianMiracle', 'shieldStorm', 'titanFall', 'guardianGod', 'aimShot', 'windVeil', 'tripleShot', 'rapidFire', 'rainArrows', 'hawkEye', 'piercingShot', 'sniperShot', 'windArrow', 'huntersMark', 'predatorStance', 'barrage', 'stormOfArrows', 'phantomVolley', 'archerAdvent', 'arrowMiracle', 'meteorArrow', 'starShower', 'skyArrow',
+  'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============

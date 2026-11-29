@@ -24,7 +24,7 @@ with sync_playwright() as p:
     check('CHAR_IDSが6人', r['ids'] == ['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'], r['ids'])
     for c in ('dain', 'rio'):
         d = r[c]
-        check(f'{c}: ツリー7本・メタ・チュートリアル目標・保存枠', d['trees'] == 7 and d['meta'] and d['chars'] and d['tut'] in ('shieldBash', 'aimShot'), d)
+        check(f'{c}: ツリー7本(ダインは3ルートで9本)・メタ・チュートリアル目標・保存枠', d['trees'] == (9 if c == 'dain' else 7) and d['meta'] and d['chars'] and d['tut'] in ('shieldBash', 'aimShot'), d)
         check(f'{c}: ツリーのスキルが全て定義済み・順序表・演出つき', not d['bad'] and d['skills'] >= 20, d)
     # 選択→ダンジョン開始→戦闘が回る（各キャラで数ティック）
     for c in ('dain', 'rio'):

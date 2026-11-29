@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     pg.goto(URL); pg.wait_for_timeout(600)
     # 構成: 4キャラとも 共通/A/B ×2 + 英雄枠。SP合計は従来と同じ（共通+ルート=30）
     r = pg.evaluate("""() => { const R = __rogue; return R.CHAR_IDS.map(c => { const t = R.getCharTrees(c); return [c, t.length, t.filter(x => x.route).length, t.filter(x => x.route === 'a').every(a => { const o = t.find(y => y.id === a.base); return o.maxSp + a.maxSp === 30; })]; }); }""")
-    check('4キャラとも7ツリー（ルート4本）で共通+ルート=30SP', all(x[1] == 7 and x[2] == 4 and x[3] for x in r), r)
+    check('4キャラとも7ツリー（ルート4本）で共通+ルート=30SP', all(x[1] == (9 if x[0] == 'dain' else 7) and x[2] == (6 if x[0] == 'dain' else 4) and x[3] for x in r), r)
     # 排他: 剣豪ルートを選ぶと守護ルートは取れない
     r = pg.evaluate("""() => { const R = __rogue; G.p = R.newPlayer(); const p = G.p; p.lv = 60; p.sp = 200; R.ACTS.changeSkin({ id: 'stella' });
       R.ACTS.spAlloc({ tree: 'sword_a', amount: 3 });
@@ -59,7 +59,7 @@ with sync_playwright() as pw:
       G.view = 'status'; G.statusTab = 'skill'; R.renderAll();
       const names = [...document.querySelectorAll('#skill-trees-panel .st-name')].map(e => e.innerText.trim());
       const locks = [...document.querySelectorAll('#skill-trees-panel .st-lock-note')].map(e => e.innerText);
-      return { names, locks, note: document.querySelector('#skill-trees-panel').innerText.includes('2つのルート') }; }""")
+      return { names, locks, note: document.querySelector('#skill-trees-panel').innerText.includes('つのルート') }; }""")
     check('スキルタブにルート説明・ルートのカードが並ぶ', r['note'] and '剣枠：剣豪ルート' in r['names'] and '剣枠：守護ルート' in r['names'], r)
     check('選べないルートに理由が出る', any('別のルート' in x for x in r['locks']), r)
     check('ページエラーなし', not errs, errs)

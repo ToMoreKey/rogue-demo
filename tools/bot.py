@@ -6,10 +6,11 @@ from playwright.sync_api import sync_playwright
 import argparse, json, os
 
 BOT = r"""
-({seed, mode, blessMode, charId})=>{
+({seed, mode, blessMode, charId, route})=>{
  const R=window.__rogue; let s=seed; R.setRng(()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296});
  R.setHeadless(true); R.noTimer(true);
  const G=window.G; G.tutorial=null; G.opts.autoEquip=true; /* BOTは常に最強装備に切替える理想的プレイヤーとして動かす */ G._charSelectOpen=false; G.p=R.newPlayer();
+ const RT=route||'a';
  const cid=(charId&&R.CHAR_TREES&&R.CHAR_TREES[charId])?charId:'stella';
  G.p.skin=cid; if(R.syncActiveCharState) R.syncActiveCharState(G.p);
  const cells=[];
@@ -20,7 +21,7 @@ BOT = r"""
  const spPlan=()=>{const p=G.p;
    const trees=R.getCharTrees?R.getCharTrees(p.skin):R.SKILL_TREES;
    // ルート式: 主ツリー=共通15+ルートA15、第2ツリー=共通10+ルートA20、最後が英雄枠
-   const t0=trees[0].id, t3=trees[3]?trees[3].id:null, t2=trees[trees.length-1].id;
+   const t0=trees[0].id, t3=(trees.find(x=>!x.route&&x!==trees[0]&&x!==trees[trees.length-1])||{}).id||null, t2=trees[trees.length-1].id;
    const cap={}; trees.forEach(t=>{cap[t.id]=t.maxSp;});
    const A=(t,n)=>{
      if(!t) return;
@@ -30,13 +31,13 @@ BOT = r"""
      n=Math.min(n,p.sp,mx-(p.skillPts[t]||0));
      if(n>0) R.ACTS.spAlloc({tree:t,amount:n});
    };
-   const AM=n=>{ const c=Math.min(n,15-(p.skillPts[t0]||0)); if(c>0) A(t0,c); const r=n-Math.max(c,0); if(r>0) A(t0+'_a',r); };
-   const AS=n=>{ if(!t3) return; const c=Math.min(n,10-(p.skillPts[t3]||0)); if(c>0) A(t3,c); const r=n-Math.max(c,0); if(r>0) A(t3+'_a',r); };
+   const AM=n=>{ const c=Math.min(n,15-(p.skillPts[t0]||0)); if(c>0) A(t0,c); const r=n-Math.max(c,0); if(r>0) A(t0+'_'+RT,r); };
+   const AS=n=>{ if(!t3) return; const c=Math.min(n,10-(p.skillPts[t3]||0)); if(c>0) A(t3,c); const r=n-Math.max(c,0); if(r>0) A(t3+'_'+RT,r); };
    AM(20); AS(20); A(t2,10);
    AM(10); AS(10); A(t2,20);
-   const order=['genesisRay','swordGod','endMagic','nightSky','skyStar','skyMeteorite','heavenStars','thousandMask','meteorNova','tenma','nightParade','starSword','starDust','celestialLance','trumpCard','cosmicNova','hagun','thousandCuts','zeroAbs','divineWrath','ultima','skySlash','shadowPierce','heroic','arcaneMiracle','angelMiracle','grandHeist','iceAge','meteor','holyNova','blizzard','bladeDance','lightningStorm','ult','phantomSlash','flameSlash','judgment','blaze','thunder','rush','multi','doubleStab','strike','fireball','holyBolt','berserk'];
+   const order=['guardianGod','titanFall','shieldStorm','martyrBlow','giantCrush','unyieldingHammer','lastStandHammer','earthBreaker','crushBlow','sacrificeStrike','counterSmash','ironSmash','shieldBash','genesisRay','swordGod','endMagic','nightSky','skyStar','skyMeteorite','heavenStars','thousandMask','meteorNova','tenma','nightParade','starSword','starDust','celestialLance','trumpCard','cosmicNova','hagun','thousandCuts','zeroAbs','divineWrath','ultima','skySlash','shadowPierce','heroic','arcaneMiracle','angelMiracle','grandHeist','iceAge','meteor','holyNova','blizzard','bladeDance','lightningStorm','ult','phantomSlash','flameSlash','judgment','blaze','thunder','rush','multi','doubleStab','strike','fireball','holyBolt','berserk'];
    const heal=['eternal','goddess','requiem','holyLight','saintPrayer','resurrection','fullheal','highRegen','heal','regen','firstAid'];
-   const buff=['heroAdvent','heroAwaken','phantomAdvent','kishin','mirageStance','shura','swiftStance','warGod','frenzyEdge','holyBarrier','barrier','guard','shadowStep','magicshield'];
+   const buff=['guardianAdvent','unyieldingGiant','martyrGod','bloodArmor','steelGiant','unyieldingWill','bloodOath','counterStance','steelSpirit','fortress','titanGuard','bastion','bulwark','ironWall','heroAdvent','heroAwaken','phantomAdvent','kishin','mirageStance','shura','swiftStance','warGod','frenzyEdge','holyBarrier','barrier','guard','shadowStep','magicshield'];
    const slots=[null,null,null];
    const h=heal.find(x=>p.skills[x])||buff.find(x=>p.skills[x]); if(h) slots[0]=h;
    const atk=order.filter(x=>p.skills[x]&&x!==slots[0]).slice(0,2);
@@ -129,9 +130,9 @@ BOT = r"""
            p.weapon=R.genItem(R.DIFFS[4],false,'weapon',8,8); p.weapon.rarity=3; p.weapon.roll=0.9; p.weapon.prop='flame'; p.weapon.props=['flame'];
            p.armor=R.genItem(R.DIFFS[4],false,'armor',8,8); p.armor.rarity=3; p.armor.roll=0.9;
            // ルート式: 共通枠→ルートA（主30SP相当）、第2も共通→ルートAで20SP、英雄枠20
-           const mainId=trees[0].id, secId=trees[3]?trees[3].id:null, heroId=trees[trees.length-1].id;
-           R.ACTS.spAlloc({tree:mainId,amount:15}); R.ACTS.spAlloc({tree:mainId+'_a',amount:15});
-           if(secId){ R.ACTS.spAlloc({tree:secId,amount:10}); R.ACTS.spAlloc({tree:secId+'_a',amount:10}); }
+           const mainId=trees[0].id, secId=(trees.find(x=>!x.route&&x!==trees[0]&&x!==trees[trees.length-1])||{}).id||null, heroId=trees[trees.length-1].id;
+           R.ACTS.spAlloc({tree:mainId,amount:15}); R.ACTS.spAlloc({tree:mainId+'_'+RT,amount:15});
+           if(secId){ R.ACTS.spAlloc({tree:secId,amount:10}); R.ACTS.spAlloc({tree:secId+'_'+RT,amount:10}); }
            R.ACTS.spAlloc({tree:heroId,amount:20});
            spPlan();
          }else{
@@ -250,6 +251,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--mode', choices=['loop', 'linear', 'tower', 'abyss'], default='loop')
 ap.add_argument('--bless', choices=['opt', 'rand'], default='opt')
 ap.add_argument('--char', choices=['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'], default='stella')
+ap.add_argument('--route', choices=['a', 'b', 'c'], default='a')
 ap.add_argument('--seeds', type=int, default=3, help='loop/tower/abyss のシード数（1..N）')
 ap.add_argument('html', nargs='?', default=os.path.join(os.path.dirname(__file__), '..', 'index.html'))
 args = ap.parse_args()
@@ -261,7 +263,7 @@ with sync_playwright() as p:
     pg.goto('file://' + HTML); pg.wait_for_timeout(400)
     seeds = (1,) if args.mode == 'linear' else tuple(range(1, args.seeds + 1))
     for seed in seeds:
-        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char})
+        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char, 'route': args.route})
         print(json.dumps(r, ensure_ascii=False))
     print(errs)
     b.close()

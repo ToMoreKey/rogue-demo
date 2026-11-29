@@ -78,7 +78,7 @@ function getCharSkillPts(p, charId) {
 // ルート式: 1つのツリーの合計SP（共通枠 + 選んだルート）
 function treeTotal(p, cid, base) {
   const s = getCharSkillPts(p, cid);
-  return (s[base] || 0) + (s[base + '_a'] || 0) + (s[base + '_b'] || 0);
+  return (s[base] || 0) + (s[base + '_a'] || 0) + (s[base + '_b'] || 0) + (s[base + '_c'] || 0);
 }
 
 const CHAR_TREES = {
@@ -356,7 +356,7 @@ const CHAR_TREES = {
 
 // ============ ルート式スキルツリー ============
 // 各キャラの「主ツリー」と「第2ツリー」は、途中（at SP）から2つのルートに分かれ、どちらか一方しか進められない。
-// 共通枠(id)を at まで進めると、ルートA(id_a)かルートB(id_b)の片方が選べる（もう一方は取れない）。
+// 共通枠(id)を at まで進めると、ルートA(id_a)・B(id_b)・C(id_c)のうち1つが選べる（もう一方は取れない）。
 // リセットで共通枠・ルートを戻せば選び直せる。SPの合計は従来と同じ（共通at + ルート(30-at)）。
 
 // -------- M1: ダイン（重戦士）: 盾技枠・守護枠・英雄枠 --------
@@ -478,10 +478,12 @@ const ROUTE_DEFS = {
 ROUTE_DEFS.dain = {
   sword: { at: 15,
     a: { name: '防壁ルート', icon: '🧱', color: '#7fa8c9', desc: '鉄壁とバリアで耐え抜く道', ms: [[5, 'ironWall'], [8, 'counterSmash'], [11, 'bulwark'], [15, 'earthBreaker']] },
-    b: { name: '破砕ルート', icon: '🔨', color: '#d08a6a', desc: '重い一撃で押し切る道', ms: [[5, 'counterSmash'], [10, 'crushBlow'], [15, 'earthBreaker']] } },
+    b: { name: '捨て身ルート', icon: '🩸', color: '#d0605a', desc: 'HPを払って火力に変える、背水の道', ms: [[5, 'sacrificeStrike'], [10, 'bloodOath'], [15, 'lastStandHammer']] },
+    c: { name: '不屈ルート', icon: '🔥', color: '#d8a04a', desc: '受けるほど強くなる、耐え抜いて返す道', ms: [[5, 'counterStance'], [10, 'steelSpirit'], [15, 'unyieldingHammer']] } },
   warrior: { at: 10,
     a: { name: '不落ルート', icon: '🏯', color: '#6f8fa8', desc: '鉄壁の守りと再生で立ち続ける道', ms: [[5, 'titanGuard'], [10, 'bastion'], [15, 'unbreakable']] },
-    b: { name: '巨人ルート', icon: '🗿', color: '#b87a5a', desc: '巨人の鉄槌と降臨で戦う道', ms: [[5, 'titanGuard'], [12, 'giantCrush'], [20, 'guardianAdvent']] } }
+    b: { name: '殉教ルート', icon: '🩸', color: '#c9484a', desc: '血を捧げて超火力を得る道', ms: [[5, 'bloodArmor'], [12, 'martyrBlow'], [20, 'martyrGod']] },
+    c: { name: '巨人ルート', icon: '🗿', color: '#b87a5a', desc: '防御を力に変え、受けるほど膨れ上がる道', ms: [[5, 'unyieldingWill'], [12, 'steelGiant'], [20, 'unyieldingGiant']] } }
 };
 ROUTE_DEFS.rio = {
   sword: { at: 15,
@@ -500,19 +502,20 @@ ROUTE_DEFS.rio = {
       const at = d.at, second = !!t.stage2When;           // 第2ツリーは、元の第2・第3段階の条件を各ルートが引き継ぐ
       const common = Object.assign({}, t, { maxSp: at, milestones: t.milestones.filter(m => m.sp <= at) });
       delete common.stage2When; delete common.stage3When; delete common.stage2Desc; delete common.stage3Desc;
-      common.desc = t.desc + `（${at}SPまでが共通。以降は2つのルートから1つを選ぶ）`;
+      const rkeys = ['a', 'b', 'c'].filter(k => d[k] && d[k].ms);   // ルートは2〜3つ（a・b・c）
+      common.desc = t.desc + `（${at}SPまでが共通。以降は${rkeys.length}つのルートから1つを選ぶ）`;
       out.push(common);
-      for (const k of ['a', 'b']) {
-        const r = d[k], o = k === 'a' ? 'b' : 'a', rid = t.id + '_' + k, oid = t.id + '_' + o;
+      for (const k of rkeys) {
+        const r = d[k], rid = t.id + '_' + k, oids = rkeys.filter(x => x !== k).map(x => t.id + '_' + x);
         const tr = {
           id: rid, base: t.id, route: k, at, name: `${t.name}：${r.name}`, icon: r.icon, color: r.color, maxSp: 30 - at,
           desc: r.desc,
           milestones: r.ms.map(([sp, id]) => ({ sp, id, name: SK[id].name, desc: SK[id].desc })),
-          unlockWhen: (p) => { const s = getCharSkillPts(p, cid); return (s[t.id] || 0) >= at && !(s[oid] > 0) && (!second || !t.stage2When || t.stage2When(p)); },
+          unlockWhen: (p) => { const s = getCharSkillPts(p, cid); return (s[t.id] || 0) >= at && !oids.some(o => s[o] > 0) && (!second || !t.stage2When || t.stage2When(p)); },
           lockNote: (p) => {
             const s = getCharSkillPts(p, cid);
             if ((s[t.id] || 0) < at) return `${t.name}の共通部分を${at}SPまで進めると選べます`;
-            if (s[oid] > 0) return '別のルートを選んでいるため、このルートは取れません（リセットで選び直せます）';
+            if (oids.some(o => s[o] > 0)) return '別のルートを選んでいるため、このルートは取れません（リセットで選び直せます）';
             return t.stage2Desc ? t.stage2Desc.replace(/で第2段階.*$/, 'で解放') : '条件を満たすと解放されます';
           }
         };
