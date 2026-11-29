@@ -1072,7 +1072,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v143';
+const APP_VERSION = 'rogue-v144';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -3343,7 +3343,14 @@ function powerVerdict(mine, ref, lv, rec) {
 const gearSnap = it => it ? { id: it.id, name: itemName(it), pw: gearPower(it), score: gearScore(it) } : null;
 const statSnap = p => ({ lv: p.lv, atk: playerAtk(p), def: playerDef(p), hp: maxHp(p), mp: maxMp(p), power: playerPower(p), weapon: gearSnap(p.weapon), armor: gearSnap(p.armor) });
 
+// 入手した装備の記録（ダンジョンのドロップ一覧で、全ダンジョン共通の「入手済み」に使う）
+function markGear(p, slot, star) {
+  if (!p || !slot || !(star >= 1)) return;
+  p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
+  (p.dex.gear = p.dex.gear || {})[slot + '_' + star] = true;
+}
 function mkItem(p, o) {
+  markGear(p, o.slot, o.star);
   if (o.slot === 'acc') return { id: p.nextId++, slot: 'acc', kind: o.kind, star: o.star, rarity: o.rarity, roll: o.roll, prop: (o.props && o.props[0]) || null, props: o.props ? [...new Set(o.props)] : [], locked: false };
   const ps = Array.isArray(o.props) ? [...new Set(o.props)] : (o.prop ? [o.prop] : []);
   return { id: p.nextId++, slot: o.slot, star: o.star, rarity: o.rarity, roll: o.roll, prop: ps[0] || null, props: ps, locked: false };
@@ -3466,6 +3473,7 @@ function recordDexEnemy(p, id, isKill = false) {
 }
 function recordDexItem(p, it) {
   if (!p || !it) return;
+  markGear(p, it.slot, it.star);
   p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
   p.dex.items = p.dex.items || {};
   const k = dexItemKey(it);
@@ -3755,6 +3763,10 @@ function load() {
         for (const [dk, dv] of Object.entries(s.dex.drops)) if (dv && typeof dv === 'object' && DUNGEONS.some(x => x.id === dk)) { p.dex.drops[dk] = {}; for (const [k, v] of Object.entries(dv)) if (v && /^(weapon|armor|acc)_[1-9]$|^stone_[a-z]+$|^potion_(hp|mp)$/.test(k)) p.dex.drops[dk][k] = true; }
       }
     }
+    // 入手済み装備（全ダンジョン共通）: 保存値 ＋ 装備図鑑の記録 ＋ 持っている装備から復元
+    p.dex.gear = {};
+    if (s.dex && s.dex.gear && typeof s.dex.gear === 'object') for (const [k, v] of Object.entries(s.dex.gear)) if (v && /^(weapon|armor|acc)_[1-9]$/.test(k)) p.dex.gear[k] = true;
+    for (const k of Object.keys(p.dex.items || {})) { const m = /^(weapon|armor)_m?([1-9])$/.exec(k); if (m) p.dex.gear[m[1] + '_' + m[2]] = true; }
     for (const it of allGear(p)) recordDexItem(p, it);
     p.ach = {};
     if (s.ach && typeof s.ach === 'object') {
@@ -6882,7 +6894,7 @@ function openGearInfo(slot, star, kind, back) {
   $('#modal').hidden = false; G.modalOpen = true;
 }
 function dgDropCell(p, d, e) {
-  const got = !!(p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]);
+  const got = !!((p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]) || (e.slot && p.dex && p.dex.gear && p.dex.gear[e.key]));
   if (!got) return `<div class="dd-cell unk"><span class="dd-q">？？？</span>${e.boss ? '<small>ボス限定</small>' : ''}</div>`;
   let ic, nm;
   if (e.slot === 'acc') { ic = `<span class="it-ico" style="font-size:22px">💍</span>`; nm = `${ACC_MATS[e.star].replace('の', '')}のアクセサリー`; }
@@ -6896,7 +6908,7 @@ function openDgDrops(id) {
   const d = dungeonOf(id), p = G.p; if (!d) return;
   const T = { weapon: '⚔️ 武器', armor: '🛡️ 防具', acc: '💍 アクセサリー', etc: '🎒 その他' };
   const secs = dgDropEntries(d).map(c => `<div><p class="slot-t">${T[c.cat]}</p><div class="dd-grid">${c.items.map(e => dgDropCell(p, d, e)).join('')}</div></div>`).join('');
-  const all = dgDropEntries(d).flatMap(c => c.items), n = all.filter(e => p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]).length;
+  const all = dgDropEntries(d).flatMap(c => c.items), n = all.filter(e => (p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]) || (e.slot && p.dex && p.dex.gear && p.dex.gear[e.key])).length;
   $('#m-sheet').innerHTML = `<h2 id="m-title">📦 ダンジョン${d.id}「${esc(d.name)}」のドロップ</h2><p class="sub" style="margin:0">入手済み <b>${n} / ${all.length}</b>　（まだ手に入れていないものは「？？？」）</p><div class="stack" style="gap:10px;margin-top:8px">${secs}</div><div class="act"><button class="btn primary" data-act="dgDropsClose">閉じる</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }

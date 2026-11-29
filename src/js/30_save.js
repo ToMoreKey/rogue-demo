@@ -239,6 +239,10 @@ function load() {
         for (const [dk, dv] of Object.entries(s.dex.drops)) if (dv && typeof dv === 'object' && DUNGEONS.some(x => x.id === dk)) { p.dex.drops[dk] = {}; for (const [k, v] of Object.entries(dv)) if (v && /^(weapon|armor|acc)_[1-9]$|^stone_[a-z]+$|^potion_(hp|mp)$/.test(k)) p.dex.drops[dk][k] = true; }
       }
     }
+    // 入手済み装備（全ダンジョン共通）: 保存値 ＋ 装備図鑑の記録 ＋ 持っている装備から復元
+    p.dex.gear = {};
+    if (s.dex && s.dex.gear && typeof s.dex.gear === 'object') for (const [k, v] of Object.entries(s.dex.gear)) if (v && /^(weapon|armor|acc)_[1-9]$/.test(k)) p.dex.gear[k] = true;
+    for (const k of Object.keys(p.dex.items || {})) { const m = /^(weapon|armor)_m?([1-9])$/.exec(k); if (m) p.dex.gear[m[1] + '_' + m[2]] = true; }
     for (const it of allGear(p)) recordDexItem(p, it);
     p.ach = {};
     if (s.ach && typeof s.ach === 'object') {

@@ -185,7 +185,14 @@ function powerVerdict(mine, ref, lv, rec) {
 const gearSnap = it => it ? { id: it.id, name: itemName(it), pw: gearPower(it), score: gearScore(it) } : null;
 const statSnap = p => ({ lv: p.lv, atk: playerAtk(p), def: playerDef(p), hp: maxHp(p), mp: maxMp(p), power: playerPower(p), weapon: gearSnap(p.weapon), armor: gearSnap(p.armor) });
 
+// 入手した装備の記録（ダンジョンのドロップ一覧で、全ダンジョン共通の「入手済み」に使う）
+function markGear(p, slot, star) {
+  if (!p || !slot || !(star >= 1)) return;
+  p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
+  (p.dex.gear = p.dex.gear || {})[slot + '_' + star] = true;
+}
 function mkItem(p, o) {
+  markGear(p, o.slot, o.star);
   if (o.slot === 'acc') return { id: p.nextId++, slot: 'acc', kind: o.kind, star: o.star, rarity: o.rarity, roll: o.roll, prop: (o.props && o.props[0]) || null, props: o.props ? [...new Set(o.props)] : [], locked: false };
   const ps = Array.isArray(o.props) ? [...new Set(o.props)] : (o.prop ? [o.prop] : []);
   return { id: p.nextId++, slot: o.slot, star: o.star, rarity: o.rarity, roll: o.roll, prop: ps[0] || null, props: ps, locked: false };
@@ -308,6 +315,7 @@ function recordDexEnemy(p, id, isKill = false) {
 }
 function recordDexItem(p, it) {
   if (!p || !it) return;
+  markGear(p, it.slot, it.star);
   p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
   p.dex.items = p.dex.items || {};
   const k = dexItemKey(it);
