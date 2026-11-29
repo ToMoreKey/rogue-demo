@@ -54,6 +54,13 @@ function viewHero(id, icon, title, sub) {
   return `<div class="view-hero" style="--scene:${sceneUri(id)};--ac:${SCENE_ACCENT[id] || '#9fb'}"><span class="vh-ic">${icon}</span><div class="vh-tx"><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
 }
 
+function soundPanelHtml() {
+  const vl = ['小', '中', '大'], sv = (G.opts.seVol | 0), bv = (G.opts.bgmVol | 0), seO = G.opts.se !== false, bgO = G.opts.bgm !== false;
+  const seg = (act, cur) => vl.map((l, i) => `<button class="btn small ${cur === i ? 'on' : ''}" data-act="${act}" data-v="${i}" aria-pressed="${cur === i}">${l}</button>`).join('');
+  return `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><button class="btn small ${seO ? 'on' : ''}" data-act="seToggle" aria-pressed="${seO}">効果音：${seO ? 'ON' : 'OFF'}</button>${seg('seVolSet', sv)}</div>
+  <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn small ${bgO ? 'on' : ''}" data-act="bgmToggle" aria-pressed="${bgO}">BGM：${bgO ? 'ON' : 'OFF'}</button>${seg('bgmVolSet', bv)}</div>
+  <p class="sub" style="margin:6px 0 0;font-size:11px">効果音・BGMはすべて端末内で合成しています。音量は小・中・大の3段階です（BGMは既定OFF）。</p>`;
+}
 function renderPlaza() {
   const p = G.p;
   const hpFull = p.hp >= maxHp(p);
@@ -87,7 +94,8 @@ function renderPlaza() {
             <span class="plaza-desc">${f.desc}</span>
           </button>`).join('')}
       </div>
-    </div>`;
+    </div>
+    <div class="panel" style="text-align:center"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
 }
 
 function renderFacility(fac) {
@@ -1621,11 +1629,7 @@ function renderStatus() {
         </div>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245" id="sound-panel">
-        ${(() => { const vl = ['小', '中', '大'], sv = (G.opts.seVol | 0), bv = (G.opts.bgmVol | 0), seO = G.opts.se !== false, bgO = G.opts.bgm !== false;
-          const seg = (act, cur) => vl.map((l, i) => `<button class="btn small ${cur === i ? 'on' : ''}" data-act="${act}" data-v="${i}" aria-pressed="${cur === i}">${l}</button>`).join('');
-          return `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><button class="btn small ${seO ? 'on' : ''}" data-act="seToggle" aria-pressed="${seO}">効果音：${seO ? 'ON' : 'OFF'}</button>${seg('seVolSet', sv)}</div>
-          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn small ${bgO ? 'on' : ''}" data-act="bgmToggle" aria-pressed="${bgO}">BGM：${bgO ? 'ON' : 'OFF'}</button>${seg('bgmVolSet', bv)}</div>
-          <p class="sub" style="margin:6px 0 0;font-size:11px">効果音・BGMはすべて端末内で合成しています。音量は小・中・大の3段階です（BGMは既定OFF）。</p>`; })()}
+        ${soundPanelHtml()}
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
