@@ -8,7 +8,7 @@
 | 物 | 場所 |
 |---|---|
 | プライバシーポリシー（公開URL） | https://tomorekey.github.io/rogue-demo/privacy.html （公開後に有効。**連絡先メールを要記入**） |
-| アイコン 512px | `icon-512.png`（maskable は `icon-maskable-512.png`） |
+| アイコン 512px | `docs/store/app_icon_512.png`（ルルの笑顔。元データ `app_icon_1024.png`／再生成は `python3 tools/make_app_icon.py`。PWA用は `icon-512.png`、maskable は `icon-maskable-512.png`） |
 | フィーチャーグラフィック 1024×500 | `docs/store/feature_graphic.png`（`tools/make_feature_graphic.py`） |
 | スクリーンショット 1080×1920 | `docs/store/1_town.png` `2_dungeon.png` `2b_battle.png` `3_skill.png` `4_gacha.png` `5_help.png`（`tools/make_store_shots.py`） |
 | ストア文面 | 下の「5」 |
