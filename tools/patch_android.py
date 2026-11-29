@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cap add android で生成された Android プロジェクトに、AdMob アプリID・課金権限・バージョン・署名を入れる。
   python3 tools/patch_android.py <androidフォルダ>   （環境変数は .github/workflows/android.yml 参照）"""
-import base64, os, re, sys
+import base64, os, re, shutil, sys
 d = sys.argv[1]
 man = os.path.join(d, 'app/src/main/AndroidManifest.xml')
 s = open(man, encoding='utf-8').read()
@@ -18,11 +18,21 @@ g = os.path.join(d, 'app/build.gradle')
 t = open(g, encoding='utf-8').read()
 t = re.sub(r'versionCode \d+', f"versionCode {os.environ.get('VCODE', '1')}", t)
 t = re.sub(r'versionName "[^"]*"', f"versionName \"{os.environ.get('VNAME', '1.0.0')}\"", t)
+# 署名: デバッグは固定キー（native/debug.keystore）→ 毎回同じ署名なので上書きインストールできる。リリースは秘密キー
+cfgs = ''
+dk = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'native', 'debug.keystore')
+if os.path.isfile(dk) and 'signingConfigs' not in t:
+    shutil.copy(dk, os.path.join(d, 'app/debug.keystore'))
+    cfgs += ('        debug {\n            storeFile file("debug.keystore")\n            storePassword "android"\n'
+             '            keyAlias "androiddebugkey"\n            keyPassword "android"\n        }\n')
 if ks and 'signingConfigs' not in t:
-    sign = ('    signingConfigs {\n        release {\n            storeFile file("release.keystore")\n'
-            f'            storePassword "{os.environ["KS_PASS"]}"\n            keyAlias "{os.environ["KEY_ALIAS"]}"\n            keyPassword "{os.environ["KEY_PASS"]}"\n        }}\n    }}\n')
-    t = t.replace('    buildTypes {', sign + '    buildTypes {', 1)
+    cfgs += ('        release {\n            storeFile file("release.keystore")\n'
+             f'            storePassword "{os.environ["KS_PASS"]}"\n            keyAlias "{os.environ["KEY_ALIAS"]}"\n            keyPassword "{os.environ["KEY_PASS"]}"\n        }}\n')
     t = t.replace('        release {\n            minifyEnabled', '        release {\n            signingConfig signingConfigs.release\n            minifyEnabled', 1)
+if cfgs:
+    t = t.replace('    buildTypes {', '    signingConfigs {\n' + cfgs + '    }\n    buildTypes {', 1)
+    if 'signingConfig signingConfigs.debug' not in t and 'debug {\n            storeFile' in cfgs:
+        t = t.replace('    buildTypes {', '    buildTypes {\n        debug {\n            signingConfig signingConfigs.debug\n        }', 1)
 open(g, 'w', encoding='utf-8').write(t)
 # アプリアイコン（tools/make_app_icon.py が native/res に作ったルルのアイコンを差し替え）
 import shutil

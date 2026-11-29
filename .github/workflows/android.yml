@@ -21,6 +21,11 @@ on:
       version_name:
         description: 'versionName'
         default: '1.0.0'
+      remote_url:
+        description: 'APKが読み込むWeb版URL（空欄=アプリ内蔵版）。既定はTEST版=devの更新が即反映'
+        default: 'https://tomorekey.github.io/rogue-demo/dev/'
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,6 +40,21 @@ jobs:
         run: |
           python3 tools/build.py
           python3 tools/make_native_www.py
+      - name: Tester APK loads the hosted web build (auto-updates with dev)
+        if: ${{ (inputs.build || 'apk') == 'apk' }}
+        env:
+          REMOTE_URL: ${{ github.event_name == 'push' && 'https://tomorekey.github.io/rogue-demo/dev/' || inputs.remote_url }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.parse
+          u = os.environ.get('REMOTE_URL', '').strip()
+          if u:
+              p = 'native/capacitor.config.json'
+              c = json.load(open(p, encoding='utf-8'))
+              c['server'] = {'url': u, 'androidScheme': 'https', 'allowNavigation': [urllib.parse.urlparse(u).netloc]}
+              json.dump(c, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+              print('remote url:', u)
+          PY
       - name: Install Capacitor
         working-directory: native
         run: |
@@ -71,3 +91,11 @@ jobs:
         with:
           name: kanenari-aab
           path: native/android/app/build/outputs/bundle/release/*.aab
+      - name: Publish tester APK to GitHub Release (fixed download link)
+        if: ${{ (inputs.build || 'apk') == 'apk' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp native/android/app/build/outputs/apk/debug/*.apk kanenari-debug.apk
+          gh release view tester >/dev/null 2>&1 || gh release create tester --prerelease --title "テスター用APK（最新）" --notes "デバッグ用APK。毎回この1つを上書きします。"
+          gh release upload tester kanenari-debug.apk --clobber
