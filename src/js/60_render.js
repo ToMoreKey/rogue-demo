@@ -1318,11 +1318,13 @@ function accCmpHtml(it) {
     <div class="swp-h"><span>枠${si + 1}と入れ替え</span><span>戦闘力</span></div>
     <div class="swp-row"><span class="swp-l">今</span><span class="swp-c">${cur ? esc(itemName(cur)) + '（' + accText(cur) + '）' : 'なし'}</span><b>${fmt(b0)}</b></div>
     <div class="swp-row to"><span class="swp-l">後</span><span class="swp-c">${esc(itemName(it))}（${accText(it)}）</span><b>${fmt(a.pw)}</b></div>
+    <div class="swp-slots">いま付けている能力：${[0, 1].map(i => `枠${i + 1} ${p.accs && p.accs[i] ? esc(accText(p.accs[i])) : 'なし'}`).join('　／　')}</div>
     <div class="swp-v">${ar} ${dp > 0 ? '強くなる' : dp < 0 ? '弱くなる' : '変化なし（HP・MP以外の効果は戦闘力に出ません）'}${dp ? `（戦闘力 ${dp > 0 ? '+' : '−'}${fmt(Math.abs(dp))}）` : ''}</div></div>`;
 }
 function accEquipBtns(it, cls) {
   const p = G.p;
-  return [0, 1].map(i => `<button class="btn small primary" data-act="${cls === 'm' ? 'mEquip' : 'equip'}" data-id="${it.id}" data-si="${i}">枠${i + 1}に装備${p.accs && p.accs[i] ? '（交換）' : ''}</button>`).join('');
+  // 各枠に今どんな能力が付いているかをボタンに出す（どちらと入れ替えるか選べるように）
+  return [0, 1].map(i => { const cur = p.accs && p.accs[i]; return `<button class="btn small primary acc-btn" data-act="${cls === 'm' ? 'mEquip' : 'equip'}" data-id="${it.id}" data-si="${i}">枠${i + 1}${cur ? `「${esc(accText(cur))}」と交換` : '（空き）に装備'}</button>`; }).join('');
 }
 function swapCmpHtml(it) {
   if (it.slot === 'acc') return accCmpHtml(it);

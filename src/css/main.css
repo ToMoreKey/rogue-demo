@@ -955,3 +955,5 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .gc-tabs .seg-b{font-size:11px;padding:6px 1px}
 .btn.dim{opacity:.55}
 @media (max-width:340px){.battle-head{gap:4px}.speed{gap:3px}.speed .btn{padding:3px 6px}.battle-head .pause-btn{min-width:34px;padding:3px 6px}.battle-head #btn-auto{margin-left:2px}}
+
+.swp-slots{font-size:.85em;color:var(--muted);margin-top:4px}
