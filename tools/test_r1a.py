@@ -201,7 +201,7 @@ with sync_playwright() as pw:
         R.ACTS.changeSkin({ id: 'silia' });
         const skinDuringRun = G.p.skin;
         G.view = 'status'; G.statusTab = 'hero'; R.renderAll();
-        const heroCardsDisabled = [...document.querySelectorAll('[data-act="changeSkin"]')].every(b => b.disabled);
+        const heroCardsDisabled = [...document.querySelectorAll('[data-act="skinPick"]')].every(b => b.disabled);
         R.finishRun('retreat');
         R.ACTS.closeTowerModal();
 

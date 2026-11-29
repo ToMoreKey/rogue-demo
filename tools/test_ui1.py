@@ -126,7 +126,9 @@ with sync_playwright() as pw:
     }''')
     # hero: 外見変更
     pg.click('[data-act="statusTab"][data-tab="hero"]')
-    pg.click(f'[data-act="changeSkin"][data-id="{target_skin}"]')
+    pg.click(f'[data-act="skinPick"][data-id="{target_skin}"]')
+    skin_before = pg.evaluate('() => G.p.skin')
+    pg.click(f'.skin-confirm [data-act="changeSkin"][data-id="{target_skin}"]')
     skin_now = pg.evaluate('() => G.p.skin')
     # gear: 自動装備トグル & 薬 & 図鑑モーダル開閉でタブ保持
     pg.click('[data-act="statusTab"][data-tab="gear"]')
@@ -158,7 +160,7 @@ with sync_playwright() as pw:
     pg.click('#m-sheet [data-act="closeTowerModal"]')
 
     check('基準3_各タブ主要ボタン動作とモーダル後のタブ保持',
-          skin_now == target_skin and (ae_before != ae_after) and (hp_after > hp_before)
+          skin_before != target_skin and skin_now == target_skin and (ae_before != ae_after) and (hp_after > hp_before)
           and eq0 == 'strike' and m_lv == 1 and tab_after_dex == 'mastery' and imp_open,
           (skin_now, target_skin, ae_before, ae_after, hp_before, hp_after, eq0, m_lv, tab_after_dex, imp_open))
 

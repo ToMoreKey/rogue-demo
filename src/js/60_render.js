@@ -1669,15 +1669,16 @@ function renderStatus() {
           }).join('')}</div>`}
     </div>
     <div class="panel"><h2>外見変更（キャラ変更）</h2>
-      <p class="sub" style="margin:0 0 12px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを切り替えると、そのキャラのスキル・スロットに切り替わります（SPは共通）。'}</p>
+      <p class="sub" style="margin:0 0 12px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、そのキャラのスキル・スロットに切り替わります。'}</p>
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
-        ${CHAR_SKINS.map(sk => `<button class="skin-card ${(p.skin || 'ruby') === sk.id ? 'selected' : ''}" data-act="changeSkin" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
+        ${CHAR_SKINS.map(sk => `<button class="skin-card ${(p.skin || 'ruby') === sk.id ? 'selected' : ''} ${G._skinPick === sk.id ? 'picked' : ''}" data-act="skinPick" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
           <div style="width:64px;height:64px;margin:0 auto 6px;overflow:hidden">${skinArt(sk, 'width:64px;height:64px')}</div>
           <div style="font-size:13px;font-weight:bold">${sk.name}</div>
           <div style="font-size:11px;color:var(--muted)">${sk.job}</div>
         </button>`).join('')}
       </div>
-      ${renderCharDescBox(p.skin || 'ruby')}
+      ${G._skinPick && !G.run && G._skinPick !== (p.skin || 'ruby') ? (() => { const pk = CHAR_SKINS.find(x => x.id === G._skinPick); return `<div class="skin-confirm"><p>勇者を変更しますか？装備はそのままですがSPは勇者ごとになります。</p><p class="sub" style="margin:0 0 8px">変更先：<b>${esc(pk.name)}（${esc(pk.job)}）</b></p><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>`; })() : ''}
+      ${renderCharDescBox(G._skinPick && !G.run ? G._skinPick : (p.skin || 'ruby'))}
     </div>`;
   const gearPanels = gearSlotPanels(p) + `
     <div class="panel"><h2>薬</h2><p class="sub">ダンジョンの戦闘中にも使えます（探索画面のボタン）。</p>
@@ -2616,7 +2617,7 @@ function renderHelp() {
       <li><b>戦闘力</b>：今の強さの目安。推奨レベルと合わせて挑む難易度を選ぼう</li>
       <li><b>自動売却</b>：ショップでレア度を設定すると、拾った不要装備を自動で売却できる</li>
       <li><b>銀行</b>：ゴールドを預けておけば、敗北してもロストしない</li>
-      <li><b>4人のキャラ</b>：ステータス＞勇者でキャラを切り替え。SP・ゴールド・装備は共通、スキル枠とビルドはキャラごと</li>
+      <li><b>6人のキャラ</b>：ステータス＞勇者でキャラを選び「変更する」で切り替え。装備・ゴールドは共通、SP・スキル枠・ビルドはキャラごと</li>
       <li><b>セーブのバックアップ・引き継ぎ</b>：ステータス＞データから、ファイルまたはコードで書き出し・読み込みができる</li>
       <li><b>不具合・ご意見の報告</b>：このヘルプの下部、またはステータス＞データから送信できる</li>
       <li><b>匿名の利用状況送信</b>：進行状況（Lv・到達ダンジョン・プレイ時間など。個人情報は含まない）を1日1回匿名で送信。ステータス＞データでオフにできる</li>

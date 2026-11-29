@@ -295,7 +295,16 @@ const ACTS = {
     if (name) toast(`スロット${slot + 1}から「${name}」を外した`);
   },
   goLearnSkill() { G.view = 'status'; G.statusTab = 'skill'; renderAll(); },
+  skinPick(d) {   // キャラ候補を選ぶだけ（確認ボタンで確定）
+    if (G.run) { toast('ダンジョン攻略中はキャラを変更できません'); return; }
+    const id = d && d.id;
+    if (!CHAR_SKINS.find(s => s.id === id)) return;
+    G._skinPick = id === (G.p.skin || 'ruby') ? null : id;
+    renderStatus();
+  },
+  skinPickCancel() { G._skinPick = null; renderStatus(); },
   changeSkin(d) {
+    G._skinPick = null;
     if (G.run) { toast('ダンジョン攻略中はキャラを変更できません'); return; }
     const id = d && d.id;
     if (!CHAR_SKINS.find(s => s.id === id)) return;
