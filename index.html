@@ -980,6 +980,14 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .skin-confirm p{margin:0 0 6px;font-weight:700}
 
 .lg-lulu{display:flex;gap:10px;align-items:center;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06)}
+
+/* ダメージ数字をキャラ画像の上に重ねる／大ダメージは赤 */
+.fighter .spr{position:relative}
+.spr>.pop{top:20%}
+.pop.big{color:#ff7a4a;-webkit-text-stroke:.5px #3a0a00}
+.pop.huge{color:#ff2a2a;font-size:32px;text-shadow:0 0 10px #ff0000,0 0 20px rgba(255,40,40,.8),0 2px 0 #000;-webkit-text-stroke:.6px #fff}
+.pop.huge.crit{color:#ff2a2a}
+@media (max-width:420px){.pop.huge{font-size:28px}}
 </style>
 
 <div id="app" class="wrap">
@@ -1092,7 +1100,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v189';
+const APP_VERSION = 'rogue-v190';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -8261,11 +8269,14 @@ function popDamage(who, text, cls) {
   const f = $(who === 'player' ? '#f-player' : '#f-enemy'); if (!f) return;
   let tier = '';
   if (who === 'enemy' && G.run && G.run.enemy && /^\d+$/.test(text)) { const rt = Number(text) / Math.max(1, G.run.enemy.maxHp); tier = rt >= 0.2 ? ' huge' : rt >= 0.08 ? ' big' : ''; }
-  const s = document.createElement('span'); s.className = 'pop ' + cls + (isFxEnabled() ? tier : ''); s.textContent = (cls === 'crit' && isFxEnabled()) ? 'CRITICAL!\n' + text : text; f.appendChild(s);
+  // ダメージ数字はキャラ画像（.spr）の上に重ねて出す。大ダメージは赤＋ラベルで一目で分かるように
+  const host = f.querySelector('.spr') || f;
+  const s = document.createElement('span'); s.className = 'pop ' + cls + (isFxEnabled() ? tier : '');
+  s.textContent = !isFxEnabled() ? text : cls === 'crit' ? 'CRITICAL!\n' + text : (tier === ' huge' && who === 'enemy') ? '大ダメージ!\n' + text : text; host.appendChild(s);
   if (who === 'enemy' && (cls === 'crit' || tier === ' huge') && isFxEnabled()) { f.classList.add('hit-b'); clearTimeout(f._hb); f._hb = setTimeout(() => f.classList.remove('hit-b'), 500); }
   if (cls === 'crit' || tier === ' huge') battleImpact('big'); else if (who === 'player' && cls === 'bad') battleImpact('hit');
   setTimeout(() => s.remove(), 900);
-  const pops = f.querySelectorAll('.pop'); if (pops.length > 6) pops[0].remove();
+  const pops = host.querySelectorAll('.pop'); if (pops.length > 6) pops[0].remove();
 }
 // ヒットストップ(約80ms停止)と画面の微振動。演出OFF・reduced-motion・ヘッドレスでは何もしない
 function battleImpact(kind) {

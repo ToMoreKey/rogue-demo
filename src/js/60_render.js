@@ -1217,11 +1217,14 @@ function popDamage(who, text, cls) {
   const f = $(who === 'player' ? '#f-player' : '#f-enemy'); if (!f) return;
   let tier = '';
   if (who === 'enemy' && G.run && G.run.enemy && /^\d+$/.test(text)) { const rt = Number(text) / Math.max(1, G.run.enemy.maxHp); tier = rt >= 0.2 ? ' huge' : rt >= 0.08 ? ' big' : ''; }
-  const s = document.createElement('span'); s.className = 'pop ' + cls + (isFxEnabled() ? tier : ''); s.textContent = (cls === 'crit' && isFxEnabled()) ? 'CRITICAL!\n' + text : text; f.appendChild(s);
+  // ダメージ数字はキャラ画像（.spr）の上に重ねて出す。大ダメージは赤＋ラベルで一目で分かるように
+  const host = f.querySelector('.spr') || f;
+  const s = document.createElement('span'); s.className = 'pop ' + cls + (isFxEnabled() ? tier : '');
+  s.textContent = !isFxEnabled() ? text : cls === 'crit' ? 'CRITICAL!\n' + text : (tier === ' huge' && who === 'enemy') ? '大ダメージ!\n' + text : text; host.appendChild(s);
   if (who === 'enemy' && (cls === 'crit' || tier === ' huge') && isFxEnabled()) { f.classList.add('hit-b'); clearTimeout(f._hb); f._hb = setTimeout(() => f.classList.remove('hit-b'), 500); }
   if (cls === 'crit' || tier === ' huge') battleImpact('big'); else if (who === 'player' && cls === 'bad') battleImpact('hit');
   setTimeout(() => s.remove(), 900);
-  const pops = f.querySelectorAll('.pop'); if (pops.length > 6) pops[0].remove();
+  const pops = host.querySelectorAll('.pop'); if (pops.length > 6) pops[0].remove();
 }
 // ヒットストップ(約80ms停止)と画面の微振動。演出OFF・reduced-motion・ヘッドレスでは何もしない
 function battleImpact(kind) {
