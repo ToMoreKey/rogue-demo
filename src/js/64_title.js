@@ -13,7 +13,7 @@ function showTitle(force) {
   if ((!force && titleSkip()) || document.getElementById('title-screen')) return;
   const p = G.p;
   const hasSave = !!(p && (p.lv > 1 || (p.stats && p.stats.runs > 0) || (G.tutorial && G.tutorial.done)));
-  const heroes = ['ruby', 'stella', 'silia', 'chloe'].map(id => CHAR_SKINS.find(s => s.id === id)).filter(Boolean);
+  const heroes = ['ruby', 'stella', 'silia', 'chloe', 'dain', 'rio'].map(id => CHAR_SKINS.find(s => s.id === id)).filter(Boolean);
   const bg = (typeof SCENE_IMG !== 'undefined' && SCENE_IMG.I) ? `url('${SCENE_IMG.I}')` : 'none';
   const el = document.createElement('div');
   el.id = 'title-screen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'タイトル');

@@ -2,7 +2,7 @@
 // 各キャラは 主ツリー(30SP)・第2ツリー(30SP, 主10で解放)・奥義ツリー(30SP, 主20かつ第2が20で解放) の3つを持つ。
 // R1b: 各キャラ専用の新規スキル・奥義・クロエ専用ツリーに本設計済み（数値は初期案。R1cでBOT調整）。
 
-const CHAR_IDS = ['stella', 'ruby', 'silia', 'chloe'];
+const CHAR_IDS = ['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'];
 
 const CHAR_CLASS_META = {
   stella: {
@@ -46,6 +46,27 @@ const CHAR_CLASS_META = {
     tutHint: 'ダブルスタブで2回攻撃'
   }
 };
+CHAR_CLASS_META.dain = {
+  id: 'dain',
+  name: 'ダイン',
+  job: '重戦士',
+  role: '耐久・盾役',
+  blurb: '大盾で攻撃を受け止める耐久型。高い防御とバリアで粘り、鉄槌の反撃で押し返す。攻撃の手数は少なめ。',
+  strengths: '最大HPと防御、バリア、受けてから返す鉄槌',
+  weakness: '攻撃の手数が少なく、倒すのに時間がかかる',
+  tutHint: '盾打ちで先制。まずは基本の攻撃を覚えよう'
+};
+CHAR_CLASS_META.rio = {
+  id: 'rio',
+  name: 'リオ',
+  job: '弓使い',
+  role: '遠距離・手数型',
+  blurb: '矢の連射とクリティカルで攻める遠距離型。狙い撃ちから多段射撃まで手数が豊富。防御は低いので、被ダメージ軽減を活用しよう。',
+  strengths: '多段の連射、クリティカル、一撃の狙撃',
+  weakness: '防御が低く、攻撃を受けるとHPの減りが早い',
+  tutHint: '狙い撃ちで先手を取ろう'
+};
+
 
 function getCharSkillPts(p, charId) {
   const cid = charId || (p && p.skin) || 'ruby';
@@ -337,6 +358,88 @@ const CHAR_TREES = {
 // 各キャラの「主ツリー」と「第2ツリー」は、途中（at SP）から2つのルートに分かれ、どちらか一方しか進められない。
 // 共通枠(id)を at まで進めると、ルートA(id_a)かルートB(id_b)の片方が選べる（もう一方は取れない）。
 // リセットで共通枠・ルートを戻せば選び直せる。SPの合計は従来と同じ（共通at + ルート(30-at)）。
+
+// -------- M1: ダイン（重戦士）: 盾技枠・守護枠・英雄枠 --------
+CHAR_TREES.dain = [
+  { id: 'sword', name: '盾技枠', icon: '🛡️', maxSp: 30, color: '#7fa8c9', desc: '盾と鉄槌の技を極める。受けて返すスキルと応急手当を習得。', unlockWhen: () => true,
+    milestones: [
+      { sp: 3,  id: 'shieldBash',   name: '盾打ち',     desc: '1.8倍の盾打ちで攻撃する' },
+      { sp: 6,  id: 'guard',        name: '鉄壁',       desc: '3回の被攻撃のあいだ防御力2倍' },
+      { sp: 10, id: 'ironSmash',    name: '鉄槌',       desc: '3倍の鉄槌を振り下ろす' },
+      { sp: 12, id: 'firstAid',     name: '応急手当',   desc: '最大HPの20%を回復する' },
+      { sp: 15, id: null,           name: '最大HP+20%', desc: 'パッシブ：最大HPが20%上昇する（頑強）', passive: 'life15' },
+      { sp: 20, id: 'ironWall',     name: '鉄壁の陣',   desc: '4ターン防御力3倍' },
+      { sp: 23, id: 'counterSmash', name: '反撃の鉄槌', desc: '反撃の鉄槌を2回放つ（各2倍）' },
+      { sp: 26, id: 'bulwark',      name: '不動の盾',   desc: 'ダメージを4回無効化するバリアを張る' },
+      { sp: 30, id: 'earthBreaker', name: '大地砕き',   desc: '7.5倍の大地砕きの一撃' }
+    ] },
+  { id: 'warrior', name: '守護枠', icon: '🏰', maxSp: 30, color: '#6f8fa8', desc: '盾技枠10以上で解放。鉄壁の守りの奥の手スキル。',
+    unlockWhen: (p) => treeTotal(p, 'dain', 'sword') >= 10,
+    stage2When: (p) => treeTotal(p, 'dain', 'sword') >= 30, stage2Desc: '盾技枠30で第2段階（SP11〜20）解放',
+    stage3When: (p) => !!(p && p.ending), stage3Desc: '本編クリアで第3段階（SP21〜30）解放',
+    milestones: [
+      { sp: 5,  id: 'fortress',     name: '要塞の構え',   desc: '4ターン攻撃力2倍・防御力2倍' },
+      { sp: 10, id: null,           name: '回復量+50%',   desc: 'パッシブ：回復の量が50%増える（不屈）', passive: 'cleric10' },
+      { sp: 15, id: 'titanGuard',   name: '巨人の守り',   desc: '5ターン防御力4倍・被ダメ0.8倍' },
+      { sp: 20, id: 'giantCrush',   name: '巨人の鉄槌',   desc: '12倍の巨人の一撃' },
+      { sp: 25, id: 'bastion',      name: '大要塞',       desc: 'ダメージを8回無効化するバリアを張る' },
+      { sp: 30, id: 'guardianAdvent', name: '守護神降臨', desc: '5ターン攻撃力3倍・防御力5倍・被ダメ0.8倍' }
+    ] },
+  { id: 'hero', name: '英雄枠', icon: '👑', maxSp: 30, color: '#e8dc9b', desc: '盾技枠20かつ守護枠20以上で解放。大盾の英雄の奥義スキル。',
+    unlockWhen: (p) => treeTotal(p, 'dain', 'sword') >= 20 && treeTotal(p, 'dain', 'warrior') >= 20,
+    stage2When: (p) => treeTotal(p, 'dain', 'sword') >= 30 && treeTotal(p, 'dain', 'warrior') >= 20, stage2Desc: '盾技枠30かつ守護枠20で第2段階（SP11〜20）解放',
+    stage3When: (p) => !!(p && p.ending), stage3Desc: '本編クリアで第3段階（SP21〜30）解放',
+    milestones: [
+      { sp: 5,  id: 'guardianMiracle', name: '守護の奇跡', desc: '守護の奇跡を3回放つ（各2.5倍）' },
+      { sp: 10, id: null,              name: '全能力+25%', desc: 'パッシブ：攻撃・最大HP・最大MPが25%上昇', passive: 'hero10' },
+      { sp: 15, id: 'heroAwaken',      name: '英雄の覚醒', desc: '5ターン全ステータス2.5倍' },
+      { sp: 20, id: 'shieldStorm',     name: '盾星乱舞',   desc: '盾星の乱舞を4回放つ（各3倍）' },
+      { sp: 22, id: 'heroAdvent',      name: '勇者の光臨', desc: '6ターン全ステータス3.5倍' },
+      { sp: 26, id: 'titanFall',       name: '巨神の鉄槌', desc: '6回攻撃（各2.5倍）' },
+      { sp: 30, id: 'guardianGod',     name: '守護神の一撃', desc: '22倍の守護神の一撃' }
+    ] }
+];
+// -------- M1: リオ（弓使い）: 弓技枠・狩猟枠・英雄枠 --------
+CHAR_TREES.rio = [
+  { id: 'sword', name: '弓技枠', icon: '🏹', maxSp: 30, color: '#7fcf86', desc: '弓の技を極める。連射と狙撃のスキルと応急手当を習得。', unlockWhen: () => true,
+    milestones: [
+      { sp: 3,  id: 'aimShot',      name: '狙い撃ち',   desc: '2倍の狙い撃ち' },
+      { sp: 6,  id: 'windVeil',     name: '風の帳',     desc: '3ターン被ダメ0.7倍' },
+      { sp: 10, id: 'tripleShot',   name: '三連射',     desc: '0.9倍の矢を3回放つ' },
+      { sp: 12, id: 'firstAid',     name: '応急手当',   desc: '最大HPの20%を回復する' },
+      { sp: 15, id: null,           name: 'クリティカル率+20%', desc: 'パッシブ：クリティカル率が20%上昇する（急所狙い）', passive: 'crit20' },
+      { sp: 20, id: 'rapidFire',    name: '速射',       desc: '0.8倍の矢を5回放つ' },
+      { sp: 23, id: 'rainArrows',   name: '矢の雨',     desc: '矢の雨を4回放つ（各1.3倍）' },
+      { sp: 26, id: 'hawkEye',      name: '鷹の目',     desc: '4ターン攻撃力1.8倍' },
+      { sp: 30, id: 'piercingShot', name: '貫通の矢',   desc: '貫通の矢を2回放つ（各3倍）' }
+    ] },
+  { id: 'warrior', name: '狩猟枠', icon: '🦅', maxSp: 30, color: '#4fa86a', desc: '弓技枠10以上で解放。狩人の奥の手スキル。',
+    unlockWhen: (p) => treeTotal(p, 'rio', 'sword') >= 10,
+    stage2When: (p) => treeTotal(p, 'rio', 'sword') >= 30, stage2Desc: '弓技枠30で第2段階（SP11〜20）解放',
+    stage3When: (p) => !!(p && p.ending), stage3Desc: '本編クリアで第3段階（SP21〜30）解放',
+    milestones: [
+      { sp: 5,  id: 'huntersMark',    name: '狩人の印',     desc: '4ターン攻撃力3倍・防御力半減' },
+      { sp: 10, id: null,             name: '全スキルCT-1', desc: 'パッシブ：全スキルのCTが1短縮（最低1）（疾風）', passive: 'swift10' },
+      { sp: 15, id: 'predatorStance', name: '狩人の構え',   desc: '4ターン攻撃力3.5倍・被ダメ1.2倍' },
+      { sp: 20, id: 'barrage',        name: '一斉掃射',     desc: '1.2倍の矢を10回放つ' },
+      { sp: 25, id: 'stormOfArrows',  name: '矢の嵐',       desc: '1.2倍の矢を14回放つ' },
+      { sp: 30, id: 'archerAdvent',   name: '神射手降臨',   desc: '5ターン攻撃力5倍・被ダメ1.1倍' }
+    ] },
+  { id: 'hero', name: '英雄枠', icon: '👑', maxSp: 30, color: '#e8dc9b', desc: '弓技枠20かつ狩猟枠20以上で解放。大弓使いの奥義スキル。',
+    unlockWhen: (p) => treeTotal(p, 'rio', 'sword') >= 20 && treeTotal(p, 'rio', 'warrior') >= 20,
+    stage2When: (p) => treeTotal(p, 'rio', 'sword') >= 30 && treeTotal(p, 'rio', 'warrior') >= 20, stage2Desc: '弓技枠30かつ狩猟枠20で第2段階（SP11〜20）解放',
+    stage3When: (p) => !!(p && p.ending), stage3Desc: '本編クリアで第3段階（SP21〜30）解放',
+    milestones: [
+      { sp: 5,  id: 'arrowMiracle', name: '矢の奇跡',   desc: '1.5倍の奇跡の矢を6回放つ' },
+      { sp: 10, id: null,           name: '全能力+25%', desc: 'パッシブ：攻撃・最大HP・最大MPが25%上昇', passive: 'hero10' },
+      { sp: 15, id: 'heroAwaken',   name: '英雄の覚醒', desc: '5ターン全ステータス2.5倍' },
+      { sp: 20, id: 'meteorArrow',  name: '流星の矢',   desc: '1.5倍の流星の矢を10回放つ' },
+      { sp: 22, id: 'heroAdvent',   name: '勇者の光臨', desc: '6ターン全ステータス3.5倍' },
+      { sp: 26, id: 'starShower',   name: '星降る矢',   desc: '8回攻撃（各3倍）' },
+      { sp: 30, id: 'skyArrow',     name: '天穹の千矢', desc: '12回攻撃（各2倍）' }
+    ] }
+];
+
 const ROUTE_DEFS = {
   stella: {
     sword: { at: 15,
@@ -370,6 +473,23 @@ const ROUTE_DEFS = {
       a: { name: '千刃ルート', icon: '🌪️', color: '#e85a5a', desc: '無数の刃で圧倒する道', ms: [[5, 'mirageStance'], [10, 'thousandCuts'], [15, 'nightParade']] },
       b: { name: '変幻ルート', icon: '🎭', color: '#c9487a', desc: '幻惑の連刃と降臨で戦う道', ms: [[5, 'mirageStance'], [12, 'mirageBlade'], [20, 'phantomAdvent']] } }
   }
+};
+
+ROUTE_DEFS.dain = {
+  sword: { at: 15,
+    a: { name: '防壁ルート', icon: '🧱', color: '#7fa8c9', desc: '鉄壁とバリアで耐え抜く道', ms: [[5, 'ironWall'], [8, 'counterSmash'], [11, 'bulwark'], [15, 'earthBreaker']] },
+    b: { name: '破砕ルート', icon: '🔨', color: '#d08a6a', desc: '重い一撃で押し切る道', ms: [[5, 'counterSmash'], [10, 'crushBlow'], [15, 'earthBreaker']] } },
+  warrior: { at: 10,
+    a: { name: '不落ルート', icon: '🏯', color: '#6f8fa8', desc: '鉄壁の守りと再生で立ち続ける道', ms: [[5, 'titanGuard'], [10, 'bastion'], [15, 'unbreakable']] },
+    b: { name: '巨人ルート', icon: '🗿', color: '#b87a5a', desc: '巨人の鉄槌と降臨で戦う道', ms: [[5, 'titanGuard'], [12, 'giantCrush'], [20, 'guardianAdvent']] } }
+};
+ROUTE_DEFS.rio = {
+  sword: { at: 15,
+    a: { name: '連射ルート', icon: '🌀', color: '#7fcf86', desc: '手数と速さで攻める道', ms: [[5, 'rapidFire'], [8, 'rainArrows'], [11, 'hawkEye']] },
+    b: { name: '狙撃ルート', icon: '🎯', color: '#6fb0d8', desc: '急所を狙う一撃の道', ms: [[5, 'piercingShot'], [10, 'sniperShot'], [15, 'windArrow']] } },
+  warrior: { at: 10,
+    a: { name: '掃射ルート', icon: '🌧️', color: '#4fa86a', desc: '無数の矢で圧倒する道', ms: [[5, 'predatorStance'], [10, 'barrage'], [15, 'stormOfArrows']] },
+    b: { name: '神弓ルート', icon: '🌠', color: '#7a9ff5', desc: '幻影の連射と降臨で戦う道', ms: [[5, 'predatorStance'], [12, 'phantomVolley'], [20, 'archerAdvent']] } }
 };
 (function applyRoutes() {
   for (const cid of Object.keys(ROUTE_DEFS)) {

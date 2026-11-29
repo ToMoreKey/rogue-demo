@@ -53,7 +53,9 @@ const ARMOR_STAR5_NAMES = {
   ruby:   '星詠みのローブ',
   stella: '竜騎士の鎧',
   silia:  '聖女の法衣',
-  chloe:  '影縫いの忍装束'
+  chloe:  '影縫いの忍装束',
+  dain:   '守護騎士の重鎧',
+  rio:    '風狩りの外套'
 };
 // 装備の最大★（データ定義上限） / 鍛冶屋での強化上限（★9は創世の欠片で強化解放）
 const MAX_STAR = WEAPON_BASE.length - 1;

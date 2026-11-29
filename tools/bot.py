@@ -249,7 +249,7 @@ BOT = r"""
 ap = argparse.ArgumentParser()
 ap.add_argument('--mode', choices=['loop', 'linear', 'tower', 'abyss'], default='loop')
 ap.add_argument('--bless', choices=['opt', 'rand'], default='opt')
-ap.add_argument('--char', choices=['stella', 'ruby', 'silia', 'chloe'], default='stella')
+ap.add_argument('--char', choices=['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'], default='stella')
 ap.add_argument('--seeds', type=int, default=3, help='loop/tower/abyss のシード数（1..N）')
 ap.add_argument('html', nargs='?', default=os.path.join(os.path.dirname(__file__), '..', 'index.html'))
 args = ap.parse_args()

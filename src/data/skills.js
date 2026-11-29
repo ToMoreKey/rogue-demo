@@ -92,9 +92,51 @@ const SK = {
   counterBlade: { id: 'counterBlade', name: '返し刃', mp: 40, ct: 6, type: 'atk', hits: 3, mult: 2.5, desc: '返し刃を3回放つ（各2.5倍）' },
   mirageBlade: { id: 'mirageBlade', name: '幻惑の連刃', mp: 55, ct: 7, type: 'atk', hits: 5, mult: 3.0, desc: '幻惑の刃を5回放つ（各3倍）' }
 };
+// M1: 男キャラ（ダイン=重戦士・リオ=弓使い）専用スキル
+Object.assign(SK, {
+  shieldBash: { id: 'shieldBash', name: '盾打ち', mp: 6, ct: 2, type: 'atk', hits: 1, mult: 1.8, desc: '1.8倍の盾打ちで攻撃する' },
+  ironSmash: { id: 'ironSmash', name: '鉄槌', mp: 14, ct: 3, type: 'atk', hits: 1, mult: 3.0, desc: '3倍の鉄槌を振り下ろす' },
+  ironWall: { id: 'ironWall', name: '鉄壁の陣', mp: 18, ct: 6, type: 'buff', turns: 4, gen: { turns: 4, defMult: 3 }, desc: '4ターン防御力3倍' },
+  counterSmash: { id: 'counterSmash', name: '反撃の鉄槌', mp: 22, ct: 4, type: 'atk', hits: 2, mult: 2.0, desc: '反撃の鉄槌を2回放つ（各2倍）' },
+  bulwark: { id: 'bulwark', name: '不動の盾', mp: 22, ct: 7, type: 'buff', turns: 4, barrier: 4, desc: 'ダメージを4回無効化するバリアを張る' },
+  crushBlow: { id: 'crushBlow', name: '粉砕', mp: 28, ct: 5, type: 'atk', hits: 1, mult: 5.0, desc: '5倍の粉砕の一撃' },
+  earthBreaker: { id: 'earthBreaker', name: '大地砕き', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 7.5, desc: '7.5倍の大地砕きの一撃' },
+  fortress: { id: 'fortress', name: '要塞の構え', mp: 20, ct: 6, type: 'buff', turns: 4, gen: { turns: 4, atkMult: 2, defMult: 2 }, desc: '4ターン攻撃力2倍・防御力2倍' },
+  titanGuard: { id: 'titanGuard', name: '巨人の守り', mp: 28, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, defMult: 4, takenMult: 0.8 }, desc: '5ターン防御力4倍・被ダメ0.8倍' },
+  bastion: { id: 'bastion', name: '大要塞', mp: 36, ct: 8, type: 'buff', turns: 8, barrier: 8, desc: 'ダメージを8回無効化するバリアを張る' },
+  unbreakable: { id: 'unbreakable', name: '不滅の盾', mp: 60, ct: 9, type: 'heal', pct: 0.6, regen: 5, regenPct: 0.2, barrier: 6, desc: 'HP60%回復＋5ターン20%再生＋6回バリア' },
+  giantCrush: { id: 'giantCrush', name: '巨人の鉄槌', mp: 45, ct: 7, type: 'atk', hits: 1, mult: 12.0, desc: '12倍の巨人の一撃' },
+  guardianAdvent: { id: 'guardianAdvent', name: '守護神降臨', mp: 65, ct: 8, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 3, defMult: 5, takenMult: 0.8 }, desc: '5ターン攻撃力3倍・防御力5倍・被ダメ0.8倍' },
+  guardianMiracle: { id: 'guardianMiracle', name: '守護の奇跡', mp: 45, ct: 7, type: 'atk', hits: 3, mult: 2.5, desc: '守護の奇跡を3回放つ（各2.5倍）' },
+  shieldStorm: { id: 'shieldStorm', name: '盾星乱舞', mp: 70, ct: 9, type: 'atk', hits: 4, mult: 3.0, desc: '盾星の乱舞を4回放つ（各3倍）' },
+  titanFall: { id: 'titanFall', name: '巨神の鉄槌', mp: 85, ct: 8, type: 'atk', hits: 6, mult: 2.5, desc: '6回攻撃（各2.5倍）' },
+  guardianGod: { id: 'guardianGod', name: '守護神の一撃', mp: 95, ct: 9, type: 'atk', hits: 1, mult: 22.0, desc: '22倍の守護神の一撃' },
+  aimShot: { id: 'aimShot', name: '狙い撃ち', mp: 6, ct: 2, type: 'atk', hits: 1, mult: 2.0, desc: '2倍の狙い撃ち' },
+  windVeil: { id: 'windVeil', name: '風の帳', mp: 8, ct: 4, type: 'buff', turns: 3, gen: { turns: 3, takenMult: 0.7 }, desc: '3ターン被ダメ0.7倍' },
+  tripleShot: { id: 'tripleShot', name: '三連射', mp: 14, ct: 3, type: 'atk', hits: 3, mult: 0.9, desc: '0.9倍の矢を3回放つ' },
+  rapidFire: { id: 'rapidFire', name: '速射', mp: 22, ct: 4, type: 'atk', hits: 5, mult: 0.8, desc: '0.8倍の矢を5回放つ' },
+  rainArrows: { id: 'rainArrows', name: '矢の雨', mp: 28, ct: 5, type: 'atk', hits: 4, mult: 1.3, desc: '矢の雨を4回放つ（各1.3倍）' },
+  hawkEye: { id: 'hawkEye', name: '鷹の目', mp: 22, ct: 6, type: 'buff', turns: 4, gen: { turns: 4, atkMult: 1.8 }, desc: '4ターン攻撃力1.8倍' },
+  piercingShot: { id: 'piercingShot', name: '貫通の矢', mp: 26, ct: 5, type: 'atk', hits: 2, mult: 3.0, desc: '貫通の矢を2回放つ（各3倍）' },
+  sniperShot: { id: 'sniperShot', name: '狙撃', mp: 38, ct: 7, type: 'atk', hits: 1, mult: 8.0, desc: '8倍の狙撃の一撃' },
+  windArrow: { id: 'windArrow', name: '天穹の一矢', mp: 60, ct: 8, type: 'atk', hits: 1, mult: 11.0, desc: '11倍の天穹の一矢' },
+  huntersMark: { id: 'huntersMark', name: '狩人の印', mp: 20, ct: 6, type: 'buff', turns: 4, gen: { turns: 4, atkMult: 3, defMult: 0.5 }, desc: '4ターン攻撃力3倍・防御力半減' },
+  predatorStance: { id: 'predatorStance', name: '狩人の構え', mp: 30, ct: 7, type: 'buff', turns: 4, gen: { turns: 4, atkMult: 3.5, takenMult: 1.2 }, desc: '4ターン攻撃力3.5倍・被ダメ1.2倍' },
+  barrage: { id: 'barrage', name: '一斉掃射', mp: 60, ct: 8, type: 'atk', hits: 10, mult: 1.2, desc: '1.2倍の矢を10回放つ' },
+  stormOfArrows: { id: 'stormOfArrows', name: '矢の嵐', mp: 80, ct: 8, type: 'atk', hits: 14, mult: 1.2, desc: '1.2倍の矢を14回放つ' },
+  phantomVolley: { id: 'phantomVolley', name: '幻影の連射', mp: 55, ct: 7, type: 'atk', hits: 6, mult: 2.5, desc: '幻影の矢を6回放つ（各2.5倍）' },
+  archerAdvent: { id: 'archerAdvent', name: '神射手降臨', mp: 65, ct: 8, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 5, takenMult: 1.1 }, desc: '5ターン攻撃力5倍・被ダメ1.1倍' },
+  arrowMiracle: { id: 'arrowMiracle', name: '矢の奇跡', mp: 50, ct: 7, type: 'atk', hits: 6, mult: 1.5, desc: '1.5倍の奇跡の矢を6回放つ' },
+  meteorArrow: { id: 'meteorArrow', name: '流星の矢', mp: 70, ct: 9, type: 'atk', hits: 10, mult: 1.5, desc: '1.5倍の流星の矢を10回放つ' },
+  starShower: { id: 'starShower', name: '星降る矢', mp: 85, ct: 8, type: 'atk', hits: 8, mult: 3.0, desc: '8回攻撃（各3倍）' },
+  skyArrow: { id: 'skyArrow', name: '天穹の千矢', mp: 95, ct: 9, type: 'atk', hits: 12, mult: 2.0, desc: '12回攻撃（各2倍）' }
+});
 const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 'ult', 'flameSlash', 'warGod', 'skySlash', 'fireball', 'magicshield', 'thunder', 'meteor', 'blaze', 'lightningStorm', 'ultima', 'regen', 'barrier', 'fullheal', 'highRegen', 'holyBarrier', 'saintPrayer', 'berserk', 'shura', 'hagun', 'tenma', 'kishin', 'blizzard', 'iceAge', 'cosmicNova', 'zeroAbs', 'meteorNova', 'resurrection', 'holyLight', 'requiem', 'goddess', 'eternal', 'heroic', 'heroAwaken', 'starSword', 'heroAdvent', 'skyStar', 'genesisRay',
   // R1b 追加（キャラ専用）
-  'shadowStep', 'rush', 'bladeDance', 'phantomSlash', 'swiftStance', 'shadowPierce', 'frenzyEdge', 'mirageStance', 'thousandCuts', 'nightParade', 'phantomAdvent', 'grandHeist', 'trumpCard', 'thousandMask', 'nightSky', 'swordGod', 'arcaneMiracle', 'starDust', 'skyMeteorite', 'endMagic', 'holyBolt', 'judgment', 'holyNova', 'divineWrath', 'angelMiracle', 'celestialLance', 'heavenStars', 'shuraSlash', 'thunderGod', 'holyBarrage', 'heavenLight', 'smite', 'assassinate', 'nightFall', 'mirageBlade', 'counterBlade'];
+  'shadowStep', 'rush', 'bladeDance', 'phantomSlash', 'swiftStance', 'shadowPierce', 'frenzyEdge', 'mirageStance', 'thousandCuts', 'nightParade', 'phantomAdvent', 'grandHeist', 'trumpCard', 'thousandMask', 'nightSky', 'swordGod', 'arcaneMiracle', 'starDust', 'skyMeteorite', 'endMagic', 'holyBolt', 'judgment', 'holyNova', 'divineWrath', 'angelMiracle', 'celestialLance', 'heavenStars', 'shuraSlash', 'thunderGod', 'holyBarrage', 'heavenLight', 'smite', 'assassinate', 'nightFall', 'mirageBlade', 'counterBlade',
+  // M1 男キャラ
+  'shieldBash', 'ironSmash', 'ironWall', 'counterSmash', 'bulwark', 'crushBlow', 'earthBreaker', 'fortress', 'titanGuard', 'bastion', 'unbreakable', 'giantCrush', 'guardianAdvent', 'guardianMiracle', 'shieldStorm', 'titanFall', 'guardianGod', 'aimShot', 'windVeil', 'tripleShot', 'rapidFire', 'rainArrows', 'hawkEye', 'piercingShot', 'sniperShot', 'windArrow', 'huntersMark', 'predatorStance', 'barrage', 'stormOfArrows', 'phantomVolley', 'archerAdvent', 'arrowMiracle', 'meteorArrow', 'starShower', 'skyArrow'
+];
 
 // ============ DQ8スタイル スキルツリー定義 ============
 const SKILL_TREES = [

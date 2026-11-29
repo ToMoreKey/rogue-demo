@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     pg.goto('file://' + ROOT + '/index.html?title=1'); pg.wait_for_timeout(600)
     check('?title=1 でタイトルが出る', pg.locator('#title-screen').count() == 1)
     check('ロゴ「鐘鳴りのダンジョン」', pg.locator('.ttl-l1').inner_text() == '鐘鳴りの' and pg.locator('.ttl-l2').inner_text() == 'ダンジョン')
-    check('4人の主人公が並ぶ', pg.locator('.ttl-heroes img').count() == 4)
+    check('6人の主人公が並ぶ', pg.locator('.ttl-heroes img').count() == 6)
     check('新規は「はじめる」', pg.locator('#ttl-start').inner_text() == 'はじめる')
     check('タイトル中は戦闘ループが止まる', pg.evaluate("() => G._titleUp === true"))
     pg.locator('#title-screen').click(); pg.wait_for_timeout(900)

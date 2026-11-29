@@ -466,7 +466,44 @@ const SKILL_FX_MAP = {
   swiftStance: { cat: 'buff', tone: 'atk' },
   frenzyEdge: { cat: 'buff', tone: 'atk' },
   mirageStance: { cat: 'buff', tone: 'atk' },
-  phantomAdvent: { cat: 'buff', tone: 'atk' }
+  phantomAdvent: { cat: 'buff', tone: 'atk' },
+  // M1: 男キャラ専用（共通の手続き型演出）
+  shieldBash: { cat: 'slash', tier: 'T1', rank: 1, durMs: 380, nodes: 3, span: 90, sig: 'slash_t1_shieldBash', color: 'gold' },
+  ironSmash: { cat: 'slash', tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_ironSmash', color: 'gold' },
+  counterSmash: { cat: 'slash', tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_counterSmash', color: 'gold' },
+  crushBlow: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_crushBlow', color: 'gold' },
+  earthBreaker: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_earthBreaker', color: 'gold' },
+  giantCrush: { cat: 'ult', tier: 'U1', rank: 1, durMs: 740, nodes: 7, span: 145, sig: 'ult_u1_giantCrush', style: 'slash' },
+  guardianMiracle: { cat: 'slash', tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_guardianMiracle', color: 'gold' },
+  shieldStorm: { cat: 'ult', tier: 'U2', rank: 2, durMs: 850, nodes: 9, span: 166, sig: 'ult_u2_shieldStorm', style: 'slash' },
+  titanFall: { cat: 'ult', tier: 'U3', rank: 3, durMs: 940, nodes: 10, span: 184, sig: 'ult_u3_titanFall', style: 'slash' },
+  guardianGod: { cat: 'ult', tier: 'U3', rank: 3, durMs: 940, nodes: 10, span: 184, sig: 'ult_u3_guardianGod', style: 'holy' },
+  aimShot: { cat: 'slash', tier: 'T1', rank: 1, durMs: 380, nodes: 3, span: 90, sig: 'slash_t1_aimShot', color: 'wind' },
+  tripleShot: { cat: 'slash', tier: 'T1', rank: 1, durMs: 380, nodes: 3, span: 90, sig: 'slash_t1_tripleShot', color: 'wind' },
+  rapidFire: { cat: 'slash', tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_rapidFire', color: 'wind' },
+  rainArrows: { cat: 'slash', tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_rainArrows', color: 'wind' },
+  piercingShot: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_piercingShot', color: 'wind' },
+  sniperShot: { cat: 'slash', tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_sniperShot', color: 'wind' },
+  windArrow: { cat: 'ult', tier: 'U1', rank: 1, durMs: 740, nodes: 7, span: 145, sig: 'ult_u1_windArrow', style: 'slash' },
+  barrage: { cat: 'ult', tier: 'U1', rank: 1, durMs: 740, nodes: 7, span: 145, sig: 'ult_u1_barrage', style: 'slash' },
+  stormOfArrows: { cat: 'ult', tier: 'U2', rank: 2, durMs: 850, nodes: 9, span: 166, sig: 'ult_u2_stormOfArrows', style: 'slash' },
+  phantomVolley: { cat: 'slash', tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_phantomVolley', color: 'wind' },
+  arrowMiracle: { cat: 'slash', tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_arrowMiracle', color: 'wind' },
+  meteorArrow: { cat: 'ult', tier: 'U1', rank: 1, durMs: 740, nodes: 7, span: 145, sig: 'ult_u1_meteorArrow', style: 'slash' },
+  starShower: { cat: 'ult', tier: 'U2', rank: 2, durMs: 850, nodes: 9, span: 166, sig: 'ult_u2_starShower', style: 'slash' },
+  skyArrow: { cat: 'ult', tier: 'U3', rank: 3, durMs: 940, nodes: 10, span: 184, sig: 'ult_u3_skyArrow', style: 'slash' },
+  ironWall: { cat: 'buff', tone: 'def' },
+  bulwark: { cat: 'buff', tone: 'def' },
+  fortress: { cat: 'buff', tone: 'atk' },
+  titanGuard: { cat: 'buff', tone: 'def' },
+  bastion: { cat: 'buff', tone: 'def' },
+  guardianAdvent: { cat: 'buff', tone: 'all' },
+  windVeil: { cat: 'buff', tone: 'def' },
+  hawkEye: { cat: 'buff', tone: 'atk' },
+  huntersMark: { cat: 'buff', tone: 'atk' },
+  predatorStance: { cat: 'buff', tone: 'atk' },
+  archerAdvent: { cat: 'buff', tone: 'atk' },
+  unbreakable: { cat: 'heal', tier: 'H3', rank: 3, durMs: 600, nodes: 7, span: 112, sig: 'heal_h3_unbreakable' }
 };
 const FX_MAX_NODES = 12;
 const _battleFxCtx = { cleanupTimer: null, rageBurstTimer: null };
@@ -969,6 +1006,13 @@ function playSkillFx(id, hitCount, target) {
       for (let i = 0; i < 6; i++) {
         addNode('fx-a-drop fx-side-player', featherSvg, `width:20px;height:20px;--sx:${fxs[i]}px;--sy:-46px;--ex:${-fxs[i] * 0.5}px;--ey:24px;animation-delay:${i * 22}ms`);
       }
+    } else if (sig === 'heal_h3_unbreakable') {
+      // 不滅の盾 (H3, 7 nodes, 112px): 盾と光、再生の粒（M1 ダイン）
+      addNode('fx-heal-glow fx-side-player sig-unbreakable', '');
+      addNode('fx-a-pop fx-side-player', `<svg viewBox="0 0 60 70" class="fx-svg"><path d="M30,3 L56,13 Q56,48 30,67 Q4,48 4,13 Z" fill="rgba(150,255,200,.5)" stroke="#d8ffe8" stroke-width="3" filter="drop-shadow(0 0 8px #58c98a)"/></svg>`, 'width:56px;height:66px;--ox:0px;--oy:0px;--rot:0deg');
+      addNode('fx-a-ring fx-side-player', '', box(92, 'border-radius:50%;border:3px solid #98ffd0;box-shadow:0 0 14px #58c98a'));
+      addNode('fx-a-ring fx-side-player', '', box(124, `border-radius:50%;border:2.5px solid #d8ffe8;animation-delay:${Math.round(dur * 0.15)}ms`));
+      for (const x of [-22, 0, 22]) addNode('fx-heal-mote fx-side-player', '', `--hx:${x}px`);
     } else if (sig === 'heal_h5_eternal_helix') {
       // 永劫の祈り (H5, 12 nodes, 180px): 永遠の二重螺旋と巨大な光輪、勇者側の画面全体を包む（回復の最上位）
       addNode('fx-ult-bg fx-ult-heal sig-eternal', '');
@@ -2379,7 +2423,7 @@ function openCharSelectModal(pickedId) {
   G._charSelectOpen = true;
   if (pickedId !== undefined) G._charSelectPick = pickedId;
   const cur = G._charSelectPick || null;
-  const order = ['stella', 'ruby', 'silia', 'chloe'];
+  const order = ['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'];
   const cards = order.map(cid => {
     const sk = CHAR_SKINS.find(x => x.id === cid) || CHAR_SKINS[0];
     const sel = cur === cid;

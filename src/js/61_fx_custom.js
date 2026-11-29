@@ -177,6 +177,150 @@ const FX_CUSTOM = (() => {
       ring(c, 200, '#ffe27a', 0.5, 4);
       spark(c, -70, 0); spark(c, 70, 0);
     },
+
+    // ---- M1 ダイン（重戦士）----
+    shieldBash: (c) => { // 盾打ち：重い一撃と衝撃の輪
+      slash(c, SW(10, 50, 90, 50, 'heavy'), c.spec.span, 0, 0, 0);
+      ring(c, 72, '#cfe6ff', 0.12, 3);
+      spark(c, -32, -20);
+    },
+    ironSmash: (c) => { // 鉄槌：真上からの振り下ろしと火花
+      slash(c, SW(24, 8, 76, 92, 'heavy'), c.spec.span, -8, 0, 0);
+      ring(c, 92, '#ffd45a', 0.28, 3);
+      spark(c, -40, 30); spark(c, 40, 30); spark(c, 0, 52);
+    },
+    counterSmash: (c) => { // 反撃の鉄槌：交差する二連の鉄槌
+      slash(c, SW(14, 16, 86, 84, 'heavy'), c.spec.span, 0, 0, 0);
+      slash(c, SW(86, 16, 14, 84, 'heavy'), c.spec.span, 0, 0, 0.22);
+      ring(c, 100, '#ffe9a0', 0.4, 3);
+      spark(c, -44, 20); spark(c, 44, 20);
+    },
+    crushBlow: (c) => { // 粉砕：大きな一撃と二重の衝撃波
+      slash(c, SW(8, 10, 92, 90, 'heavy'), c.spec.span, -4, 0, 0);
+      ring(c, 96, '#ffd45a', 0.3, 4); ring(c, 138, '#e0a84a', 0.42, 3);
+      spark(c, -50, 36); spark(c, 50, 36); spark(c, 0, -46);
+    },
+    earthBreaker: (c) => { // 大地砕き：垂直の一撃と、地面に広がる衝撃
+      slash(c, SW(50, 0, 50, 100, 'heavy'), c.spec.span, 0, 0, 0);
+      ring(c, 130, '#c8a060', 0.32, 4); ring(c, 184, '#a07a40', 0.46, 3);
+      spark(c, -56, 40); spark(c, 56, 40); spark(c, 0, 58);
+    },
+    giantCrush: (c) => { // 巨人の鉄槌：赤い背景に二連の巨大な鉄槌
+      bg(c, 'crimson');
+      slash(c, SW(10, 8, 90, 92, 'heavy'), c.spec.span, -10, 0, 0.1);
+      slash(c, SW(90, 8, 10, 92, 'heavy'), c.spec.span, 10, 0, 0.3);
+      ring(c, 150, '#ff6a3a', 0.45, 4);
+      spark(c, -56, 30); spark(c, 56, 30); spark(c, 0, 60);
+    },
+    guardianMiracle: (c) => { // 守護の奇跡：金の連撃と光の輪
+      slash(c, SW(12, 88, 88, 12, 'heavy'), c.spec.span, 0, 0, 0);
+      slash(c, SW(12, 12, 88, 88, 'heavy'), c.spec.span, 0, 0, 0.14);
+      slash(c, SW(0, 50, 100, 50, 'thin'), c.spec.span, 0, 0, 0.28);
+      ring(c, 110, '#ffe9a0', 0.3, 4); ring(c, 150, '#ffd45a', 0.42, 3);
+      spark(c, -56, -30); spark(c, 56, -30); spark(c, 0, 56);
+    },
+    shieldStorm: (c) => { // 盾星乱舞：盾が星のように飛び交う
+      bg(c, 'crimson');
+      for (let i = 0; i < 4; i++) slash(c, SW(8, 92, 92, 8, 'heavy'), c.spec.span * 0.85, -60 + i * 40, ((i * 17) % 30) - 15, 0.09 * i);
+      ring(c, 140, '#ffd45a', 0.5, 4); ring(c, 190, '#ff8a4a', 0.6, 3);
+      spark(c, -64, 0); spark(c, 64, 0);
+    },
+    titanFall: (c) => { // 巨神の鉄槌：天から落ちる六連の鉄槌
+      bg(c, 'crimson');
+      for (let i = 0; i < 4; i++) slash(c, SW(50, 0, 50, 100, 'heavy'), c.spec.span * 0.8, -20 + i * 14, -54 + i * 36, 0.1 * i);
+      ring(c, 120, '#ff6a3a', 0.45, 4); ring(c, 170, '#ffd45a', 0.55, 3); ring(c, 220, '#fff3b8', 0.65, 3);
+      spark(c, -70, 36); spark(c, 70, 36);
+    },
+    guardianGod: (c) => { // 守護神の一撃：光柱と巨大な十字の斬撃
+      bg(c, 'holy');
+      pillar(c, 70, 150, 'linear-gradient(180deg,rgba(255,250,210,.1),rgba(255,230,140,.9),rgba(255,255,255,.2))', '#ffd45a', 0, 0.1);
+      slash(c, SW(6, 94, 94, 6, 'heavy'), c.spec.span, 0, 0, 0.4);
+      slash(c, SW(6, 6, 94, 94, 'heavy'), c.spec.span, 0, 0, 0.5);
+      ring(c, 150, '#fff3b8', 0.5, 4); ring(c, 200, '#ffd45a', 0.62, 3); ring(c, 240, '#fff', 0.72, 3);
+      spark(c, -70, -30); spark(c, 70, -30); spark(c, 0, 66);
+    },
+    // ---- M1 リオ（弓使い）----
+    aimShot: (c) => { // 狙い撃ち：一直線の矢
+      slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span + 30, 0, 0, 0);
+      spark(c, -40, 0, ['#fff', '#8fe8c8']);
+      ring(c, 56, '#8fe8c8', 0.2, 2);
+    },
+    tripleShot: (c) => { // 三連射：三本の矢が少しずつずれて飛ぶ
+      slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span, 0, -14, 0);
+      slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span, 0, 0, 0.1);
+      slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span, 0, 14, 0.2);
+    },
+    rapidFire: (c) => { // 速射：細い矢の連続
+      for (let i = 0; i < 5; i++) slash(c, SW(0, 50, 100, 50, i % 2 ? 'thin' : 'wind'), c.spec.span, (i % 2) ? 4 : -4, (i - 2) * 12, 0.08 * i);
+    },
+    rainArrows: (c) => { // 矢の雨：上から降り注ぐ矢
+      bg(c, 'heal');
+      const arrow = `<svg viewBox="0 0 16 70" class="fx-svg"><line x1="8" y1="2" x2="8" y2="62" stroke="#e8fff0" stroke-width="3"/><polygon points="8,68 2,54 14,54" fill="#8fe8c8"/></svg>`;
+      const xs = [-44, -14, 16, 44];
+      for (let i = 0; i < 3; i++) drop(c, arrow, 14, 60, xs[i], -96, xs[i] * 0.5, 14, 8, 0.1 * i);
+      ring(c, 110, '#8fe8c8', 0.45, 3);
+    },
+    piercingShot: (c) => { // 貫通の矢：太い矢と、それに沿う二筋の細い線
+      slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span + 28, 0, 0, 0);
+      slash(c, SW(0, 42, 100, 58, 'thin'), c.spec.span, 0, 0, 0.1);
+      slash(c, SW(0, 58, 100, 42, 'thin'), c.spec.span, 0, 0, 0.16);
+      ring(c, 96, '#8fe8c8', 0.28, 2.5);
+      spark(c, -44, -8); spark(c, 44, 8);
+    },
+    sniperShot: (c) => { // 狙撃：照準の十字と、一矢
+      slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span + 40, 0, 0, 0.3);
+      ring(c, 84, '#fff', 0, 2.5); ring(c, 46, '#ff5a5a', 0.1, 2.5);
+      slash(c, SW(50, 0, 50, 100, 'thin'), 90, 0, 0, 0);
+      slash(c, SW(0, 50, 100, 50, 'thin'), 90, 0, 0, 0.05);
+      spark(c, 0, 0, ['#fff', '#ff5a5a']);
+    },
+    windArrow: (c) => { // 天穹の一矢：風をまとう長い矢
+      bg(c, 'heal');
+      slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span + 60, -6, 0, 0.2);
+      ring(c, 110, '#8fe8c8', 0.45, 3); ring(c, 160, '#c8fff0', 0.55, 3);
+      spark(c, -60, 0); spark(c, 60, 0); spark(c, 0, -50);
+    },
+    barrage: (c) => { // 一斉掃射：矢の弾幕
+      bg(c, 'heal');
+      for (let i = 0; i < 4; i++) slash(c, SW(0, 50, 100, 50, 'thin'), c.spec.span, ((i * 29) % 40) - 20, ((i * 19) % 50) - 25, 0.07 * i);
+      ring(c, 130, '#8fe8c8', 0.5, 3);
+      spark(c, -56, 20);
+    },
+    phantomVolley: (c) => { // 幻影の連射：ずれて重なる幻の矢
+      for (let i = 0; i < 4; i++) slash(c, SW(0, 50, 100, 50, i % 2 ? 'thin' : 'dark'), c.spec.span, (i - 1.5) * 10, (i - 1.5) * 16, 0.1 * i);
+      ring(c, 120, '#b8a0ff', 0.4, 3); ring(c, 160, '#8fe8c8', 0.5, 2.5);
+      orb(c, 'dark', -50, -20); orb(c, 'ice', 50, 20);
+    },
+    arrowMiracle: (c) => { // 矢の奇跡：扇状に放たれる光の矢
+      for (let i = 0; i < 4; i++) slash(c, SW(0, 50, 100, 50, i % 2 ? 'wind' : 'heavy'), c.spec.span + 10, -30 + i * 20, 0, 0.09 * i);
+      ring(c, 120, '#fff3b8', 0.4, 3); ring(c, 170, '#8fe8c8', 0.52, 3);
+      spark(c, -60, -20); spark(c, 60, -20);
+    },
+    meteorArrow: (c) => { // 流星の矢：斜めに降る燃える矢
+      bg(c, 'fire');
+      const sx = [-100, -80, -60], ex = [-20, 10, 30];
+      for (let i = 0; i < 3; i++) drop(c, `<svg viewBox="0 0 16 70" class="fx-svg"><line x1="8" y1="2" x2="8" y2="62" stroke="#ffd080" stroke-width="3"/><polygon points="8,68 2,54 14,54" fill="#ff7b2e"/></svg>`, 16, 64, sx[i], -100, ex[i], i * 8 - 8, -22, 0.1 * i);
+      ring(c, 130, '#ff9a2e', 0.5, 4);
+      spark(c, -50, 30); spark(c, 50, 30);
+    },
+    stormOfArrows: (c) => { // 矢の嵐：渦を巻く矢
+      bg(c, 'heal');
+      for (let i = 0; i < 5; i++) slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span * 0.8, -72 + i * 36, ((i * 23) % 44) - 22, 0.07 * i);
+      ring(c, 150, '#8fe8c8', 0.55, 4);
+      spark(c, -64, 10); spark(c, 64, -10);
+    },
+    starShower: (c) => { // 星降る矢：星の矢が降り注ぐ
+      bg(c, 'dark');
+      for (let i = 0; i < 5; i++) drop(c, star('#e9fff0', '#8fe8c8'), 22, 22, -80 + i * 40, -100, -60 + i * 30, 20 + (i % 2) * 10, 0, 0.07 * i);
+      ring(c, 160, '#8fe8c8', 0.5, 4);
+      spark(c, -60, 0); spark(c, 60, 0);
+    },
+    skyArrow: (c) => { // 天穹の千矢：空を埋める無数の矢
+      bg(c, 'dark');
+      for (let i = 0; i < 5; i++) slash(c, SW(0, 50, 100, 50, 'wind'), c.spec.span * 0.85, -80 + i * 40, ((i * 31) % 60) - 30, 0.06 * i);
+      ring(c, 170, '#8fe8c8', 0.55, 4); ring(c, 220, '#c8fff0', 0.66, 3);
+      spark(c, -70, 0); spark(c, 70, 0);
+    },
   };
 })();
 
@@ -212,6 +356,18 @@ const FX_BUFF = (() => {
     kishin: (c) => { pop(c, horn, 70, 36, 0, -34, 0, 0.05); pillar(c, 54, 110, grad('rgba(255,60,60,', 'rgba(255,90,60,.8)'), '#ff3a3a', 0.05); ring(c, 110, '#ff3a3a', 0.15, 3); orb(c, '#ff6a3a', -40, -30); orb(c, '#ff6a3a', 40, -30); orb(c, '#ffd060', 0, 50); },
     heroAwaken: (c) => { pillar(c, 52, 120, grad('rgba(255,225,120,', 'rgba(255,215,90,.85)'), '#ffd45a', 0); for (let i = 0; i < 3; i++) rise(c, star('#fff3b8'), 20, 20, -26 + i * 26, 30, -26 + i * 26, -40, 0.1 * i); ring(c, 112, '#ffd45a', 0.15, 3); orb(c, '#fff3b8', -40, 24); orb(c, '#fff3b8', 40, 24); },
     phantomAdvent: (c) => { pillar(c, 58, 120, grad('rgba(150,80,230,', 'rgba(170,100,255,.8)'), '#b56bff', 0); for (let i = 0; i < 4; i++) pop(c, sil('rgba(60,20,110,.6)'), 26, 62, -45 + i * 30, (i % 2) * 8, 0, 0.07 * i); ring(c, 120, '#b56bff', 0.2, 3); orb(c, '#e8dcff', -46, -30); orb(c, '#e8dcff', 46, -30); },
+    // ---- M1 男キャラ ----
+    ironWall: (c) => { pop(c, shield('rgba(170,195,235,.6)', '#a8c8ff'), 56, 66, -20, 0, 0, 0.03); pop(c, shield('rgba(170,195,235,.6)', '#a8c8ff'), 56, 66, 20, 0, 0, 0.1); ring(c, 100, '#a8c8ff', 0.2, 3); },
+    bulwark: (c) => { pop(c, shield('rgba(255,244,190,.6)', '#fff3b8'), 64, 74, 0, 0, 0, 0.03); ring(c, 96, '#fff3b8', 0.1, 3); ring(c, 130, '#ffe27a', 0.22, 2.5); orb(c, '#fff3b8', -40, -26); orb(c, '#fff3b8', 40, -26); },
+    fortress: (c) => { pop(c, shield('rgba(255,170,120,.6)', '#ffb080'), 54, 64, -24, 4, 0, 0.04); rise(c, sword, 22, 66, 20, 26, 20, -12, 0.08); ring(c, 100, '#ffb080', 0.2, 3); },
+    titanGuard: (c) => { for (let i = 0; i < 3; i++) pop(c, shield('rgba(140,180,230,.55)', '#8fb8ff'), 44 + i * 8, 54 + i * 8, (i - 1) * 26, 0, 0, 0.06 * i); pillar(c, 46, 100, grad('rgba(140,180,255,', 'rgba(150,190,255,.75)'), '#8fb8ff', 0.05); orb(c, '#8fb8ff', -44, 20); },
+    bastion: (c) => { pop(c, `<svg viewBox="0 0 100 80" class="fx-svg"><path d="M6,76 L6,28 L22,28 L22,16 L34,16 L34,28 L66,28 L66,16 L78,16 L78,28 L94,28 L94,76 Z" fill="rgba(210,225,250,.6)" stroke="#e8f2ff" stroke-width="3"/></svg>`, 110, 88, 0, 4, 0, 0.03); ring(c, 120, '#e8f2ff', 0.18, 3); ring(c, 160, '#bfd8ff', 0.3, 2.5); orb(c, '#e8f2ff', -48, -30); orb(c, '#e8f2ff', 48, -30); },
+    guardianAdvent: (c) => { pillar(c, 70, 140, grad('rgba(255,235,150,', 'rgba(255,225,110,.9)'), '#ffd45a', 0); pop(c, shield('rgba(255,240,180,.65)', '#ffd45a'), 70, 82, 0, 4, 0, 0.1); ring(c, 110, '#fff3b8', 0.06, 3); ring(c, 150, '#ffd45a', 0.18, 3); orb(c, '#ffd45a', -50, -34); orb(c, '#ffd45a', 50, -34); orb(c, '#fff', 0, 56); },
+    windVeil: (c) => { line(c, 'wind', 0, -12, 0, 90); line(c, 'wind', 0, 8, 0.1, 90); pop(c, sil('rgba(140,230,200,.45)'), 28, 64, 0, 0, 0, 0.05); orb(c, '#8fe8c8', -40, -20); },
+    hawkEye: (c) => { ring(c, 70, '#ffd45a', 0, 3); ring(c, 38, '#ff5a5a', 0.1, 2.5); line(c, 'heavy', 0, 0, 0.05, 90); line(c, 'heavy', 90, 0, 0.1, 90); orb(c, '#ffd45a', -40, -30); orb(c, '#ffd45a', 40, -30); },
+    huntersMark: (c) => { for (let i = 0; i < 3; i++) rise(c, flame('#7fe0a0', '#e8fff0'), 24, 38, -22 + i * 22, 20, -22 + i * 22, -30, 0.07 * i); ring(c, 92, '#7fe0a0', 0.2, 3); orb(c, '#7fe0a0', -36, -26); },
+    predatorStance: (c) => { rise(c, flame('#4fd08a', '#e8fff0'), 30, 46, -18, 26, -18, -36, 0.05); rise(c, flame('#4fd08a', '#e8fff0'), 30, 46, 18, 26, 18, -36, 0.12); ring(c, 100, '#4fd08a', 0.2, 3); orb(c, '#e8fff0', -40, -24); orb(c, '#e8fff0', 40, -24); },
+    archerAdvent: (c) => { pillar(c, 56, 120, grad('rgba(120,230,170,', 'rgba(140,240,190,.85)'), '#4fd08a', 0); for (let i = 0; i < 4; i++) rise(c, star('#e8fff0'), 20, 20, -36 + i * 24, 30, -36 + i * 24, -42, 0.08 * i); ring(c, 116, '#4fd08a', 0.15, 3); orb(c, '#e8fff0', -44, -30); orb(c, '#e8fff0', 44, -30); },
     heroAdvent: (c) => { pillar(c, 70, 140, grad('rgba(255,235,150,', 'rgba(255,225,110,.9)'), '#ffd45a', 0); rise(c, sword, 32, 92, 0, 40, 0, -20, 0.08); ring(c, 100, '#fff3b8', 0.05, 3); ring(c, 140, '#ffd45a', 0.18, 3); ring(c, 180, '#fff3b8', 0.3, 2.5); pop(c, star('#fff6d0'), 56, 56, 0, -4, 0, 0.2); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; orb(c, '#ffd45a', Math.round(Math.cos(a) * 64), Math.round(Math.sin(a) * 64)); } },
   };
 })();
