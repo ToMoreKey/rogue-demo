@@ -1141,7 +1141,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v206';
+const APP_VERSION = 'rogue-v207';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -7531,7 +7531,7 @@ function renderFacility(fac) {
         ${list.length ? list.map(smithCard).join('') : '<p class="empty">カバンにこの種類の装備はありません。</p>'}`;
     } else {
       smithHTML = `<h3 style="font-size:14px;margin:0 0 4px">装備中</h3>${equipped.length ? equipped.map(smithCard).join('') : '<p class="empty">装備中の品がありません。</p>'}
-        <button class="btn wide" style="margin-top:10px" data-act="smithBag">🎒 カバンの装備を強化する（武器${bagBy('weapon').length}・防具${bagBy('armor').length}・アクセ${bagBy('acc').length}）</button>`;
+        <button class="btn wide" style="margin-top:10px" data-act="smithBag">🎒 カバンの装備を強化する<br><small>武器${bagBy('weapon').length}・防具${bagBy('armor').length}・アクセ${bagBy('acc').length}</small></button>`;
     }
     content = `
       <h2>鍛冶屋「鉄の大地」</h2>
@@ -12149,7 +12149,7 @@ function adButtonHtml(kind) {
   if (!monetAdsOn()) return '';
   const left = adLeft(kind), skip = ownsIap('adfree');
   const label = kind === 'drops' ? `鐘のしずく +${AD_CFG.dropsReward}` : kind === 'charm' ? '鍛冶の守り札 +1' : '挑戦回数 +1';
-  return `<button class="btn small wide" data-act="monetReward" data-kind="${kind}" ${left > 0 ? '' : 'disabled'}>${skip ? '🎁' : '📺'} ${skip ? '受け取る' : '広告を見て'}：${label}（今日 あと${left}回）</button>`;
+  return `<button class="btn small wide" data-act="monetReward" data-kind="${kind}" ${left > 0 ? '' : 'disabled'}>${skip ? '🎁' : '📺'} ${skip ? '受け取る' : '広告を見て'}：${label}<br><small>（今日 あと${left}回）</small></button>`;
 }
 /* ================= tutorial ================= */
 const TUT_SAVE_KEY = 'rogue_tut_done_v1';

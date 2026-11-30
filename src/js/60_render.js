@@ -199,7 +199,7 @@ function renderFacility(fac) {
         ${list.length ? list.map(smithCard).join('') : '<p class="empty">カバンにこの種類の装備はありません。</p>'}`;
     } else {
       smithHTML = `<h3 style="font-size:14px;margin:0 0 4px">装備中</h3>${equipped.length ? equipped.map(smithCard).join('') : '<p class="empty">装備中の品がありません。</p>'}
-        <button class="btn wide" style="margin-top:10px" data-act="smithBag">🎒 カバンの装備を強化する（武器${bagBy('weapon').length}・防具${bagBy('armor').length}・アクセ${bagBy('acc').length}）</button>`;
+        <button class="btn wide" style="margin-top:10px" data-act="smithBag">🎒 カバンの装備を強化する<br><small>武器${bagBy('weapon').length}・防具${bagBy('armor').length}・アクセ${bagBy('acc').length}</small></button>`;
     }
     content = `
       <h2>鍛冶屋「鉄の大地」</h2>

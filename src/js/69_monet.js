@@ -129,5 +129,5 @@ function adButtonHtml(kind) {
   if (!monetAdsOn()) return '';
   const left = adLeft(kind), skip = ownsIap('adfree');
   const label = kind === 'drops' ? `鐘のしずく +${AD_CFG.dropsReward}` : kind === 'charm' ? '鍛冶の守り札 +1' : '挑戦回数 +1';
-  return `<button class="btn small wide" data-act="monetReward" data-kind="${kind}" ${left > 0 ? '' : 'disabled'}>${skip ? '🎁' : '📺'} ${skip ? '受け取る' : '広告を見て'}：${label}（今日 あと${left}回）</button>`;
+  return `<button class="btn small wide" data-act="monetReward" data-kind="${kind}" ${left > 0 ? '' : 'disabled'}>${skip ? '🎁' : '📺'} ${skip ? '受け取る' : '広告を見て'}：${label}<br><small>（今日 あと${left}回）</small></button>`;
 }
