@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 import argparse, json, os
 
 BOT = r"""
-({seed, mode, blessMode, charId, route, slotMode})=>{
+({seed, mode, blessMode, charId, route, slotMode, mults})=>{
  const R=window.__rogue; R.SMITH_RULE.on=false; let s=seed; R.setRng(()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296});
  R.setHeadless(true); R.noTimer(true);
  const G=window.G; G.tutorial=null; G.opts.autoEquip=true; /* BOTは常に最強装備に切替える理想的プレイヤーとして動かす */ G._charSelectOpen=false; G.p=R.newPlayer();
@@ -117,7 +117,7 @@ BOT = r"""
  if(mode==='cycle'){
    const results=[]; const dgs=R.DUNGEONS.map(d=>d.id);
    for(const bld of ['std','enh']){
-     for(const m of [1.6,2.3,3.2,4.4,6.0]){
+     for(const m of (mults&&mults.length?mults:[1.6,2.3,3.2,4.4,6.0])){
        let clears=0,n=0,tk=0;
        for(const dId of dgs){ for(let tr=0;tr<2;tr++){
          const p=G.p=R.newPlayer(); p.skin=cid; if(R.syncActiveCharState) R.syncActiveCharState(p);
@@ -282,6 +282,7 @@ ap.add_argument('--char', choices=['stella', 'ruby', 'silia', 'chloe', 'dain', '
 ap.add_argument('--route', choices=['a', 'b', 'c'], default='a')
 ap.add_argument('--slots', choices=['heal', 'buff'], default='heal', help='1枠目: heal=回復優先(従来) / buff=ルートのバフ優先')
 ap.add_argument('--seeds', type=int, default=3, help='loop/tower/abyss のシード数（1..N）')
+ap.add_argument('--mults', default='', help='cycle: 倍率をカンマ区切りで指定')
 ap.add_argument('html', nargs='?', default=os.path.join(os.path.dirname(__file__), '..', 'index.html'))
 args = ap.parse_args()
 HTML = os.path.abspath(args.html)
@@ -292,7 +293,7 @@ with sync_playwright() as p:
     pg.goto('file://' + HTML); pg.wait_for_timeout(400)
     seeds = (1,) if args.mode == 'linear' else tuple(range(1, args.seeds + 1))
     for seed in seeds:
-        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char, 'route': args.route, 'slotMode': args.slots})
+        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char, 'route': args.route, 'slotMode': args.slots, 'mults': [float(x) for x in args.mults.split(',') if x]})
         print(json.dumps(r, ensure_ascii=False))
     print(errs)
     b.close()
