@@ -98,7 +98,8 @@ function renderDailyCard(p) {
 // 週番号（月曜0時で切り替わる。端末の日付基準）
 function weekIndex(date = new Date()) { const dayNum = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000); return Math.floor((dayNum - 4) / 7); }
 const weeklyModOf = wk => WEEKLY_MODS[((wk % WEEKLY_MODS.length) + WEEKLY_MODS.length) % WEEKLY_MODS.length];
-const weeklySrcOf = wk => DAILY_THEMES[((wk % DAILY_THEMES.length) + DAILY_THEMES.length) % DAILY_THEMES.length];
+const WEEKLY_SRC = ['L', 'M', 'N', 'O'];
+const weeklySrcOf = wk => { const th = DAILY_THEMES[((wk % DAILY_THEMES.length) + DAILY_THEMES.length) % DAILY_THEMES.length]; return Object.assign({}, th, { src: WEEKLY_SRC[((wk % WEEKLY_SRC.length) + WEEKLY_SRC.length) % WEEKLY_SRC.length] }); };
 // 週課の走行中（終了前）だけ、条件を返す
 function weeklyMod() { const r = G.run; return r && r.daily && r.daily.weekly && !r.daily.weekly.done ? r.daily.weekly.mod : null; }
 const weeklyHpMult = () => { const m = weeklyMod(); return m && m.hpMult ? m.hpMult : 1; };
