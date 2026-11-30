@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     r=pg.evaluate(f"""()=>{{ const R={R}, G=window.G, p=G.p; p.charms=7; p.weapon.fail=2; R.save(); const raw=JSON.parse(localStorage.getItem(R.SAVE_KEY)); return [raw.p.charms, raw.p.weapon.fail]; }}""")
     check('守り札と連続失敗がセーブされる', r==[7,2], r)
     # 画面
-    pg.evaluate(f"()=>{{ const G=window.G; G.useCharm=false; G.view='town'; G.townView='smith'; {R}.SMITH_RULE.rate[7]=0.35; G.p.weapon=null; G.p.bag=[{R}.genItem({R}.DIFFS[4],false,'weapon',7,7)]; {R}.renderAll(); }}")
+    pg.evaluate(f"()=>{{ const G=window.G; G.useCharm=false; G.view='town'; G.townView='smith'; {R}.SMITH_RULE.rate[7]=0.35; G.p.bag=[]; G.p.weapon={R}.genItem({R}.DIFFS[4],false,'weapon',7,7); G.smithBag=false; {R}.renderAll(); }}")
     pg.wait_for_timeout(300)
     txt=pg.locator('#smith-items').inner_text()
     check('強化ボタンに成功率が出る', '成功35%' in txt, txt[:200])
