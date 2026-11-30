@@ -1141,7 +1141,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v200';
+const APP_VERSION = 'rogue-v201';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -4902,6 +4902,7 @@ const isNativeApp = () => { try { const C = window.Capacitor; return !!(C && typ
 async function shellStatus() {
   if (!isNativeApp()) return { native: false, outdated: false };
   const C = window.Capacitor;
+  if (G.shellPlugin && !(NATIVE_SHELL.minBuild > 0)) return { native: true, outdated: false, why: 'plugin-ok' };   // 戻るボタン用プラグインを登録できた＝新しい本体
   try {
     if (typeof C.isPluginAvailable === 'function' && !C.isPluginAvailable('App')) return { native: true, outdated: true, why: 'noplugin' };
     const info = await C.registerPlugin('App').getInfo();
@@ -12414,6 +12415,7 @@ function initBackButton() {
     const C = window.Capacitor, AP = C && (C.registerPlugin ? C.registerPlugin('App') : (C.Plugins && C.Plugins.App));
     if (C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && AP && AP.addListener) {
       AP.addListener('backButton', () => { if (handleBack() === 'exit') { try { AP.exitApp(); } catch (e) {} } });
+      G.shellPlugin = true;   // 本体に App プラグインが入っている（新しい本体）
       return;
     }
     // Web/PWA: 履歴に番兵を積み、popstate で受ける（操作なしで積んだ履歴は飛ばされるので最初のタップで積む）

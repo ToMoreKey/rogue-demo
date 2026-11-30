@@ -116,6 +116,7 @@ function initBackButton() {
     const C = window.Capacitor, AP = C && (C.registerPlugin ? C.registerPlugin('App') : (C.Plugins && C.Plugins.App));
     if (C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && AP && AP.addListener) {
       AP.addListener('backButton', () => { if (handleBack() === 'exit') { try { AP.exitApp(); } catch (e) {} } });
+      G.shellPlugin = true;   // 本体に App プラグインが入っている（新しい本体）
       return;
     }
     // Web/PWA: 履歴に番兵を積み、popstate で受ける（操作なしで積んだ履歴は飛ばされるので最初のタップで積む）

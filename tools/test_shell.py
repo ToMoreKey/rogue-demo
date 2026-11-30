@@ -29,6 +29,10 @@ with sync_playwright() as pw:
     pg.locator('[data-act=shellDialog]').click(); pg.wait_for_timeout(200)
     check('そこから開くとポップアップが出る', pg.evaluate("()=>window.G.modalOpen"))
     pg.evaluate("()=>window.__rogue.closeModal()")
+    pg.evaluate("()=>{ window.G.shellPlugin=true; try{localStorage.removeItem('rogue_shell_snooze')}catch(e){} }")
+    pg.evaluate("()=>{ window.__rogue.checkShellUpdate(); }"); pg.wait_for_timeout(500)
+    check('プラグイン登録済みなら isPluginAvailable が偽でも出ない', pg.evaluate("()=>!window.G.modalOpen"))
+    pg.evaluate("()=>{ window.G.shellPlugin=false; }")
     # 新しい本体（プラグインあり・build 高い）
     pg.evaluate("""()=>{ window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:()=>true,registerPlugin:()=>({getInfo:async()=>({build:'9',version:'1.0'})})}; try{localStorage.removeItem('rogue_shell_snooze')}catch(e){} }""")
     pg.evaluate("()=>{ window.__rogue.checkShellUpdate(); }"); pg.wait_for_timeout(500)

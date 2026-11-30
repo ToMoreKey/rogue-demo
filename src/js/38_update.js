@@ -47,6 +47,7 @@ const isNativeApp = () => { try { const C = window.Capacitor; return !!(C && typ
 async function shellStatus() {
   if (!isNativeApp()) return { native: false, outdated: false };
   const C = window.Capacitor;
+  if (G.shellPlugin && !(NATIVE_SHELL.minBuild > 0)) return { native: true, outdated: false, why: 'plugin-ok' };   // 戻るボタン用プラグインを登録できた＝新しい本体
   try {
     if (typeof C.isPluginAvailable === 'function' && !C.isPluginAvailable('App')) return { native: true, outdated: true, why: 'noplugin' };
     const info = await C.registerPlugin('App').getInfo();
