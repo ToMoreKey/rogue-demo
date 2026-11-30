@@ -260,20 +260,42 @@ function loginBonusSkip() {
   try { if (navigator.webdriver) return true; } catch (e) {}
   return false;
 }
+// ルルの日替わりの一言（7日×3種）。累計ログイン日数のマイルストーンと、今日の限定ダンジョンの案内つき
+const LOGIN_LULU = [
+  ['今日もよく来てくれました！', '1日目ですね。鐘の音も嬉しそうです。', '今日はどこへ潜りますか？'],
+  ['2日目、いい調子ですね！', '昨日より少し強くなりましたか？', '無理せず、撤退も作戦のうちですよ。'],
+  ['3日目！しずく、ちょっと多めです。', 'くじを引く日が楽しみですね！', '装備の見直しもおすすめです。'],
+  ['4日目。もう里の人気者ですね。', 'ミレイさんが「顔色いいね」って言ってましたよ。', '今日は新しい場所を覗いてみませんか？'],
+  ['5日目、しずくがまた増えますよ！', 'スキルのルート、迷ったら比較を見てみてください。', 'ボスの溜めの合図、見逃さないでくださいね。'],
+  ['6日目！明日は大当たりです！', 'あと1日で7日目ですよ、楽しみですね。', '明日のために、今日は塔にも挑戦してみては？'],
+  ['今日は7日目、大当たりだよ！', '7日目！いちばん多くもらえる日です！', 'おめでとうございます！とっておきの日ですよ！']
+];
+function loginLuluLine(p, day) {
+  const n = p.login.claims + 1;   // 今日を含めた累計日数
+  const lines = LOGIN_LULU[day] || LOGIN_LULU[0];
+  let t = day === 6 ? lines[0] : lines[p.login.claims % lines.length];
+  if (n === 30 || (n > 30 && n % 30 === 0)) t = `${n}日目！ずっと来てくれて、ありがとうございます。記念のしずく+${LOGIN_MILESTONE_BONUS}です！`;
+  else if (n % 10 === 0) t = `${n}日目の記念日です！これからもよろしくお願いします！`;
+  let extra = '';
+  try { const th = dailyTheme(); if (th && th.name) extra = ` 今日の限定ダンジョンは「${th.name}」です。`; } catch (e) {}
+  return `${t}（累計${n}日目）${extra}`;
+}
+const LOGIN_MILESTONE_BONUS = 10;
 function loginBonusPrompt() {
   const p = G.p; if (!p || loginBonusSkip() || (G.tutorial && !G.tutorial.done) || G._titleUp || G._storyUp || G.run) return;
   if (loginClaimed(p) || G.modalOpen) return;
   const day = p.login.claims % 7;
   const cells = LOGIN_REWARDS.map((n, i) => `<div class="lg-cell${i === LOGIN_REWARDS.length - 1 ? ' last' : ''}${i < day ? ' got' : i === day ? ' today' : ''}"><small>${i === LOGIN_REWARDS.length - 1 ? '✨ 7日目・大当たり ✨' : (i + 1) + '日目'}</small><b>💧${n}</b>${i < day ? '<span>✓</span>' : ''}</div>`).join('');
   const luluEx = day === LOGIN_REWARDS.length - 1 ? 'surprise' : 'joy', luluPng = NPC_PNG.guide[luluEx] || NPC_PNG.guide.normal;
-  const lulu = `<div class="lg-lulu"><img class="tut-lulu-img" src="${luluPng}" alt="" draggable="false"><div class="tut-say"><span class="tut-name">ルル</span><div class="tut-text">今日のログインボーナスはこれだよ！${day === LOGIN_REWARDS.length - 1 ? '<br>今日は7日目、大当たりだよ！' : ''}</div></div></div>`;
+  const lulu = `<div class="lg-lulu"><img class="tut-lulu-img" src="${luluPng}" alt="" draggable="false"><div class="tut-say"><span class="tut-name">ルル</span><div class="tut-text">今日のログインボーナスはこれだよ！<br>${esc(loginLuluLine(p, day))}</div></div></div>`;
   $('#m-sheet').innerHTML = `<h2 class="win" id="m-title">ログインボーナス</h2>${lulu}<p class="sub" style="margin:0 0 8px">毎日起動すると鐘のしずくがもらえます（休んでも途中から続けられます）。</p><div class="lg-grid">${cells}</div><p style="margin:10px 0 0">今日は <b>💧${LOGIN_REWARDS[day]}</b> をプレゼント！</p><div class="act"><button class="btn primary" data-act="loginClaim" id="m-login">受け取る</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
   setTimeout(() => { const b = $('#m-login'); if (b) b.focus(); }, 0);
 }
 function loginClaim() {
   const p = G.p; if (!p || loginClaimed(p)) { closeModal(); return; }
-  const n = LOGIN_REWARDS[p.login.claims % 7];
+  const total = p.login.claims + 1, mile = (total === 30 || (total > 30 && total % 30 === 0)) ? LOGIN_MILESTONE_BONUS : 0;
+  const n = LOGIN_REWARDS[p.login.claims % 7] + mile;
   p.login.last = todayStr(); p.login.claims++; ensureGacha(p).drops += n;
   try { save(); } catch (e) {}
   closeModal(); toast(`💧 鐘のしずく +${n} を受け取りました`);

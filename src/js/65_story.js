@@ -11,8 +11,20 @@ function storySkip() {
 function storySeen(p, id) { return !!(p && p.story && p.story.seen && p.story.seen[id]); }
 // リザルトを閉じた後に再生する場面を、初回クリア時に予約する
 function queueStory(p, dId, dfId, firstClear) {
-  if (!firstClear || dfId !== 'high' || !STORY[dId] || storySeen(p, dId) || storySkip()) return;
-  (G._storyQueue = G._storyQueue || []).push(dId);
+  if (!firstClear || storySkip()) return;
+  const q = (id) => { if (STORY[id] && !storySeen(p, id)) (G._storyQueue = G._storyQueue || []).push(id); };
+  if (dfId === 'mid') q(dId + '_mid');
+  else if (dfId === 'high') q(dId);
+  else if (dfId === 'extreme' && dId === 'O') q('EPI');
+}
+// ルートを初めて選んだとき（ツリーの初SP割り振り）に一言
+function queueRouteStory(p, tree) {
+  if (!tree || !tree.route || storySkip()) return;
+  const id = 'RT_' + p.skin + '_' + tree.route;
+  if (STORY[id] && !storySeen(p, id)) {
+    (G._storyQueue = G._storyQueue || []).push(id);
+    setTimeout(() => { if (!G._storyUp && G._storyQueue && G._storyQueue.length && !G.run) playStory(G._storyQueue.shift()); }, 500);
+  }
 }
 function storyLineText(line, heroId) {
   const t = line.t;

@@ -1433,6 +1433,36 @@ function itemCard(it, o = {}) {
     ${o.actions ? `<div class="it-act"><button class="btn small" data-act="equip" data-id="${it.id}">装備する</button><button class="btn small ${it.locked ? 'on' : ''}" data-act="lock" data-id="${it.id}" aria-pressed="${it.locked}">${it.locked ? 'ロック中' : 'ロック'}</button></div>` : ''}
   </div>`;
 }
+// ルート比較（表示のみ。SPや習得状態は変えない）
+function routeCompareHtml(baseId) {
+  const p = G.p, trees = getCharTrees(p.skin), base = trees.find(t => t.id === baseId);
+  const routes = trees.filter(t => t.base === baseId && t.route);
+  if (!base || !routes.length) return '';
+  const pts = p.skillPts, picked = routes.find(r => (pts[r.id] || 0) > 0);
+  const kinds = { atk: '攻撃', buff: '強化', heal: '回復' };
+  const cards = routes.map(r => {
+    const mine = picked && picked.id === r.id;
+    const cnt = {}; r.milestones.forEach(m => { const k = SK[m.id] ? SK[m.id].type : 'pas'; cnt[k] = (cnt[k] || 0) + 1; });
+    const sum = Object.keys(cnt).map(k => `${kinds[k] || 'パッシブ'}${cnt[k]}`).join('・');
+    const ms = r.milestones.map(m => `<li><b>SP${m.sp}</b> ${esc(m.name)}<br><span class="sub">${esc(m.desc)}${SK[m.id] ? `（MP${skillMpCost(p, SK[m.id])} CT${SK[m.id].ct}）` : ''}</span></li>`).join('');
+    return `<div class="rc-card${mine ? ' on' : ''}" style="--tc:${r.color}">
+      <div class="rc-head"><span class="st-icon">${r.icon}</span><b>${esc(r.name.split('：')[1] || r.name)}</b>${mine ? '<span class="badge rec">選択中</span>' : ''}</div>
+      <p class="sub" style="margin:2px 0 6px">${esc(r.desc)}</p>
+      <ul class="rc-ms">${ms}</ul>
+      <div class="rc-foot">習得できるもの：<b>${esc(sum)}</b>（SP${r.maxSp}で完走）</div>
+    </div>`;
+  }).join('');
+  const pickedNote = picked ? `現在は「${esc(picked.name.split('：')[1] || picked.name)}」を選択中です。` : `${base.maxSp}SPまで進めたあと、どれか1つに振ると確定します。`;
+  return `<h2 class="win" id="m-title">🧭 ルート比較：${esc(base.name)}</h2>
+    <p class="sub" style="margin:0">${esc(pickedNote)}別のルートに変えるには、ルートのリセット（${fmt(skillResetCost(p))}G）でSPを戻して選び直します。ここでは何も消費しません。</p>
+    <div class="rc-grid">${cards}</div>
+    <div class="act" style="grid-template-columns:1fr"><button class="btn primary" data-act="closeRouteCompare">閉じる</button></div>`;
+}
+function openRouteCompare(baseId) {
+  const h = routeCompareHtml(baseId); if (!h) return;
+  $('#m-sheet').innerHTML = h; $('#modal').hidden = false; G.modalOpen = true;
+}
+
 function renderSkillTrees(p) {
   const pts = p.skillPts || {};
   const passives = p.passiveSkills || {};
@@ -1513,6 +1543,7 @@ function renderSkillTrees(p) {
       ${nextHtml}
       <div class="ms-list">${msHtml}</div>
       <div class="st-actions">
+        ${getCharTrees(p.skin).some(t => t.base === tree.id && t.route) ? `<button class="btn small" data-act="routeCompare" data-tree="${tree.id}">🧭 ルートを比較</button>` : ''}
         ${(G.tutorial && !G.tutorial.done && G.tutorial.step === 41 && tree.id === getCharTutorialTarget(p.skin).treeId) ? `<button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="${getCharTutorialTarget(p.skin).spReq}" data-tut="1">まとめて振る (+${getCharTutorialTarget(p.skin).spReq})</button>` : ''}
         <button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="1" ${canAdd1 ? '' : 'disabled'}>+1 SP</button>
         <button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="5" ${canAdd5 ? '' : 'disabled'}>+5 SP</button>

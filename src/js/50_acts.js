@@ -73,6 +73,8 @@ const ACTS = {
     }
     startRunGuarded(d.d, G.sel[d.d]);
   },
+  routeCompare(d) { openRouteCompare(d.tree); },
+  closeRouteCompare() { closeModal(); },
   dangerCancel() { G._pendingRun = null; closeModal(); },
   dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) startRun(r.d, r.df); },
   speed(d) { const v = Number(d.v); if (speedLocked(v)) { openMonetShop(); return; } G.opts.speed = v; save(); renderBattle(); ensureLoop(); },
@@ -190,6 +192,7 @@ const ACTS = {
     }
     p.hp = Math.min(maxHp(p), p.hp);
     p.mp = Math.min(maxMp(p), p.mp);
+    if (prevPts === 0 && tree.route) { try { queueRouteStory(p, tree); } catch (e) {} }
     save(); checkAchievements('sp'); renderHUD(); renderStatus();
     // チュートリアル step 41: 現キャラの初期スキルを取得したら step 5 へ
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 41) {

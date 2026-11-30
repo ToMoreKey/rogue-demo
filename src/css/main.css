@@ -983,3 +983,11 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 @keyframes telePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 @keyframes teleHit{0%{transform:translateX(0) scale(1.1)}25%{transform:translateX(-8px) scale(1.1)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.fighter.tele-on .spr,.fighter.tele-hit .spr{animation:none!important}}
+
+/* ルート比較 */
+.rc-grid{display:grid;gap:8px;margin:8px 0}
+.rc-card{border:1px solid color-mix(in srgb,var(--tc,#88a) 55%,transparent);border-radius:10px;padding:8px 10px;background:rgba(20,24,44,.7)}
+.rc-card.on{box-shadow:0 0 0 2px var(--tc,#88a)}
+.rc-head{display:flex;align-items:center;gap:6px}
+.rc-ms{margin:0;padding-left:16px;font-size:12px;display:grid;gap:3px}
+.rc-foot{margin-top:6px;font-size:12px;text-align:right}

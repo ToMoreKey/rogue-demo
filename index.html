@@ -997,6 +997,14 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 @keyframes telePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 @keyframes teleHit{0%{transform:translateX(0) scale(1.1)}25%{transform:translateX(-8px) scale(1.1)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.fighter.tele-on .spr,.fighter.tele-hit .spr{animation:none!important}}
+
+/* ルート比較 */
+.rc-grid{display:grid;gap:8px;margin:8px 0}
+.rc-card{border:1px solid color-mix(in srgb,var(--tc,#88a) 55%,transparent);border-radius:10px;padding:8px 10px;background:rgba(20,24,44,.7)}
+.rc-card.on{box-shadow:0 0 0 2px var(--tc,#88a)}
+.rc-head{display:flex;align-items:center;gap:6px}
+.rc-ms{margin:0;padding-left:16px;font-size:12px;display:grid;gap:3px}
+.rc-foot{margin-top:6px;font-size:12px;text-align:right}
 </style>
 
 <div id="app" class="wrap">
@@ -1109,7 +1117,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v193';
+const APP_VERSION = 'rogue-v194';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -2928,6 +2936,94 @@ const STORY = {
     { sp: 'narr', t: '終焉神ニヒル。百年前、四人の勇者は命と引き換えにこの神を封じ、福音の鐘を置いた。' },
     { sp: 'hero', t: { ruby: 'あの人たちが残したのは、鐘だけじゃない。「続きを頼む」という願い。', stella: '鐘守は代々、この日のために鐘を守ってきたんだ。私たちが、終わらせる。', silia: '百年の祈りが、ここへ私たちを導いてくれました。大丈夫、怖くありません。', chloe: '託されちゃったな。……いいぜ、百年分の決着をつけてやるよ。', dain: '百年分の想いは、俺が受け止める。最後まで、倒れはしない。', rio: '百年分の決着、ボクの矢で付けてやる！ みんな、行こう！' } },
     { sp: 'guide', ex: 'joy', t: '里の鐘が、鳴ってます。ずっと、ずっと！ 信じてますから！ 行ってきてください！' }
+  ] },
+  // ---- T1: 中級の初クリアで流れる短い場面（2行） ----
+  A_mid: { title: '墓地の中級', lines: [
+    { sp: 'guide', ex: 'joy', t: 'Aの中級も突破ですね！ 墓地の奥には、まだ鐘の気配が残っています。' },
+    { sp: 'inn', ex: 'normal', t: '無理しすぎちゃだめだよ。帰ったら温かいスープを用意しておくからね。' }
+  ] },
+  B_mid: { title: '火山の中級', lines: [
+    { sp: 'smith', ex: 'normal', t: '……火山の熱で鍛えた鉄は、いい音がする。装備を見せな。' },
+    { sp: 'guide', ex: 'joy', t: '中級クリア、おめでとうございます！ 次の道も楽しみですね！' }
+  ] },
+  C_mid: { title: '氷窟の中級', lines: [
+    { sp: 'shop', ex: 'joy', t: '氷の洞窟の戦利品、いいのが出てますね！ 売るなら高く買いますよ！' },
+    { sp: 'guide', ex: 'normal', t: '凍らない欠片の噂、上級でたしかめましょう。' }
+  ] },
+  D_mid: { title: '森の中級', lines: [
+    { sp: 'guide', ex: 'surprise', t: '森の木々が、ざわざわ鳴ってました。鐘の音に反応しているみたいです。' },
+    { sp: 'inn', ex: 'normal', t: '森の薬草が採れたら、分けておくれ。スープに入れるからさ。' }
+  ] },
+  E_mid: { title: '遺跡の中級', lines: [
+    { sp: 'bank', ex: 'normal', t: '砂塵の遺跡の話は、里でも噂になっております。ご無事で何よりでございます。' },
+    { sp: 'guide', ex: 'joy', t: '中級突破です！ 壁画の続き、気になりますね。' }
+  ] },
+  F_mid: { title: '神殿の中級', lines: [
+    { sp: 'shop', ex: 'surprise', t: '水没神殿の品は珍しいものばかり！ 潮の香りがしますよ！' },
+    { sp: 'guide', ex: 'normal', t: '水底の記録……上級で読めるでしょうか。' }
+  ] },
+  G_mid: { title: '庭園の中級', lines: [
+    { sp: 'guide', ex: 'normal', t: '空の庭園は雷が激しいと聞きました。お怪我はありませんか？' },
+    { sp: 'smith', ex: 'normal', t: '……稲妻を浴びた金属は硬い。いい仕事ができそうだ。' }
+  ] },
+  H_mid: { title: '機巧の中級', lines: [
+    { sp: 'bank', ex: 'normal', t: '機械の都市でございますか。預けておきたい報酬が、きっと増えますね。' },
+    { sp: 'guide', ex: 'joy', t: '中級、クリアです！ 里のみんなも応援していますよ！' }
+  ] },
+  I_mid: { title: '魔王城の中級', lines: [
+    { sp: 'inn', ex: 'joy', t: '魔王城の中級まで行ったのかい！ 里中が大騒ぎだよ！' },
+    { sp: 'guide', ex: 'normal', t: 'ガルゼは、もうすぐそこです。気を引き締めていきましょう。' }
+  ] },
+  J_mid: { title: '湿原の中級', lines: [
+    { sp: 'guide', ex: 'normal', t: '湿原は霧が深いですね……。道に迷わないように、気をつけてください。' },
+    { sp: 'shop', ex: 'normal', t: '霧の中で拾った品、鑑定しますよ。珍しいものがあるかも！' }
+  ] },
+  K_mid: { title: '鉱脈の中級', lines: [
+    { sp: 'smith', ex: 'normal', t: '……水晶は、鐘の金属と響き合う。不思議な鉱脈だ。' },
+    { sp: 'guide', ex: 'joy', t: '中級クリアです！ 鉱脈の奥には何があるんでしょう。' }
+  ] },
+  L_mid: { title: '大聖堂の中級', lines: [
+    { sp: 'inn', ex: 'normal', t: '大聖堂の中級かい。祈りの声が聞こえたって、本当かい？' },
+    { sp: 'guide', ex: 'surprise', t: '……誰かが、ずっと祈っていた気がします。' }
+  ] },
+  M_mid: { title: '天文台の中級', lines: [
+    { sp: 'bank', ex: 'normal', t: '天文台の星図は、里の古い記録と似ております。不思議なことでございます。' },
+    { sp: 'guide', ex: 'normal', t: '星が降る夜……百年前にも、あったそうですよ。' }
+  ] },
+  N_mid: { title: '渓谷の中級', lines: [
+    { sp: 'smith', ex: 'normal', t: '……竜骨の鍛え方は、うちの先祖も試したそうだ。難しい素材だぞ。' },
+    { sp: 'guide', ex: 'joy', t: '中級、突破です！ 渓谷の奥へ進みましょう！' }
+  ] },
+  O_mid: { title: '虚空の中級', lines: [
+    { sp: 'guide', ex: 'normal', t: '虚空の神殿……ここまで来たんですね。鐘の音が、強くなっています。' },
+    { sp: 'inn', ex: 'joy', t: 'しっかり食べて、しっかり休むんだよ。里はあんたの味方だからね。' }
+  ] },
+  // ---- T1: ルートを初めて選んだときの一言（キャラ×ルート） ----
+  RT_stella_a: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '剣一本で道を切り開く。それが私のやり方だ。' } ] },
+  RT_stella_b: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '守るための剣。里も、仲間も、私が守る。' } ] },
+  RT_stella_c: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '気迫で押し切る。鐘守の誇りにかけて。' } ] },
+  RT_ruby_a: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: 'まずは燃やして、道を作ります。' } ] },
+  RT_ruby_b: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '守りを固めて、確実に積み上げましょう。' } ] },
+  RT_ruby_c: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '魔力は巡らせてこそ。無駄にはしません。' } ] },
+  RT_silia_a: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '癒しで仲間を支えます。それが私の祈りです。' } ] },
+  RT_silia_b: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '聖なる光で、悪を打ち払います。' } ] },
+  RT_silia_c: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '加護を重ねて、誰も倒れさせません。' } ] },
+  RT_chloe_a: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '手数で勝負。まばたきする間に終わらせる。' } ] },
+  RT_chloe_b: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '静かに、確実に。一撃で決める。' } ] },
+  RT_chloe_c: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '奇襲は先手必勝。さあ、行こうか。' } ] },
+  RT_dain_a: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '盾を構え、立ち続ける。それが俺の役目だ。' } ] },
+  RT_dain_b: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '痛みは力になる。覚悟はできている。' } ] },
+  RT_dain_c: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '倒れない。受けた分だけ、強くなる。' } ] },
+  RT_rio_a: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '矢継ぎ早に射る。逃がしはしないよ。' } ] },
+  RT_rio_b: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '一矢で仕留める。狙いは外さない。' } ] },
+  RT_rio_c: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '獲物の気配を読む。狩りの時間だ。' } ] },
+  // ---- T1: エンディング後の後日談（O極級の初クリア） ----
+  EPI: { title: '鐘の鳴る里', bg: 'town', lines: [
+    { sp: 'narr', t: '福音の里に、鐘の音が戻った。朝の広場で、人々が空を見上げている。' },
+    { sp: 'inn', ex: 'joy', t: 'おかえり！ あんたのおかげで、鐘がこんなに響いてるよ！ 今夜はごちそうだね！' },
+    { sp: 'smith', ex: 'normal', t: '……いい音だ。鐘も、あんたの装備も。' },
+    { sp: 'bank', ex: 'joy', t: '里の記録に、あなたの名を刻ませていただきます。末永く、語り継がれることでしょう。' },
+    { sp: 'guide', ex: 'joy', t: 'ほんとうに、ありがとうございました！ でも、冒険はまだ終わりませんよ。塔も、深淵も、待っています！' }
   ] }
 };
 // 実績データ（36種・8カテゴリ・称号18種）
@@ -6377,6 +6473,8 @@ const ACTS = {
     }
     startRunGuarded(d.d, G.sel[d.d]);
   },
+  routeCompare(d) { openRouteCompare(d.tree); },
+  closeRouteCompare() { closeModal(); },
   dangerCancel() { G._pendingRun = null; closeModal(); },
   dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) startRun(r.d, r.df); },
   speed(d) { const v = Number(d.v); if (speedLocked(v)) { openMonetShop(); return; } G.opts.speed = v; save(); renderBattle(); ensureLoop(); },
@@ -6494,6 +6592,7 @@ const ACTS = {
     }
     p.hp = Math.min(maxHp(p), p.hp);
     p.mp = Math.min(maxMp(p), p.mp);
+    if (prevPts === 0 && tree.route) { try { queueRouteStory(p, tree); } catch (e) {} }
     save(); checkAchievements('sp'); renderHUD(); renderStatus();
     // チュートリアル step 41: 現キャラの初期スキルを取得したら step 5 へ
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 41) {
@@ -8518,6 +8617,36 @@ function itemCard(it, o = {}) {
     ${o.actions ? `<div class="it-act"><button class="btn small" data-act="equip" data-id="${it.id}">装備する</button><button class="btn small ${it.locked ? 'on' : ''}" data-act="lock" data-id="${it.id}" aria-pressed="${it.locked}">${it.locked ? 'ロック中' : 'ロック'}</button></div>` : ''}
   </div>`;
 }
+// ルート比較（表示のみ。SPや習得状態は変えない）
+function routeCompareHtml(baseId) {
+  const p = G.p, trees = getCharTrees(p.skin), base = trees.find(t => t.id === baseId);
+  const routes = trees.filter(t => t.base === baseId && t.route);
+  if (!base || !routes.length) return '';
+  const pts = p.skillPts, picked = routes.find(r => (pts[r.id] || 0) > 0);
+  const kinds = { atk: '攻撃', buff: '強化', heal: '回復' };
+  const cards = routes.map(r => {
+    const mine = picked && picked.id === r.id;
+    const cnt = {}; r.milestones.forEach(m => { const k = SK[m.id] ? SK[m.id].type : 'pas'; cnt[k] = (cnt[k] || 0) + 1; });
+    const sum = Object.keys(cnt).map(k => `${kinds[k] || 'パッシブ'}${cnt[k]}`).join('・');
+    const ms = r.milestones.map(m => `<li><b>SP${m.sp}</b> ${esc(m.name)}<br><span class="sub">${esc(m.desc)}${SK[m.id] ? `（MP${skillMpCost(p, SK[m.id])} CT${SK[m.id].ct}）` : ''}</span></li>`).join('');
+    return `<div class="rc-card${mine ? ' on' : ''}" style="--tc:${r.color}">
+      <div class="rc-head"><span class="st-icon">${r.icon}</span><b>${esc(r.name.split('：')[1] || r.name)}</b>${mine ? '<span class="badge rec">選択中</span>' : ''}</div>
+      <p class="sub" style="margin:2px 0 6px">${esc(r.desc)}</p>
+      <ul class="rc-ms">${ms}</ul>
+      <div class="rc-foot">習得できるもの：<b>${esc(sum)}</b>（SP${r.maxSp}で完走）</div>
+    </div>`;
+  }).join('');
+  const pickedNote = picked ? `現在は「${esc(picked.name.split('：')[1] || picked.name)}」を選択中です。` : `${base.maxSp}SPまで進めたあと、どれか1つに振ると確定します。`;
+  return `<h2 class="win" id="m-title">🧭 ルート比較：${esc(base.name)}</h2>
+    <p class="sub" style="margin:0">${esc(pickedNote)}別のルートに変えるには、ルートのリセット（${fmt(skillResetCost(p))}G）でSPを戻して選び直します。ここでは何も消費しません。</p>
+    <div class="rc-grid">${cards}</div>
+    <div class="act" style="grid-template-columns:1fr"><button class="btn primary" data-act="closeRouteCompare">閉じる</button></div>`;
+}
+function openRouteCompare(baseId) {
+  const h = routeCompareHtml(baseId); if (!h) return;
+  $('#m-sheet').innerHTML = h; $('#modal').hidden = false; G.modalOpen = true;
+}
+
 function renderSkillTrees(p) {
   const pts = p.skillPts || {};
   const passives = p.passiveSkills || {};
@@ -8598,6 +8727,7 @@ function renderSkillTrees(p) {
       ${nextHtml}
       <div class="ms-list">${msHtml}</div>
       <div class="st-actions">
+        ${getCharTrees(p.skin).some(t => t.base === tree.id && t.route) ? `<button class="btn small" data-act="routeCompare" data-tree="${tree.id}">🧭 ルートを比較</button>` : ''}
         ${(G.tutorial && !G.tutorial.done && G.tutorial.step === 41 && tree.id === getCharTutorialTarget(p.skin).treeId) ? `<button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="${getCharTutorialTarget(p.skin).spReq}" data-tut="1">まとめて振る (+${getCharTutorialTarget(p.skin).spReq})</button>` : ''}
         <button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="1" ${canAdd1 ? '' : 'disabled'}>+1 SP</button>
         <button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="5" ${canAdd5 ? '' : 'disabled'}>+5 SP</button>
@@ -10792,8 +10922,20 @@ function storySkip() {
 function storySeen(p, id) { return !!(p && p.story && p.story.seen && p.story.seen[id]); }
 // リザルトを閉じた後に再生する場面を、初回クリア時に予約する
 function queueStory(p, dId, dfId, firstClear) {
-  if (!firstClear || dfId !== 'high' || !STORY[dId] || storySeen(p, dId) || storySkip()) return;
-  (G._storyQueue = G._storyQueue || []).push(dId);
+  if (!firstClear || storySkip()) return;
+  const q = (id) => { if (STORY[id] && !storySeen(p, id)) (G._storyQueue = G._storyQueue || []).push(id); };
+  if (dfId === 'mid') q(dId + '_mid');
+  else if (dfId === 'high') q(dId);
+  else if (dfId === 'extreme' && dId === 'O') q('EPI');
+}
+// ルートを初めて選んだとき（ツリーの初SP割り振り）に一言
+function queueRouteStory(p, tree) {
+  if (!tree || !tree.route || storySkip()) return;
+  const id = 'RT_' + p.skin + '_' + tree.route;
+  if (STORY[id] && !storySeen(p, id)) {
+    (G._storyQueue = G._storyQueue || []).push(id);
+    setTimeout(() => { if (!G._storyUp && G._storyQueue && G._storyQueue.length && !G.run) playStory(G._storyQueue.shift()); }, 500);
+  }
 }
 function storyLineText(line, heroId) {
   const t = line.t;
@@ -11133,20 +11275,42 @@ function loginBonusSkip() {
   try { if (navigator.webdriver) return true; } catch (e) {}
   return false;
 }
+// ルルの日替わりの一言（7日×3種）。累計ログイン日数のマイルストーンと、今日の限定ダンジョンの案内つき
+const LOGIN_LULU = [
+  ['今日もよく来てくれました！', '1日目ですね。鐘の音も嬉しそうです。', '今日はどこへ潜りますか？'],
+  ['2日目、いい調子ですね！', '昨日より少し強くなりましたか？', '無理せず、撤退も作戦のうちですよ。'],
+  ['3日目！しずく、ちょっと多めです。', 'くじを引く日が楽しみですね！', '装備の見直しもおすすめです。'],
+  ['4日目。もう里の人気者ですね。', 'ミレイさんが「顔色いいね」って言ってましたよ。', '今日は新しい場所を覗いてみませんか？'],
+  ['5日目、しずくがまた増えますよ！', 'スキルのルート、迷ったら比較を見てみてください。', 'ボスの溜めの合図、見逃さないでくださいね。'],
+  ['6日目！明日は大当たりです！', 'あと1日で7日目ですよ、楽しみですね。', '明日のために、今日は塔にも挑戦してみては？'],
+  ['今日は7日目、大当たりだよ！', '7日目！いちばん多くもらえる日です！', 'おめでとうございます！とっておきの日ですよ！']
+];
+function loginLuluLine(p, day) {
+  const n = p.login.claims + 1;   // 今日を含めた累計日数
+  const lines = LOGIN_LULU[day] || LOGIN_LULU[0];
+  let t = day === 6 ? lines[0] : lines[p.login.claims % lines.length];
+  if (n === 30 || (n > 30 && n % 30 === 0)) t = `${n}日目！ずっと来てくれて、ありがとうございます。記念のしずく+${LOGIN_MILESTONE_BONUS}です！`;
+  else if (n % 10 === 0) t = `${n}日目の記念日です！これからもよろしくお願いします！`;
+  let extra = '';
+  try { const th = dailyTheme(); if (th && th.name) extra = ` 今日の限定ダンジョンは「${th.name}」です。`; } catch (e) {}
+  return `${t}（累計${n}日目）${extra}`;
+}
+const LOGIN_MILESTONE_BONUS = 10;
 function loginBonusPrompt() {
   const p = G.p; if (!p || loginBonusSkip() || (G.tutorial && !G.tutorial.done) || G._titleUp || G._storyUp || G.run) return;
   if (loginClaimed(p) || G.modalOpen) return;
   const day = p.login.claims % 7;
   const cells = LOGIN_REWARDS.map((n, i) => `<div class="lg-cell${i === LOGIN_REWARDS.length - 1 ? ' last' : ''}${i < day ? ' got' : i === day ? ' today' : ''}"><small>${i === LOGIN_REWARDS.length - 1 ? '✨ 7日目・大当たり ✨' : (i + 1) + '日目'}</small><b>💧${n}</b>${i < day ? '<span>✓</span>' : ''}</div>`).join('');
   const luluEx = day === LOGIN_REWARDS.length - 1 ? 'surprise' : 'joy', luluPng = NPC_PNG.guide[luluEx] || NPC_PNG.guide.normal;
-  const lulu = `<div class="lg-lulu"><img class="tut-lulu-img" src="${luluPng}" alt="" draggable="false"><div class="tut-say"><span class="tut-name">ルル</span><div class="tut-text">今日のログインボーナスはこれだよ！${day === LOGIN_REWARDS.length - 1 ? '<br>今日は7日目、大当たりだよ！' : ''}</div></div></div>`;
+  const lulu = `<div class="lg-lulu"><img class="tut-lulu-img" src="${luluPng}" alt="" draggable="false"><div class="tut-say"><span class="tut-name">ルル</span><div class="tut-text">今日のログインボーナスはこれだよ！<br>${esc(loginLuluLine(p, day))}</div></div></div>`;
   $('#m-sheet').innerHTML = `<h2 class="win" id="m-title">ログインボーナス</h2>${lulu}<p class="sub" style="margin:0 0 8px">毎日起動すると鐘のしずくがもらえます（休んでも途中から続けられます）。</p><div class="lg-grid">${cells}</div><p style="margin:10px 0 0">今日は <b>💧${LOGIN_REWARDS[day]}</b> をプレゼント！</p><div class="act"><button class="btn primary" data-act="loginClaim" id="m-login">受け取る</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
   setTimeout(() => { const b = $('#m-login'); if (b) b.focus(); }, 0);
 }
 function loginClaim() {
   const p = G.p; if (!p || loginClaimed(p)) { closeModal(); return; }
-  const n = LOGIN_REWARDS[p.login.claims % 7];
+  const total = p.login.claims + 1, mile = (total === 30 || (total > 30 && total % 30 === 0)) ? LOGIN_MILESTONE_BONUS : 0;
+  const n = LOGIN_REWARDS[p.login.claims % 7] + mile;
   p.login.last = todayStr(); p.login.claims++; ensureGacha(p).drops += n;
   try { save(); } catch (e) {}
   closeModal(); toast(`💧 鐘のしずく +${n} を受け取りました`);
@@ -11892,7 +12056,7 @@ window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save,
   checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
-  TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
+  STORY, queueStory, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
   maxHp, maxMp, playerAtk, playerDef, armorDef, skillMpCost, expNeed, renderAll, renderBattle, renderEnemy, save, load, equipBest, newPlayer, usePotion, scaleOf,
