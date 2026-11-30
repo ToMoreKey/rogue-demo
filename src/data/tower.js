@@ -84,6 +84,8 @@ const TOWER_TITLES = [
   { id: 't_dex_it', name: '蒐集家',       desc: '装備図鑑を全コンプリートで獲得' },
   { id: 'a_part1',   name: '魔王殺し',       desc: '実績「魔王殺し」で獲得' },
   { id: 'a_ending',  name: '世界の救済者',   desc: '実績「世界の救済者」で獲得' },
+  { id: 'a_six_end',   name: '鐘の継ぎ手',   desc: '実績「六人の継ぎ手」で獲得' },
+  { id: 'a_six_tower', name: '天蓋の継ぎ手', desc: '実績「六人の登攀者」で獲得' },
   { id: 'a_high',    name: '熟練の踏破者',   desc: '実績「熟練の踏破者」で獲得' },
   { id: 'a_extreme', name: '極めし者',       desc: '実績「極級完全制覇」で獲得' },
   { id: 'a_s9',      name: '創世の継承者',   desc: '実績「創世の継承者」で獲得' },

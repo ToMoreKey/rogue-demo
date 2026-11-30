@@ -310,6 +310,12 @@ function load() {
     p.routeNotice = routeRefund;
     syncActiveCharState(p);
     p.charms = num(s.charms, 0, 0, SMITH_RULE.charmMax);
+    p.charClear = {};
+    for (const id of CHAR_IDS) { const e = s.charClear && s.charClear[id]; p.charClear[id] = { ending: !!(e && e.ending), tower: e ? num(e.tower, 0, 0, 500) : 0 }; }
+    if (!s.charClear) {   // 旧セーブ: これまでの記録は、いま使っているキャラの分として引き継ぐ
+      const cur = p.charClear[s.skin] || p.charClear[CHAR_IDS[0]];
+      if (cur) { cur.ending = !!s.ending; cur.tower = num(s.tower && s.tower.best, 0, 0, 500); }
+    }
     p.hints = {}; if (s.hints && typeof s.hints === 'object') for (const k of ['status', 'shop', 'drop', 'guide']) if (s.hints[k]) p.hints[k] = true;
     if ((Number(s.lv) || 1) > 1 || (s.stats && Number(s.stats.runs) > 0)) p.hints.guide = true;   // 進行済みのセーブはルルの初回紹介を済ませた扱い
     // 演習場の前回記録（キャラ×防御条件ごと）。数値だけを検証して取り込む

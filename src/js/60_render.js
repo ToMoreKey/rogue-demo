@@ -2298,8 +2298,8 @@ function openDexModal(tab = 'enemies') {
           </div>`;
         }).join('')}</div></div>`;
     };
-    const allItReady = gotTotal === itemKeys.length;
-    body = `<div class="dex-gh"><span class="sub">入手 <b>${gotTotal} / ${itemKeys.length}</b></span>${rewardBtn('all_items', allItReady, '🪙100＋称号「蒐集家」')}</div>
+    const allItReady = gotTotal === itemKeys.length, it90Ready = gotTotal >= Math.ceil(itemKeys.length * 0.9);
+    body = `<div class="dex-gh"><span class="sub">入手 <b>${gotTotal} / ${itemKeys.length}</b></span>${rewardBtn('items_90', it90Ready, '🪙20＋守り札2（90%）')}${rewardBtn('all_items', allItReady, '🪙100＋称号「蒐集家」')}</div>
       ${dexBar(gotTotal, itemKeys.length, '装備図鑑')}${filterBar}
       <div class="dex-hint" id="dex-hint-box">未入手の装備をタップすると入手条件のヒントが表示されます。</div>
       <div class="dex-scroll">

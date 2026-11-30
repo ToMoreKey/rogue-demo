@@ -93,7 +93,11 @@ const DEX_FRAMES = [
   { id: 'f_vio',   rar: 1, name: '菫の額縁',     bd: '#a78bfa', bg: 'rgba(167,139,250,.10)', glow: 'rgba(167,139,250,.45)' },
   { id: 'f_ice',   rar: 2, name: '氷晶の額縁',   bd: '#7fd8ff', bg: 'rgba(127,216,255,.12)', glow: 'rgba(127,216,255,.65)' },
   { id: 'f_crim',  rar: 2, name: '紅蓮の額縁',   bd: '#ff5a6a', bg: 'rgba(255,90,106,.12)',  glow: 'rgba(255,90,106,.65)' },
-  { id: 'f_moon',  rar: 3, name: '月光の額縁',   bd: '#c8d4ff', bg: 'rgba(40,50,110,.35)',   glow: 'rgba(200,212,255,.75)' }
+  { id: 'f_moon',  rar: 3, name: '月光の額縁',   bd: '#c8d4ff', bg: 'rgba(40,50,110,.35)',   glow: 'rgba(200,212,255,.75)' },
+  { id: 'f_rust',  rar: 0, name: '錆鉄の額縁',   bd: '#a8642e', bg: 'rgba(120,70,40,.18)',   glow: 'rgba(168,100,46,.35)' },
+  { id: 'f_pine',  rar: 1, name: '松葉の額縁',   bd: '#3f9d6a', bg: 'rgba(40,110,80,.14)',   glow: 'rgba(63,157,106,.45)' },
+  { id: 'f_pearl', rar: 2, name: '真珠の額縁',   bd: '#f3e9ff', bg: 'rgba(230,215,255,.12)', glow: 'rgba(243,233,255,.65)' },
+  { id: 'f_aurora', rar: 3, name: '極光の額縁',  bd: '#6ff0c8', bg: 'rgba(60,40,120,.32)',   glow: 'rgba(111,240,200,.75)' }
 ];
 // 称号をチュートリアル等の既存の一覧に合流（装備・表示は既存の称号UIがそのまま使える）
 GACHA_TITLES.forEach(t => TOWER_TITLES.push(t));

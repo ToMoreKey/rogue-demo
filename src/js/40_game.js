@@ -758,6 +758,7 @@ function finishRun(result) {
     p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
     const isNewBest = reached > (p.tower.best || 0);
     if (isNewBest) p.tower.best = reached;
+    { const cc = charClearOf(p, p.skin); cc.tower = Math.max(cc.tower || 0, reached); }   // キャラ別の塔の最高階
     if (p.tower.best >= 10) queueStoryOnce(p, 'TWR');
     p.tower.coins += coins;
     p.tower.totalCoins += coins;
@@ -806,6 +807,7 @@ function finishRun(result) {
     clearSp = firstClear ? run.df.clearSp : 0;
     p.gold += clearGold; p.sp += clearSp; p.stats.clears++;
     p.cleared[run.d.id][run.df.id] = true;
+    if (run.d.id === 'O' && run.df.id === 'extreme') charClearOf(p, p.skin).ending = true;   // キャラ別の本編クリア記録
     queueStory(p, run.d.id, run.df.id, firstClear);
     if (SMITH_RULE.on && run.df.id === 'extreme' && SMITH_RULE.charmDungeons.includes(run.d.id) && rnd() < SMITH_RULE.charmDropChance) { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 1); addLog('🛡️ 鍛冶の守り札を手に入れた！', 'l-sys'); toast('🛡️ 鍛冶の守り札を手に入れた！'); }
     if (firstClear && FIRST_CLEAR_DROPS[run.df.id]) addDrops(FIRST_CLEAR_DROPS[run.df.id], '初踏破');
@@ -1229,6 +1231,11 @@ function claimDexReward(key) {
     }
     if (!req.every(k => itMap[k])) return { ok: false, reason: 'incomplete' };
     coins = 100; titleId = 't_dex_it';
+  } else if (key === 'items_90') {   // 装備図鑑 達成率90%
+    const req = [];
+    for (const sl of ['weapon', 'armor']) { for (const st of DEX_STARS) req.push(`${sl}_${st}`); for (const st of DEX_MYTHICS) req.push(`${sl}_m${st}`); }
+    if (req.filter(k => itMap[k]).length < Math.ceil(req.length * 0.9)) return { ok: false, reason: 'incomplete' };
+    coins = 20; p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 2);
   } else if (key && key.startsWith('grp_')) {
     const gid = key.slice(4);
     const g = groups.find(x => x.id === gid);
