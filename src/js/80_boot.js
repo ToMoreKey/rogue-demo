@@ -99,25 +99,34 @@ window.__rogue = {
 /* 端末の戻るボタン（Android）: 開いている画面を閉じる → 施設なら広場 → 他タブなら街タブ。街の広場で押すと1回目は案内、2回目でアプリ終了。
    履歴に番兵を1つ積み、popstate で受けて積み直す（PWA/Capacitor 共通、追加プラグイン不要） */
 let backArm = 0, backSent = true, backTouched = false;
+// 戻る操作の共通処理。'ok'=処理した / 'warn'=終了の案内を出した / 'exit'=アプリを終了してよい
+function handleBack() {
+  if (G.modalOpen) { closeModal(); return 'ok'; }
+  if (G.tutorial && !G.tutorial.done) return 'ok';
+  if (G.view === 'town') {
+    if (G.townView && G.townView !== 'plaza') { ACTS.nav({ v: 'town' }); return 'ok'; }
+    if (Date.now() - backArm < 2500) return 'exit';
+    backArm = Date.now(); toast('もう一度「戻る」でアプリを終了します'); return 'warn';
+  }
+  ACTS.nav({ v: 'town' }); return 'ok';
+}
 function initBackButton() {
   try {
+    // アプリ版（Capacitor + @capacitor/app）: 戻るボタンを直接受け取る
+    const C = window.Capacitor, AP = C && (C.registerPlugin ? C.registerPlugin('App') : (C.Plugins && C.Plugins.App));
+    if (C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && AP && AP.addListener) {
+      AP.addListener('backButton', () => { if (handleBack() === 'exit') { try { AP.exitApp(); } catch (e) {} } });
+      return;
+    }
+    // Web/PWA: 履歴に番兵を積み、popstate で受ける（操作なしで積んだ履歴は飛ばされるので最初のタップで積む）
     const keep = () => { try { history.pushState({ rg: 1 }, ''); backSent = true; } catch (e) {} };
     history.replaceState({ rg: 0 }, ''); backSent = false;
-    // ブラウザは「操作なしで積んだ履歴」を戻るで飛ばすため、最初のタップ時に番兵を積む
     const first = () => { backTouched = true; if (!backSent) keep(); };
     ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, first, { capture: true, passive: true }));
     window.addEventListener('popstate', () => {
       backSent = false;
-      if (G.modalOpen) { closeModal(); keep(); return; }
-      if (G.tutorial && !G.tutorial.done) { keep(); return; }
-      if (G.view === 'town') {
-        if (G.townView && G.townView !== 'plaza') { ACTS.nav({ v: 'town' }); keep(); return; }
-        backArm = Date.now(); toast('もう一度「戻る」でアプリを終了します');   // 番兵は積み直さない → 2回目はOSの戻る（終了）
-        return;
-      }
-      ACTS.nav({ v: 'town' }); keep();
+      if (handleBack() !== 'warn') keep();   // 終了の案内中は積み直さない → 2回目はOSの戻る（終了）
     });
-    // 番兵が無くなっていて、終了待ちの時間も過ぎたら積み直す（広場以外へ移ったとき等）
     setInterval(() => { if (backTouched && !backSent && Date.now() - backArm > 2500) keep(); }, 400);
   } catch (e) {}
 }
