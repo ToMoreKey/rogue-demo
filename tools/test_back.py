@@ -26,4 +26,4 @@ with sync_playwright() as pw:
     check('モーダル→戻るで閉じる', pg.evaluate("()=>!window.G.modalOpen") and pg.evaluate("()=>window.G.view")=='town')
     check('エラーなし', not errs, errs)
     b.close()
-sys.exit(1 if FAILS else 0)
+print("RESULT:", "OK" if FAILS == 0 else "NG"); sys.exit(1 if FAILS else 0)
