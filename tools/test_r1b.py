@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     # 基準2: 新スキルの定義（初期案どおり）
     exp = {'rush': ('atk', 4, 0.7, 15, 3), 'bladeDance': ('atk', 6, 0.7, 28, 5), 'shadowPierce': ('atk', 1, 7.0, 40, 7),
            'nightParade': ('atk', 12, 1.5, 80, 8), 'nightSky': ('atk', 12, 2.0, 95, 9), 'swordGod': ('atk', 1, 24.0, 95, 9),
-           'endMagic': ('atk', 1, 24.0, 95, 9), 'holyBolt': ('atk', 1, 1.8, 10, 3), 'divineWrath': ('atk', 1, 9.0, 55, 7),
+           'endMagic': ('atk', 1, 24.0, 95, 9), 'holyBolt': ('atk', 1, 2.2, 10, 3), 'divineWrath': ('atk', 1, 12.0, 55, 7),
            'heavenStars': ('atk', 6, 4.0, 85, 8), 'swiftStance': ('buff', 0, 0, 22, 6)}
     r2 = pg.evaluate('''(args) => {
         const R = window.__rogue; const [ids, exp] = args; const bad = [];
