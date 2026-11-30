@@ -14,9 +14,9 @@ const WEEKLY_CFG = {
   streakEvery: 4, streakCharms: 3, streakTitle: 'a_weekly'                               // 連続クリア（4週で称号、以降4週ごとに守り札）
 };
 const WEEKLY_MODS = [
-  { id: 'nopot',  name: '薬なし',     icon: '🚫', desc: '薬が使えない' },
+  { id: 'nopot',  name: '薬なし',     icon: '🚫', desc: '薬が使えない（敵は弱め・階層ごとにHPが25%回復）', floorHeal: 0.25, mulAdj: 0.75 },
   { id: 'small',  name: '小さな体',   icon: '🐁', desc: '最大HPが半分', hpMult: 0.5 },
-  { id: 'turns',  name: '制限ターン', icon: '⏳', desc: '戦闘の全体ターン数に上限（400ターン。超えると失敗）', turnCap: 400 },
+  { id: 'turns',  name: '制限ターン', icon: '⏳', desc: '戦闘の全体ターン数に上限（150ターン。超えると失敗）', turnCap: 150 },
   { id: 'noprop', name: '装備封印',   icon: '🔒', desc: '武器の特性が効かない', noProps: true }
 ];
 // 塔の週間到達報酬（その週の最高到達階。1週につき各1回）

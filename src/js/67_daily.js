@@ -98,7 +98,8 @@ function renderDailyCard(p) {
 // 週番号（月曜0時で切り替わる。端末の日付基準）
 function weekIndex(date = new Date()) { const dayNum = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000); return Math.floor((dayNum - 4) / 7); }
 const weeklyModOf = wk => WEEKLY_MODS[((wk % WEEKLY_MODS.length) + WEEKLY_MODS.length) % WEEKLY_MODS.length];
-const weeklySrcOf = wk => DAILY_THEMES[((wk % DAILY_THEMES.length) + DAILY_THEMES.length) % DAILY_THEMES.length];
+const WEEKLY_SRC = ['L', 'M', 'N', 'O'];
+const weeklySrcOf = wk => { const th = DAILY_THEMES[((wk % DAILY_THEMES.length) + DAILY_THEMES.length) % DAILY_THEMES.length]; return Object.assign({}, th, { src: WEEKLY_SRC[((wk % WEEKLY_SRC.length) + WEEKLY_SRC.length) % WEEKLY_SRC.length] }); };
 // 週課の走行中（終了前）だけ、条件を返す
 function weeklyMod() { const r = G.run; return r && r.daily && r.daily.weekly && !r.daily.weekly.done ? r.daily.weekly.mod : null; }
 const weeklyHpMult = () => { const m = weeklyMod(); return m && m.hpMult ? m.hpMult : 1; };
@@ -140,7 +141,7 @@ function startWeeklyRun() {
   G.run = {
     d, df: DIFFS[1], floors: WEEKLY_CFG.floors, floor: 0, cleared: 0, phase: 'next', enemy: null, queued: null, guard: 0,
     gold: 0, sp: 0, items: [], potions: { hp: 0, mp: 0 }, kills: 0, startLv: p.lv, skKey: '', skillCt: {}, turns: 0,
-    daily: { theme: th, dfx, df: 'weekly', S0: dailyScale(p, DAILY_DIFFS[1].id) * WEEKLY_CFG.mul, expM: 1, goldM: 1, weekly: { mod, done: false } }
+    daily: { theme: th, dfx, df: 'weekly', S0: dailyScale(p, DAILY_DIFFS[1].id) * WEEKLY_CFG.mul * (mod.mulAdj || 1), expM: 1, goldM: 1, weekly: { mod, done: false } }
   };
   G.run.snap = statSnap(p);
   p.hp = Math.min(p.hp, maxHp(p)); p.mp = Math.min(p.mp, maxMp(p));
