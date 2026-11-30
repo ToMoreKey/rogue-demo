@@ -7,7 +7,7 @@ import argparse, json, os
 
 BOT = r"""
 ({seed, mode, blessMode, charId, route, slotMode})=>{
- const R=window.__rogue; let s=seed; R.setRng(()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296});
+ const R=window.__rogue; R.SMITH_RULE.on=false; let s=seed; R.setRng(()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296});
  R.setHeadless(true); R.noTimer(true);
  const G=window.G; G.tutorial=null; G.opts.autoEquip=true; /* BOTは常に最強装備に切替える理想的プレイヤーとして動かす */ G._charSelectOpen=false; G.p=R.newPlayer();
  const RT=route||'a';

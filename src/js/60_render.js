@@ -99,6 +99,12 @@ function renderPlaza() {
     <div class="panel" style="text-align:center"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
 }
 
+// 強化の注意書き（失敗時に★が下がる可能性）
+function smithRiskHtml(it) {
+  if (!SMITH_RULE.on || it.star >= SMITH_MAX_STAR) return '';
+  const c = smithChance(it), down = Math.round((1 - c.rate) * (1 - c.keep) * 100);
+  return c.rate >= 1 ? '' : `<span class="sub" style="font-size:11px;align-self:center">${c.pity ? `救済+${Math.round(c.pity * 100)}%・` : ''}失敗${Math.round((1 - c.rate) * 100)}%${down > 0 ? `（★ダウン${down}%）` : '（★は下がらない）'}</span>`;
+}
 function renderFacility(fac) {
   const p = G.p;
   let content = '';
@@ -178,12 +184,17 @@ function renderFacility(fac) {
       return `<div class="smith-item">
         <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}${maxed ? '' : '☆'.repeat(SMITH_MAX_STAR - it.star)}</span><span class="sub" style="margin-left:4px">${loc}</span></div>
         <div class="it-meta"><span class="rc r${it.rarity}">${RARITY[it.rarity].name}</span>${it.slot === 'acc' ? `<span><b>${accText(it)}</b></span>` : `<span>戦力 <b>${fmt(gearPower(it))}</b></span>`}${itemProps(it).map(k => `<span class="badge ${k}">${propMeta(it.slot, k)?.name || k}</span>`).join('')}<span>${maxed ? '<b>MAX強化済み</b>' : `強化費用 <b>${fmt(cost)}G</b>${stReq ? ` ＋ <span style="color:${stReq.color}">${stReq.name} ×1</span>（所持:${p.stones[stReq.id] || 0}）` : ''}`}</span></div>
-        <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化</button>`}${it.slot === 'weapon' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>再鍛造 (${fmt(rfCost)}G)</button>` : ''}</div>
+        <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化（成功${Math.round(smithChance(it).rate * 100)}%）</button>${smithRiskHtml(it)}`}${it.slot === 'weapon' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>再鍛造 (${fmt(rfCost)}G)</button>` : ''}</div>
       </div>`;
     }).join('') : '<p class="empty">強化できる装備がありません。</p>';
     content = `
       <h2>鍛冶屋「鉄の大地」</h2>
       <p class="sub">Gold と強化石を使って、武器・防具・アクセサリーを強化します。★3→4初級石、★4→5中級石、★5→6上級石、★6→7時の欠片が必要です。</p>
+      <p class="sub" style="margin-top:4px">強化には<b>失敗</b>があります（石とGoldは消費）。★5以降の失敗では、★が1つ下がることがあります。失敗が続くと成功率が少し上がります。</p>
+      <div class="smith-item" style="margin-top:8px"><div class="it-h"><span class="it-name">🛡️ 鍛冶の守り札</span><span class="sub" style="margin-left:auto">所持 <b>${p.charms || 0}</b> 枚</span></div>
+        <div class="it-meta"><span>使うと、失敗しても★が下がりません（★が下がる場面だけ1枚消費）。L〜Oの極級クリアで10%、広告でも入手できます。</span></div>
+        <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-act="toggleCharm" ${G.useCharm ? 'checked' : ''} ${(p.charms || 0) > 0 ? '' : 'disabled'}> 守り札を使う</label></div>
+        ${adButtonHtml('charm')}</div>
       <div id="smith-items" class="stack" style="gap:8px;margin-top:8px">${smithHTML}</div>`;
   } else if (fac === 'bank') {
     content = `

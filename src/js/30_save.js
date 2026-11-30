@@ -163,6 +163,7 @@ function cleanItem(it) {
   const props = [...new Set(rawPs.filter(k => dict[k]))];
   const o = { id: Number(it.id) || 0, slot, star, rarity, roll: clamp(roll, 0.5, 1), prop: props[0] || null, props, locked: !!it.locked };
   if (slot === 'acc') o.kind = it.kind;
+  const fl = Math.floor(Number(it.fail)); if (fl > 0) o.fail = Math.min(fl, 20);   // 強化の連続失敗数（救済用）
   return o;
 }
 function load() {
@@ -307,6 +308,7 @@ function load() {
     }
     p.routeNotice = routeRefund;
     syncActiveCharState(p);
+    p.charms = num(s.charms, 0, 0, SMITH_RULE.charmMax);
     p.hints = {}; if (s.hints && typeof s.hints === 'object') for (const k of ['status', 'shop', 'drop', 'guide']) if (s.hints[k]) p.hints[k] = true;
     if ((Number(s.lv) || 1) > 1 || (s.stats && Number(s.stats.runs) > 0)) p.hints.guide = true;   // 進行済みのセーブはルルの初回紹介を済ませた扱い
     // 演習場の前回記録（キャラ×防御条件ごと）。数値だけを検証して取り込む

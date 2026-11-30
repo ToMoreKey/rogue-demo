@@ -60,6 +60,15 @@ const ARMOR_STAR5_NAMES = {
 // 装備の最大★（データ定義上限） / 鍛冶屋での強化上限（★9は創世の欠片で強化解放）
 const MAX_STAR = WEAPON_BASE.length - 1;
 const SMITH_MAX_STAR = 9;
+// 鍛冶屋の強化は確率制。rate[現在★]=成功率（★1〜2は100%）、keep[現在★]=失敗時に★維持になる確率（★4以下は常に維持）。
+// 連続失敗ごとに成功率 +pityStep（上限 pityCap、装備ごと）。守り札を使うと失敗しても★維持（★が下がる場面だけ1枚消費）。
+const SMITH_RULE = {
+  on: true,
+  rate: { 3: 0.97, 4: 0.93, 5: 0.85, 6: 0.39, 7: 0.35, 8: 0.30 },
+  keep: { 5: 0.6, 6: 0.5, 7: 0.4, 8: 0.3 },
+  pityStep: 0.05, pityCap: 0.25,
+  charmMax: 99, charmDropChance: 0.10, charmDungeons: ['L', 'M', 'N', 'O']   // 守り札: 後半(L〜O)の極級クリアで10%
+};
 const MAX_RARITY = RARITY.length - 1;
 const PREFIX = ['', '上質な', '名工の', '伝説の', '神話の'];
 // ショップ販売品（薬・強化石）

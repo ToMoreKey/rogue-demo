@@ -1141,7 +1141,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v203';
+const APP_VERSION = 'rogue-v204';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1220,6 +1220,15 @@ const ARMOR_STAR5_NAMES = {
 // 装備の最大★（データ定義上限） / 鍛冶屋での強化上限（★9は創世の欠片で強化解放）
 const MAX_STAR = WEAPON_BASE.length - 1;
 const SMITH_MAX_STAR = 9;
+// 鍛冶屋の強化は確率制。rate[現在★]=成功率（★1〜2は100%）、keep[現在★]=失敗時に★維持になる確率（★4以下は常に維持）。
+// 連続失敗ごとに成功率 +pityStep（上限 pityCap、装備ごと）。守り札を使うと失敗しても★維持（★が下がる場面だけ1枚消費）。
+const SMITH_RULE = {
+  on: true,
+  rate: { 3: 0.97, 4: 0.93, 5: 0.85, 6: 0.39, 7: 0.35, 8: 0.30 },
+  keep: { 5: 0.6, 6: 0.5, 7: 0.4, 8: 0.3 },
+  pityStep: 0.05, pityCap: 0.25,
+  charmMax: 99, charmDropChance: 0.10, charmDungeons: ['L', 'M', 'N', 'O']   // 守り札: 後半(L〜O)の極級クリアで10%
+};
 const MAX_RARITY = RARITY.length - 1;
 const PREFIX = ['', '上質な', '名工の', '伝説の', '神話の'];
 // ショップ販売品（薬・強化石）
@@ -3868,7 +3877,7 @@ function syncActiveCharState(p) {
 function newPlayer() {
   const stones = {}; for (const st of STONES) stones[st.id] = 0;
   const chars = makeDefaultChars();
-  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
+  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, charms: 0, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
   p.weapon = mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 });
   p.armor = mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 });
   p.hp = maxHp(p); p.mp = maxMp(p);
@@ -4124,6 +4133,7 @@ function cleanItem(it) {
   const props = [...new Set(rawPs.filter(k => dict[k]))];
   const o = { id: Number(it.id) || 0, slot, star, rarity, roll: clamp(roll, 0.5, 1), prop: props[0] || null, props, locked: !!it.locked };
   if (slot === 'acc') o.kind = it.kind;
+  const fl = Math.floor(Number(it.fail)); if (fl > 0) o.fail = Math.min(fl, 20);   // 強化の連続失敗数（救済用）
   return o;
 }
 function load() {
@@ -4268,6 +4278,7 @@ function load() {
     }
     p.routeNotice = routeRefund;
     syncActiveCharState(p);
+    p.charms = num(s.charms, 0, 0, SMITH_RULE.charmMax);
     p.hints = {}; if (s.hints && typeof s.hints === 'object') for (const k of ['status', 'shop', 'drop', 'guide']) if (s.hints[k]) p.hints[k] = true;
     if ((Number(s.lv) || 1) > 1 || (s.stats && Number(s.stats.runs) > 0)) p.hints.guide = true;   // 進行済みのセーブはルルの初回紹介を済ませた扱い
     // 演習場の前回記録（キャラ×防御条件ごと）。数値だけを検証して取り込む
@@ -6074,6 +6085,7 @@ function finishRun(result) {
     p.gold += clearGold; p.sp += clearSp; p.stats.clears++;
     p.cleared[run.d.id][run.df.id] = true;
     queueStory(p, run.d.id, run.df.id, firstClear);
+    if (SMITH_RULE.on && run.df.id === 'extreme' && SMITH_RULE.charmDungeons.includes(run.d.id) && rnd() < SMITH_RULE.charmDropChance) { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 1); addLog('🛡️ 鍛冶の守り札を手に入れた！', 'l-sys'); toast('🛡️ 鍛冶の守り札を手に入れた！'); }
     if (firstClear && FIRST_CLEAR_DROPS[run.df.id]) addDrops(FIRST_CLEAR_DROPS[run.df.id], '初踏破');
     p.hp = maxHp(p);  // 街帰還: HP全回復
   } else if (result === 'retreat') {
@@ -6262,6 +6274,14 @@ function resetAllTrees() {
   p.hp = Math.min(maxHp(p), p.hp); p.mp = Math.min(maxMp(p), p.mp);
   save(); toast(`全ツリーをリセットした（SP +${info.sp} 返還）`); renderHUD(); renderStatus();
 }
+// 強化の成功率（連続失敗の救済込み）と、失敗時に★維持になる確率
+function smithChance(it) {
+  const R = SMITH_RULE;
+  if (!R.on) return { base: 1, rate: 1, keep: 1, pity: 0 };
+  const base = R.rate[it.star] != null ? R.rate[it.star] : 1;
+  const pity = Math.min(R.pityCap, R.pityStep * (it.fail || 0));
+  return { base, rate: Math.min(1, base + (base < 1 ? pity : 0)), keep: it.star <= 4 ? 1 : (R.keep[it.star] != null ? R.keep[it.star] : 0), pity: base < 1 ? pity : 0 };
+}
 function smithUpgrade(id) {
   const p = G.p;
   const it = allGear(p).find(x => x.id === Number(id));
@@ -6278,12 +6298,26 @@ function smithUpgrade(id) {
     p.stones[stoneId]--;
   }
   p.gold -= cost;
-  it.star++;
-  if (it.star >= 9) npcReact('smith', 'surprise');
-  recordDexItem(p, it);
-  checkAchievements('item');
+  const ch = smithChance(it);
+  if (!SMITH_RULE.on || rnd() < ch.rate) {
+    it.star++; delete it.fail;
+    if (it.star >= 9) npcReact('smith', 'surprise');
+    recordDexItem(p, it);
+    checkAchievements('item');
+    save();
+    toast(`${itemName(it)} を ★${it.star} に強化した！`);
+    renderAll();
+    return;
+  }
+  // 失敗: 石とゴールドは消費済み。★は維持か、1つ下がる（守り札で下がらない）
+  it.fail = (it.fail || 0) + 1;
+  let msg;
+  if (rnd() < ch.keep) msg = `強化に失敗…（★${it.star} のまま）`;
+  else if (G.useCharm && (p.charms || 0) > 0) { p.charms--; msg = `強化に失敗…守り札が★ダウンを防いだ（★${it.star} のまま・残り${p.charms}枚）`; }
+  else { it.star--; msg = `強化に失敗…★が ★${it.star} に下がった`; }
+  if (G.useCharm && !(p.charms > 0)) G.useCharm = false;
   save();
-  toast(`${itemName(it)} を ★${it.star} に強化した！`);
+  toast(msg);
   renderAll();
 }
 function smithReforge(id) {
@@ -6937,6 +6971,7 @@ const ACTS = {
     renderFxDebugArena();
     renderFxDebugControls();
   },
+  toggleCharm(d) { G.useCharm = !G.useCharm; if (G.useCharm && !((G.p.charms || 0) > 0)) G.useCharm = false; renderTown(); },
   smithUpgrade(d) { smithUpgrade(d.id); },
   smithReforge(d) { smithReforge(d.id); },
   buyShop(d) { buyShopItem(d.id); },
@@ -7389,6 +7424,12 @@ function renderPlaza() {
     <div class="panel" style="text-align:center"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
 }
 
+// 強化の注意書き（失敗時に★が下がる可能性）
+function smithRiskHtml(it) {
+  if (!SMITH_RULE.on || it.star >= SMITH_MAX_STAR) return '';
+  const c = smithChance(it), down = Math.round((1 - c.rate) * (1 - c.keep) * 100);
+  return c.rate >= 1 ? '' : `<span class="sub" style="font-size:11px;align-self:center">${c.pity ? `救済+${Math.round(c.pity * 100)}%・` : ''}失敗${Math.round((1 - c.rate) * 100)}%${down > 0 ? `（★ダウン${down}%）` : '（★は下がらない）'}</span>`;
+}
 function renderFacility(fac) {
   const p = G.p;
   let content = '';
@@ -7468,12 +7509,17 @@ function renderFacility(fac) {
       return `<div class="smith-item">
         <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}${maxed ? '' : '☆'.repeat(SMITH_MAX_STAR - it.star)}</span><span class="sub" style="margin-left:4px">${loc}</span></div>
         <div class="it-meta"><span class="rc r${it.rarity}">${RARITY[it.rarity].name}</span>${it.slot === 'acc' ? `<span><b>${accText(it)}</b></span>` : `<span>戦力 <b>${fmt(gearPower(it))}</b></span>`}${itemProps(it).map(k => `<span class="badge ${k}">${propMeta(it.slot, k)?.name || k}</span>`).join('')}<span>${maxed ? '<b>MAX強化済み</b>' : `強化費用 <b>${fmt(cost)}G</b>${stReq ? ` ＋ <span style="color:${stReq.color}">${stReq.name} ×1</span>（所持:${p.stones[stReq.id] || 0}）` : ''}`}</span></div>
-        <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化</button>`}${it.slot === 'weapon' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>再鍛造 (${fmt(rfCost)}G)</button>` : ''}</div>
+        <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化（成功${Math.round(smithChance(it).rate * 100)}%）</button>${smithRiskHtml(it)}`}${it.slot === 'weapon' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>再鍛造 (${fmt(rfCost)}G)</button>` : ''}</div>
       </div>`;
     }).join('') : '<p class="empty">強化できる装備がありません。</p>';
     content = `
       <h2>鍛冶屋「鉄の大地」</h2>
       <p class="sub">Gold と強化石を使って、武器・防具・アクセサリーを強化します。★3→4初級石、★4→5中級石、★5→6上級石、★6→7時の欠片が必要です。</p>
+      <p class="sub" style="margin-top:4px">強化には<b>失敗</b>があります（石とGoldは消費）。★5以降の失敗では、★が1つ下がることがあります。失敗が続くと成功率が少し上がります。</p>
+      <div class="smith-item" style="margin-top:8px"><div class="it-h"><span class="it-name">🛡️ 鍛冶の守り札</span><span class="sub" style="margin-left:auto">所持 <b>${p.charms || 0}</b> 枚</span></div>
+        <div class="it-meta"><span>使うと、失敗しても★が下がりません（★が下がる場面だけ1枚消費）。L〜Oの極級クリアで10%、広告でも入手できます。</span></div>
+        <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-act="toggleCharm" ${G.useCharm ? 'checked' : ''} ${(p.charms || 0) > 0 ? '' : 'disabled'}> 守り札を使う</label></div>
+        ${adButtonHtml('charm')}</div>
       <div id="smith-items" class="stack" style="gap:8px;margin-top:8px">${smithHTML}</div>`;
   } else if (fac === 'bank') {
     content = `
@@ -11963,7 +12009,7 @@ const MONET_PRODUCTS = [
   { id: 'bundle', name: 'お得セット', icon: '🎁', desc: '4倍速＋広告スキップのセット（買い切り）' }
 ];
 const BUNDLE_INCLUDES = ['speed4', 'adfree'];
-const AD_CFG = { dropsPerDay: 3, dropsReward: 1, dailyPerDay: 1 };
+const AD_CFG = { dropsPerDay: 3, dropsReward: 1, dailyPerDay: 1, charmPerDay: 2 };
 const monetProduct = id => MONET_PRODUCTS.find(x => x.id === id);
 function monetMode() {
   try { if (IS_DEV_BUILD && /[?&]monet=mock\b/.test(location.search)) return 'mock'; } catch (e) {}   // テスト版のみ。本番ビルドでは無視する
@@ -11974,8 +12020,8 @@ function ensureIap(p) {
   if (!p.iap || typeof p.iap !== 'object') p.iap = {};
   for (const x of MONET_PRODUCTS) p.iap[x.id] = p.iap[x.id] === true;
   if (!p.ads || typeof p.ads !== 'object') p.ads = {};
-  if (p.ads.date !== todayStr()) { p.ads.date = todayStr(); p.ads.drops = 0; p.ads.daily = 0; }
-  p.ads.drops = Math.max(0, Math.floor(Number(p.ads.drops) || 0)); p.ads.daily = Math.max(0, Math.floor(Number(p.ads.daily) || 0));
+  if (p.ads.date !== todayStr()) { p.ads.date = todayStr(); p.ads.drops = 0; p.ads.daily = 0; p.ads.charm = 0; }
+  p.ads.drops = Math.max(0, Math.floor(Number(p.ads.drops) || 0)); p.ads.daily = Math.max(0, Math.floor(Number(p.ads.daily) || 0)); p.ads.charm = Math.max(0, Math.floor(Number(p.ads.charm) || 0));
   return p;
 }
 // 所有しているか（ウェブ版は常に所有扱い）
@@ -12064,7 +12110,7 @@ function monetShopHtml(inTown) {
 function openMonetShop() { $('#m-sheet').innerHTML = '<h2 id="m-title">💎 ショップ</h2><div class="stack" style="gap:8px">' + monetShopHtml() + '</div>'; $('#modal').hidden = false; G.modalOpen = true; }
 
 // ---------- リワード広告 ----------
-function adLeft(kind) { const a = ensureIap(G.p).ads; return Math.max(0, (kind === 'drops' ? AD_CFG.dropsPerDay : AD_CFG.dailyPerDay) - (a[kind] || 0)); }
+function adLeft(kind) { const a = ensureIap(G.p).ads; return Math.max(0, (kind === 'drops' ? AD_CFG.dropsPerDay : kind === 'charm' ? AD_CFG.charmPerDay : AD_CFG.dailyPerDay) - (a[kind] || 0)); }
 async function monetReward(kind) {
   if (!monetAdsOn() || adLeft(kind) <= 0) return;
   if (G._adBusy) return; G._adBusy = true;
@@ -12073,6 +12119,7 @@ async function monetReward(kind) {
     if (!ok) { toast('広告を最後まで見られませんでした'); return; }
     const p = G.p, a = ensureIap(p).ads;
     if (kind === 'drops') { ensureGacha(p).drops += AD_CFG.dropsReward; a.drops++; toast(`💧 鐘のしずく +${AD_CFG.dropsReward}`); }
+    else if (kind === 'charm') { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 1); a.charm++; toast('🛡️ 鍛冶の守り札 +1'); }
     else if (kind === 'daily') { const d = ensureDaily(p); d.used = Math.max(0, d.used - 1); a.daily++; toast('限定ダンジョンの挑戦回数 +1'); }
     save(); renderAll();
   } finally { G._adBusy = false; }
@@ -12080,7 +12127,7 @@ async function monetReward(kind) {
 function adButtonHtml(kind) {
   if (!monetAdsOn()) return '';
   const left = adLeft(kind), skip = ownsIap('adfree');
-  const label = kind === 'drops' ? `鐘のしずく +${AD_CFG.dropsReward}` : '挑戦回数 +1';
+  const label = kind === 'drops' ? `鐘のしずく +${AD_CFG.dropsReward}` : kind === 'charm' ? '鍛冶の守り札 +1' : '挑戦回数 +1';
   return `<button class="btn small wide" data-act="monetReward" data-kind="${kind}" ${left > 0 ? '' : 'disabled'}>${skip ? '🎁' : '📺'} ${skip ? '受け取る' : '広告を見て'}：${label}（今日 あと${left}回）</button>`;
 }
 /* ================= tutorial ================= */
@@ -12421,7 +12468,7 @@ function boot() {
 window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
-  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, smithUpgrade, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,

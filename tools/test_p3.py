@@ -140,10 +140,10 @@ with sync_playwright() as pw:
         const w7 = R.genItem(R.DIFFS[4], false, 'weapon', 7, 7);
         G.p.weapon = w7;
         G.p.stones.stone_core = 5;
-        R.smithUpgrade(w7.id);
+        R.SMITH_RULE.on = false; R.smithUpgrade(w7.id);
         const starAfter = w7.star;
         const name8 = R.itemName(w7);
-        R.smithUpgrade(w7.id);
+        R.SMITH_RULE.on = false; R.smithUpgrade(w7.id);
         const starAfter2 = w7.star;
         const shopHasCore = R.SHOP_ITEMS.some(s => s.id === 'stone_core' || (s.desc && s.desc.includes('機神の核')));
         return { dropH, dropI, starAfter, name8, upAgain: starAfter2 > 8, shopHasCore };

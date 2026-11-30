@@ -137,9 +137,9 @@ with sync_playwright() as pw:
         const w6 = R.genItem(R.DIFFS[4], false, 'weapon', 6, 6);
         G.p.weapon = w6;
         G.p.stones.stone_time = 5;
-        R.smithUpgrade(w6.id);
+        R.SMITH_RULE.on = false; R.smithUpgrade(w6.id);
         const starAfter = w6.star;
-        R.smithUpgrade(w6.id);
+        R.SMITH_RULE.on = false; R.smithUpgrade(w6.id);
         const starAfter2 = w6.star;
         const shopHasStone = R.SHOP_ITEMS.some(s => s.id === 'stone_time' || (s.desc && s.desc.includes('時の欠片')));
         return { droppedTimeStone, upOk: starAfter === 7, starAfter, upAgain: starAfter2 > 7, shopHasStone };

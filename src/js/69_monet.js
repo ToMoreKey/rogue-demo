@@ -10,7 +10,7 @@ const MONET_PRODUCTS = [
   { id: 'bundle', name: 'お得セット', icon: '🎁', desc: '4倍速＋広告スキップのセット（買い切り）' }
 ];
 const BUNDLE_INCLUDES = ['speed4', 'adfree'];
-const AD_CFG = { dropsPerDay: 3, dropsReward: 1, dailyPerDay: 1 };
+const AD_CFG = { dropsPerDay: 3, dropsReward: 1, dailyPerDay: 1, charmPerDay: 2 };
 const monetProduct = id => MONET_PRODUCTS.find(x => x.id === id);
 function monetMode() {
   try { if (IS_DEV_BUILD && /[?&]monet=mock\b/.test(location.search)) return 'mock'; } catch (e) {}   // テスト版のみ。本番ビルドでは無視する
@@ -21,8 +21,8 @@ function ensureIap(p) {
   if (!p.iap || typeof p.iap !== 'object') p.iap = {};
   for (const x of MONET_PRODUCTS) p.iap[x.id] = p.iap[x.id] === true;
   if (!p.ads || typeof p.ads !== 'object') p.ads = {};
-  if (p.ads.date !== todayStr()) { p.ads.date = todayStr(); p.ads.drops = 0; p.ads.daily = 0; }
-  p.ads.drops = Math.max(0, Math.floor(Number(p.ads.drops) || 0)); p.ads.daily = Math.max(0, Math.floor(Number(p.ads.daily) || 0));
+  if (p.ads.date !== todayStr()) { p.ads.date = todayStr(); p.ads.drops = 0; p.ads.daily = 0; p.ads.charm = 0; }
+  p.ads.drops = Math.max(0, Math.floor(Number(p.ads.drops) || 0)); p.ads.daily = Math.max(0, Math.floor(Number(p.ads.daily) || 0)); p.ads.charm = Math.max(0, Math.floor(Number(p.ads.charm) || 0));
   return p;
 }
 // 所有しているか（ウェブ版は常に所有扱い）
@@ -111,7 +111,7 @@ function monetShopHtml(inTown) {
 function openMonetShop() { $('#m-sheet').innerHTML = '<h2 id="m-title">💎 ショップ</h2><div class="stack" style="gap:8px">' + monetShopHtml() + '</div>'; $('#modal').hidden = false; G.modalOpen = true; }
 
 // ---------- リワード広告 ----------
-function adLeft(kind) { const a = ensureIap(G.p).ads; return Math.max(0, (kind === 'drops' ? AD_CFG.dropsPerDay : AD_CFG.dailyPerDay) - (a[kind] || 0)); }
+function adLeft(kind) { const a = ensureIap(G.p).ads; return Math.max(0, (kind === 'drops' ? AD_CFG.dropsPerDay : kind === 'charm' ? AD_CFG.charmPerDay : AD_CFG.dailyPerDay) - (a[kind] || 0)); }
 async function monetReward(kind) {
   if (!monetAdsOn() || adLeft(kind) <= 0) return;
   if (G._adBusy) return; G._adBusy = true;
@@ -120,6 +120,7 @@ async function monetReward(kind) {
     if (!ok) { toast('広告を最後まで見られませんでした'); return; }
     const p = G.p, a = ensureIap(p).ads;
     if (kind === 'drops') { ensureGacha(p).drops += AD_CFG.dropsReward; a.drops++; toast(`💧 鐘のしずく +${AD_CFG.dropsReward}`); }
+    else if (kind === 'charm') { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 1); a.charm++; toast('🛡️ 鍛冶の守り札 +1'); }
     else if (kind === 'daily') { const d = ensureDaily(p); d.used = Math.max(0, d.used - 1); a.daily++; toast('限定ダンジョンの挑戦回数 +1'); }
     save(); renderAll();
   } finally { G._adBusy = false; }
@@ -127,6 +128,6 @@ async function monetReward(kind) {
 function adButtonHtml(kind) {
   if (!monetAdsOn()) return '';
   const left = adLeft(kind), skip = ownsIap('adfree');
-  const label = kind === 'drops' ? `鐘のしずく +${AD_CFG.dropsReward}` : '挑戦回数 +1';
+  const label = kind === 'drops' ? `鐘のしずく +${AD_CFG.dropsReward}` : kind === 'charm' ? '鍛冶の守り札 +1' : '挑戦回数 +1';
   return `<button class="btn small wide" data-act="monetReward" data-kind="${kind}" ${left > 0 ? '' : 'disabled'}>${skip ? '🎁' : '📺'} ${skip ? '受け取る' : '広告を見て'}：${label}（今日 あと${left}回）</button>`;
 }

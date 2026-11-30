@@ -807,6 +807,7 @@ function finishRun(result) {
     p.gold += clearGold; p.sp += clearSp; p.stats.clears++;
     p.cleared[run.d.id][run.df.id] = true;
     queueStory(p, run.d.id, run.df.id, firstClear);
+    if (SMITH_RULE.on && run.df.id === 'extreme' && SMITH_RULE.charmDungeons.includes(run.d.id) && rnd() < SMITH_RULE.charmDropChance) { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 1); addLog('🛡️ 鍛冶の守り札を手に入れた！', 'l-sys'); toast('🛡️ 鍛冶の守り札を手に入れた！'); }
     if (firstClear && FIRST_CLEAR_DROPS[run.df.id]) addDrops(FIRST_CLEAR_DROPS[run.df.id], '初踏破');
     p.hp = maxHp(p);  // 街帰還: HP全回復
   } else if (result === 'retreat') {
@@ -995,6 +996,14 @@ function resetAllTrees() {
   p.hp = Math.min(maxHp(p), p.hp); p.mp = Math.min(maxMp(p), p.mp);
   save(); toast(`全ツリーをリセットした（SP +${info.sp} 返還）`); renderHUD(); renderStatus();
 }
+// 強化の成功率（連続失敗の救済込み）と、失敗時に★維持になる確率
+function smithChance(it) {
+  const R = SMITH_RULE;
+  if (!R.on) return { base: 1, rate: 1, keep: 1, pity: 0 };
+  const base = R.rate[it.star] != null ? R.rate[it.star] : 1;
+  const pity = Math.min(R.pityCap, R.pityStep * (it.fail || 0));
+  return { base, rate: Math.min(1, base + (base < 1 ? pity : 0)), keep: it.star <= 4 ? 1 : (R.keep[it.star] != null ? R.keep[it.star] : 0), pity: base < 1 ? pity : 0 };
+}
 function smithUpgrade(id) {
   const p = G.p;
   const it = allGear(p).find(x => x.id === Number(id));
@@ -1011,12 +1020,26 @@ function smithUpgrade(id) {
     p.stones[stoneId]--;
   }
   p.gold -= cost;
-  it.star++;
-  if (it.star >= 9) npcReact('smith', 'surprise');
-  recordDexItem(p, it);
-  checkAchievements('item');
+  const ch = smithChance(it);
+  if (!SMITH_RULE.on || rnd() < ch.rate) {
+    it.star++; delete it.fail;
+    if (it.star >= 9) npcReact('smith', 'surprise');
+    recordDexItem(p, it);
+    checkAchievements('item');
+    save();
+    toast(`${itemName(it)} を ★${it.star} に強化した！`);
+    renderAll();
+    return;
+  }
+  // 失敗: 石とゴールドは消費済み。★は維持か、1つ下がる（守り札で下がらない）
+  it.fail = (it.fail || 0) + 1;
+  let msg;
+  if (rnd() < ch.keep) msg = `強化に失敗…（★${it.star} のまま）`;
+  else if (G.useCharm && (p.charms || 0) > 0) { p.charms--; msg = `強化に失敗…守り札が★ダウンを防いだ（★${it.star} のまま・残り${p.charms}枚）`; }
+  else { it.star--; msg = `強化に失敗…★が ★${it.star} に下がった`; }
+  if (G.useCharm && !(p.charms > 0)) G.useCharm = false;
   save();
-  toast(`${itemName(it)} を ★${it.star} に強化した！`);
+  toast(msg);
   renderAll();
 }
 function smithReforge(id) {
