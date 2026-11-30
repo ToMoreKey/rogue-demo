@@ -1768,6 +1768,7 @@ function renderStatus() {
           <button class="btn small" data-act="openImportModal">セーブを読み込む</button>
           <button class="btn small" data-act="openRecovery">バックアップから復元</button>
           <button class="btn small" data-act="openBugReport">不具合・ご意見を送る</button>
+          ${isNativeApp() ? '<button class="btn small" data-act="shellDialog">📲 アプリ本体を更新する</button>' : ''}
           <button class="btn small" data-act="openStoryList">物語を見返す</button>
           <button class="btn small" data-act="openCredits">クレジット</button>
         </div>
