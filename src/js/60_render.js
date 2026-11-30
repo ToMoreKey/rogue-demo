@@ -2271,7 +2271,7 @@ function openDexModal(tab = 'enemies') {
             const dt = achMap[a.id];
             const hid = !dt && a.hidden;
             const tObj = a.titleId && TOWER_TITLES.find(t => t.id === a.titleId);
-            const rewTxt = `🪙${a.coins}${tObj ? ` ＋ 称号「${tObj.name}」` : ''}`;
+            const rewTxt = [...achRewardParts(a), tObj ? `称号「${tObj.name}」` : ''].filter(Boolean).join(' ＋ ');
             const pgTxt = !dt && !hid && a.prog ? ` <span class="sub">(${esc(a.prog(p))})</span>` : '';
             return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
               <div style="min-width:0"><div><b>${dt ? '🏆 ' : '🔒 '}${hid ? '？？？' : esc(a.name)}</b>${dt && fresh.a && fresh.a[a.id] ? ' ' + NEW : ''}${pgTxt}</div>

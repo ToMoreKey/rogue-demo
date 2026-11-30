@@ -336,6 +336,8 @@ function flushPendingAchCoins(p, silent = false) {
 // キャラ別の到達記録（本編クリア・塔の最高階）。キャラ別の実績に使う
 function charClearOf(p, id) { p.charClear = p.charClear || {}; return p.charClear[id] || (p.charClear[id] = { ending: false, tower: 0 }); }
 const charAll = (p, f) => CHAR_IDS.every(id => f(charClearOf(p, id)));
+// 実績の報酬の表示（コインが無い実績は守り札だけ、など）
+const achRewardParts = a => [a.coins > 0 ? `🪙${a.coins}` : '', a.charms > 0 ? `🛡️守り札${a.charms}枚` : ''].filter(Boolean);
 function checkAchievements(ev = null, silent = false) {
   const p = G.p;
   if (!p) return [];
@@ -363,8 +365,9 @@ function checkAchievements(ev = null, silent = false) {
     try { rewardDropsAch(a); } catch (e) {}
     if (!silent && !G.headless) {
       const tObj = a.titleId && TOWER_TITLES.find(t => t.id === a.titleId);
-      const tail = p.ending ? `🪙+${a.coins}` : `🪙+${a.coins}(クリア後付与)`;
-      achBanner(a, tail, tObj);
+      const tail = a.coins > 0 ? (p.ending ? `🪙+${a.coins}` : `🪙+${a.coins}(クリア後付与)`) : '';
+      const tailAll = [tail, a.charms > 0 ? `🛡️守り札+${a.charms}` : ''].filter(Boolean).join(' ');
+      achBanner(a, tailAll, tObj);
     }
   }
   return unlocked;

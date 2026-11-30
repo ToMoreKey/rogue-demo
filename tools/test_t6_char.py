@@ -38,6 +38,9 @@ with sync_playwright() as pw:
     r=pg.evaluate(f"""()=>{{ const R={R}, G=window.G, p=G.p; p.ending=true; p.charms=0; p.dex.rewards={{}}; const a=R.claimDexReward('items_90'); p.dex.items={{}}; const keys=[]; for(const sl of ['weapon','armor']){{ for(let s=1;s<=9;s++) keys.push(sl+'_'+s); for(const m of [8,9]) keys.push(sl+'_m'+m); }}
       const need=Math.ceil(keys.length*0.9); keys.slice(0,need).forEach(k=>p.dex.items[k]=true); const c=R.claimDexReward('items_90'); return [a.ok, c.ok, p.charms]; }}""")
     check('図鑑90%で守り札2（未達では受け取れない）', r[0]==False and r[1]==True and r[2]==2, r)
+    pg.evaluate(f"()=>{{ const G=window.G; G.modalOpen=false; document.getElementById('modal').hidden=true; G.view='status'; {R}.ACTS.openAch(); }}"); pg.wait_for_timeout(300)
+    t=pg.locator('#m-sheet').inner_text()
+    check('「六人の〜」の報酬は守り札表示（コイン0枚と出ない）', '守り札3枚' in t and '🪙0' not in t, [x for x in t.split('\n') if '六人' in x or '守り札' in x][:6])
     check('エラーなし', not errs, errs)
     b.close()
 print('RESULT:', 'OK' if F==0 else 'NG'); sys.exit(1 if F else 0)
