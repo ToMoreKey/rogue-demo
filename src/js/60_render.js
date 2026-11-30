@@ -102,7 +102,7 @@ function renderPlaza() {
 // 強化の注意書き（失敗時に★が下がる可能性）
 function smithRiskHtml(it) {
   if (!SMITH_RULE.on || it.star >= SMITH_MAX_STAR) return '';
-  const c = smithChance(it), down = Math.round((1 - c.rate) * (1 - c.keep) * 100);
+  const c = smithChance(it), down = it.star > tierOf(it) ? Math.round((1 - c.rate) * (1 - c.keep) * 100) : 0;
   return c.rate >= 1 ? '' : `<span class="sub" style="font-size:11px;align-self:center">${c.pity ? `救済+${Math.round(c.pity * 100)}%・` : ''}失敗${Math.round((1 - c.rate) * 100)}%${down > 0 ? `（★ダウン${down}%）` : '（★は下がらない）'}</span>`;
 }
 function renderFacility(fac) {

@@ -150,7 +150,7 @@ with sync_playwright() as pw:
     }''')
     check('stone_core drops from H and I bosses', core_res['dropH'] and core_res['dropI'], core_res)
     check('★7 upgrades to ★8 (魔王殺しの神剣) with stone_core and stops at ★8',
-          core_res['starAfter'] == 8 and '魔王殺しの神剣' in core_res['name8'] and not core_res['upAgain'], core_res)
+          core_res['starAfter'] == 8 and '時渡りの剣 +1' in core_res['name8'] and not core_res['upAgain'], core_res)
     check('stone_core is not sold in shop', not core_res['shopHasCore'], core_res)
 
     # 4. 進化枠 第2段階 (20SP拡張 & 解放条件 & 8種習得/実行)

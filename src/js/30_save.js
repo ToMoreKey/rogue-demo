@@ -74,7 +74,7 @@ const migrations = {
     }
     for (const it of [p.weapon, p.armor, ...(Array.isArray(p.bag) ? p.bag : [])]) {
       if (it && typeof it === 'object' && it.slot && it.star) {
-        dex.items[`${it.slot}_${it.rarity === 4 ? 'm' : ''}${it.star}`] = true;
+        dex.items[`${it.slot}_${it.rarity === 4 ? 'm' : ''}${tierOf(it)}`] = true;
       }
     }
     p.dex = dex;
@@ -163,6 +163,7 @@ function cleanItem(it) {
   const props = [...new Set(rawPs.filter(k => dict[k]))];
   const o = { id: Number(it.id) || 0, slot, star, rarity, roll: clamp(roll, 0.5, 1), prop: props[0] || null, props, locked: !!it.locked };
   if (slot === 'acc') o.kind = it.kind;
+  { const tr = Math.round(Number(it.tier)); o.tier = tr >= 1 && tr <= star ? tr : star; }   // 母体の★
   const fl = Math.floor(Number(it.fail)); if (fl > 0) o.fail = Math.min(fl, 20);   // 強化の連続失敗数（救済用）
   return o;
 }

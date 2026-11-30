@@ -1024,17 +1024,17 @@ function smithUpgrade(id) {
   if (!SMITH_RULE.on || rnd() < ch.rate) {
     it.star++; delete it.fail;
     if (it.star >= 9) npcReact('smith', 'surprise');
-    recordDexItem(p, it);
     checkAchievements('item');
     save();
-    toast(`${itemName(it)} を ★${it.star} に強化した！`);
+    toast(`${itemName(it)} に強化した！（★${it.star}）`);
     renderAll();
     return;
   }
   // 失敗: 石とゴールドは消費済み。★は維持か、1つ下がる（守り札で下がらない）
   it.fail = (it.fail || 0) + 1;
   let msg;
-  if (rnd() < ch.keep) msg = `強化に失敗…（★${it.star} のまま）`;
+  const canDown = it.star > tierOf(it);   // 母体の★より下には下がらない
+  if (!canDown || rnd() < ch.keep) msg = `強化に失敗…（★${it.star} のまま）`;
   else if (G.useCharm && (p.charms || 0) > 0) { p.charms--; msg = `強化に失敗…守り札が★ダウンを防いだ（★${it.star} のまま・残り${p.charms}枚）`; }
   else { it.star--; msg = `強化に失敗…★が ★${it.star} に下がった`; }
   if (G.useCharm && !(p.charms > 0)) G.useCharm = false;

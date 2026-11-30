@@ -122,12 +122,12 @@ const itemPower = it => it.slot === 'acc' ? Math.round(accVal(it) * 100) : Math.
 const weaponAtk = it => it ? Math.round(itemPower(it) * itemProps(it).reduce((m, k) => m * ((PROPS[k] && PROPS[k].atkMult) || 1), 1)) : 0;
 const armorDef = it => it ? Math.round(itemPower(it) * itemProps(it).reduce((m, k) => m * ((ARMOR_PROPS[k] && ARMOR_PROPS[k].defMult) || 1), 1)) : 0;
 const itemName = (it, skinId) => {
-  const sk = skinId || (G.p && G.p.skin) || 'ruby';
-  if (it.slot === 'acc') return ACC_MATS[it.star] && (PREFIX[it.rarity] + ACC_MATS[it.star] + (ACC_KINDS[it.kind] ? ACC_KINDS[it.kind].name : 'アクセサリー'));
+  const sk = skinId || (G.p && G.p.skin) || 'ruby', t = tierOf(it), up = it.star - t, plus = up > 0 ? ` +${up}` : '';   // 名前は母体の★、強化分は「+n」
+  if (it.slot === 'acc') return ACC_MATS[t] && (PREFIX[it.rarity] + ACC_MATS[t] + (ACC_KINDS[it.kind] ? ACC_KINDS[it.kind].name : 'アクセサリー') + plus);
   const base = it.slot === 'weapon'
-    ? WEAPON_NAMES[it.star]
-    : (it.star === 5 && ARMOR_STAR5_NAMES[sk]) || ARMOR_NAMES[it.star];
-  return PREFIX[it.rarity] + base;
+    ? WEAPON_NAMES[t]
+    : (t === 5 && ARMOR_STAR5_NAMES[sk]) || ARMOR_NAMES[t];
+  return PREFIX[it.rarity] + base + plus;
 };
 const sellValue = it => Math.max(1, Math.round(RARITY[it.rarity].sell * 0.65 * (1 + (it.star - 1) * 0.5) * (0.6 + 0.4 * it.roll)));
 // 戦力値（表示用）: 武器は実効攻撃力、防具は実効防御力
@@ -196,9 +196,9 @@ function markGear(p, slot, star) {
 }
 function mkItem(p, o) {
   markGear(p, o.slot, o.star);
-  if (o.slot === 'acc') return { id: p.nextId++, slot: 'acc', kind: o.kind, star: o.star, rarity: o.rarity, roll: o.roll, prop: (o.props && o.props[0]) || null, props: o.props ? [...new Set(o.props)] : [], locked: false };
+  if (o.slot === 'acc') return { id: p.nextId++, slot: 'acc', kind: o.kind, star: o.star, tier: o.star, rarity: o.rarity, roll: o.roll, prop: (o.props && o.props[0]) || null, props: o.props ? [...new Set(o.props)] : [], locked: false };
   const ps = Array.isArray(o.props) ? [...new Set(o.props)] : (o.prop ? [o.prop] : []);
-  return { id: p.nextId++, slot: o.slot, star: o.star, rarity: o.rarity, roll: o.roll, prop: ps[0] || null, props: ps, locked: false };
+  return { id: p.nextId++, slot: o.slot, star: o.star, tier: o.star, rarity: o.rarity, roll: o.roll, prop: ps[0] || null, props: ps, locked: false };
 }
 function isDungeonUnlocked(p, d) {
   if (!d) return false;
@@ -316,7 +316,7 @@ function recordDexEnemy(p, id, isKill = false) {
 }
 function recordDexItem(p, it) {
   if (!p || !it) return;
-  markGear(p, it.slot, it.star);
+  markGear(p, it.slot, tierOf(it));
   p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
   p.dex.items = p.dex.items || {};
   const k = dexItemKey(it);

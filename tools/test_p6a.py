@@ -66,6 +66,7 @@ with sync_playwright() as pw:
         G.opts.autoEquip = true;
         R.receiveItem(w5);
         R.smithUpgrade(w5.id);
+        R.receiveItem(R.genItem(R.DIFFS[2], false, 'weapon', 6, 6));   // 強化では図鑑に載らない（ドロップだけ）
         R.ACTS.buyTowerShop({ id: 'mythic_w8' });
         const a9 = R.genMythic9('armor');
         R.receiveItem(a9);

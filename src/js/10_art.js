@@ -2,8 +2,8 @@ const ACC_EMOJI = { hp: '💍', mp: '📿', gold: '🪙', exp: '🧿', drop: '�
 const itemIcon = it => {
   if (it.slot === 'acc') return `<span class="it-ico" style="font-size:22px">${ACC_EMOJI[it.kind] || '💍'}</span>`;
   const arr = ITEM_ICON[it.slot] || [];
-  const src = arr[it.star] || arr[Math.min(it.star, 5)];
-  const badge = it.star >= 6 && !arr[it.star] ? `<i class="it-sb">★${it.star}</i>` : '';
+  const ts = tierOf(it), src = arr[ts] || arr[Math.min(ts, 5)];
+  const badge = ts >= 6 && !arr[ts] ? `<i class="it-sb">★${ts}</i>` : '';
   return src ? `<span class="it-ico"><img src="${src}" alt="" draggable="false">${badge}</span>` : '';
 };
 

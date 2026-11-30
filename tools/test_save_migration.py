@@ -21,7 +21,7 @@ def check(name, cond, detail=''):
 def strip_ids(o):
     """読み込み時に装備IDは振り直されるので、比較では無視する"""
     if isinstance(o, dict):
-        return {k: strip_ids(v) for k, v in o.items() if k not in ('id', 'props')}
+        return {k: strip_ids(v) for k, v in o.items() if k not in ('id', 'props', 'tier')}
     if isinstance(o, list):
         return [strip_ids(x) for x in o]
     return o

@@ -1141,7 +1141,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v204';
+const APP_VERSION = 'rogue-v205';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1220,6 +1220,8 @@ const ARMOR_STAR5_NAMES = {
 // 装備の最大★（データ定義上限） / 鍛冶屋での強化上限（★9は創世の欠片で強化解放）
 const MAX_STAR = WEAPON_BASE.length - 1;
 const SMITH_MAX_STAR = 9;
+// 装備の「母体」★（拾った時の★）。名前・見た目・図鑑は母体のまま、強化で上がった★は数値だけを上げる（古いセーブは現在の★が母体）
+const tierOf = it => (it && (it.tier >= 1 && it.tier <= it.star ? it.tier : it.star)) || 0;
 // 鍛冶屋の強化は確率制。rate[現在★]=成功率（★1〜2は100%）、keep[現在★]=失敗時に★維持になる確率（★4以下は常に維持）。
 // 連続失敗ごとに成功率 +pityStep（上限 pityCap、装備ごと）。守り札を使うと失敗しても★維持（★が下がる場面だけ1枚消費）。
 const SMITH_RULE = {
@@ -2837,7 +2839,7 @@ const DEX_ITEM_HINTS = {
   m9: '深淵ダンジョンの主を撃破すると低確率でドロップ'
 };
 
-const dexItemKey = it => it && it.slot !== 'acc' ? `${it.slot}_${it.rarity === 4 ? 'm' : ''}${it.star}` : '';
+const dexItemKey = it => it && it.slot !== 'acc' ? `${it.slot}_${it.rarity === 4 ? 'm' : ''}${tierOf(it)}` : '';
 
 function dexEnemyGroups() {
   const groups = DUNGEONS.map(d => {
@@ -3480,8 +3482,8 @@ const ACC_EMOJI = { hp: '💍', mp: '📿', gold: '🪙', exp: '🧿', drop: '�
 const itemIcon = it => {
   if (it.slot === 'acc') return `<span class="it-ico" style="font-size:22px">${ACC_EMOJI[it.kind] || '💍'}</span>`;
   const arr = ITEM_ICON[it.slot] || [];
-  const src = arr[it.star] || arr[Math.min(it.star, 5)];
-  const badge = it.star >= 6 && !arr[it.star] ? `<i class="it-sb">★${it.star}</i>` : '';
+  const ts = tierOf(it), src = arr[ts] || arr[Math.min(ts, 5)];
+  const badge = ts >= 6 && !arr[ts] ? `<i class="it-sb">★${ts}</i>` : '';
   return src ? `<span class="it-ico"><img src="${src}" alt="" draggable="false">${badge}</span>` : '';
 };
 
@@ -3711,12 +3713,12 @@ const itemPower = it => it.slot === 'acc' ? Math.round(accVal(it) * 100) : Math.
 const weaponAtk = it => it ? Math.round(itemPower(it) * itemProps(it).reduce((m, k) => m * ((PROPS[k] && PROPS[k].atkMult) || 1), 1)) : 0;
 const armorDef = it => it ? Math.round(itemPower(it) * itemProps(it).reduce((m, k) => m * ((ARMOR_PROPS[k] && ARMOR_PROPS[k].defMult) || 1), 1)) : 0;
 const itemName = (it, skinId) => {
-  const sk = skinId || (G.p && G.p.skin) || 'ruby';
-  if (it.slot === 'acc') return ACC_MATS[it.star] && (PREFIX[it.rarity] + ACC_MATS[it.star] + (ACC_KINDS[it.kind] ? ACC_KINDS[it.kind].name : 'アクセサリー'));
+  const sk = skinId || (G.p && G.p.skin) || 'ruby', t = tierOf(it), up = it.star - t, plus = up > 0 ? ` +${up}` : '';   // 名前は母体の★、強化分は「+n」
+  if (it.slot === 'acc') return ACC_MATS[t] && (PREFIX[it.rarity] + ACC_MATS[t] + (ACC_KINDS[it.kind] ? ACC_KINDS[it.kind].name : 'アクセサリー') + plus);
   const base = it.slot === 'weapon'
-    ? WEAPON_NAMES[it.star]
-    : (it.star === 5 && ARMOR_STAR5_NAMES[sk]) || ARMOR_NAMES[it.star];
-  return PREFIX[it.rarity] + base;
+    ? WEAPON_NAMES[t]
+    : (t === 5 && ARMOR_STAR5_NAMES[sk]) || ARMOR_NAMES[t];
+  return PREFIX[it.rarity] + base + plus;
 };
 const sellValue = it => Math.max(1, Math.round(RARITY[it.rarity].sell * 0.65 * (1 + (it.star - 1) * 0.5) * (0.6 + 0.4 * it.roll)));
 // 戦力値（表示用）: 武器は実効攻撃力、防具は実効防御力
@@ -3785,9 +3787,9 @@ function markGear(p, slot, star) {
 }
 function mkItem(p, o) {
   markGear(p, o.slot, o.star);
-  if (o.slot === 'acc') return { id: p.nextId++, slot: 'acc', kind: o.kind, star: o.star, rarity: o.rarity, roll: o.roll, prop: (o.props && o.props[0]) || null, props: o.props ? [...new Set(o.props)] : [], locked: false };
+  if (o.slot === 'acc') return { id: p.nextId++, slot: 'acc', kind: o.kind, star: o.star, tier: o.star, rarity: o.rarity, roll: o.roll, prop: (o.props && o.props[0]) || null, props: o.props ? [...new Set(o.props)] : [], locked: false };
   const ps = Array.isArray(o.props) ? [...new Set(o.props)] : (o.prop ? [o.prop] : []);
-  return { id: p.nextId++, slot: o.slot, star: o.star, rarity: o.rarity, roll: o.roll, prop: ps[0] || null, props: ps, locked: false };
+  return { id: p.nextId++, slot: o.slot, star: o.star, tier: o.star, rarity: o.rarity, roll: o.roll, prop: ps[0] || null, props: ps, locked: false };
 }
 function isDungeonUnlocked(p, d) {
   if (!d) return false;
@@ -3905,7 +3907,7 @@ function recordDexEnemy(p, id, isKill = false) {
 }
 function recordDexItem(p, it) {
   if (!p || !it) return;
-  markGear(p, it.slot, it.star);
+  markGear(p, it.slot, tierOf(it));
   p.dex = p.dex || { enemies: {}, items: {}, rewards: {} };
   p.dex.items = p.dex.items || {};
   const k = dexItemKey(it);
@@ -4044,7 +4046,7 @@ const migrations = {
     }
     for (const it of [p.weapon, p.armor, ...(Array.isArray(p.bag) ? p.bag : [])]) {
       if (it && typeof it === 'object' && it.slot && it.star) {
-        dex.items[`${it.slot}_${it.rarity === 4 ? 'm' : ''}${it.star}`] = true;
+        dex.items[`${it.slot}_${it.rarity === 4 ? 'm' : ''}${tierOf(it)}`] = true;
       }
     }
     p.dex = dex;
@@ -4133,6 +4135,7 @@ function cleanItem(it) {
   const props = [...new Set(rawPs.filter(k => dict[k]))];
   const o = { id: Number(it.id) || 0, slot, star, rarity, roll: clamp(roll, 0.5, 1), prop: props[0] || null, props, locked: !!it.locked };
   if (slot === 'acc') o.kind = it.kind;
+  { const tr = Math.round(Number(it.tier)); o.tier = tr >= 1 && tr <= star ? tr : star; }   // 母体の★
   const fl = Math.floor(Number(it.fail)); if (fl > 0) o.fail = Math.min(fl, 20);   // 強化の連続失敗数（救済用）
   return o;
 }
@@ -6302,17 +6305,17 @@ function smithUpgrade(id) {
   if (!SMITH_RULE.on || rnd() < ch.rate) {
     it.star++; delete it.fail;
     if (it.star >= 9) npcReact('smith', 'surprise');
-    recordDexItem(p, it);
     checkAchievements('item');
     save();
-    toast(`${itemName(it)} を ★${it.star} に強化した！`);
+    toast(`${itemName(it)} に強化した！（★${it.star}）`);
     renderAll();
     return;
   }
   // 失敗: 石とゴールドは消費済み。★は維持か、1つ下がる（守り札で下がらない）
   it.fail = (it.fail || 0) + 1;
   let msg;
-  if (rnd() < ch.keep) msg = `強化に失敗…（★${it.star} のまま）`;
+  const canDown = it.star > tierOf(it);   // 母体の★より下には下がらない
+  if (!canDown || rnd() < ch.keep) msg = `強化に失敗…（★${it.star} のまま）`;
   else if (G.useCharm && (p.charms || 0) > 0) { p.charms--; msg = `強化に失敗…守り札が★ダウンを防いだ（★${it.star} のまま・残り${p.charms}枚）`; }
   else { it.star--; msg = `強化に失敗…★が ★${it.star} に下がった`; }
   if (G.useCharm && !(p.charms > 0)) G.useCharm = false;
@@ -7427,7 +7430,7 @@ function renderPlaza() {
 // 強化の注意書き（失敗時に★が下がる可能性）
 function smithRiskHtml(it) {
   if (!SMITH_RULE.on || it.star >= SMITH_MAX_STAR) return '';
-  const c = smithChance(it), down = Math.round((1 - c.rate) * (1 - c.keep) * 100);
+  const c = smithChance(it), down = it.star > tierOf(it) ? Math.round((1 - c.rate) * (1 - c.keep) * 100) : 0;
   return c.rate >= 1 ? '' : `<span class="sub" style="font-size:11px;align-self:center">${c.pity ? `救済+${Math.round(c.pity * 100)}%・` : ''}失敗${Math.round((1 - c.rate) * 100)}%${down > 0 ? `（★ダウン${down}%）` : '（★は下がらない）'}</span>`;
 }
 function renderFacility(fac) {
@@ -12468,7 +12471,7 @@ function boot() {
 window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
-  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, smithUpgrade, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
