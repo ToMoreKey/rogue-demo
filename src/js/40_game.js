@@ -223,6 +223,7 @@ function startAbyssRun(lv) {
 function nextFloor() {
   const run = G.run;
   run.floor++;
+  { const wm = weeklyMod(); if (wm && wm.floorHeal && run.floor >= 2) { const p = G.p, h = Math.round(maxHp(p) * wm.floorHeal), b = p.hp; p.hp = Math.min(maxHp(p), p.hp + h); if (p.hp > b) addLog(`鐘の加護でHPが${p.hp - b}回復した。`, 'l-good'); } }
   if (run.tower) {
     const boss = run.floor % 10 === 0;
     const mini5 = !boss && run.floor % 10 === 5;

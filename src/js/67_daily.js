@@ -141,7 +141,7 @@ function startWeeklyRun() {
   G.run = {
     d, df: DIFFS[1], floors: WEEKLY_CFG.floors, floor: 0, cleared: 0, phase: 'next', enemy: null, queued: null, guard: 0,
     gold: 0, sp: 0, items: [], potions: { hp: 0, mp: 0 }, kills: 0, startLv: p.lv, skKey: '', skillCt: {}, turns: 0,
-    daily: { theme: th, dfx, df: 'weekly', S0: dailyScale(p, DAILY_DIFFS[1].id) * WEEKLY_CFG.mul, expM: 1, goldM: 1, weekly: { mod, done: false } }
+    daily: { theme: th, dfx, df: 'weekly', S0: dailyScale(p, DAILY_DIFFS[1].id) * WEEKLY_CFG.mul * (mod.mulAdj || 1), expM: 1, goldM: 1, weekly: { mod, done: false } }
   };
   G.run.snap = statSnap(p);
   p.hp = Math.min(p.hp, maxHp(p)); p.mp = Math.min(p.mp, maxMp(p));

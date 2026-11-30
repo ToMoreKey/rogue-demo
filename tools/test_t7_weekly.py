@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     r=pg.evaluate(f"""()=>{{const R={R},G=window.G,p=G.p; const w=p.weekly; w.used=0; R.startWeeklyRun(); G.run.daily.weekly.mod=R.WEEKLY_MODS[0]; G.run.potions.hp=3; p.hp=1; R.usePotion('hp'); const left=G.run.potions.hp+(p.potions.hp||0); {fin} return [p.hp, left]; }}""")
     check('薬なしでは薬を使えない', r[0]==1, r)
     # 制限ターン
-    r=pg.evaluate(f"""()=>{{const R={R},G=window.G,p=G.p; const w=p.weekly; w.used=0; w.cleared=true; p.charms=0; R.startWeeklyRun(); G.run.daily.weekly.mod=R.WEEKLY_MODS[2]; G.run.turns=400; R.battleRound(); const ended=!G.run || G.run.phase==='over' || G.modalOpen===true || !G.run.enemy; {fin} return ended; }}""")
+    r=pg.evaluate(f"""()=>{{const R={R},G=window.G,p=G.p; const w=p.weekly; w.used=0; w.cleared=true; p.charms=0; R.startWeeklyRun(); G.run.daily.weekly.mod=R.WEEKLY_MODS[2]; G.run.turns=R.WEEKLY_MODS[2].turnCap; R.battleRound(); const ended=!G.run || G.run.phase==='over' || G.modalOpen===true || !G.run.enemy; {fin} return ended; }}""")
     check('制限ターン超過で失敗', r==True, r)
     # 塔の週間到達
     r=pg.evaluate(f"""()=>{{const R={R},G=window.G,p=G.p; const w=R.ensureWeekly(p); w.towerBest=0; w.towerGot=[]; p.charms=0; p.stones.stone_hi=0; p.stones.stone_time=0;

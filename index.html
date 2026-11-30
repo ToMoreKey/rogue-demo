@@ -1141,7 +1141,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v215';
+const APP_VERSION = 'rogue-v216';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -2584,9 +2584,9 @@ const WEEKLY_CFG = {
   streakEvery: 4, streakCharms: 3, streakTitle: 'a_weekly'                               // 連続クリア（4週で称号、以降4週ごとに守り札）
 };
 const WEEKLY_MODS = [
-  { id: 'nopot',  name: '薬なし',     icon: '🚫', desc: '薬が使えない' },
+  { id: 'nopot',  name: '薬なし',     icon: '🚫', desc: '薬が使えない（敵は弱め・階層ごとにHPが25%回復）', floorHeal: 0.25, mulAdj: 0.75 },
   { id: 'small',  name: '小さな体',   icon: '🐁', desc: '最大HPが半分', hpMult: 0.5 },
-  { id: 'turns',  name: '制限ターン', icon: '⏳', desc: '戦闘の全体ターン数に上限（400ターン。超えると失敗）', turnCap: 400 },
+  { id: 'turns',  name: '制限ターン', icon: '⏳', desc: '戦闘の全体ターン数に上限（150ターン。超えると失敗）', turnCap: 150 },
   { id: 'noprop', name: '装備封印',   icon: '🔒', desc: '武器の特性が効かない', noProps: true }
 ];
 // 塔の週間到達報酬（その週の最高到達階。1週につき各1回）
@@ -5588,6 +5588,7 @@ function startAbyssRun(lv) {
 function nextFloor() {
   const run = G.run;
   run.floor++;
+  { const wm = weeklyMod(); if (wm && wm.floorHeal && run.floor >= 2) { const p = G.p, h = Math.round(maxHp(p) * wm.floorHeal), b = p.hp; p.hp = Math.min(maxHp(p), p.hp + h); if (p.hp > b) addLog(`鐘の加護でHPが${p.hp - b}回復した。`, 'l-good'); } }
   if (run.tower) {
     const boss = run.floor % 10 === 0;
     const mini5 = !boss && run.floor % 10 === 5;
@@ -11793,7 +11794,7 @@ function startWeeklyRun() {
   G.run = {
     d, df: DIFFS[1], floors: WEEKLY_CFG.floors, floor: 0, cleared: 0, phase: 'next', enemy: null, queued: null, guard: 0,
     gold: 0, sp: 0, items: [], potions: { hp: 0, mp: 0 }, kills: 0, startLv: p.lv, skKey: '', skillCt: {}, turns: 0,
-    daily: { theme: th, dfx, df: 'weekly', S0: dailyScale(p, DAILY_DIFFS[1].id) * WEEKLY_CFG.mul, expM: 1, goldM: 1, weekly: { mod, done: false } }
+    daily: { theme: th, dfx, df: 'weekly', S0: dailyScale(p, DAILY_DIFFS[1].id) * WEEKLY_CFG.mul * (mod.mulAdj || 1), expM: 1, goldM: 1, weekly: { mod, done: false } }
   };
   G.run.snap = statSnap(p);
   p.hp = Math.min(p.hp, maxHp(p)); p.mp = Math.min(p.mp, maxMp(p));
