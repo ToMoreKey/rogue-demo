@@ -241,7 +241,7 @@ function scaleOf(run, floor) {
   if (run.tower) return TOWER_CFG.basePow * Math.pow(TOWER_CFG.growth, Math.max(0, floor - 1));
   if (run.daily) return run.daily.S0 * (1 + DAILY_CFG.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
   if (run.abyss) return run.abyss.dfA.pow * (1 + TUNE.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
-  return cellPow(run) * (1 + TUNE.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
+  return cellPow(run) * (G.cycleMul || 1) * (1 + TUNE.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
 }
 function spawnEnemy(boss, miniboss = false) {
   const run = G.run, d = run.d;

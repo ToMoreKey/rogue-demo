@@ -114,6 +114,32 @@ BOT = r"""
    };
  };
 
+ if(mode==='cycle'){
+   const results=[]; const dgs=R.DUNGEONS.map(d=>d.id);
+   for(const bld of ['std','enh']){
+     for(const m of [1.6,2.3,3.2,4.4,6.0]){
+       let clears=0,n=0,tk=0;
+       for(const dId of dgs){ for(let tr=0;tr<2;tr++){
+         const p=G.p=R.newPlayer(); p.skin=cid; if(R.syncActiveCharState) R.syncActiveCharState(p);
+         p.lv=bld==='std'?126:132; p.sp=bld==='std'?170:320; p.ending=true; p.gold=200000;
+         for(const d of R.DUNGEONS){ p.cleared[d.id]={novice:true,mid:true,high:true,super:true,extreme:true}; }
+         p.potions={hp:25,mp:25}; const trees=R.getCharTrees?R.getCharTrees(p.skin):[];
+         const hi=bld==='enh';
+         p.weapon=R.genItem(R.DIFFS[4],false,'weapon',8,8); p.weapon.rarity=hi?4:3; p.weapon.roll=hi?1.0:0.9; p.weapon.prop='flame'; p.weapon.props=['flame'];
+         p.armor=R.genItem(R.DIFFS[4],false,'armor',8,8); p.armor.rarity=hi?4:3; p.armor.roll=hi?1.0:0.9;
+         if(!hi){ const mainId=trees[0].id, secId=(trees.find(x=>!x.route&&x!==trees[0]&&x!==trees[trees.length-1])||{}).id||null, heroId=trees[trees.length-1].id;
+           R.ACTS.spAlloc({tree:mainId,amount:15}); R.ACTS.spAlloc({tree:mainId+'_'+RT,amount:15}); if(secId){ R.ACTS.spAlloc({tree:secId,amount:10}); R.ACTS.spAlloc({tree:secId+'_'+RT,amount:10}); } R.ACTS.spAlloc({tree:heroId,amount:20}); }
+         else { for(let rr=0;rr<4;rr++) for(const t of trees){ if(!t.unlockWhen||t.unlockWhen(p)) R.ACTS.spAlloc({tree:t.id,amount:t.maxSp-(p.skillPts[t.id]||0)}); } for(const mm of R.MASTERY_LIST) for(let k=0;k<8;k++) R.ACTS.masteryUp({id:mm.id}); }
+         spPlan(); p.hp=R.maxHp(p); p.mp=R.maxMp(p);
+         G.cycleMul=m; let t=0; R.startRun(dId,'extreme'); n++;
+         while(G.run && t<20000){ const hpR=G.p.hp/R.maxHp(G.p); if(hpR<0.35&&G.p.potions.hp>0) R.usePotion('hp'); else if(G.p.mp<(hi?85:40)&&G.p.potions.mp>0) R.usePotion('mp'); R.tick(); t++; }
+         G.cycleMul=1; tk+=t; if(G.last&&G.last.result==='clear') clears++;
+       } }
+       results.push({build:bld,mul:m,clearRate:Math.round(clears/n*100),avgTicks:Math.round(tk/n)});
+     }
+   }
+   return {mode:'cycle',seed,char:cid,results};
+ }
  if(mode==='abyss'){
    const results=[];
    for(const bld of ['std','enh']){
@@ -250,7 +276,7 @@ BOT = r"""
 """
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--mode', choices=['loop', 'linear', 'tower', 'abyss'], default='loop')
+ap.add_argument('--mode', choices=['loop', 'linear', 'tower', 'abyss', 'cycle'], default='loop')
 ap.add_argument('--bless', choices=['opt', 'rand'], default='opt')
 ap.add_argument('--char', choices=['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'], default='stella')
 ap.add_argument('--route', choices=['a', 'b', 'c'], default='a')
