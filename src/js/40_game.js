@@ -584,6 +584,7 @@ function enemyAct() {
 
 function battleRound() {
   const p = G.p, run = G.run, en = run.enemy;
+  { const wm = weeklyMod(); if (wm && wm.turnCap) { run.turns = (run.turns || 0) + 1; if (run.turns > wm.turnCap) { addLog('制限ターンを超えてしまった…', 'l-bad'); finishRun('defeat'); return; } } }
   playerAct();
   if (en.hp <= 0) { onKill(); return; }
   if (en.id === 'o_boss' && run.df.id === 'extreme' && !en.raged && en.hp <= en.maxHp * 0.5) {
@@ -776,6 +777,7 @@ function finishRun(result) {
       p.hp = maxHp(p);
     }
     towerRes = { reached, coins, isNewBest, blessings: [...run.tower.blessings], newTitles };
+    { const wl = weeklyTowerCheck(p, reached); if (wl.length) { towerRes.weeklyLines = wl; wl.forEach(l => addLog('📅 週間到達報酬 ' + l, 'l-sys')); } }
   } else if (run.abyss && result === 'clear') {
     const lv = run.abyss.lv, dfA = run.abyss.dfA;
     p.abyss = p.abyss || { best: 0, cleared: {} };
@@ -882,6 +884,7 @@ function ensureLoop() {
 /* ================= actions ================= */
 function usePotion(k, auto) {
   const p = G.p;
+  { const wm = weeklyMod(); if (wm && wm.id === 'nopot') { if (!auto) toast('この週課では薬が使えません'); return; } }
   if (p.potions[k] <= 0) { toast('薬がありません'); return; }
   if (k === 'hp') {
     if (p.hp >= maxHp(p)) { toast('HPはすでに満タンです'); return; }

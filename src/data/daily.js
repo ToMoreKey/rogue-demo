@@ -7,6 +7,25 @@ const DAILY_CFG = {
   clearDrops: 2,        // 踏破で貰える鐘のしずく（基本）
   clearGoldBase: 160    // 踏破ボーナスGold = これ × 強さ係数 × 曜日倍率
 };
+// 週課「鐘の週課」: 毎週月曜に切り替わる条件付きダンジョン（日替わりの仕組みを流用）
+const WEEKLY_CFG = {
+  floors: 12, mul: 1.6, perDay: 5,
+  clear: { charms: 2, drops: 10, coins: 30, stones: { stone_hi: 2, stone_time: 1 } },   // 週の初回クリア報酬
+  streakEvery: 4, streakCharms: 3, streakTitle: 'a_weekly'                               // 連続クリア（4週で称号、以降4週ごとに守り札）
+};
+const WEEKLY_MODS = [
+  { id: 'nopot',  name: '薬なし',     icon: '🚫', desc: '薬が使えない' },
+  { id: 'small',  name: '小さな体',   icon: '🐁', desc: '最大HPが半分', hpMult: 0.5 },
+  { id: 'turns',  name: '制限ターン', icon: '⏳', desc: '戦闘の全体ターン数に上限（400ターン。超えると失敗）', turnCap: 400 },
+  { id: 'noprop', name: '装備封印',   icon: '🔒', desc: '武器の特性が効かない', noProps: true }
+];
+// 塔の週間到達報酬（その週の最高到達階。1週につき各1回）
+const WEEKLY_TOWER = [
+  { floor: 20, drops: 3 },
+  { floor: 40, charms: 1 },
+  { floor: 60, stones: { stone_hi: 2, stone_time: 1 } },
+  { floor: 80, charms: 2, drops: 5 }
+];
 // 難易度（挑戦者が選ぶ）: mul=敵の強さの係数（ease に掛ける）、drops=踏破しずくの基本値、gold=踏破Goldの倍率
 const DAILY_DIFFS = [
   { id: 'easy',   name: 'やさしい', tag: '気軽に',   mul: 0.75, drops: 1, gold: 0.7 },
