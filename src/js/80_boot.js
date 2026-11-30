@@ -96,7 +96,30 @@ window.__rogue = {
   noTimer(v) { G.noTimer = !!v; ensureLoop(); },
   regen(n) { const p = G.p; p.hp = Math.min(maxHp(p), p.hp + n); renderAll(); }
 };
+/* 端末の戻るボタン（Android）: 開いている画面を閉じる → 施設なら広場 → 他タブなら街タブ。街の広場で押すと1回目は案内、2回目でアプリ終了。
+   履歴に番兵を1つ積み、popstate で受けて積み直す（PWA/Capacitor 共通、追加プラグイン不要） */
+let backArm = 0, backSent = true;
+function initBackButton() {
+  try {
+    history.replaceState({ rg: 0 }, ''); history.pushState({ rg: 1 }, ''); backSent = true;
+    const keep = () => { try { history.pushState({ rg: 1 }, ''); backSent = true; } catch (e) {} };
+    window.addEventListener('popstate', () => {
+      backSent = false;
+      if (G.modalOpen) { closeModal(); keep(); return; }
+      if (G.tutorial && !G.tutorial.done) { keep(); return; }
+      if (G.view === 'town') {
+        if (G.townView && G.townView !== 'plaza') { ACTS.nav({ v: 'town' }); keep(); return; }
+        backArm = Date.now(); toast('もう一度「戻る」でアプリを終了します');   // 番兵は積み直さない → 2回目はOSの戻る（終了）
+        return;
+      }
+      ACTS.nav({ v: 'town' }); keep();
+    });
+    // 番兵が無くなっていて、終了待ちの時間も過ぎたら積み直す（広場以外へ移ったとき等）
+    setInterval(() => { if (!backSent && Date.now() - backArm > 2500) keep(); }, 400);
+  } catch (e) {}
+}
 boot();
+initBackButton();
 initUpdateCheck();
 showTitle();
 if (!document.getElementById('title-screen')) setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 800);   // タイトルを出さない起動でもログインボーナスを出す
