@@ -463,6 +463,7 @@ function playerAct() {
   autoPotions();
   if (run.gen && run.gen.turns > 0 && run.gen.mpRegen) { const mb = p.mp; p.mp = Math.min(maxMp(p), p.mp + Math.ceil(maxMp(p) * run.gen.mpRegen)); if (p.mp > mb) addLog(`魔力が巡る。MPが${p.mp - mb}回復した。`, 'l-good'); }
   const id = chooseAction();
+  run.lastAct = id; run.lastDealt = 0; run.lastCrits = 0;   // 演習場の測定用（挙動には影響しない）
   // heal/buff 系は useSkillEffect で完結
   if (id !== 'attack' && SK[id] && SK[id].type !== 'atk') {
     useSkillEffect(id);
@@ -507,6 +508,7 @@ function playerAct() {
     popDamage('enemy', String(dmg), crit ? 'crit' : 'dmg');
     if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'hit' && !s.stackMult && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 狩りの印（当てるたび層が増える）
   }
+  run.lastDealt = dealt; run.lastCrits = crits;
   hitFlash('enemy'); playAttackMotion();
   if (id !== 'attack' && typeof playSkillFx === 'function') playSkillFx(id, Math.max(1, hits || s.hits || 1));
   addLog(`${id === 'attack' ? '' : s.name + '！ '}${en.name}に${hits > 1 ? hits + '回で合計' : ''}${dealt}ダメージ${crits ? '（会心！）' : ''}`, 'l-hit');
@@ -562,6 +564,7 @@ function enemyAct() {
   if (run.gen && run.gen.turns > 0) { run.gen.turns--; if (run.gen.turns === 0) run.gen = null; }
   if (run.defBuff > 0) run.defBuff--;
   p.hp = Math.max(0, p.hp - dmg);
+  run.lastTaken = (run.lastTaken || 0) + dmg;   // 演習場の測定用
   if (run.gen && run.gen.stackAtk && (run.gen.stackAtk.on || 'taken') === 'taken' && dmg > 0 && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 被弾の層
   if (run.enemy && run.enemy.boss && dmg > 0) run.bossHitTaken = true;
   addLog(`${en.name}の${en.raged ? '終焉の一撃' : '攻撃'}！ ${dmg}ダメージを受けた。`, 'l-dmg');
@@ -742,7 +745,7 @@ function gainExp(n) {
 
 function finishRun(result) {
   const run = G.run, p = G.p;
-  if (!run) return;
+  if (!run || G._arena) return;   // 演習場の測定中は終了処理をしない
   Sound.play(result === 'clear' ? 'win' : result === 'defeat' ? 'lose' : 'retreat'); Sound.setScene('town');
   let clearGold = 0, clearSp = 0, lost = 0, part1End = false, ending = false, towerRes = null, dailyRes = null;
   if (run.daily) {

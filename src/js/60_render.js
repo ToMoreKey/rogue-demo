@@ -74,6 +74,7 @@ function renderPlaza() {
     { v: 'smith', icon: '🔨', name: '鍛冶屋「鉄の大地」',     desc: '武器・防具・アクセサリーの強化' },
     { v: 'bank',  icon: '🏦', name: '福音銀行',               desc: 'ゴールドの預け入れ・引き出し' },
     { v: 'gacha', icon: '🔔', name: '福音のくじ',             desc: '鐘のしずくで回す・着せ替え' },
+    { v: 'range', icon: '🎯', name: '演習場',                 desc: '木人で最大・平均火力を測る' },
   ];
   if (monetMode() !== 'free') FACILITIES.push({ v: 'premium', icon: '💎', name: 'プレミアム売店', desc: '4倍速・広告スキップ（買い切り）' });
 
@@ -104,6 +105,8 @@ function renderFacility(fac) {
 
   if (fac === 'gacha') {
     content = renderGachaFacility(p);
+  } else if (fac === 'range') {
+    content = renderRangeFacility(p);
   } else if (fac === 'premium') {
     content = `<h2>💎 プレミアム売店</h2><p class="sub" style="margin:0 0 10px">4倍速・広告スキップ・お得セット（すべて買い切り）。購入済みの内容は、端末を変えても「購入を復元」で戻せます。</p><div class="stack" style="gap:8px">${monetShopHtml(true)}</div>`;
   } else if (fac === 'inn') {
@@ -195,9 +198,9 @@ function renderFacility(fac) {
       </div>`;
   }
 
-  const FAC_NAMES = { inn: '宿屋「満月亭」', shop: '売却専門ショップ', smith: '鍛冶屋「鉄の大地」', bank: '福音銀行', gacha: '福音のくじ', premium: 'プレミアム売店' };
+  const FAC_NAMES = { inn: '宿屋「満月亭」', shop: '売却専門ショップ', smith: '鍛冶屋「鉄の大地」', bank: '福音銀行', gacha: '福音のくじ', range: '演習場', premium: 'プレミアム売店' };
   $('#view-town').innerHTML = `
-    ${viewHero((fac === 'gacha' || fac === 'premium') ? 'town' : fac, { inn: '🏨', shop: '💰', smith: '🔨', bank: '🏦', gacha: '🔔', premium: '💎' }[fac] || '', FAC_NAMES[fac] || '', '')}
+    ${viewHero((fac === 'gacha' || fac === 'premium' || fac === 'range') ? 'town' : fac, { inn: '🏨', shop: '💰', smith: '🔨', bank: '🏦', gacha: '🔔', range: '🎯', premium: '💎' }[fac] || '', FAC_NAMES[fac] || '', '')}
     <div class="facility-back-bar">
       <button class="btn small" data-act="townBack">← 広場に戻る</button>
     </div>
@@ -2682,6 +2685,7 @@ function renderHelp() {
       ${row('鍛冶屋「鉄の大地」', 'ゴールドと強化石で装備を★強化（最大★9。★6以上は上位の強化素材が必要）')}
       ${row('福音銀行', 'ゴールドの預け入れ・引き出し。敗北時のロストを防ぐ')}
       ${row('福音のくじ', '鐘のしずくでくじを引く／衣装・おまけ装備の着せ替え（「くじ」を参照）')}
+      ${row('演習場', '木人を相手に、今の装備・スキルでの<b>1ターン最大火力・平均火力</b>、MPが持つ目安、耐久、回復力、スキル別の単発ダメージを無料で測れる（セーブや所持品には影響しない）')}
       ${monetAdsOn() ? row('プレミアム売店', '4倍速・広告スキップ・お得セットの購入と復元（アプリ版のみ）') : ''}
     </div>
   </div>
