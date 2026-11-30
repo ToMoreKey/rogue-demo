@@ -758,6 +758,7 @@ function finishRun(result) {
     p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
     const isNewBest = reached > (p.tower.best || 0);
     if (isNewBest) p.tower.best = reached;
+    if (p.tower.best >= 10) queueStoryOnce(p, 'TWR');
     p.tower.coins += coins;
     p.tower.totalCoins += coins;
     const newTitles = [];
@@ -780,6 +781,7 @@ function finishRun(result) {
     p.abyss.cleared = p.abyss.cleared || {};
     p.abyss.cleared[lv] = true;
     p.abyss.best = Math.max(p.abyss.best || 0, lv);
+    queueStoryOnce(p, 'ABY');
     clearGold = dfA.clearGold;
     p.gold += clearGold;
     p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };

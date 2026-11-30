@@ -17,6 +17,24 @@ function queueStory(p, dId, dfId, firstClear) {
   else if (dfId === 'high') q(dId);
   else if (dfId === 'extreme' && dId === 'O') q('EPI');
 }
+// 塔・深淵の初到達／初クリアなど、ダンジョン以外の場面を一度だけ予約する
+function queueStoryOnce(p, id) {
+  if (storySkip() || !STORY[id] || storySeen(p, id)) return;
+  G._storyQueue = G._storyQueue || [];
+  if (!G._storyQueue.includes(id)) G._storyQueue.push(id);
+}
+// エンディング後の後日談(EPI)を見逃している人（O極級クリア済み・未視聴）へ、起動後に一度だけ自動で流す
+function initEpilogueReplay() {
+  let n = 0;
+  const t = setInterval(() => {
+    if (++n > 40 || G.headless) { clearInterval(t); return; }
+    const p = G.p;
+    if (!p || !STORY.EPI || storySeen(p, 'EPI') || !(p.cleared && p.cleared.O && p.cleared.O.extreme)) { clearInterval(t); return; }
+    if (storySkip()) { clearInterval(t); return; }
+    if (document.getElementById('title-screen') || G.modalOpen || G._storyUp || G.run || (G.tutorial && !G.tutorial.done)) return;
+    clearInterval(t); playStory('EPI');
+  }, 1500);
+}
 // ルートを初めて選んだとき（ツリーの初SP割り振り）に一言
 function queueRouteStory(p, tree) {
   if (!tree || !tree.route || storySkip()) return;
@@ -95,10 +113,14 @@ function CHAR_META_OK(id) { return !!CHAR_CLASS_META[id]; }
 // データ画面の「物語を見返す」
 function openStoryList() {
   const p = G.p;
-  const rows = DUNGEONS.filter(d => STORY[d.id]).map(d => {
-    const ok = storySeen(p, d.id) || (p.cleared && p.cleared[d.id] && p.cleared[d.id].high);
-    return `<button class="btn small" style="display:block;width:100%;text-align:left;margin:4px 0" data-act="storyPlay" data-id="${d.id}" ${ok ? '' : 'disabled'}>${ok ? '' : '🔒 '}${d.id}　${ok ? esc(STORY[d.id].title) : '？？？'}<small style="opacity:.7">　${esc(d.name)}</small></button>`;
-  }).join('');
-  $('#m-sheet').innerHTML = `<h2 id="m-title">物語を見返す</h2><p class="sub" style="margin:0 0 6px">各ダンジョンの上級をクリアすると解放されます。</p><div style="max-height:56vh;overflow:auto">${rows}</div><div class="act"><button class="btn primary" data-act="closeTowerModal">閉じる</button></div>`;
+  const btn = (id, ok, label, sub) => `<button class="btn small" style="display:block;width:100%;text-align:left;margin:4px 0" data-act="storyPlay" data-id="${id}" ${ok ? '' : 'disabled'}>${ok ? '' : '🔒 '}${label}　${ok ? esc(STORY[id].title) : '？？？'}<small style="opacity:.7">　${esc(sub)}</small></button>`;
+  let rows = DUNGEONS.filter(d => STORY[d.id]).map(d => btn(d.id, storySeen(p, d.id) || (p.cleared && p.cleared[d.id] && p.cleared[d.id].high), d.id, d.name)).join('');
+  const ex = [
+    ['TWR', (p.tower && p.tower.best >= 10), '塔', '天蓋の塔 10階到達'],
+    ['ABY', (p.abyss && p.abyss.cleared && p.abyss.cleared[1]), '深', '深淵 Lv1クリア'],
+    ['EPI', (p.cleared && p.cleared.O && p.cleared.O.extreme), '終', '虚空の神殿 極級クリア']
+  ].filter(e => STORY[e[0]]);
+  rows += ex.map(e => btn(e[0], storySeen(p, e[0]) || e[1], e[2], e[3])).join('');
+  $('#m-sheet').innerHTML = `<h2 id="m-title">物語を見返す</h2><p class="sub" style="margin:0 0 6px">各ダンジョンの上級クリア、塔10階到達、深淵・最終ダンジョンのクリアで解放されます。</p><div style="max-height:56vh;overflow:auto">${rows}</div><div class="act"><button class="btn primary" data-act="closeTowerModal">閉じる</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }

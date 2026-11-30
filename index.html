@@ -1141,7 +1141,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v202';
+const APP_VERSION = 'rogue-v203';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -3041,6 +3041,20 @@ const STORY = {
   RT_rio_a: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '矢継ぎ早に射る。逃がしはしないよ。' } ] },
   RT_rio_b: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '一矢で仕留める。狙いは外さない。' } ] },
   RT_rio_c: { title: 'ルートを選んだ', bg: 'none', lines: [ { sp: 'hero', t: '獲物の気配を読む。狩りの時間だ。' } ] },
+  // ---- T3: 塔・深淵の初到達／初クリアの場面 ----
+  TWR: { title: '天蓋の塔', lines: [
+    { sp: 'narr', t: '雲を突き抜ける階段の途中で、足を止める。十階。ここから先は、里の誰も知らない高さだ。' },
+    { sp: 'inn', ex: 'normal', t: '……塔の十階まで行ったんだってね。うちの人も、そこまでは行ったって言ってたよ。' },
+    { sp: 'inn', ex: 'joy', t: 'いいんだ、気にしなくて。帰ってくる場所はここにあるからね。ごはん、用意して待ってるよ。' },
+    { sp: 'guide', ex: 'normal', t: '塔は、封印を支える柱のひとつだそうです。登るほど、鐘の音が近くなる気がしませんか？' },
+    { sp: 'hero', t: { ruby: '高い場所ほど、古い魔力の流れがよく見えます。この塔は、何かを支えている。', stella: '一段ずつ、確かに登っている。この先に何があっても、折れはしない。', silia: '柱を支える祈りの気配……ここにも、誰かの願いが残っています。', chloe: '高いところは嫌いじゃない。てっぺんまで、行ってみようか。', dain: '塔が支えるものを、俺たちも支える。そのつもりで登る。', rio: '風の向きが変わった。上に、何かいるね。' } }
+  ] },
+  ABY: { title: '底のない闇', lines: [
+    { sp: 'narr', t: '深淵の最奥で、光が途切れた。ここは封印の内側ではない。その外側に広がる、底のない闇だ。' },
+    { sp: 'guide', ex: 'surprise', t: 'ここ、鐘の音がほとんど届いていません……。戻ってきてください、ちゃんと帰ってきてくださいね！' },
+    { sp: 'bank', ex: 'normal', t: '深淵から持ち帰られた記録を、里の書庫に保管いたしました。まだ、読み解けてはおりませんが。' },
+    { sp: 'hero', t: { ruby: '闇の底に、まだ何かが眠っている気がします。……今は、確かめられないけれど。', stella: '底は見えなかった。それでも、帰る場所があるなら、また降りられる。', silia: '光のない場所でも、祈りは届くと信じています。', chloe: '底なしか。面白い、また来よう。次は、もう少し奥まで。', dain: '闇の中でも、立っていられた。まだ先がある。', rio: '音が、吸い込まれていく。深淵は、まだ口を閉じていないみたいだ。' } }
+  ] },
   // ---- T1: エンディング後の後日談（O極級の初クリア） ----
   EPI: { title: '鐘の鳴る里', bg: 'town', lines: [
     { sp: 'narr', t: '福音の里に、鐘の音が戻った。朝の広場で、人々が空を見上げている。' },
@@ -6011,6 +6025,7 @@ function finishRun(result) {
     p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
     const isNewBest = reached > (p.tower.best || 0);
     if (isNewBest) p.tower.best = reached;
+    if (p.tower.best >= 10) queueStoryOnce(p, 'TWR');
     p.tower.coins += coins;
     p.tower.totalCoins += coins;
     const newTitles = [];
@@ -6033,6 +6048,7 @@ function finishRun(result) {
     p.abyss.cleared = p.abyss.cleared || {};
     p.abyss.cleared[lv] = true;
     p.abyss.best = Math.max(p.abyss.best || 0, lv);
+    queueStoryOnce(p, 'ABY');
     clearGold = dfA.clearGold;
     p.gold += clearGold;
     p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
@@ -11023,6 +11039,24 @@ function queueStory(p, dId, dfId, firstClear) {
   else if (dfId === 'high') q(dId);
   else if (dfId === 'extreme' && dId === 'O') q('EPI');
 }
+// 塔・深淵の初到達／初クリアなど、ダンジョン以外の場面を一度だけ予約する
+function queueStoryOnce(p, id) {
+  if (storySkip() || !STORY[id] || storySeen(p, id)) return;
+  G._storyQueue = G._storyQueue || [];
+  if (!G._storyQueue.includes(id)) G._storyQueue.push(id);
+}
+// エンディング後の後日談(EPI)を見逃している人（O極級クリア済み・未視聴）へ、起動後に一度だけ自動で流す
+function initEpilogueReplay() {
+  let n = 0;
+  const t = setInterval(() => {
+    if (++n > 40 || G.headless) { clearInterval(t); return; }
+    const p = G.p;
+    if (!p || !STORY.EPI || storySeen(p, 'EPI') || !(p.cleared && p.cleared.O && p.cleared.O.extreme)) { clearInterval(t); return; }
+    if (storySkip()) { clearInterval(t); return; }
+    if (document.getElementById('title-screen') || G.modalOpen || G._storyUp || G.run || (G.tutorial && !G.tutorial.done)) return;
+    clearInterval(t); playStory('EPI');
+  }, 1500);
+}
 // ルートを初めて選んだとき（ツリーの初SP割り振り）に一言
 function queueRouteStory(p, tree) {
   if (!tree || !tree.route || storySkip()) return;
@@ -11101,11 +11135,15 @@ function CHAR_META_OK(id) { return !!CHAR_CLASS_META[id]; }
 // データ画面の「物語を見返す」
 function openStoryList() {
   const p = G.p;
-  const rows = DUNGEONS.filter(d => STORY[d.id]).map(d => {
-    const ok = storySeen(p, d.id) || (p.cleared && p.cleared[d.id] && p.cleared[d.id].high);
-    return `<button class="btn small" style="display:block;width:100%;text-align:left;margin:4px 0" data-act="storyPlay" data-id="${d.id}" ${ok ? '' : 'disabled'}>${ok ? '' : '🔒 '}${d.id}　${ok ? esc(STORY[d.id].title) : '？？？'}<small style="opacity:.7">　${esc(d.name)}</small></button>`;
-  }).join('');
-  $('#m-sheet').innerHTML = `<h2 id="m-title">物語を見返す</h2><p class="sub" style="margin:0 0 6px">各ダンジョンの上級をクリアすると解放されます。</p><div style="max-height:56vh;overflow:auto">${rows}</div><div class="act"><button class="btn primary" data-act="closeTowerModal">閉じる</button></div>`;
+  const btn = (id, ok, label, sub) => `<button class="btn small" style="display:block;width:100%;text-align:left;margin:4px 0" data-act="storyPlay" data-id="${id}" ${ok ? '' : 'disabled'}>${ok ? '' : '🔒 '}${label}　${ok ? esc(STORY[id].title) : '？？？'}<small style="opacity:.7">　${esc(sub)}</small></button>`;
+  let rows = DUNGEONS.filter(d => STORY[d.id]).map(d => btn(d.id, storySeen(p, d.id) || (p.cleared && p.cleared[d.id] && p.cleared[d.id].high), d.id, d.name)).join('');
+  const ex = [
+    ['TWR', (p.tower && p.tower.best >= 10), '塔', '天蓋の塔 10階到達'],
+    ['ABY', (p.abyss && p.abyss.cleared && p.abyss.cleared[1]), '深', '深淵 Lv1クリア'],
+    ['EPI', (p.cleared && p.cleared.O && p.cleared.O.extreme), '終', '虚空の神殿 極級クリア']
+  ].filter(e => STORY[e[0]]);
+  rows += ex.map(e => btn(e[0], storySeen(p, e[0]) || e[1], e[2], e[3])).join('');
+  $('#m-sheet').innerHTML = `<h2 id="m-title">物語を見返す</h2><p class="sub" style="margin:0 0 6px">各ダンジョンの上級クリア、塔10階到達、深淵・最終ダンジョンのクリアで解放されます。</p><div style="max-height:56vh;overflow:auto">${rows}</div><div class="act"><button class="btn primary" data-act="closeTowerModal">閉じる</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }
 /* ================= 鐘のしずく・ガチャ「福音のくじ」・ログインボーナス ================= */
@@ -12383,8 +12421,8 @@ function boot() {
 window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
-  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
-  rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
+  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
   maxHp, maxMp, playerAtk, playerDef, armorDef, skillMpCost, expNeed, renderAll, renderBattle, renderEnemy, save, load, equipBest, newPlayer, usePotion, scaleOf,
@@ -12443,6 +12481,7 @@ function initBackButton() {
 }
 boot();
 initBackButton();
+initEpilogueReplay();
 initUpdateCheck();
 showTitle();
 if (!document.getElementById('title-screen')) setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 800);   // タイトルを出さない起動でもログインボーナスを出す
