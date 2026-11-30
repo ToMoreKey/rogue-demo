@@ -198,3 +198,70 @@ function grantPreview(r) {
   if (r.coins) parts.push(`🪙${r.coins}`);
   return parts.join('・');
 }
+
+/* ================= 周回モード「鐘の巡り」 ================= */
+function ensureCycle(p) {
+  if (!p.cycle || typeof p.cycle !== 'object') p.cycle = {};
+  const c = p.cycle;
+  c.sel = Math.max(0, Math.min(5, Math.floor(Number(c.sel) || 0)));
+  c.marks = Math.max(0, Math.min(99999, Math.floor(Number(c.marks) || 0)));
+  if (!c.clr || typeof c.clr !== 'object') c.clr = {};
+  if (!c.bought || typeof c.bought !== 'object') c.bought = {};
+  return c;
+}
+const cycleDone = (p, n) => { const c = p.cycle && p.cycle.clr && p.cycle.clr[n]; return DUNGEONS.filter(d => c && c[d.id]).length; };
+// 挑戦できる最大の周回（本編クリアで1、前の周回の極級を全て踏破すると次が開く）
+function cycleOpen(p) {
+  if (!p.ending) return 0;
+  let n = 1;
+  while (n < 5 && cycleDone(p, n) >= DUNGEONS.length) n++;
+  return n;
+}
+// 極級クリア時に呼ぶ。印の付与・周回の解放・称号を処理し、結果行を返す
+function cycleClear(p, run) {
+  const c = ensureCycle(p), n = run.cycle, cfg = CYCLE_CFG.rounds[n], res = { n, lines: [] };
+  c.clr[n] = c.clr[n] || {};
+  if (!c.clr[n][run.d.id]) {
+    c.clr[n][run.d.id] = true; c.marks += cfg.marks;
+    res.lines.push(`巡りの印 ${cfg.marks}個を獲得（初クリア・${cycleDone(p, n)}/${DUNGEONS.length}）`);
+    if (cycleDone(p, n) >= DUNGEONS.length) {
+      const tid = CYCLE_CFG.titles[n];
+      if (!p.tower.titles.includes(tid)) { p.tower.titles.push(tid); const t = TOWER_TITLES.find(x => x.id === tid); res.lines.push(`称号「${t ? t.name : ''}」を獲得！`); }
+      if (n < 5) res.lines.push(`🔔 巡り${n + 1}が開きました！`);
+    }
+  } else res.lines.push('この周回での初クリア報酬は受け取り済みです');
+  return res;
+}
+function cycleBuy(id) {
+  const p = G.p, c = ensureCycle(p), it = CYCLE_SHOP.find(x => x.id === id);
+  if (!it) return false;
+  if (it.once && c.bought[id]) { toast('購入済みです'); return false; }
+  if (c.marks < it.cost) { toast('巡りの印が足りません'); return false; }
+  if (it.give && it.give.charms && (p.charms || 0) >= SMITH_RULE.charmMax) { toast('守り札は上限です'); return false; }
+  c.marks -= it.cost;
+  if (it.once) c.bought[id] = true;
+  if (it.give) grantRewards(p, it.give, '巡りの交換所');
+  if (it.title && !p.tower.titles.includes(it.title)) p.tower.titles.push(it.title);
+  save(); return true;
+}
+function renderCycleCard(p) {
+  const open = cycleOpen(p), c = ensureCycle(p);
+  if (!open) return `<article class="panel dcard is-locked"><div class="dc-body"><h3 style="margin:0 0 6px">🔔 鐘の巡り</h3><p class="dc-info">🔒 本編クリア（虚空の神殿・極級）で解放</p></div></article>`;
+  const sel = Math.min(c.sel, open);
+  const segs = [0, 1, 2, 3, 4, 5].map(n => `<button class="seg-b ${n === sel ? 'on' : ''}" aria-pressed="${n === sel}" data-act="cycleSel" data-n="${n}" ${n > open ? 'disabled' : ''}>${n === 0 ? '通常' : n > open ? '🔒' + n : n}</button>`).join('');
+  const cfg = sel ? CYCLE_CFG.rounds[sel] : null;
+  const info = sel ? `<b>巡り${sel}</b>：極級の敵 ×${cfg.mul}・EXP/Gold ×${cfg.expM}・レア装備が出やすい。各ダンジョンの初クリアで<b>巡りの印${cfg.marks}</b>（${cycleDone(p, sel)}/${DUNGEONS.length}）` : '通常の進行です。巡りを選ぶと、極級に挑む時だけ強い敵と報酬アップになります。';
+  return `<article class="panel dcard" style="--a1:#2a1a10;--a2:#140c08;--ac:#ffb070"><div class="dc-body">
+    <h3 style="margin:0 0 6px">🔔 鐘の巡り <small style="font-weight:400">（極級のみ）</small></h3>
+    <div class="seg" role="group" aria-label="周回">${segs}</div>
+    <p class="dc-info">${info}</p>
+    <div class="act" style="display:flex;gap:8px;flex-wrap:wrap"><span style="align-self:center">巡りの印 <b>${c.marks}</b></span><button class="btn" data-act="cycleShop">🎁 交換所</button></div>
+  </div></article>`;
+}
+function openCycleShop() {
+  const p = G.p, c = ensureCycle(p);
+  const rows = CYCLE_SHOP.map(it => { const done = it.once && c.bought[it.id];
+    return `<div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0"><span>${it.name}</span><button class="btn" data-act="cycleBuy" data-id="${it.id}" ${done || c.marks < it.cost ? 'disabled' : ''}>${done ? '購入済' : '印' + it.cost}</button></div>`; }).join('');
+  $('#m-sheet').innerHTML = `<h2 id="m-title">🎁 巡りの交換所</h2><p class="sub" style="margin:0 0 8px">所持：巡りの印 <b>${c.marks}</b></p>${rows}<div class="act"><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
