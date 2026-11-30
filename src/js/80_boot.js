@@ -98,11 +98,14 @@ window.__rogue = {
 };
 /* 端末の戻るボタン（Android）: 開いている画面を閉じる → 施設なら広場 → 他タブなら街タブ。街の広場で押すと1回目は案内、2回目でアプリ終了。
    履歴に番兵を1つ積み、popstate で受けて積み直す（PWA/Capacitor 共通、追加プラグイン不要） */
-let backArm = 0, backSent = true;
+let backArm = 0, backSent = true, backTouched = false;
 function initBackButton() {
   try {
-    history.replaceState({ rg: 0 }, ''); history.pushState({ rg: 1 }, ''); backSent = true;
     const keep = () => { try { history.pushState({ rg: 1 }, ''); backSent = true; } catch (e) {} };
+    history.replaceState({ rg: 0 }, ''); backSent = false;
+    // ブラウザは「操作なしで積んだ履歴」を戻るで飛ばすため、最初のタップ時に番兵を積む
+    const first = () => { backTouched = true; if (!backSent) keep(); };
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, first, { capture: true, passive: true }));
     window.addEventListener('popstate', () => {
       backSent = false;
       if (G.modalOpen) { closeModal(); keep(); return; }
@@ -115,7 +118,7 @@ function initBackButton() {
       ACTS.nav({ v: 'town' }); keep();
     });
     // 番兵が無くなっていて、終了待ちの時間も過ぎたら積み直す（広場以外へ移ったとき等）
-    setInterval(() => { if (!backSent && Date.now() - backArm > 2500) keep(); }, 400);
+    setInterval(() => { if (backTouched && !backSent && Date.now() - backArm > 2500) keep(); }, 400);
   } catch (e) {}
 }
 boot();

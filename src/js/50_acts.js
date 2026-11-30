@@ -47,7 +47,11 @@ const ACTS = {
     if (app) app.scrollTop = 0;
     window.scrollTo(0, 0);
   },
-  townEnter(d) { G.townView = d.v; renderTown(); },
+  townEnter(d) {
+    if (d.v === 'range') { rangeStop(); G.range = null; }   // 演習場は毎回まっさらな状態で入る（前回の結果・選択を引き継がない）
+    G.townView = d.v; renderTown();
+    if (d.v === 'range') { const app = $('#app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); }
+  },
   townBack() { G.townView = 'plaza'; renderTown(); },
   inn() { const p = G.p; if (p.mp >= maxMp(p)) { toast('MPはすでに満タンです'); return; } p.mp = maxMp(p); save(); toast('ぐっすり眠った。MPが全回復した！'); renderAll(); },
   sell: sellBag,

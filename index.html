@@ -1141,7 +1141,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v197';
+const APP_VERSION = 'rogue-v198';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -6484,7 +6484,11 @@ const ACTS = {
     if (app) app.scrollTop = 0;
     window.scrollTo(0, 0);
   },
-  townEnter(d) { G.townView = d.v; renderTown(); },
+  townEnter(d) {
+    if (d.v === 'range') { rangeStop(); G.range = null; }   // 演習場は毎回まっさらな状態で入る（前回の結果・選択を引き継がない）
+    G.townView = d.v; renderTown();
+    if (d.v === 'range') { const app = $('#app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); }
+  },
   townBack() { G.townView = 'plaza'; renderTown(); },
   inn() { const p = G.p; if (p.mp >= maxMp(p)) { toast('MPはすでに満タンです'); return; } p.mp = maxMp(p); save(); toast('ぐっすり眠った。MPが全回復した！'); renderAll(); },
   sell: sellBag,
@@ -12343,11 +12347,14 @@ window.__rogue = {
 };
 /* 端末の戻るボタン（Android）: 開いている画面を閉じる → 施設なら広場 → 他タブなら街タブ。街の広場で押すと1回目は案内、2回目でアプリ終了。
    履歴に番兵を1つ積み、popstate で受けて積み直す（PWA/Capacitor 共通、追加プラグイン不要） */
-let backArm = 0, backSent = true;
+let backArm = 0, backSent = true, backTouched = false;
 function initBackButton() {
   try {
-    history.replaceState({ rg: 0 }, ''); history.pushState({ rg: 1 }, ''); backSent = true;
     const keep = () => { try { history.pushState({ rg: 1 }, ''); backSent = true; } catch (e) {} };
+    history.replaceState({ rg: 0 }, ''); backSent = false;
+    // ブラウザは「操作なしで積んだ履歴」を戻るで飛ばすため、最初のタップ時に番兵を積む
+    const first = () => { backTouched = true; if (!backSent) keep(); };
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, first, { capture: true, passive: true }));
     window.addEventListener('popstate', () => {
       backSent = false;
       if (G.modalOpen) { closeModal(); keep(); return; }
@@ -12360,7 +12367,7 @@ function initBackButton() {
       ACTS.nav({ v: 'town' }); keep();
     });
     // 番兵が無くなっていて、終了待ちの時間も過ぎたら積み直す（広場以外へ移ったとき等）
-    setInterval(() => { if (!backSent && Date.now() - backArm > 2500) keep(); }, 400);
+    setInterval(() => { if (backTouched && !backSent && Date.now() - backArm > 2500) keep(); }, 400);
   } catch (e) {}
 }
 boot();
