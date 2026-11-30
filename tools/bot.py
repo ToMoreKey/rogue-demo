@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 import argparse, json, os
 
 BOT = r"""
-({seed, mode, blessMode, charId, route})=>{
+({seed, mode, blessMode, charId, route, slotMode})=>{
  const R=window.__rogue; let s=seed; R.setRng(()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296});
  R.setHeadless(true); R.noTimer(true);
  const G=window.G; G.tutorial=null; G.opts.autoEquip=true; /* BOTは常に最強装備に切替える理想的プレイヤーとして動かす */ G._charSelectOpen=false; G.p=R.newPlayer();
@@ -39,7 +39,9 @@ BOT = r"""
    const heal=['eternal','goddess','requiem','holyLight','saintPrayer','resurrection','fullheal','highRegen','heal','regen','firstAid'];
    const buff=['ambushStance','sanctuaryPrayer','manaRunaway','conquerorStance','shadowWalk','loveOath','manaCritical','relentless','auraRelease','manaResonance','graceRing','prayerGrace','spiritStance','manaSpring','creepingShadow','archerAdvent','predatorStance','huntersMark','hawkEye','huntKingOath','preyTracking','huntSignal','tailwindMark','guardianAdvent','unyieldingGiant','martyrGod','bloodArmor','steelGiant','unyieldingWill','bloodOath','counterStance','steelSpirit','fortress','titanGuard','bastion','bulwark','ironWall','heroAdvent','heroAwaken','phantomAdvent','kishin','mirageStance','shura','swiftStance','warGod','frenzyEdge','holyBarrier','barrier','guard','shadowStep','magicshield'];
    const slots=[null,null,null];
-   const h=heal.find(x=>p.skills[x])||buff.find(x=>p.skills[x]); if(h) slots[0]=h;
+   // slotMode 'buff': 回復スキルより先にルートのバフを1枠目に入れる（積み上げ系ルートの再現。回復は薬で代用）。シリアは回復優先のまま
+   const healFirst = slotMode!=='buff' || p.skin==='silia';
+   const h=healFirst ? (heal.find(x=>p.skills[x])||buff.find(x=>p.skills[x])) : (buff.find(x=>p.skills[x])||heal.find(x=>p.skills[x])); if(h) slots[0]=h;
    const atk=order.filter(x=>p.skills[x]&&x!==slots[0]).slice(0,2);
    atk.forEach((x,i)=>slots[i+1]=x);
    for(let i=0;i<3;i++){
@@ -252,6 +254,7 @@ ap.add_argument('--mode', choices=['loop', 'linear', 'tower', 'abyss'], default=
 ap.add_argument('--bless', choices=['opt', 'rand'], default='opt')
 ap.add_argument('--char', choices=['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'], default='stella')
 ap.add_argument('--route', choices=['a', 'b', 'c'], default='a')
+ap.add_argument('--slots', choices=['heal', 'buff'], default='heal', help='1枠目: heal=回復優先(従来) / buff=ルートのバフ優先')
 ap.add_argument('--seeds', type=int, default=3, help='loop/tower/abyss のシード数（1..N）')
 ap.add_argument('html', nargs='?', default=os.path.join(os.path.dirname(__file__), '..', 'index.html'))
 args = ap.parse_args()
@@ -263,7 +266,7 @@ with sync_playwright() as p:
     pg.goto('file://' + HTML); pg.wait_for_timeout(400)
     seeds = (1,) if args.mode == 'linear' else tuple(range(1, args.seeds + 1))
     for seed in seeds:
-        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char, 'route': args.route})
+        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char, 'route': args.route, 'slotMode': args.slots})
         print(json.dumps(r, ensure_ascii=False))
     print(errs)
     b.close()
