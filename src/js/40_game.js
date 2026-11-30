@@ -437,6 +437,7 @@ function useSkillEffect(id) {
       if (g.critAdd) parts.push(`会心率+${Math.round(g.critAdd * 100)}%`);
       if (g.defToAtk) parts.push(`防御力の${Math.round(g.defToAtk * 100)}%を攻撃に加算`);
       addLog(`${s.name}！ ${parts.join('・')}になった！`, 'l-good');
+      if (s.barrier) { run.barrier = s.barrier; addLog(`ダメージを${s.barrier}回無効化する。`, 'l-good'); }
     }
     else if (id === 'guard') { run.guard = s.turns; addLog('鉄壁の構え！ 防御力が2倍になった。', 'l-good'); }
     else if (id === 'magicshield') { run.magicShield = s.turns; addLog('マジックシールド！ 防御力が1.5倍になった。', 'l-good'); }

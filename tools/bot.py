@@ -50,6 +50,7 @@ BOT = r"""
        if(b) slots[i]=b;
      }
    }
+   if(p.skin==='silia' && RT==='a' && p.skills.holyBarrier && slotMode==='barrier') slots[2]='holyBarrier';   // 癒しルート: ホーリーバリア（攻撃バフ付き）を使う想定
    p.equippedSkills=slots;
    if(p.chars&&p.chars[p.skin]) p.chars[p.skin].equippedSkills=slots;
  };
@@ -280,7 +281,7 @@ ap.add_argument('--mode', choices=['loop', 'linear', 'tower', 'abyss', 'cycle'],
 ap.add_argument('--bless', choices=['opt', 'rand'], default='opt')
 ap.add_argument('--char', choices=['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'], default='stella')
 ap.add_argument('--route', choices=['a', 'b', 'c'], default='a')
-ap.add_argument('--slots', choices=['heal', 'buff'], default='heal', help='1枠目: heal=回復優先(従来) / buff=ルートのバフ優先')
+ap.add_argument('--slots', choices=['heal', 'buff', 'barrier'], default='heal', help='1枠目: heal=回復優先(従来) / buff=ルートのバフ優先')
 ap.add_argument('--seeds', type=int, default=3, help='loop/tower/abyss のシード数（1..N）')
 ap.add_argument('--mults', default='', help='cycle: 倍率をカンマ区切りで指定')
 ap.add_argument('html', nargs='?', default=os.path.join(os.path.dirname(__file__), '..', 'index.html'))
