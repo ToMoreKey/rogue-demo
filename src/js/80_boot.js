@@ -116,6 +116,7 @@ function handleBack() {
   if (G.modalOpen) { closeModal(); return 'ok'; }
   if (G.tutorial && !G.tutorial.done) return 'ok';
   if (G.view === 'town') {
+    if (G.townView === 'smith' && G.smithBag) { G.smithBag = false; renderTown(); return 'ok'; }   // カバン一覧→鍛冶屋
     if (G.townView && G.townView !== 'plaza') { ACTS.nav({ v: 'town' }); return 'ok'; }
     openBackConfirm(); return 'ok';   // 街の広場: 「タイトルに戻りますか？」
   }

@@ -169,8 +169,7 @@ function renderFacility(fac) {
       <div class="pill-row" id="auto-sell-pills">${autoPills}</div>
       <p class="sub" id="auto-sell-note" style="margin:6px 0 0">${autoNote}</p>`;
   } else if (fac === 'smith') {
-    const smithItems = allGear(p);
-    const smithHTML = smithItems.length ? smithItems.map(it => {
+    const smithCard = it => {
       const maxed = it.star >= SMITH_MAX_STAR;
       const cost = smithCost(it);
       const stoneId = STONE_REQ[it.star];
@@ -186,7 +185,22 @@ function renderFacility(fac) {
         <div class="it-meta"><span class="rc r${it.rarity}">${RARITY[it.rarity].name}</span>${it.slot === 'acc' ? `<span><b>${accText(it)}</b></span>` : `<span>戦力 <b>${fmt(gearPower(it))}</b></span>`}${itemProps(it).map(k => `<span class="badge ${k}">${propMeta(it.slot, k)?.name || k}</span>`).join('')}<span>${maxed ? '<b>MAX強化済み</b>' : `強化費用 <b>${fmt(cost)}G</b>${stReq ? ` ＋ <span style="color:${stReq.color}">${stReq.name} ×1</span>（所持:${p.stones[stReq.id] || 0}）` : ''}`}</span></div>
         <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化（成功${Math.round(smithChance(it).rate * 100)}%）</button>${smithRiskHtml(it)}`}${it.slot === 'weapon' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>再鍛造 (${fmt(rfCost)}G)</button>` : ''}</div>
       </div>`;
-    }).join('') : '<p class="empty">強化できる装備がありません。</p>';
+    };
+    const equipped = [p.weapon, p.armor, ...accList(p)].filter(Boolean);
+    const bagBy = sl => p.bag.filter(x => x.slot === sl).sort((x, y) => y.star - x.star || y.rarity - x.rarity || gearPower(y) - gearPower(x));
+    const tabs = [['weapon', '武器'], ['armor', '防具'], ['acc', 'アクセ']];
+    const tab = tabs.some(t => t[0] === G.smithTab) ? G.smithTab : 'weapon';
+    let smithHTML;
+    if (G.smithBag) {
+      const list = bagBy(tab);
+      smithHTML = `<div class="row" style="margin-bottom:6px"><button class="btn small" data-act="smithBagClose">← 鍛冶屋にもどる</button></div>
+        <div class="seg" style="grid-template-columns:repeat(3,1fr)">${tabs.map(t => `<button class="seg-b ${t[0] === tab ? 'on' : ''}" aria-pressed="${t[0] === tab}" data-act="smithTab" data-t="${t[0]}">${t[1]}（${bagBy(t[0]).length}）</button>`).join('')}</div>
+        <p class="sub" style="margin:6px 0">カバンの${esc(tabs.find(t => t[0] === tab)[1])}（★が高い順）</p>
+        ${list.length ? list.map(smithCard).join('') : '<p class="empty">カバンにこの種類の装備はありません。</p>'}`;
+    } else {
+      smithHTML = `<h3 style="font-size:14px;margin:0 0 4px">装備中</h3>${equipped.length ? equipped.map(smithCard).join('') : '<p class="empty">装備中の品がありません。</p>'}
+        <button class="btn wide" style="margin-top:10px" data-act="smithBag">🎒 カバンの装備を強化する（武器${bagBy('weapon').length}・防具${bagBy('armor').length}・アクセ${bagBy('acc').length}）</button>`;
+    }
     content = `
       <h2>鍛冶屋「鉄の大地」</h2>
       <p class="sub">Gold と強化石を使って、武器・防具・アクセサリーを強化します。★3→4初級石、★4→5中級石、★5→6上級石、★6→7時の欠片が必要です。</p>

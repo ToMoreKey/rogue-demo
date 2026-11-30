@@ -48,6 +48,7 @@ const ACTS = {
     window.scrollTo(0, 0);
   },
   townEnter(d) {
+    if (d.v === 'smith') G.smithBag = false;
     if (d.v === 'range') { rangeStop(); G.range = null; }   // 演習場は毎回まっさらな状態で入る（前回の結果・選択を引き継がない）
     G.townView = d.v; renderTown();
     if (d.v === 'range') { const app = $('#app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); }
@@ -435,6 +436,9 @@ const ACTS = {
     renderFxDebugArena();
     renderFxDebugControls();
   },
+  smithBag() { G.smithBag = true; renderTown(); const app = $('#app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); },
+  smithBagClose() { G.smithBag = false; renderTown(); },
+  smithTab(d) { G.smithTab = d.t; renderTown(); },
   toggleCharm(d) { G.useCharm = !G.useCharm; if (G.useCharm && !((G.p.charms || 0) > 0)) G.useCharm = false; renderTown(); },
   smithUpgrade(d) { smithUpgrade(d.id); },
   smithReforge(d) { smithReforge(d.id); },
