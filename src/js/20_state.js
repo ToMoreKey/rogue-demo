@@ -105,10 +105,13 @@ const propMeta = (slot, k) => (slot === 'armor' ? ARMOR_PROPS[k] : slot === 'acc
 const accVal = it => !it || it.slot !== 'acc' || !ACC_KINDS[it.kind] ? 0 : ACC_KINDS[it.kind].base[it.star - 1] / 100 * ACC_RMULT[it.rarity] * it.roll * itemProps(it).reduce((m, k) => m * ((ACC_PROPS[k] && ACC_PROPS[k].mult) || 1), 1);
 const accList = p => (p && Array.isArray(p.accs) ? p.accs : []).filter(Boolean);
 const allGear = p => [p.weapon, p.armor, ...(Array.isArray(p.accs) ? p.accs : []), ...p.bag].filter(Boolean);
+const ACC_NOSTACK = ['gold', 'exp', 'drop'];
+const TOTAL_BONUS_CAP = 1.5;   // 経験値・ゴールドの恒常ボーナス（極意×アクセサリー）の合計上限（1.5倍）
 function accBonus(p) {
   const b = { hp: 0, mp: 0, gold: 0, exp: 0, drop: 0 };
   for (const it of accList(p)) {
-    b[it.kind] += accVal(it);
+    if (ACC_NOSTACK.includes(it.kind)) b[it.kind] = Math.max(b[it.kind], accVal(it));   // 経験値・ゴールド・ドロップは重複せず、強い1個だけ有効
+    else b[it.kind] += accVal(it);
     for (const k of itemProps(it)) { const m = ACC_PROPS[k]; if (m) { b.hp += m.hp || 0; b.mp += m.mp || 0; b.drop += m.drop || 0; } }
   }
   for (const k of Object.keys(b)) b[k] = Math.min(b[k], ACC_KINDS[k].cap);

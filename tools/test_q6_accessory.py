@@ -37,7 +37,7 @@ with sync_playwright() as pw:
       p.accs = [null, null];
       return { base, hp1, v, capHp, capG, vit, name: R.itemName(mk('drop', 3, 2, 1)) }; }""")
     check('最大HPが主効果ぶん増える', abs(r['hp1'] / r['base'][0] - 1.08) < 0.02 and abs(r['v'] - 0.08) < 1e-9, r)
-    check('上限（HP100%・ゴールド50%）', abs(r['capHp'] - 1.0) < 1e-9 and abs(r['capG'] - 0.5) < 1e-9, r)
+    check('上限（HP100%・ゴールド20%）', abs(r['capHp'] - 1.0) < 1e-9 and abs(r['capG'] - 0.2) < 1e-9, r)
     check('特性「活力」で最大HP+3%', r['vit'] > r['base'][0], r)
     check('名前', r['name'] == '名工の銀の幸運のお守り', r['name'])
     # 装備・自動装備・最強装備
@@ -47,7 +47,7 @@ with sync_playwright() as pw:
       const manual = [p.accs[0], p.accs[1], p.bag.length];
       R.ACTS.equip({ id: a.id, si: 1 });
       const e1 = [p.accs[0], p.accs[1] && p.accs[1].id === a.id, p.bag.length];
-      const b = mk('mp', 4), c = mk('exp', 5); p.bag.push(b, c);
+      const b = mk('mp', 4), c = mk('exp', 9); p.bag.push(b, c);
       const n = R.equipBest();
       const best = p.accs.map(x => x && x.kind).sort();
       const n2 = R.equipBest();
@@ -55,17 +55,22 @@ with sync_playwright() as pw:
       return { manual, e1, n, best, n2, total }; }""")
     check('手動装備: 自動では付かずバッグへ', r['manual'] == [None, None, 1], r['manual'])
     check('枠2に装備できる', r['e1'] == [None, True, 0], r['e1'])
-    check('最強装備: スコア上位2つ（mp★4 と exp★5 → hp★2は外れる）', r['n'] == 1 and r['best'] == ['exp', 'mp'] and r['n2'] == 0 and r['total'] == 3, r)
+    check('最強装備: スコア上位2つ（mp★4 と exp★9 → hp★2は外れる）', r['n'] == 1 and r['best'] == ['exp', 'mp'] and r['n2'] == 0 and r['total'] == 3, r)
     # 撃破報酬（ゴールド/EXP）
     r = pg.evaluate("""() => { const R = __rogue, p = G.p; const mk = (kind) => ({ id: p.nextId++, slot: 'acc', kind, star: 9, rarity: 4, roll: 1, prop: null, props: [], locked: false });
       p.accs = [mk('gold'), mk('exp')]; return [R.accBonus(p).gold, R.accBonus(p).exp]; }""")
-    check('ゴールド/EXPボーナスが計算される', r[0] > 0.3 and r[1] > 0.3, r)
+    check('ゴールド/EXPボーナスが計算される', r[0] > 0.1 and r[1] > 0.1, r)
+    # 重複しない（同じ種類は強い1個だけ有効）・上限20%
+    r = pg.evaluate("""() => { const R = __rogue, p = G.p; const mk = (kind, star) => ({ id: p.nextId++, slot: 'acc', kind, star, rarity: 4, roll: 1, prop: null, props: [], locked: false });
+      const keep = p.accs; const a = mk('exp', 9), b = mk('exp', 5); p.accs = [a, b]; const two = R.accBonus(p).exp; p.accs = [a, null]; const one = R.accBonus(p).exp; p.accs = keep;
+      return { two, one }; }""")
+    check('EXPアクセは重複せず上限+20%', abs(r['two'] - r['one']) < 1e-9 and r['one'] <= 0.2 + 1e-9 and r['one'] > 0.1, r)
     # 保存・読み込み
     r = pg.evaluate("""() => { const R = __rogue, p = G.p; R.save(); const raw = JSON.parse(localStorage.getItem(R.SAVE_KEY));
       return [raw.p.accs.map(x => x && x.kind), raw.p.accs.map(x => x && x.slot)]; }""")
     check('セーブにアクセサリーが入る', r == [['gold', 'exp'], ['acc', 'acc']], r)
     pg.goto(BASE); pg.wait_for_timeout(700)
-    r = pg.evaluate("() => [G.p.accs.map(x => x && x.kind), __rogue.accBonus(G.p).gold > 0.3, new Set(__rogue.allGear(G.p).map(x => x.id)).size === __rogue.allGear(G.p).length]")
+    r = pg.evaluate("() => [G.p.accs.map(x => x && x.kind), __rogue.accBonus(G.p).gold > 0.1, new Set(__rogue.allGear(G.p).map(x => x.id)).size === __rogue.allGear(G.p).length]")
     check('ロード後も復元・IDが重複しない', r == [['gold', 'exp'], True, True], r)
     # 旧セーブ（accsなし）
     r = pg.evaluate("""() => { const R = __rogue, raw = JSON.parse(localStorage.getItem(R.SAVE_KEY)); delete raw.p.accs; localStorage.setItem(R.SAVE_KEY, JSON.stringify(raw)); return 1; }""")

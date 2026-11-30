@@ -605,8 +605,8 @@ function onKill() {
   if (fxMs) run.introUntil = Date.now() + fxMs; // ボス撃破演出が終わるまでリザルト・次の階へ進まない
   recordDexEnemy(p, en.id, true);
   const ab = accBonus(p);
-  const expGain = Math.round(en.exp * te.expMult * pb.expMult * (1 + ab.exp));
-  const goldGain = Math.round(en.gold * te.goldMult * pb.goldMult * (1 + ab.gold));
+  const expGain = Math.round(en.exp * te.expMult * Math.min(TOTAL_BONUS_CAP, pb.expMult * (1 + ab.exp)));
+  const goldGain = Math.round(en.gold * te.goldMult * Math.min(TOTAL_BONUS_CAP, pb.goldMult * (1 + ab.gold)));
   addLog(`${en.name}を倒した！ EXP+${expGain}　${goldGain}G`, 'l-gold');
   p.gold += goldGain; run.gold += goldGain;
   p.achStats = p.achStats || { totalGold: 0, blessings: 0, noDmgBoss: false };

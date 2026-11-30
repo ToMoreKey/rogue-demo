@@ -1100,7 +1100,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v191';
+const APP_VERSION = 'rogue-v192';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1148,9 +1148,9 @@ const ARMOR_PROPS = {
 const ACC_KINDS = {
   hp:   { name: '生命の指輪',   short: '最大HP',     w: 30, cap: 1.0, base: [3, 4, 5, 6, 8, 10, 12, 15, 18] },
   mp:   { name: '魔力の首飾り', short: '最大MP',     w: 25, cap: 1.0, base: [4, 5, 6, 8, 10, 12, 15, 18, 22] },
-  gold: { name: '黄金の腕輪',   short: '獲得ゴールド', w: 15, cap: 0.5, base: [2, 3, 4, 5, 6, 8, 10, 12, 15] },
-  exp:  { name: '叡智の耳飾り', short: '獲得EXP',    w: 15, cap: 0.5, base: [2, 3, 4, 5, 6, 8, 10, 12, 15] },
-  drop: { name: '幸運のお守り', short: '装備ドロップ率', w: 15, cap: 0.5, base: [2, 3, 4, 5, 6, 8, 10, 12, 15] }
+  gold: { name: '黄金の腕輪',   short: '獲得ゴールド', w: 15, cap: 0.2, base: [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8] },
+  exp:  { name: '叡智の耳飾り', short: '獲得EXP',    w: 15, cap: 0.2, base: [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8] },
+  drop: { name: '幸運のお守り', short: '装備ドロップ率', w: 15, cap: 0.2, base: [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8] }
 };
 const ACC_RMULT = [1.0, 1.2, 1.5, 2.0, 2.6];
 const ACC_MATS = ['', '木の', '銅の', '銀の', '金の', '星屑の', '竜玉の', '時渡りの', '機神の', '創世の'];
@@ -3540,10 +3540,13 @@ const propMeta = (slot, k) => (slot === 'armor' ? ARMOR_PROPS[k] : slot === 'acc
 const accVal = it => !it || it.slot !== 'acc' || !ACC_KINDS[it.kind] ? 0 : ACC_KINDS[it.kind].base[it.star - 1] / 100 * ACC_RMULT[it.rarity] * it.roll * itemProps(it).reduce((m, k) => m * ((ACC_PROPS[k] && ACC_PROPS[k].mult) || 1), 1);
 const accList = p => (p && Array.isArray(p.accs) ? p.accs : []).filter(Boolean);
 const allGear = p => [p.weapon, p.armor, ...(Array.isArray(p.accs) ? p.accs : []), ...p.bag].filter(Boolean);
+const ACC_NOSTACK = ['gold', 'exp', 'drop'];
+const TOTAL_BONUS_CAP = 1.5;   // 経験値・ゴールドの恒常ボーナス（極意×アクセサリー）の合計上限（1.5倍）
 function accBonus(p) {
   const b = { hp: 0, mp: 0, gold: 0, exp: 0, drop: 0 };
   for (const it of accList(p)) {
-    b[it.kind] += accVal(it);
+    if (ACC_NOSTACK.includes(it.kind)) b[it.kind] = Math.max(b[it.kind], accVal(it));   // 経験値・ゴールド・ドロップは重複せず、強い1個だけ有効
+    else b[it.kind] += accVal(it);
     for (const k of itemProps(it)) { const m = ACC_PROPS[k]; if (m) { b.hp += m.hp || 0; b.mp += m.mp || 0; b.drop += m.drop || 0; } }
   }
   for (const k of Object.keys(b)) b[k] = Math.min(b[k], ACC_KINDS[k].cap);
@@ -5665,8 +5668,8 @@ function onKill() {
   if (fxMs) run.introUntil = Date.now() + fxMs; // ボス撃破演出が終わるまでリザルト・次の階へ進まない
   recordDexEnemy(p, en.id, true);
   const ab = accBonus(p);
-  const expGain = Math.round(en.exp * te.expMult * pb.expMult * (1 + ab.exp));
-  const goldGain = Math.round(en.gold * te.goldMult * pb.goldMult * (1 + ab.gold));
+  const expGain = Math.round(en.exp * te.expMult * Math.min(TOTAL_BONUS_CAP, pb.expMult * (1 + ab.exp)));
+  const goldGain = Math.round(en.gold * te.goldMult * Math.min(TOTAL_BONUS_CAP, pb.goldMult * (1 + ab.gold)));
   addLog(`${en.name}を倒した！ EXP+${expGain}　${goldGain}G`, 'l-gold');
   p.gold += goldGain; run.gold += goldGain;
   p.achStats = p.achStats || { totalGold: 0, blessings: 0, noDmgBoss: false };
@@ -8433,7 +8436,7 @@ function gearSlotPanels(p) {
   const other = p.bag.filter(it => it.slot !== slot).length, nm0 = isA ? 'アクセサリー' : isW ? '武器' : '防具';
   const eqPanel = `<div class="panel"><h2>装備</h2>
       <div class="gs-row" role="group" aria-label="装備の種類">${slotBtn('weapon', '⚔️', '武器')}${slotBtn('armor', '🛡️', '防具')}${slotBtn('acc', '💍', 'アクセ')}</div>
-      ${isA ? `<p class="slot-t" style="margin-top:12px">いま装備中のアクセサリー（${ACC_SLOTS}枠）</p>${(() => { const b = accBonus(p), t = ['hp:最大HP', 'mp:最大MP', 'gold:ゴールド', 'exp:EXP', 'drop:装備ドロップ率'].map(s => s.split(':')).filter(([k]) => b[k] > 0).map(([k, n]) => `${n} +${Math.round(b[k] * 1000) / 10}%`); return `<p class="sub" style="margin:0 0 6px">効果の合計：${t.length ? t.join('／') : 'なし'}</p>`; })()}${[0, 1].map(i => `<div class="cur-eq"><p class="sub" style="margin:6px 0 2px">枠${i + 1}</p>${p.accs[i] ? itemCard(p.accs[i], { showRec: false }) + `<div class="it-act"><button class="btn small" data-act="unequipAcc" data-si="${i}">はずす</button></div>` : '<p class="empty">装備なし</p>'}</div>`).join('')}`
+      ${isA ? `<p class="slot-t" style="margin-top:12px">いま装備中のアクセサリー（${ACC_SLOTS}枠）</p><p class="sub" style="margin:0 0 6px">獲得EXP・ゴールド・ドロップ率は重複せず、効果の高い1個だけ有効（最大+20%）。EXP・ゴールドは極意との合計で最大1.5倍。</p>${(() => { const b = accBonus(p), t = ['hp:最大HP', 'mp:最大MP', 'gold:ゴールド', 'exp:EXP', 'drop:装備ドロップ率'].map(s => s.split(':')).filter(([k]) => b[k] > 0).map(([k, n]) => `${n} +${Math.round(b[k] * 1000) / 10}%`); return `<p class="sub" style="margin:0 0 6px">効果の合計：${t.length ? t.join('／') : 'なし'}</p>`; })()}${[0, 1].map(i => `<div class="cur-eq"><p class="sub" style="margin:6px 0 2px">枠${i + 1}</p>${p.accs[i] ? itemCard(p.accs[i], { showRec: false }) + `<div class="it-act"><button class="btn small" data-act="unequipAcc" data-si="${i}">はずす</button></div>` : '<p class="empty">装備なし</p>'}</div>`).join('')}`
       : `<p class="slot-t" style="margin-top:12px">いま装備中の${isW ? '武器' : '防具'}</p>
       <div class="cur-eq${fx}">${cur ? itemCard(cur, { showRec: false }) : '<p class="empty">装備なし</p>'}</div>`}
       <div class="row" style="margin-top:10px">
