@@ -9,7 +9,8 @@ function toast(msg) {
 
 /* ================= item generation ================= */
 function rollRarity(diff, boost) {
-  const w = diff.rar.map((x, i) => [i, x * (boost ? (i === 0 ? 0.35 : 1 + 0.5 * i) : 1)]);
+  const cf = G.run && G.run.cycle ? CYCLE_CFG.rounds[G.run.cycle].rar : 1;
+  const w = diff.rar.map((x, i) => [i, x * (i > 0 ? cf : 1) * (boost ? (i === 0 ? 0.35 : 1 + 0.5 * i) : 1)]);
   return weighted(w);
 }
 function genItem(diff, boost = false, slot = null, maxStar = MAX_STAR, forceStar = null) {
@@ -145,6 +146,7 @@ function startRun(dId, dfId) {
     gold: 0, sp: 0, items: [], potions: { hp: 0, mp: 0 }, kills: 0, startLv: G.p.lv, skKey: '',
     skillCt: {}  // スキルクールタイム管理 { skillId: remaining_turns }
   };
+  { const cy = G.p.cycle; if (df.id === 'extreme' && G.p.ending && cy && cy.sel > 0 && cy.sel <= cycleOpen(G.p)) G.run.cycle = cy.sel; }
   G.run.snap = statSnap(G.p);
   G.view = 'dungeon';
   $('#log').innerHTML = '';
@@ -241,7 +243,7 @@ function scaleOf(run, floor) {
   if (run.tower) return TOWER_CFG.basePow * Math.pow(TOWER_CFG.growth, Math.max(0, floor - 1));
   if (run.daily) return run.daily.S0 * (1 + DAILY_CFG.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
   if (run.abyss) return run.abyss.dfA.pow * (1 + TUNE.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
-  return cellPow(run) * (1 + TUNE.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
+  return cellPow(run) * (run.cycle ? CYCLE_CFG.rounds[run.cycle].mul : (G.cycleMul || 1)) * (1 + TUNE.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
 }
 function spawnEnemy(boss, miniboss = false) {
   const run = G.run, d = run.d;
@@ -284,8 +286,8 @@ function spawnEnemy(boss, miniboss = false) {
     id: base.id, name, shape: base.shape, boss, miniboss, bossFilter, hp, maxHp: hp, firstHit: true,
     atk: Math.max(1, Math.round(base.atk * Sa * TUNE.atkScale * atkMult * (ae ? ae.enAtkMult : 1) * ease.atk)),
     def: Math.round(base.def * Sa * TUNE.defScale * defMult),
-    exp: Math.max(1, Math.round(base.exp * S * TUNE.expScale * (run.df.expMult || 1) * (run.daily ? run.daily.expM : 1) * (miniboss ? 1.5 : 1))),
-    gold: Math.max(1, Math.round(base.gold * S * TUNE.goldScale * (run.daily ? run.daily.goldM : 1) * (0.8 + rnd() * 0.4) * (miniboss ? 1.5 : 1)))
+    exp: Math.max(1, Math.round(base.exp * S * TUNE.expScale * (run.df.expMult || 1) * (run.cycle ? CYCLE_CFG.rounds[run.cycle].expM : 1) * (run.daily ? run.daily.expM : 1) * (miniboss ? 1.5 : 1))),
+    gold: Math.max(1, Math.round(base.gold * S * TUNE.goldScale * (run.cycle ? CYCLE_CFG.rounds[run.cycle].expM : 1) * (run.daily ? run.daily.goldM : 1) * (0.8 + rnd() * 0.4) * (miniboss ? 1.5 : 1)))
   };
   run.phase = 'battle';
   Sound.setScene(run.tower ? 'tower' : (boss ? 'boss' : 'dungeon'));
@@ -748,7 +750,7 @@ function finishRun(result) {
   const run = G.run, p = G.p;
   if (!run || G._arena) return;   // 演習場の測定中は終了処理をしない
   Sound.play(result === 'clear' ? 'win' : result === 'defeat' ? 'lose' : 'retreat'); Sound.setScene('town');
-  let clearGold = 0, clearSp = 0, lost = 0, part1End = false, ending = false, towerRes = null, dailyRes = null;
+  let clearGold = 0, clearSp = 0, lost = 0, part1End = false, ending = false, towerRes = null, dailyRes = null, cycleRes = null;
   if (run.daily) {
     dailyRes = dailyFinish(run, result);
     clearGold = dailyRes.clearGold; clearSp = dailyRes.sp;
@@ -809,6 +811,7 @@ function finishRun(result) {
     clearSp = firstClear ? run.df.clearSp : 0;
     p.gold += clearGold; p.sp += clearSp; p.stats.clears++;
     p.cleared[run.d.id][run.df.id] = true;
+    if (run.cycle) cycleRes = cycleClear(p, run);
     if (run.d.id === 'O' && run.df.id === 'extreme') charClearOf(p, p.skin).ending = true;   // キャラ別の本編クリア記録
     queueStory(p, run.d.id, run.df.id, firstClear);
     if (SMITH_RULE.on && run.df.id === 'extreme' && SMITH_RULE.charmDungeons.includes(run.d.id) && rnd() < SMITH_RULE.charmDropChance) { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 1); addLog('🛡️ 鍛冶の守り札を手に入れた！', 'l-sys'); toast('🛡️ 鍛冶の守り札を手に入れた！'); }
@@ -834,7 +837,7 @@ function finishRun(result) {
   G.last = {
     result, d: run.d, df: run.df, floors: run.floors, floor: Math.min(run.floor, run.floors || run.floor), cleared: run.cleared,
     gold: run.gold + clearGold, clearGold, lost, sp: run.sp + clearSp, items: run.items, potions: run.potions,
-    lvFrom: run.startLv, lvTo: p.lv, snap: run.snap || null, after: statSnap(p), kills: run.kills, part1End, ending, tower: towerRes, daily: dailyRes,
+    lvFrom: run.startLv, lvTo: p.lv, snap: run.snap || null, after: statSnap(p), kills: run.kills, part1End, ending, tower: towerRes, daily: dailyRes, cycle: cycleRes,
     abyss: run.abyss ? { lv: run.abyss.lv, coins: result === 'clear' ? run.abyss.dfA.coins : 0, mythicDrops: run.abyss.mythicDrops } : null
   };
   G.run = null; G.paused = false;

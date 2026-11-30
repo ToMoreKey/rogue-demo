@@ -43,3 +43,21 @@ const DAILY_THEMES = [
   { wd: 5, src: 'L', name: '聖堂の試練',     icon: '⛪', bonus: { drops: 1 }, bonusTxt: 'しずく +1' },
   { wd: 6, src: 'G', name: '雷鳴の試練',     icon: '⚡', bonus: { exp: 1.3, gold: 1.5 }, bonusTxt: 'EXP ×1.3・Gold ×1.5' }
 ];
+
+// 周回モード「鐘の巡り」（極級のみ。周回1〜5）
+const CYCLE_CFG = {
+  rounds: [null,
+    { mul: 1.6, expM: 1.25, rar: 1.0, marks: 1 },
+    { mul: 2.3, expM: 1.5,  rar: 1.3, marks: 1 },
+    { mul: 3.2, expM: 1.75, rar: 1.6, marks: 2 },
+    { mul: 4.4, expM: 2.0,  rar: 1.6, marks: 2 },
+    { mul: 6.0, expM: 2.5,  rar: 2.0, marks: 3 } ],
+  titles: [null, 'a_cyc1', 'a_cyc2', 'a_cyc3', 'a_cyc4', 'a_cyc5']
+};
+const CYCLE_SHOP = [
+  { id: 'charm', name: '🛡️ 守り札 1枚', cost: 2, give: { charms: 1 } },
+  { id: 'drops', name: '💧 鐘のしずく 10', cost: 2, give: { drops: 10 } },
+  { id: 'coins', name: '🪙 回廊コイン 30', cost: 2, give: { coins: 30 } },
+  { id: 'bundle', name: '🪨 強化石束（上級×2＋時の欠片×1）', cost: 3, give: { stones: { stone_hi: 2, stone_time: 1 } } },
+  { id: 'title', name: '🏷️ 称号「巡る者」', cost: 10, once: true, title: 'a_cyc_shop' }
+];

@@ -341,6 +341,10 @@ function load() {
     p.login = { last: typeof (s.login && s.login.last) === 'string' ? s.login.last.slice(0, 10) : '', claims: num(s.login && s.login.claims, 0, 0, 99999) };
     p.iap = {}; for (const k of ['speed4', 'adfree', 'bundle']) p.iap[k] = !!(s.iap && s.iap[k] === true);
     p.ads = { date: typeof (s.ads && s.ads.date) === 'string' ? s.ads.date.slice(0, 10) : '', drops: num(s.ads && s.ads.drops, 0, 0, 99), daily: num(s.ads && s.ads.daily, 0, 0, 99) };
+    { const sc = s.cycle && typeof s.cycle === 'object' ? s.cycle : {}; const clr = {};
+      for (let n = 1; n <= 5; n++) { const e = sc.clr && sc.clr[n]; clr[n] = {}; if (e) for (const d of DUNGEONS) if (e[d.id]) clr[n][d.id] = true; }
+      const bought = {}; for (const it of CYCLE_SHOP) if (sc.bought && sc.bought[it.id]) bought[it.id] = true;
+      p.cycle = { sel: num(sc.sel, 0, 0, 5), marks: num(sc.marks, 0, 0, 99999), clr, bought }; }
     p.weekly = s.weekly && typeof s.weekly === 'object' && Object.keys(s.weekly).length ? { wk: num(s.weekly.wk, 0, -99999, 99999), streak: num(s.weekly.streak, 0, 0, 999), lastClearWk: num(s.weekly.lastClearWk, -999, -99999, 99999), cleared: !!s.weekly.cleared, towerBest: num(s.weekly.towerBest, 0, 0, 500), towerGot: Array.isArray(s.weekly.towerGot) ? s.weekly.towerGot.map(Number) : [], date: typeof s.weekly.date === 'string' ? s.weekly.date.slice(0, 10) : '', used: num(s.weekly.used, 0, 0, 99) } : {};
     p.daily = { date: typeof (s.daily && s.daily.date) === 'string' ? s.daily.date.slice(0, 10) : '', used: num(s.daily && s.daily.used, 0, 0, 99), clears: num(s.daily && s.daily.clears, 0, 0, 99999) };
     p.goalDrops = {}; if (s.goalDrops && typeof s.goalDrops === 'object') for (const k of Object.keys(s.goalDrops)) if (s.goalDrops[k]) p.goalDrops[String(k).slice(0, 30)] = true;
