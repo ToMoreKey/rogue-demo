@@ -1141,7 +1141,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v213';
+const APP_VERSION = 'rogue-v215';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1323,7 +1323,7 @@ const SK = {
   lightningStorm: { id: 'lightningStorm', name: 'ライトニングストーム', mp: 34, ct: 5, type: 'atk',  hits: 4, mult: 1.0, desc: '雷撃を4回放つ（各1.0倍）' },
   ultima:         { id: 'ultima',         name: 'アルテマ',             mp: 55, ct: 8, type: 'atk',  hits: 1, mult: 9.0, desc: '9倍の究極魔法攻撃' },
   highRegen:      { id: 'highRegen',      name: 'ハイリジェネ',         mp: 14, ct: 4, type: 'heal', pct: 0.25,           desc: '毎ターン最大HPの25%回復（3ターン）', regen: 3 },
-  holyBarrier:    { id: 'holyBarrier',    name: 'ホーリーバリア',       mp: 18, ct: 6, type: 'buff', turns: 5,            desc: 'ダメージを5回無効化するバリアを張る', barrier: 5 },
+  holyBarrier:    { id: 'holyBarrier',    name: 'ホーリーバリア',       mp: 18, ct: 6, type: 'buff', turns: 5,            desc: 'ダメージを5回無効化するバリアを張り、5ターン攻撃力1.35倍', barrier: 5, gen: { turns: 5, atkMult: 1.35 } },
   saintPrayer:    { id: 'saintPrayer',    name: '聖女の祈り',           mp: 45, ct: 8, type: 'heal', pct: 1.0,            desc: '最大HPを全回復する' },
   // 進化枠 第3段階（本編クリア後解放）
   tenma:          { id: 'tenma',          name: '天魔滅殺斬',           mp: 80, ct: 8, type: 'atk',  hits: 1, mult: 18.0, desc: '18倍の極限の一撃' },
@@ -1359,10 +1359,10 @@ const SK = {
   starDust: { id: 'starDust', name: '星屑の極意', mp: 70, ct: 9, type: 'atk', hits: 5, mult: 3.0, desc: '5回攻撃（各3倍）の星屑魔法' },
   skyMeteorite: { id: 'skyMeteorite', name: '蒼穹の流星群', mp: 85, ct: 8, type: 'atk', hits: 6, mult: 4.0, desc: '6回攻撃（各4倍）の流星魔法' },
   endMagic: { id: 'endMagic', name: '終焉の大魔法', mp: 95, ct: 9, type: 'atk', hits: 1, mult: 24.0, desc: '24倍の終焉の大魔法' },
-  holyBolt: { id: 'holyBolt', name: '聖光弾', mp: 10, ct: 3, type: 'atk', hits: 1, mult: 1.8, desc: '聖なる光弾で1.8倍のダメージ' },
-  judgment: { id: 'judgment', name: '聖裁', mp: 18, ct: 3, type: 'atk', hits: 2, mult: 1.5, desc: '聖なる裁きを2回放つ（各1.5倍）' },
-  holyNova: { id: 'holyNova', name: '聖なる爆光', mp: 30, ct: 5, type: 'atk', hits: 1, mult: 5.0, desc: '5倍の聖なる爆光' },
-  divineWrath: { id: 'divineWrath', name: '神罰', mp: 55, ct: 7, type: 'atk', hits: 1, mult: 9.0, desc: '9倍の神罰の一撃' },
+  holyBolt: { id: 'holyBolt', name: '聖光弾', mp: 10, ct: 3, type: 'atk', hits: 1, mult: 2.2, desc: '聖なる光弾で2.2倍のダメージ' },
+  judgment: { id: 'judgment', name: '聖裁', mp: 18, ct: 3, type: 'atk', hits: 2, mult: 1.8, desc: '聖なる裁きを2回放つ（各1.8倍）' },
+  holyNova: { id: 'holyNova', name: '聖なる爆光', mp: 30, ct: 5, type: 'atk', hits: 1, mult: 6.5, desc: '6.5倍の聖なる爆光' },
+  divineWrath: { id: 'divineWrath', name: '神罰', mp: 55, ct: 7, type: 'atk', hits: 1, mult: 12.0, desc: '12倍の神罰の一撃' },
   angelMiracle: { id: 'angelMiracle', name: '天使の奇跡', mp: 50, ct: 7, type: 'atk', hits: 3, mult: 3.0, desc: '3回攻撃（各3倍）の聖なる光' },
   celestialLance: { id: 'celestialLance', name: '聖槍の極意', mp: 70, ct: 9, type: 'atk', hits: 5, mult: 3.0, desc: '5回攻撃（各3倍）の聖槍' },
   heavenStars: { id: 'heavenStars', name: '蒼穹の聖星', mp: 85, ct: 8, type: 'atk', hits: 6, mult: 4.0, desc: '6回攻撃（各4倍）の聖星' },
@@ -1458,10 +1458,10 @@ Object.assign(SK, {
   mageSummit: { id: 'mageSummit', name: '魔導の頂', mp: 70, ct: 8, type: 'atk', hits: 1, mult: 6, mpScale: { base: 6, max: 18 }, desc: '6〜18倍の魔法（使う前の残りMPが多いほど強い）' },
   prayerGrace: { id: 'prayerGrace', name: '祈りの加護', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.12, max: 8, on: 'heal' } }, desc: '5ターン、回復するたび攻撃力+12%（最大8層）' },
   graceRing: { id: 'graceRing', name: '加護の輪', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, takenMult: 0.85, stackAtk: { per: 0.10, max: 8, on: 'heal' } }, desc: '5ターン被ダメ0.85倍。回復するたび攻撃力+10%（最大8層）' },
-  graceJudgment: { id: 'graceJudgment', name: '加護の裁き', mp: 45, ct: 7, type: 'atk', hits: 1, mult: 6, stackMult: { base: 6, per: 1.0 }, desc: '6倍の裁き。加護1層につき+1.0倍（最大14倍・層は使い切る）' },
+  graceJudgment: { id: 'graceJudgment', name: '加護の裁き', mp: 45, ct: 7, type: 'atk', hits: 1, mult: 8, stackMult: { base: 8, per: 1.25 }, desc: '8倍の裁き。加護1層につき+1.25倍（最大18倍・層は使い切る）' },
   loveOath: { id: 'loveOath', name: '慈愛の誓い', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2, stackAtk: { per: 0.10, max: 10, on: 'heal' } }, desc: '5ターン攻撃力2倍。回復するたび攻撃力+10%（最大10層）' },
   sanctuaryPrayer: { id: 'sanctuaryPrayer', name: '聖域の祈り', mp: 40, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.5, takenMult: 0.8, stackAtk: { per: 0.10, max: 10, on: 'heal' } }, desc: '5ターン攻撃力2.5倍・被ダメ0.8倍。回復するたび攻撃力+10%（最大10層）' },
-  heavenFavor: { id: 'heavenFavor', name: '天恵の裁き', mp: 75, ct: 8, type: 'atk', hits: 1, mult: 9, stackMult: { base: 9, per: 1.2 }, desc: '9倍の裁き。加護1層につき+1.2倍（最大21倍・層は使い切る）' },
+  heavenFavor: { id: 'heavenFavor', name: '天恵の裁き', mp: 75, ct: 8, type: 'atk', hits: 1, mult: 12, stackMult: { base: 12, per: 1.5 }, desc: '12倍の裁き。加護1層につき+1.5倍（最大27倍・層は使い切る）' },
   creepingShadow: { id: 'creepingShadow', name: '忍び寄る影', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, critAdd: 0.3 }, desc: '5ターン、会心率+30%' },
   sneakAttack: { id: 'sneakAttack', name: '不意打ち', mp: 28, ct: 5, type: 'atk', hits: 1, mult: 3, opener: { full: 8, other: 3, thr: 0.9 }, desc: '敵のHPが90%以上なら8倍、それ以外は3倍' },
   assassinFlash: { id: 'assassinFlash', name: '暗殺の一閃', mp: 45, ct: 7, type: 'atk', hits: 1, mult: 5, opener: { full: 14, other: 5, thr: 0.9 }, desc: '敵のHPが90%以上なら14倍、それ以外は5倍' },
@@ -1871,15 +1871,15 @@ const CHAR_TREES = {
       unlockWhen: () => true,
       milestones: [
         { sp: 3,  id: 'heal',        name: 'ヒール',         desc: '最大HPの35%を回復する' },
-        { sp: 5,  id: 'holyBolt',    name: '聖光弾',         desc: '聖なる光弾で1.8倍のダメージ' },
+        { sp: 5,  id: 'holyBolt',    name: '聖光弾',         desc: '聖なる光弾で2.2倍のダメージ' },
         { sp: 6,  id: 'regen',       name: 'リジェネ',       desc: '3ターン間毎ターン最大HPの15%回復' },
         { sp: 10, id: 'barrier',     name: 'バリア',         desc: 'ダメージを3回無効化するバリアを張る' },
-        { sp: 13, id: 'judgment',    name: '聖裁',           desc: '聖なる裁きを2回放つ（各1.5倍）' },
+        { sp: 13, id: 'judgment',    name: '聖裁',           desc: '聖なる裁きを2回放つ（各1.8倍）' },
         { sp: 15, id: null,          name: 'HP最大値+20%',   desc: 'パッシブ：最大HPが20%上昇する', passive: 'life15' },
         { sp: 20, id: 'fullheal',    name: 'フルヒール',     desc: '最大HPの70%を回復する' },
         { sp: 23, id: 'highRegen',   name: 'ハイリジェネ',   desc: '3ターン間毎ターン最大HPの25%回復' },
-        { sp: 26, id: 'holyBarrier', name: 'ホーリーバリア', desc: 'ダメージを5回無効化するバリアを張る' },
-        { sp: 28, id: 'holyNova',    name: '聖なる爆光',     desc: '5倍の聖なる爆光' },
+        { sp: 26, id: 'holyBarrier', name: 'ホーリーバリア', desc: 'ダメージを5回無効化するバリアを張り、5ターン攻撃力1.35倍' },
+        { sp: 28, id: 'holyNova',    name: '聖なる爆光',     desc: '6.5倍の聖なる爆光' },
         { sp: 30, id: 'saintPrayer', name: '聖女の祈り',     desc: '最大HPを全回復する' }
       ]
     },
@@ -1900,7 +1900,7 @@ const CHAR_TREES = {
         { sp: 10, id: null,           name: 'HP/MP回復+50%', desc: 'パッシブ：全回復系の効果が50%上昇', passive: 'cleric10' },
         { sp: 15, id: 'holyLight',    name: 'ホーリーライト', desc: '最大HP全回復＋3ターン防御1.5倍' },
         { sp: 20, id: 'requiem',      name: 'レクイエム',     desc: 'HP・MPを全回復する' },
-        { sp: 22, id: 'divineWrath',  name: '神罰',           desc: '9倍の神罰の一撃' },
+        { sp: 22, id: 'divineWrath',  name: '神罰',           desc: '12倍の神罰の一撃' },
         { sp: 25, id: 'goddess',      name: '女神の奇跡',     desc: 'HP・MP全回復＋4ターン防御2倍' },
         { sp: 30, id: 'eternal',      name: '永劫の祈り',     desc: 'HP全回復＋5ターン35%再生＋3回バリア' }
       ]
@@ -5802,6 +5802,7 @@ function useSkillEffect(id) {
       if (g.critAdd) parts.push(`会心率+${Math.round(g.critAdd * 100)}%`);
       if (g.defToAtk) parts.push(`防御力の${Math.round(g.defToAtk * 100)}%を攻撃に加算`);
       addLog(`${s.name}！ ${parts.join('・')}になった！`, 'l-good');
+      if (s.barrier) { run.barrier = s.barrier; addLog(`ダメージを${s.barrier}回無効化する。`, 'l-good'); }
     }
     else if (id === 'guard') { run.guard = s.turns; addLog('鉄壁の構え！ 防御力が2倍になった。', 'l-good'); }
     else if (id === 'magicshield') { run.magicShield = s.turns; addLog('マジックシールド！ 防御力が1.5倍になった。', 'l-good'); }
