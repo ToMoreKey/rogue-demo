@@ -143,7 +143,7 @@ with sync_playwright() as pw:
     # 基準4: 汎用バフ gen（攻撃・防御・被ダメ・ターン切れ）と既存バフ不変
     r4 = pg.evaluate('''() => {
         const R = window.__rogue; R.setHeadless(true);
-        G.p = R.newPlayer(); const p = G.p; p.lv = 60; R.startRun('A', 'novice'); R.nextFloor && R.nextFloor();
+        G.p = R.newPlayer(); const p = G.p; p.lv = 60; R.BOSS_TELE.on = false; R.startRun('A', 'novice'); R.nextFloor && R.nextFloor();
         const run = G.run; p.mp = 9999;
         const m0 = [R.genBuffMult(run, 'atk'), R.genBuffMult(run, 'def'), R.genBuffMult(run, 'taken')];
         run.skillCt = {}; R.useSkillEffect('mirageStance');

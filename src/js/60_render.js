@@ -646,6 +646,21 @@ function syncBuffAura(target) {
     }
   } catch (e) {}
 }
+// ボスの予兆（力を溜める）: on=溜め開始（赤い発光と警告表示）、off=強攻撃（揺れ）
+function teleFx(on) {
+  try {
+    if (G.headless) return;
+    const t = resolveFxTarget(), fe = t.fe;
+    if (!fe) return;
+    fe.classList.toggle('tele-on', !!on);
+    if (!on) {
+      if (t.forceFx || isFxEnabled()) { fe.classList.remove('tele-hit'); void fe.offsetWidth; fe.classList.add('tele-hit'); setTimeout(() => fe.classList.remove('tele-hit'), 600); }
+      const w = fe.querySelector('.tele-warn'); if (w) w.remove();
+      return;
+    }
+    if (!fe.querySelector('.tele-warn')) { const w = document.createElement('div'); w.className = 'tele-warn'; w.textContent = '⚠ 強攻撃！'; fe.appendChild(w); }
+  } catch (e) {}
+}
 function triggerRageFx(target) {
   try {
     if (G.headless) return;

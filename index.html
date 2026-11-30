@@ -988,6 +988,15 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .pop.huge{color:#ff2a2a;font-size:32px;text-shadow:0 0 10px #ff0000,0 0 20px rgba(255,40,40,.8),0 2px 0 #000;-webkit-text-stroke:.6px #fff}
 .pop.huge.crit{color:#ff2a2a}
 @media (max-width:420px){.pop.huge{font-size:28px}}
+
+/* ボスの予兆 */
+.fighter{position:relative}
+.fighter.tele-on .spr{filter:drop-shadow(0 0 10px rgba(255,70,70,.9)) drop-shadow(0 0 18px rgba(255,120,40,.6));animation:telePulse .7s ease-in-out infinite}
+.fighter.tele-hit .spr{animation:teleHit .5s ease-out}
+.tele-warn{position:absolute;left:50%;top:-4px;transform:translateX(-50%);background:rgba(190,30,30,.92);color:#fff;font-weight:700;font-size:12px;padding:2px 8px;border-radius:10px;white-space:nowrap;pointer-events:none;box-shadow:0 0 8px rgba(255,60,60,.8)}
+@keyframes telePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes teleHit{0%{transform:translateX(0) scale(1.1)}25%{transform:translateX(-8px) scale(1.1)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.fighter.tele-on .spr,.fighter.tele-hit .spr{animation:none!important}}
 </style>
 
 <div id="app" class="wrap">
@@ -1100,7 +1109,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v192';
+const APP_VERSION = 'rogue-v193';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1108,6 +1117,8 @@ const MAX_BAG_CAP = 120;
 const TICK_MS = 650;
 
 const LV_CAP = 140;
+// ボス・節目の強敵の予兆（3ターン周期: 通常→溜め→強攻撃）。mult=強攻撃の倍率（防御効果があれば1.0）
+const BOSS_TELE = { on: true, cycle: 3, mult: 1.6 };
 const TUNE = { floorSpan: 0.8, atkExp: 0.92, hpScale: 1.35, atkScale: 1.02, defScale: 1, bossHp: 2.5, bossAtk: 1.4, bossDef: 1, expScale: 1, goldScale: 0.30, floorRegen: 0 };
 const EARLY_EASE = {
   A: { novice: { hp: 0.62, atk: 0.72 } },
@@ -5589,6 +5600,25 @@ function enemyAct() {
     addLog(`${en.name}は凍って動けない！`, 'l-good');
     return;
   }
+  // ボス・節目の強敵の予兆: 3ターン周期（通常攻撃→力を溜める→強攻撃×1.6）。防御効果があれば強攻撃は通常並み
+  let teleMult = 1;
+  if (BOSS_TELE.on && (en.boss || en.miniboss) && !run.tower && !run.abyss) {   // 塔・深淵は反撃系の祝福と相性が変わるため対象外（基準を保つ）
+    en.cyc = ((en.cyc || 0) % BOSS_TELE.cycle) + 1;
+    if (en.cyc === BOSS_TELE.cycle - 1) {
+      en.tele = true;
+      addLog(`${en.name}は力を溜めている……！ 次は強攻撃！（防御で軽減できる）`, 'l-dmg');
+      if (typeof teleFx === 'function') teleFx(true);
+      return;
+    }
+    if (en.cyc === BOSS_TELE.cycle && en.tele) {
+      en.tele = false;
+      const guarded = run.guard > 0 || run.defBuff > 0 || run.magicShield > 0 || run.heroDef > 0;
+      teleMult = guarded ? 1 : BOSS_TELE.mult;
+      if (typeof teleFx === 'function') teleFx(false);
+      if (teleMult > 1 || !guarded) addLog(`${en.name}の強攻撃！`, 'l-dmg');
+      else addLog('防御が間に合い、強攻撃を受け止めた！', 'l-good');
+    }
+  }
   if (run.barrier > 0) {
     run.barrier--;
     addLog(`バリアが${en.name}の攻撃を防いだ！（残り${run.barrier}回）`, 'l-good');
@@ -5597,7 +5627,7 @@ function enemyAct() {
   }
   const pb = masteryBonus(p), ae = run.abyss ? abyssEff(run) : null;
   const def = playerDef(p) * (run.guard > 0 ? 2 : 1) * (run.defBuff > 0 ? (run.defBuffMult || 1.5) : 1) * (run.berserk > 0 ? 0.5 : 1) * (run.magicShield > 0 ? 1.5 : 1) * (run.heroDef > 0 ? 2 : 1) * (run.awaken > 0 ? 2.5 : 1) * (run.advent > 0 ? 3.5 : 1) * genBuffMult(run, 'def');
-  const dmg = Math.max(1, Math.round(calcDmg(en.atk, def) * (run.shura > 0 ? 1.2 : 1) * (run.kishin > 0 ? 1.1 : 1) * genBuffMult(run, 'taken') * (hasProp(p.armor, 'ward') ? 0.9 : 1) * te.takenMult * pb.takenMult * (ae ? ae.takenMult : 1)));
+  const dmg = Math.max(1, Math.round(calcDmg(en.atk, def) * teleMult * (run.shura > 0 ? 1.2 : 1) * (run.kishin > 0 ? 1.1 : 1) * genBuffMult(run, 'taken') * (hasProp(p.armor, 'ward') ? 0.9 : 1) * te.takenMult * pb.takenMult * (ae ? ae.takenMult : 1)));
   if (run.berserk > 0) run.berserk--;
   if (run.magicShield > 0) run.magicShield--;
   if (run.heroDef > 0) run.heroDef--;
@@ -7699,6 +7729,21 @@ function syncBuffAura(target) {
     } else if ((run.guard || 0) > 0 || (run.magicShield || 0) > 0 || (run.barrier || 0) > 0 || (run.defBuff || 0) > 0 || (gb && gb.defMult > 1)) {
       fp.classList.add('buff-aura-def');
     }
+  } catch (e) {}
+}
+// ボスの予兆（力を溜める）: on=溜め開始（赤い発光と警告表示）、off=強攻撃（揺れ）
+function teleFx(on) {
+  try {
+    if (G.headless) return;
+    const t = resolveFxTarget(), fe = t.fe;
+    if (!fe) return;
+    fe.classList.toggle('tele-on', !!on);
+    if (!on) {
+      if (t.forceFx || isFxEnabled()) { fe.classList.remove('tele-hit'); void fe.offsetWidth; fe.classList.add('tele-hit'); setTimeout(() => fe.classList.remove('tele-hit'), 600); }
+      const w = fe.querySelector('.tele-warn'); if (w) w.remove();
+      return;
+    }
+    if (!fe.querySelector('.tele-warn')) { const w = document.createElement('div'); w.className = 'tele-warn'; w.textContent = '⚠ 強攻撃！'; fe.appendChild(w); }
   } catch (e) {}
 }
 function triggerRageFx(target) {
@@ -11847,7 +11892,7 @@ window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save,
   checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
-  TUNE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
+  TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
   maxHp, maxMp, playerAtk, playerDef, armorDef, skillMpCost, expNeed, renderAll, renderBattle, renderEnemy, save, load, equipBest, newPlayer, usePotion, scaleOf,

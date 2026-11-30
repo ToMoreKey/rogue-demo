@@ -526,6 +526,25 @@ function enemyAct() {
     addLog(`${en.name}は凍って動けない！`, 'l-good');
     return;
   }
+  // ボス・節目の強敵の予兆: 3ターン周期（通常攻撃→力を溜める→強攻撃×1.6）。防御効果があれば強攻撃は通常並み
+  let teleMult = 1;
+  if (BOSS_TELE.on && (en.boss || en.miniboss) && !run.tower && !run.abyss) {   // 塔・深淵は反撃系の祝福と相性が変わるため対象外（基準を保つ）
+    en.cyc = ((en.cyc || 0) % BOSS_TELE.cycle) + 1;
+    if (en.cyc === BOSS_TELE.cycle - 1) {
+      en.tele = true;
+      addLog(`${en.name}は力を溜めている……！ 次は強攻撃！（防御で軽減できる）`, 'l-dmg');
+      if (typeof teleFx === 'function') teleFx(true);
+      return;
+    }
+    if (en.cyc === BOSS_TELE.cycle && en.tele) {
+      en.tele = false;
+      const guarded = run.guard > 0 || run.defBuff > 0 || run.magicShield > 0 || run.heroDef > 0;
+      teleMult = guarded ? 1 : BOSS_TELE.mult;
+      if (typeof teleFx === 'function') teleFx(false);
+      if (teleMult > 1 || !guarded) addLog(`${en.name}の強攻撃！`, 'l-dmg');
+      else addLog('防御が間に合い、強攻撃を受け止めた！', 'l-good');
+    }
+  }
   if (run.barrier > 0) {
     run.barrier--;
     addLog(`バリアが${en.name}の攻撃を防いだ！（残り${run.barrier}回）`, 'l-good');
@@ -534,7 +553,7 @@ function enemyAct() {
   }
   const pb = masteryBonus(p), ae = run.abyss ? abyssEff(run) : null;
   const def = playerDef(p) * (run.guard > 0 ? 2 : 1) * (run.defBuff > 0 ? (run.defBuffMult || 1.5) : 1) * (run.berserk > 0 ? 0.5 : 1) * (run.magicShield > 0 ? 1.5 : 1) * (run.heroDef > 0 ? 2 : 1) * (run.awaken > 0 ? 2.5 : 1) * (run.advent > 0 ? 3.5 : 1) * genBuffMult(run, 'def');
-  const dmg = Math.max(1, Math.round(calcDmg(en.atk, def) * (run.shura > 0 ? 1.2 : 1) * (run.kishin > 0 ? 1.1 : 1) * genBuffMult(run, 'taken') * (hasProp(p.armor, 'ward') ? 0.9 : 1) * te.takenMult * pb.takenMult * (ae ? ae.takenMult : 1)));
+  const dmg = Math.max(1, Math.round(calcDmg(en.atk, def) * teleMult * (run.shura > 0 ? 1.2 : 1) * (run.kishin > 0 ? 1.1 : 1) * genBuffMult(run, 'taken') * (hasProp(p.armor, 'ward') ? 0.9 : 1) * te.takenMult * pb.takenMult * (ae ? ae.takenMult : 1)));
   if (run.berserk > 0) run.berserk--;
   if (run.magicShield > 0) run.magicShield--;
   if (run.heroDef > 0) run.heroDef--;

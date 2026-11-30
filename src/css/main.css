@@ -974,3 +974,12 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .pop.huge{color:#ff2a2a;font-size:32px;text-shadow:0 0 10px #ff0000,0 0 20px rgba(255,40,40,.8),0 2px 0 #000;-webkit-text-stroke:.6px #fff}
 .pop.huge.crit{color:#ff2a2a}
 @media (max-width:420px){.pop.huge{font-size:28px}}
+
+/* ボスの予兆 */
+.fighter{position:relative}
+.fighter.tele-on .spr{filter:drop-shadow(0 0 10px rgba(255,70,70,.9)) drop-shadow(0 0 18px rgba(255,120,40,.6));animation:telePulse .7s ease-in-out infinite}
+.fighter.tele-hit .spr{animation:teleHit .5s ease-out}
+.tele-warn{position:absolute;left:50%;top:-4px;transform:translateX(-50%);background:rgba(190,30,30,.92);color:#fff;font-weight:700;font-size:12px;padding:2px 8px;border-radius:10px;white-space:nowrap;pointer-events:none;box-shadow:0 0 8px rgba(255,60,60,.8)}
+@keyframes telePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes teleHit{0%{transform:translateX(0) scale(1.1)}25%{transform:translateX(-8px) scale(1.1)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.fighter.tele-on .spr,.fighter.tele-hit .spr{animation:none!important}}
