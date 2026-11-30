@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     check('強化しても母体の名前のまま「+n」が付く', r['n1']==r['n0']+' +3' and r['star']==6 and r['tier']==3, r)
     r=pg.evaluate(f"""()=>{{ const p=window.G.p; return [!!(p.dex.items.weapon_3||p.dex.items.weapon_m3), !!p.dex.items.weapon_6, !!(p.dex.gear&&p.dex.gear.weapon_6)]; }}""")
     check('強化だけでは図鑑・装いは★6を解放しない', r[1]==False and r[2]==False, r)
-    r=pg.evaluate(f"""()=>{{ const R={R}, G=window.G, p=G.p; const a=R.genItem(R.DIFFS[4],false,'weapon',6,6); a.roll=p.weapon.roll; a.rarity=p.weapon.rarity; return [R.gearPower(p.weapon), R.gearPower(a)]; }}""")
+    r=pg.evaluate(f"""()=>{{ const R={R}, G=window.G, p=G.p; const a=R.genItem(R.DIFFS[4],false,'weapon',6,6); a.roll=p.weapon.roll; a.rarity=p.weapon.rarity; a.prop=p.weapon.prop; a.props=[...(p.weapon.props||[])]; return [R.gearPower(p.weapon), R.gearPower(a)]; }}""")
     check('強化後の数値は同じ★のドロップ装備と同じ', r[0]==r[1], r)
     # 失敗時の下限（母体★より下がらない）
     r=pg.evaluate(f"""()=>{{ const R={R}, G=window.G, p=G.p; R.SMITH_RULE.on=true; R.SMITH_RULE.rate[3]=0; R.SMITH_RULE.rate[4]=0; R.SMITH_RULE.rate[5]=0; R.SMITH_RULE.keep[5]=0;
