@@ -99,14 +99,25 @@ window.__rogue = {
 /* 端末の戻るボタン（Android）: 開いている画面を閉じる → 施設なら広場 → 他タブなら街タブ。街の広場で押すと1回目は案内、2回目でアプリ終了。
    履歴に番兵を1つ積み、popstate で受けて積み直す（PWA/Capacitor 共通、追加プラグイン不要） */
 let backArm = 0, backSent = true, backTouched = false;
+function openBackConfirm() {
+  $('#m-sheet').innerHTML = `
+    <h2 id="m-title">タイトルに戻りますか？</h2>
+    <p class="sub" style="margin:0 0 10px">進行状況は自動で保存されています。</p>
+    <div class="act" style="gap:8px"><button class="btn primary" data-act="backYes">はい</button><button class="btn" data-act="backNo">いいえ</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+Object.assign(ACTS, { backYes() { closeModal(); try { save(); } catch (e) {} ACTS.toTitle(); }, backNo() { closeModal(); } });
 // 戻る操作の共通処理。'ok'=処理した / 'warn'=終了の案内を出した / 'exit'=アプリを終了してよい
 function handleBack() {
+  if (document.getElementById('title-screen')) {   // タイトル画面: 2回押しでアプリ終了
+    if (Date.now() - backArm < 2500) return 'exit';
+    backArm = Date.now(); toast('もう一度「戻る」でアプリを終了します'); return 'warn';
+  }
   if (G.modalOpen) { closeModal(); return 'ok'; }
   if (G.tutorial && !G.tutorial.done) return 'ok';
   if (G.view === 'town') {
     if (G.townView && G.townView !== 'plaza') { ACTS.nav({ v: 'town' }); return 'ok'; }
-    if (Date.now() - backArm < 2500) return 'exit';
-    backArm = Date.now(); toast('もう一度「戻る」でアプリを終了します'); return 'warn';
+    openBackConfirm(); return 'ok';   // 街の広場: 「タイトルに戻りますか？」
   }
   ACTS.nav({ v: 'town' }); return 'ok';
 }
