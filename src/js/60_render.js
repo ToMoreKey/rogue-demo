@@ -105,6 +105,33 @@ function smithRiskHtml(it) {
   const c = smithChance(it), down = it.star > tierOf(it) ? Math.round((1 - c.rate) * (1 - c.keep) * 100) : 0;
   return c.rate >= 1 ? '' : `<span class="sub" style="font-size:11px;align-self:center">${c.pity ? `救済+${Math.round(c.pity * 100)}%・` : ''}失敗${Math.round((1 - c.rate) * 100)}%${down > 0 ? `（★ダウン${down}%）` : '（★は下がらない）'}</span>`;
 }
+// 鍛冶屋のヘルプ（強化のルール説明）
+function smithHelpHtml() {
+  const R = SMITH_RULE, pc = v => Math.round(v * 100) + '%';
+  const rows = [];
+  for (let s = 1; s < SMITH_MAX_STAR; s++) {
+    const st = STONE_REQ[s] ? STONES.find(x => x.id === STONE_REQ[s]) : null;
+    const rate = R.rate[s] != null ? R.rate[s] : 1, keep = s <= 4 ? 1 : (R.keep[s] != null ? R.keep[s] : 0);
+    rows.push(`<tr><td>★${s}→${s + 1}</td><td>${st ? esc(st.name) : 'なし'}</td><td><b>${pc(rate)}</b></td><td>${rate >= 1 ? '—' : keep >= 1 ? '維持（下がらない）' : `維持${pc(keep)}／★−1 ${pc(1 - keep)}`}</td></tr>`);
+  }
+  return `<h2 id="m-title">鍛冶屋のヘルプ</h2>
+    <div style="max-height:60vh;overflow:auto">
+      <h3 style="font-size:14px;margin:0 0 4px">強化のしくみ</h3>
+      <p class="sub" style="margin:0 0 8px">Gold と強化石を使って★を上げます。強化しても装備は別の品に変わらず、名前と見た目は拾ったときのまま、強化した分が「+n」で付き、攻撃力・防御力などの数値だけが上がります。</p>
+      <h3 style="font-size:14px;margin:0 0 4px">成功率と失敗</h3>
+      <div style="overflow-x:auto"><table class="rng-tb" style="width:100%"><thead><tr><th>強化</th><th>必要な石</th><th>成功率</th><th>失敗したとき</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+      <p class="sub" style="margin:6px 0 8px">失敗しても、石とGoldは消費されます。★が下がるときも、拾ったときの★（母体）より下にはなりません。</p>
+      <h3 style="font-size:14px;margin:0 0 4px">連続失敗の救済</h3>
+      <p class="sub" style="margin:0 0 8px">同じ装備で失敗が続くと、1回ごとに成功率が+${pc(R.pityStep)}（最大+${pc(R.pityCap)}）上がります。成功するとリセットされます。</p>
+      <h3 style="font-size:14px;margin:0 0 4px">🛡️ 鍛冶の守り札</h3>
+      <p class="sub" style="margin:0 0 8px">「守り札を使う」にチェックを入れると、失敗しても★が下がりません。★が下がる場面だけ1枚消費します。L〜Oの極級クリアで${pc(R.charmDropChance)}の確率で手に入るほか、広告でも入手できます。</p>
+      <h3 style="font-size:14px;margin:0 0 4px">図鑑と装い</h3>
+      <p class="sub" style="margin:0 0 8px">装備図鑑と装い（見た目）は、その★の装備をドロップで手に入れたときに解放されます。強化だけでは解放されません。</p>
+      <h3 style="font-size:14px;margin:0 0 4px">再鍛造</h3>
+      <p class="sub" style="margin:0">武器の特性を付け直します（Goldのみ）。</p>
+    </div>
+    <div class="act"><button class="btn primary" data-act="smithHelpClose">閉じる</button></div>`;
+}
 function renderFacility(fac) {
   const p = G.p;
   let content = '';
@@ -203,8 +230,8 @@ function renderFacility(fac) {
     }
     content = `
       <h2>鍛冶屋「鉄の大地」</h2>
-      <p class="sub">Gold と強化石を使って、武器・防具・アクセサリーを強化します。★3→4初級石、★4→5中級石、★5→6上級石、★6→7時の欠片が必要です。</p>
-      <p class="sub" style="margin-top:4px">強化には<b>失敗</b>があります（石とGoldは消費）。★5以降の失敗では、★が1つ下がることがあります。失敗が続くと成功率が少し上がります。</p>
+      <p class="sub">Gold と強化石で、武器・防具・アクセサリーを強化します。</p>
+      <div class="row" style="margin-top:4px"><button class="btn small" data-act="smithHelp">❓ 強化のヘルプ</button></div>
       <div class="smith-item" style="margin-top:8px"><div class="it-h"><span class="it-name">🛡️ 鍛冶の守り札</span><span class="sub" style="margin-left:auto">所持 <b>${p.charms || 0}</b> 枚</span></div>
         <div class="it-meta"><span>使うと、失敗しても★が下がりません（★が下がる場面だけ1枚消費）。L〜Oの極級クリアで10%、広告でも入手できます。</span></div>
         <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-act="toggleCharm" ${G.useCharm ? 'checked' : ''} ${(p.charms || 0) > 0 ? '' : 'disabled'}> 守り札を使う</label></div>

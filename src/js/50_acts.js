@@ -436,6 +436,8 @@ const ACTS = {
     renderFxDebugArena();
     renderFxDebugControls();
   },
+  smithHelp() { $('#m-sheet').innerHTML = smithHelpHtml(); $('#modal').hidden = false; G.modalOpen = true; },
+  smithHelpClose() { closeModal(); },
   smithBag() { G.smithBag = true; renderTown(); const app = $('#app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); },
   smithBagClose() { G.smithBag = false; renderTown(); },
   smithTab(d) { G.smithTab = d.t; renderTown(); },
