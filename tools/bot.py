@@ -145,7 +145,7 @@ BOT = r"""
    const results=[]; const dgs=R.DUNGEONS.map(d=>d.id);
    for(const bld of ['mid','std','enh']){
      for(const mod of R.WEEKLY_MODS){ for(const m of (mults&&mults.length?mults:[R.WEEKLY_CFG.mul])){
-       let clears=0,n=0,tk=0;
+       let clears=0,n=0,tk=0,turnsSum=0;
        for(let tr=0;tr<10;tr++){ {
          const p=G.p=R.newPlayer(); p.skin=cid; if(R.syncActiveCharState) R.syncActiveCharState(p);
          p.lv=bld==='mid'?100:bld==='std'?126:132; p.sp=bld==='mid'?100:bld==='std'?170:320; p.ending=true; p.gold=200000;
@@ -158,11 +158,11 @@ BOT = r"""
            R.ACTS.spAlloc({tree:mainId,amount:15}); R.ACTS.spAlloc({tree:mainId+'_'+RT,amount:15}); if(secId){ R.ACTS.spAlloc({tree:secId,amount:10}); R.ACTS.spAlloc({tree:secId+'_'+RT,amount:10}); } R.ACTS.spAlloc({tree:heroId,amount:20}); }
          else { for(let rr=0;rr<4;rr++) for(const t of trees){ if(!t.unlockWhen||t.unlockWhen(p)) R.ACTS.spAlloc({tree:t.id,amount:t.maxSp-(p.skillPts[t.id]||0)}); } for(const mm of R.MASTERY_LIST) for(let k=0;k<8;k++) R.ACTS.masteryUp({id:mm.id}); }
          spPlan(); p.hp=R.maxHp(p); p.mp=R.maxMp(p);
-         let t=0; p.weekly={}; const w=R.ensureWeekly(p); w.used=0; R.startWeeklyRun(); if(!G.run) continue; G.run.daily.weekly.mod=mod; G.run.daily.S0*=m/R.WEEKLY_CFG.mul; n++;
-         while(G.run && t<20000){ const hpR=G.p.hp/R.maxHp(G.p); if(hpR<0.35&&G.p.potions.hp>0) R.usePotion('hp'); else if(G.p.mp<(hi?85:40)&&G.p.potions.mp>0) R.usePotion('mp'); R.tick(); t++; }
-         tk+=t; if(G.last&&G.last.result==='clear') clears++;
+         let t=0, mt=0; p.weekly={}; const w=R.ensureWeekly(p); w.used=0; R.startWeeklyRun(); if(!G.run) continue; G.run.daily.weekly.mod=mod; G.run.daily.S0*=m/R.WEEKLY_CFG.mul; n++;
+         while(G.run && t<20000){ const hpR=G.p.hp/R.maxHp(G.p); if(hpR<0.35&&G.p.potions.hp>0) R.usePotion('hp'); else if(G.p.mp<(hi?85:40)&&G.p.potions.mp>0) R.usePotion('mp'); if(G.run&&G.run.turns) mt=G.run.turns; R.tick(); t++; }
+         tk+=t; turnsSum+=mt; if(G.last&&G.last.result==='clear') clears++;
        } }
-       results.push({build:bld,mod:mod.id,mul:m,clearRate:Math.round(clears/n*100),avgTicks:Math.round(tk/n)}); }
+       results.push({build:bld,mod:mod.id,mul:m,clearRate:Math.round(clears/n*100),avgTicks:Math.round(tk/n),avgTurns:Math.round(turnsSum/Math.max(1,n))}); }
      }
    }
    return {mode:'weekly',seed,char:cid,results};
