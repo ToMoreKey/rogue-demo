@@ -1010,3 +1010,8 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .rng-tb{width:100%;border-collapse:collapse;font-size:12px}
 .rng-tb th,.rng-tb td{padding:4px 6px;border-bottom:1px solid rgba(160,170,255,.18);text-align:left}
 .rng-note{margin-top:8px;font-size:11px}
+
+.rng-card i{font-style:normal;font-size:11px;line-height:1.5}
+.rng-d{font-style:normal;font-weight:700;font-size:11px}
+.rng-d.up{color:#6fdc8c}.rng-d.down{color:#ff7a7a}.rng-d.same{color:var(--muted)}
+.rng-cmp{margin:8px 0 0;font-size:12px;padding:6px 10px;border-radius:8px;background:rgba(120,140,255,.12)}

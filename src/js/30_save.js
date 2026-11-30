@@ -309,6 +309,16 @@ function load() {
     syncActiveCharState(p);
     p.hints = {}; if (s.hints && typeof s.hints === 'object') for (const k of ['status', 'shop', 'drop', 'guide']) if (s.hints[k]) p.hints[k] = true;
     if ((Number(s.lv) || 1) > 1 || (s.stats && Number(s.stats.runs) > 0)) p.hints.guide = true;   // 進行済みのセーブはルルの初回紹介を済ませた扱い
+    // 演習場の前回記録（キャラ×防御条件ごと）。数値だけを検証して取り込む
+    p.rangeLast = {};
+    if (s.rangeLast && typeof s.rangeLast === 'object') for (const k of Object.keys(s.rangeLast).slice(0, 24)) {
+      const e = s.rangeLast[k]; if (!e || typeof e !== 'object') continue;
+      const o = { ts: Number(e.ts) || 0, goal: String(e.goal || '').slice(0, 8), sk: {} };
+      for (const f of ['pw', 'mx', 'mxn', 'avg', 'avgA', 'early', 'late', 'mpT', 'crit', 'surv', 'heal']) { const v = Number(e[f]); o[f] = isFinite(v) && e[f] != null ? v : null; }
+      o.survCap = !!e.survCap; o.mpOver = !!e.mpOver;
+      if (e.sk && typeof e.sk === 'object') for (const id of Object.keys(e.sk).slice(0, 12)) { const v = Number(e.sk[id]); if (isFinite(v)) o.sk[String(id).slice(0, 40)] = v; }
+      p.rangeLast[String(k).slice(0, 24)] = o;
+    }
     p.goalFlags = {}; if (s.goalFlags && typeof s.goalFlags === 'object') { if (s.goalFlags.equip) p.goalFlags.equip = true; if (s.goalFlags.tryB) p.goalFlags.tryB = true; }
     p.story = { seen: {} }; if (s.story && s.story.seen && typeof s.story.seen === 'object') for (const k of Object.keys(STORY)) if (s.story.seen[k]) p.story.seen[k] = true;
     p.gacha = { drops: num(s.gacha && s.gacha.drops, 0, 0, 999999), pity: 0, pities: {}, total: num(s.gacha && s.gacha.total, 0, 0, 999999), owned: {}, eq: {}, frame: null };

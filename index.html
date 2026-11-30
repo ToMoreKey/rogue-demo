@@ -1024,6 +1024,11 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .rng-tb{width:100%;border-collapse:collapse;font-size:12px}
 .rng-tb th,.rng-tb td{padding:4px 6px;border-bottom:1px solid rgba(160,170,255,.18);text-align:left}
 .rng-note{margin-top:8px;font-size:11px}
+
+.rng-card i{font-style:normal;font-size:11px;line-height:1.5}
+.rng-d{font-style:normal;font-weight:700;font-size:11px}
+.rng-d.up{color:#6fdc8c}.rng-d.down{color:#ff7a7a}.rng-d.same{color:var(--muted)}
+.rng-cmp{margin:8px 0 0;font-size:12px;padding:6px 10px;border-radius:8px;background:rgba(120,140,255,.12)}
 </style>
 
 <div id="app" class="wrap">
@@ -1136,7 +1141,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v195';
+const APP_VERSION = 'rogue-v196';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -4251,6 +4256,16 @@ function load() {
     syncActiveCharState(p);
     p.hints = {}; if (s.hints && typeof s.hints === 'object') for (const k of ['status', 'shop', 'drop', 'guide']) if (s.hints[k]) p.hints[k] = true;
     if ((Number(s.lv) || 1) > 1 || (s.stats && Number(s.stats.runs) > 0)) p.hints.guide = true;   // 進行済みのセーブはルルの初回紹介を済ませた扱い
+    // 演習場の前回記録（キャラ×防御条件ごと）。数値だけを検証して取り込む
+    p.rangeLast = {};
+    if (s.rangeLast && typeof s.rangeLast === 'object') for (const k of Object.keys(s.rangeLast).slice(0, 24)) {
+      const e = s.rangeLast[k]; if (!e || typeof e !== 'object') continue;
+      const o = { ts: Number(e.ts) || 0, goal: String(e.goal || '').slice(0, 8), sk: {} };
+      for (const f of ['pw', 'mx', 'mxn', 'avg', 'avgA', 'early', 'late', 'mpT', 'crit', 'surv', 'heal']) { const v = Number(e[f]); o[f] = isFinite(v) && e[f] != null ? v : null; }
+      o.survCap = !!e.survCap; o.mpOver = !!e.mpOver;
+      if (e.sk && typeof e.sk === 'object') for (const id of Object.keys(e.sk).slice(0, 12)) { const v = Number(e.sk[id]); if (isFinite(v)) o.sk[String(id).slice(0, 40)] = v; }
+      p.rangeLast[String(k).slice(0, 24)] = o;
+    }
     p.goalFlags = {}; if (s.goalFlags && typeof s.goalFlags === 'object') { if (s.goalFlags.equip) p.goalFlags.equip = true; if (s.goalFlags.tryB) p.goalFlags.tryB = true; }
     p.story = { seen: {} }; if (s.story && s.story.seen && typeof s.story.seen === 'object') for (const k of Object.keys(STORY)) if (s.story.seen[k]) p.story.seen[k] = true;
     p.gacha = { drops: num(s.gacha && s.gacha.drops, 0, 0, 999999), pity: 0, pities: {}, total: num(s.gacha && s.gacha.total, 0, 0, 999999), owned: {}, eq: {}, frame: null };
@@ -11725,6 +11740,26 @@ function rangeMeasure(defId) {
   return res;
 }
 
+
+/* ---------- 前回との比較（セーブに保存。キャラ×防御条件ごと）---------- */
+const rangeKey = (p, defId) => `${p.skin}_${defId}`;
+function rangeSnap(r, pw) {
+  const sk = {}; r.skills.forEach(s => { if (s.type === 'atk' && s.avg != null) sk[s.id] = s.avg; });
+  return { ts: Date.now(), pw, goal: r.goal.d.id + r.goal.df.id.slice(0, 3), mx: r.max.d, mxn: r.maxNc.d, avg: r.avg, avgA: r.avgAtk, early: r.early, late: r.late,
+    mpT: r.mpTurns, mpOver: !!r.mpOver, crit: r.crit, surv: r.surv, survCap: !!r.survCap, heal: r.heal, sk };
+}
+// 増減の表示。pct=割合も出す
+function rangeDelta(cur, prev, opt = {}) {
+  if (prev == null || cur == null || !isFinite(prev) || !isFinite(cur)) return '';
+  const d = cur - prev, eps = opt.eps != null ? opt.eps : 0.5;
+  if (Math.abs(d) < eps) return `<em class="rng-d same">±0</em>`;
+  const up = d > 0, sign = up ? '+' : '−', ad = Math.abs(d);
+  const num = opt.dec ? ad.toFixed(opt.dec) : fmt(Math.round(ad));
+  const pct = opt.pct !== false && prev > 0 ? `（${sign}${(ad / prev * 100).toFixed(1)}%）` : '';
+  return `<em class="rng-d ${up ? 'up' : 'down'}">${up ? '▲' : '▼'}${sign}${num}${opt.unit || ''}${pct}</em>`;
+}
+const rangeTime = ts => { if (!ts) return ''; const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
 /* ---------- 表示 ---------- */
 const rangeAct = id => id === 'attack' ? '通常攻撃' : (SK[id] ? SK[id].name : id);
 function rangeDummySvg() {
@@ -11740,21 +11775,24 @@ function rangeBars(curve) {
 }
 function rangeResultHtml(r) {
   const f = x => fmt(Math.round(x));
-  const card = (k, v, sub) => `<div class="rng-card"><small>${k}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+  const pv = r.prev;
+  const card = (k, v, sub, dl) => `<div class="rng-card"><small>${k}</small><b>${v}</b>${dl ? `<i>${dl}</i>` : ''}${sub ? `<span>${sub}</span>` : ''}</div>`;
+  const sameGoal = !!pv && pv.goal === r.goal.d.id + r.goal.df.id.slice(0, 3);
+  const banner = pv ? `<div class="rng-cmp">前回（${rangeTime(pv.ts)}）との比較${r.pw != null && pv.pw != null ? `：戦闘力 ${fmt(pv.pw)} → <b>${fmt(r.pw)}</b> ${rangeDelta(r.pw, pv.pw)}` : ''}${sameGoal ? '' : '<br><span class="sub">目標ダンジョンが変わったため、耐久・回復力の比較は出していません。</span>'}</div>` : '<div class="rng-cmp">前回の記録がありません。今回の結果が、次回の比較の基準になります。</div>';
   const skRows = r.skills.map(s => s.type === 'atk'
-    ? `<tr><td>${esc(s.name)}</td><td>${s.id === 'attack' ? '—' : `${SK[s.id].hits}回×${SK[s.id].mult || '可変'}倍`}</td><td><b>${f(s.avg)}</b></td><td>${f(s.nc)}</td></tr>`
+    ? `<tr><td>${esc(s.name)}</td><td>${s.id === 'attack' ? '—' : `${SK[s.id].hits}回×${SK[s.id].mult || '可変'}倍`}</td><td><b>${f(s.avg)}</b>${pv ? (pv.sk && pv.sk[s.id] != null ? ' ' + rangeDelta(s.avg, pv.sk[s.id]) : '<em class="rng-d same">新規</em>') : ''}</td><td>${f(s.nc)}</td></tr>`
     : `<tr><td>${esc(s.name)}</td><td colspan="3" class="sub">${s.type === 'heal' ? '回復' : '強化'}：${esc((s.s && s.s.desc) || '')}</td></tr>`).join('');
   const mpTxt = r.mpTurns == null ? 'MP消費なし' : r.mpOver ? `${r.turns}ターン以上` : `約${r.mpTurns.toFixed(1)}ターン`;
   const survTxt = r.survCap ? `${RANGE_CFG.survCap}ターン以上` : `約${r.surv.toFixed(1)}ターン`;
-  return `<div class="rng-grid">
-    ${card('1ターン最大火力', f(r.max.d), `${esc(rangeAct(r.max.a))}${r.max.c ? '（会心）' : ''}`)}
-    ${card('最大（会心なし）', f(r.maxNc.d), esc(rangeAct(r.maxNc.a)))}
-    ${card('平均火力／ターン', f(r.avg), `攻撃ターンのみ ${f(r.avgAtk)}`)}
-    ${card('初動 → 後半', `${f(r.early)} → ${f(r.late)}`, '1〜3ターン → 11〜20ターン')}
-    ${card('MPが持つ目安', mpTxt, '装備スキルの最小消費MPを下回るまで')}
-    ${card('会心', `${Math.round(r.crit * 100)}%`, `会心時 ×${r.critMult}`)}
-    ${card('耐久（生存ターン数）', survTxt, `目標ボス「${esc(r.boss.name)}」の攻撃を薬なしで`)}
-    ${card('回復力／ターン', f(r.heal), `最大HP ${fmt(r.hpMax)} の ${(r.heal / r.hpMax * 100).toFixed(1)}%`)}
+  return `${banner}<div class="rng-grid">
+    ${card('1ターン最大火力', f(r.max.d), `${esc(rangeAct(r.max.a))}${r.max.c ? '（会心）' : ''}`, pv && rangeDelta(r.max.d, pv.mx))}
+    ${card('最大（会心なし）', f(r.maxNc.d), esc(rangeAct(r.maxNc.a)), pv && rangeDelta(r.maxNc.d, pv.mxn))}
+    ${card('平均火力／ターン', f(r.avg), `攻撃ターンのみ ${f(r.avgAtk)}`, pv && rangeDelta(r.avg, pv.avg))}
+    ${card('初動 → 後半', `${f(r.early)} → ${f(r.late)}`, '1〜3ターン → 11〜20ターン', pv && `初動 ${rangeDelta(r.early, pv.early)}<br>後半 ${rangeDelta(r.late, pv.late)}`)}
+    ${card('MPが持つ目安', mpTxt, '装備スキルの最小消費MPを下回るまで', pv && r.mpTurns != null && pv.mpT != null && rangeDelta(r.mpTurns, pv.mpT, { dec: 1, unit: 'ターン', pct: false, eps: 0.05 }))}
+    ${card('会心', `${Math.round(r.crit * 100)}%`, `会心時 ×${r.critMult}`, pv && rangeDelta(r.crit * 100, pv.crit * 100, { unit: '%', pct: false, eps: 0.05 }))}
+    ${card('耐久（生存ターン数）', survTxt, `目標ボス「${esc(r.boss.name)}」の攻撃を薬なしで`, sameGoal && !(r.survCap && pv.survCap) && rangeDelta(r.surv, pv.surv, { dec: 1, unit: 'ターン', eps: 0.05 }))}
+    ${card('回復力／ターン', f(r.heal), `最大HP ${fmt(r.hpMax)} の ${(r.heal / r.hpMax * 100).toFixed(1)}%`, sameGoal && rangeDelta(r.heal, pv.heal))}
   </div>
   <h3 class="rng-h">ターンごとの平均ダメージ</h3>${rangeBars(r.curve)}
   <h3 class="rng-h">装備スキル別の単発ダメージ</h3>
@@ -11768,7 +11806,7 @@ function renderRangeFacility(p) {
   const spdBtns = [1, 2, 4].map(v => `<button class="btn small${R.speed === v ? ' on' : ''}" aria-pressed="${R.speed === v}" data-act="rangeSpeed" data-v="${v}">×${v}</button>`).join('');
   const running = R.phase === 'run';
   return `<h2>🎯 演習場</h2>
-    <p class="sub" style="margin:0 0 8px">木人を相手に、今の装備・スキル・ビルドの火力を測ります。無料で、セーブや所持品には影響しません（薬も使いません）。</p>
+    <p class="sub" style="margin:0 0 8px">木人を相手に、今の装備・スキル・ビルドの火力を測ります。無料で、所持品には影響しません（薬も使いません）。結果は次回の比較用に記録されます。</p>
     <div class="rng-row"><span class="sub">木人の防御</span>${defBtns}</div>
     <div class="arena fxd-arena rng-arena" id="rng-arena">
       <div class="fx-layer" id="rng-layer" aria-hidden="true"></div>
@@ -11806,7 +11844,11 @@ function rangeStart() {
   if (G.run) { toast('ダンジョン攻略中は使えません'); return; }
   const R = G.range = G.range || { def: 'std', speed: 1 };
   rangeStop();
-  R.res = rangeMeasure(R.def); R.phase = 'run'; R.i = 0; R.total = 0;
+  const p = G.p, key = rangeKey(p, R.def), prev = (p.rangeLast && p.rangeLast[key]) || null;
+  R.res = rangeMeasure(R.def); R.res.prev = prev; R.res.pw = playerPower(p);
+  p.rangeLast = p.rangeLast || {}; p.rangeLast[key] = rangeSnap(R.res, R.res.pw);   // 次回の比較用に保存（前回の値は R.res.prev に残す）
+  try { save(); } catch (e) {}
+  R.phase = 'run'; R.i = 0; R.total = 0;
   renderTown();
   const tick = () => rangeStep();
   G._rangeT = setInterval(tick, Math.round(700 / R.speed));

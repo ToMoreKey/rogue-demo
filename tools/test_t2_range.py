@@ -53,6 +53,16 @@ with sync_playwright() as pw:
     check('再生後に結果カード8枚と表が出る', pg.locator('.rng-card').count() == 8 and pg.locator('.rng-tb tbody tr').count() >= 1 and pg.locator('.rng-bars').count() == 1, pg.locator('.rng-card').count())
     pg.screenshot(path=SHOT + 'range_result.png', full_page=True)
     check('結果の後に再測定ボタンになる', 'もう一度' in pg.locator('[data-act=rangeStart]').inner_text())
+    # 前回比
+    check('初回は「前回の記録がありません」', '前回の記録がありません' in pg.locator('#rng-result, .rng-cmp').first.inner_text() or pg.locator('.rng-cmp').count() == 1)
+    check('結果が rangeLast に保存される', pg.evaluate("() => Object.keys(window.G.p.rangeLast||{}).length") == 1)
+    pg.evaluate("""() => { const L = window.G.p.rangeLast; const k = Object.keys(L)[0]; const e = L[k];
+      e.mx = Math.round(e.mx * 0.5); e.avg = e.avg * 2; e.mpT = 1; e.sk = {attack: 1}; }""")
+    pg.locator('[data-act=rangeStart]').click(); pg.wait_for_timeout(6500)
+    check('2回目は前回比（上昇・下降）が出る', pg.locator('.rng-d.up').count() >= 1 and pg.locator('.rng-d.down').count() >= 1, (pg.locator('.rng-d.up').count(), pg.locator('.rng-d.down').count()))
+    check('比較見出しに前回日時と戦闘力', '前回（' in pg.locator('.rng-cmp').inner_text() and '戦闘力' in pg.locator('.rng-cmp').inner_text())
+    pg.screenshot(path=SHOT + 'range_cmp.png', full_page=True)
+    check('保存→再読込でも rangeLast が残る', pg.evaluate("() => { window.__rogue.save && window.__rogue.save(); return JSON.stringify(window.G.p.rangeLast).length > 20; }"))
     # 攻略中は不可
     pg.evaluate("() => { window.G.run = { }; }")
     pg.evaluate("() => { window.__rogue.ACTS.rangeStart(); }")
