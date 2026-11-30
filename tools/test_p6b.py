@@ -55,8 +55,8 @@ with sync_playwright() as pw:
             hasEndTitle: G.p.tower.titles.includes('a_ending')
         };
     }''')
-    check('36 achievements defined, unlocked once, coins held before ending and flushed on ending',
-          r1['totalAch'] == 36 and r1['u1Len'] == 1 and r1['u2Len'] == 0
+    check('50 achievements defined, unlocked once, coins held before ending and flushed on ending',
+          r1['totalAch'] == 50 and r1['u1Len'] == 1 and r1['u2Len'] == 0
           and r1['pend1'] == 5 and r1['coinsBefore'] == 0 and r1['pend2'] == 10
           and r1['pendAfter'] == 0 and r1['coinsAfter'] == 40 and r1['hasEndTitle'], r1)
 
@@ -128,7 +128,7 @@ with sync_playwright() as pw:
         return { txt, ov };
     }''')
     check('achievement modal shows count, progress (38 / 50階), hidden ???, and 420px no overflow',
-          '/ 36' in ui['txt'] and '最高 38 / 50階' in ui['txt']
+          '/ 50' in ui['txt'] and '最高 38 / 50階' in ui['txt']
           and '？？？' in ui['txt'] and '隠し実績' in ui['txt'] and ui['ov'] <= 0,
           {'ov': ui['ov']})
 

@@ -428,9 +428,9 @@ function renderDungeonSelect() {
         : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}個）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
     </div></article>`;
   })();
-  const dgTab = G.dgTab === 'daily' ? 'daily' : 'normal';
-  const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類"><button class="seg-b ${dgTab === 'normal' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'normal'}" data-act="dgTab" data-tab="normal">通常ダンジョン</button><button class="seg-b ${dgTab === 'daily' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'daily'}" data-act="dgTab" data-tab="daily">🔔 限定ダンジョン</button></div>`;
-  $('#dg-list').innerHTML = tabs + (dgTab === 'daily' ? renderDailyCard(p0) : normalHtml);
+  const dgTab = G.dgTab === 'daily' ? 'daily' : G.dgTab === 'weekly' ? 'weekly' : 'normal';
+  const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類"><button class="seg-b ${dgTab === 'normal' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'normal'}" data-act="dgTab" data-tab="normal">通常ダンジョン</button><button class="seg-b ${dgTab === 'daily' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'daily'}" data-act="dgTab" data-tab="daily">🔔 限定ダンジョン</button><button class="seg-b ${dgTab === 'weekly' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'weekly'}" data-act="dgTab" data-tab="weekly">📅 週課</button></div>`;
+  $('#dg-list').innerHTML = tabs + (dgTab === 'daily' ? renderDailyCard(p0) : dgTab === 'weekly' ? renderWeeklyCard(p0) : normalHtml);
 }
 
 /* ================= render: battle ================= */
@@ -2271,7 +2271,7 @@ function openDexModal(tab = 'enemies') {
             const dt = achMap[a.id];
             const hid = !dt && a.hidden;
             const tObj = a.titleId && TOWER_TITLES.find(t => t.id === a.titleId);
-            const rewTxt = `🪙${a.coins}${tObj ? ` ＋ 称号「${tObj.name}」` : ''}`;
+            const rewTxt = [...achRewardParts(a), tObj ? `称号「${tObj.name}」` : ''].filter(Boolean).join(' ＋ ');
             const pgTxt = !dt && !hid && a.prog ? ` <span class="sub">(${esc(a.prog(p))})</span>` : '';
             return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
               <div style="min-width:0"><div><b>${dt ? '🏆 ' : '🔒 '}${hid ? '？？？' : esc(a.name)}</b>${dt && fresh.a && fresh.a[a.id] ? ' ' + NEW : ''}${pgTxt}</div>
@@ -2298,8 +2298,8 @@ function openDexModal(tab = 'enemies') {
           </div>`;
         }).join('')}</div></div>`;
     };
-    const allItReady = gotTotal === itemKeys.length;
-    body = `<div class="dex-gh"><span class="sub">入手 <b>${gotTotal} / ${itemKeys.length}</b></span>${rewardBtn('all_items', allItReady, '🪙100＋称号「蒐集家」')}</div>
+    const allItReady = gotTotal === itemKeys.length, it90Ready = gotTotal >= Math.ceil(itemKeys.length * 0.9);
+    body = `<div class="dex-gh"><span class="sub">入手 <b>${gotTotal} / ${itemKeys.length}</b></span>${rewardBtn('items_90', it90Ready, '🪙20＋守り札2（90%）')}${rewardBtn('all_items', allItReady, '🪙100＋称号「蒐集家」')}</div>
       ${dexBar(gotTotal, itemKeys.length, '装備図鑑')}${filterBar}
       <div class="dex-hint" id="dex-hint-box">未入手の装備をタップすると入手条件のヒントが表示されます。</div>
       <div class="dex-scroll">
@@ -2480,7 +2480,9 @@ function openModal() {
     <h2 class="${cls}" id="m-title">${title}</h2>
     <p class="sub" style="margin:0">${l.daily ? `鐘の試練「${esc(l.daily.theme.name)}」` : l.abyss ? `深淵（難度${l.abyss.lv}）` : `ダンジョン${l.d.id}「${esc(l.d.name)}」（${l.df.name}）`}　到達 ${l.floor} / ${l.floors}F　撃破 ${l.kills}体</p>
     ${l.abyss && l.abyss.mythicDrops && l.abyss.mythicDrops.length ? `<p class="l-r4" style="margin:6px 0;font-weight:700">★ 深淵の主から神話レア装備を獲得！（${l.abyss.mythicDrops.map(it => esc(itemName(it))).join(', ')}）</p>` : ''}
-    ${l.daily && l.result === 'clear' ? `<p class="l-good" style="margin:4px 0">💧 鐘のしずく +${l.daily.drops}個 獲得！${l.daily.sp ? `　SP +${l.daily.sp}` : ''}${l.daily.chest ? `　宝箱：${esc(itemName(l.daily.chest))}` : ''}</p>` : ''}
+    ${l.daily && l.daily.weekly ? (l.daily.weeklyLines || []).map(t => `<p class="l-good" style="margin:4px 0">📅 ${esc(t)}</p>`).join('') : ''}
+    ${l.tower && l.tower.weeklyLines ? l.tower.weeklyLines.map(t => `<p class="l-good" style="margin:4px 0">📅 週間到達報酬 ${esc(t)}</p>`).join('') : ''}
+    ${l.daily && !l.daily.weekly && l.result === 'clear' ? `<p class="l-good" style="margin:4px 0">💧 鐘のしずく +${l.daily.drops}個 獲得！${l.daily.sp ? `　SP +${l.daily.sp}` : ''}${l.daily.chest ? `　宝箱：${esc(itemName(l.daily.chest))}` : ''}</p>` : ''}
     ${l.abyss && l.abyss.coins ? `<p class="l-good" style="margin:4px 0">回廊コイン 🪙 +${l.abyss.coins}枚 獲得！</p>` : ''}
     <div class="res">
       <div><small>獲得Gold</small><b>+${fmt(l.gold)}G</b>${l.lost ? `<span class="neg">敗北で所持金が半減（−${fmt(l.lost)}G）</span>` : ''}${l.clearGold ? `<small>うち踏破ボーナス ${fmt(l.clearGold)}G</small>` : ''}</div>

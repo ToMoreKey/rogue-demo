@@ -1141,7 +1141,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v208';
+const APP_VERSION = 'rogue-v211';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -2420,6 +2420,9 @@ const TOWER_TITLES = [
   { id: 't_dex_it', name: '蒐集家',       desc: '装備図鑑を全コンプリートで獲得' },
   { id: 'a_part1',   name: '魔王殺し',       desc: '実績「魔王殺し」で獲得' },
   { id: 'a_ending',  name: '世界の救済者',   desc: '実績「世界の救済者」で獲得' },
+  { id: 'a_weekly',   name: '鐘の週課',     desc: '鐘の週課を4週連続でクリアして獲得' },
+  { id: 'a_six_end',   name: '鐘の継ぎ手',   desc: '実績「六人の継ぎ手」で獲得' },
+  { id: 'a_six_tower', name: '天蓋の継ぎ手', desc: '実績「六人の登攀者」で獲得' },
   { id: 'a_high',    name: '熟練の踏破者',   desc: '実績「熟練の踏破者」で獲得' },
   { id: 'a_extreme', name: '極めし者',       desc: '実績「極級完全制覇」で獲得' },
   { id: 'a_s9',      name: '創世の継承者',   desc: '実績「創世の継承者」で獲得' },
@@ -2534,7 +2537,11 @@ const DEX_FRAMES = [
   { id: 'f_vio',   rar: 1, name: '菫の額縁',     bd: '#a78bfa', bg: 'rgba(167,139,250,.10)', glow: 'rgba(167,139,250,.45)' },
   { id: 'f_ice',   rar: 2, name: '氷晶の額縁',   bd: '#7fd8ff', bg: 'rgba(127,216,255,.12)', glow: 'rgba(127,216,255,.65)' },
   { id: 'f_crim',  rar: 2, name: '紅蓮の額縁',   bd: '#ff5a6a', bg: 'rgba(255,90,106,.12)',  glow: 'rgba(255,90,106,.65)' },
-  { id: 'f_moon',  rar: 3, name: '月光の額縁',   bd: '#c8d4ff', bg: 'rgba(40,50,110,.35)',   glow: 'rgba(200,212,255,.75)' }
+  { id: 'f_moon',  rar: 3, name: '月光の額縁',   bd: '#c8d4ff', bg: 'rgba(40,50,110,.35)',   glow: 'rgba(200,212,255,.75)' },
+  { id: 'f_rust',  rar: 0, name: '錆鉄の額縁',   bd: '#a8642e', bg: 'rgba(120,70,40,.18)',   glow: 'rgba(168,100,46,.35)' },
+  { id: 'f_pine',  rar: 1, name: '松葉の額縁',   bd: '#3f9d6a', bg: 'rgba(40,110,80,.14)',   glow: 'rgba(63,157,106,.45)' },
+  { id: 'f_pearl', rar: 2, name: '真珠の額縁',   bd: '#f3e9ff', bg: 'rgba(230,215,255,.12)', glow: 'rgba(243,233,255,.65)' },
+  { id: 'f_aurora', rar: 3, name: '極光の額縁',  bd: '#6ff0c8', bg: 'rgba(60,40,120,.32)',   glow: 'rgba(111,240,200,.75)' }
 ];
 // 称号をチュートリアル等の既存の一覧に合流（装備・表示は既存の称号UIがそのまま使える）
 GACHA_TITLES.forEach(t => TOWER_TITLES.push(t));
@@ -2564,6 +2571,25 @@ const DAILY_CFG = {
   clearDrops: 2,        // 踏破で貰える鐘のしずく（基本）
   clearGoldBase: 160    // 踏破ボーナスGold = これ × 強さ係数 × 曜日倍率
 };
+// 週課「鐘の週課」: 毎週月曜に切り替わる条件付きダンジョン（日替わりの仕組みを流用）
+const WEEKLY_CFG = {
+  floors: 12, mul: 1.6, perDay: 5,
+  clear: { charms: 2, drops: 10, coins: 30, stones: { stone_hi: 2, stone_time: 1 } },   // 週の初回クリア報酬
+  streakEvery: 4, streakCharms: 3, streakTitle: 'a_weekly'                               // 連続クリア（4週で称号、以降4週ごとに守り札）
+};
+const WEEKLY_MODS = [
+  { id: 'nopot',  name: '薬なし',     icon: '🚫', desc: '薬が使えない' },
+  { id: 'small',  name: '小さな体',   icon: '🐁', desc: '最大HPが半分', hpMult: 0.5 },
+  { id: 'turns',  name: '制限ターン', icon: '⏳', desc: '戦闘の全体ターン数に上限（400ターン。超えると失敗）', turnCap: 400 },
+  { id: 'noprop', name: '装備封印',   icon: '🔒', desc: '武器の特性が効かない', noProps: true }
+];
+// 塔の週間到達報酬（その週の最高到達階。1週につき各1回）
+const WEEKLY_TOWER = [
+  { floor: 20, drops: 3 },
+  { floor: 40, charms: 1 },
+  { floor: 60, stones: { stone_hi: 2, stone_time: 1 } },
+  { floor: 80, charms: 2, drops: 5 }
+];
 // 難易度（挑戦者が選ぶ）: mul=敵の強さの係数（ease に掛ける）、drops=踏破しずくの基本値、gold=踏破Goldの倍率
 const DAILY_DIFFS = [
   { id: 'easy',   name: 'やさしい', tag: '気軽に',   mul: 0.75, drops: 1, gold: 0.7 },
@@ -3075,9 +3101,12 @@ const STORY = {
     { sp: 'guide', ex: 'joy', t: 'ほんとうに、ありがとうございました！ でも、冒険はまだ終わりませんよ。塔も、深淵も、待っています！' }
   ] }
 };
-// 実績データ（36種・8カテゴリ・称号18種）
-const ACH_CATS = ['進行', '装備', '回廊', '深淵', '成長', '累計', '図鑑', 'やり込み'];
+// 実績データ（50種・9カテゴリ）
+const ACH_CATS = ['進行', '装備', '回廊', '深淵', '成長', '累計', '図鑑', 'やり込み', 'キャラ'];
 
+// キャラ別の育成目標（6人 × 本編クリア／塔30階 ＋ 全員達成）
+const ACH_CHARS = [['stella', 'ステラ'], ['ruby', 'ルビィ'], ['silia', 'シリア'], ['chloe', 'クロエ'], ['dain', 'ダイン'], ['rio', 'リオ']];
+const ACH_CHAR_TOWER = 30;
 const ACHIEVEMENTS = [
   // 進行 (5)
   { id: 'prog_part1', cat: '進行', name: '魔王殺し', desc: '前編（魔王城・上級）をクリア', coins: 10, titleId: 'a_part1', ev: 'run',
@@ -3185,6 +3214,19 @@ const ACHIEVEMENTS = [
   { id: 'sp_nodmg_boss', cat: 'やり込み', name: '完全なる勝利', desc: 'ボス戦でノーダメージ勝利', coins: 30, titleId: 'a_nodmg', hidden: true, ev: 'kill',
     cond: p => !!(p.achStats && p.achStats.noDmgBoss) }
 ];
+
+// キャラ別（ev: run=ダンジョンクリア / tower=塔の終了）。ACHIEVEMENTS 末尾に足す
+for (const [id, nm] of ACH_CHARS) {
+  ACHIEVEMENTS.push({ id: 'ch_end_' + id, cat: 'キャラ', name: nm + 'の物語', desc: nm + 'で本編（虚空の神殿・極級）をクリア', coins: 10, ev: 'run',
+    cond: p => !!charClearOf(p, id).ending });
+  ACHIEVEMENTS.push({ id: 'ch_tw_' + id, cat: 'キャラ', name: nm + 'の塔', desc: `${nm}で天蓋の塔 ${ACH_CHAR_TOWER}階に到達`, coins: 10, ev: 'run',
+    cond: p => charClearOf(p, id).tower >= ACH_CHAR_TOWER,
+    prog: p => `${Math.min(ACH_CHAR_TOWER, charClearOf(p, id).tower)} / ${ACH_CHAR_TOWER}` });
+}
+ACHIEVEMENTS.push({ id: 'ch_six_end', cat: 'キャラ', name: '六人の継ぎ手', desc: '全6キャラで本編をクリア', coins: 0, charms: 3, titleId: 'a_six_end', ev: 'run',
+  cond: p => charAll(p, c => c.ending), prog: p => `${CHAR_IDS.filter(id => charClearOf(p, id).ending).length} / ${CHAR_IDS.length}` });
+ACHIEVEMENTS.push({ id: 'ch_six_tower', cat: 'キャラ', name: '六人の登攀者', desc: `全6キャラで天蓋の塔 ${ACH_CHAR_TOWER}階に到達`, coins: 0, charms: 3, titleId: 'a_six_tower', ev: 'run',
+  cond: p => charAll(p, c => c.tower >= ACH_CHAR_TOWER), prog: p => `${CHAR_IDS.filter(id => charClearOf(p, id).tower >= ACH_CHAR_TOWER).length} / ${CHAR_IDS.length}` });
 /* 敵の画像（高品質PNG）。id をキーに data URI を登録。無い敵は従来のドット絵(shape)で表示 */
 const ENEMY_IMG = {
   a_slime: { sz: 0.8, src: 'data:image/png;base64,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' },
@@ -3683,13 +3725,13 @@ function abyssEff(run) {
   };
 }
 
-const maxHp = p => Math.round((60 + p.lv * 12) * (1 + accBonus(p).hp) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1));
+const maxHp = p => Math.round((60 + p.lv * 12) * (1 + accBonus(p).hp) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1) * weeklyHpMult());
 const maxMp = p => Math.round((16 + p.lv * 4) * (1 + accBonus(p).mp) * (p.passiveSkills ? passiveBonus(p).mpMult : 1) * (p.mastery ? masteryBonus(p).mpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).mpMult : 1) * (G.run && G.run.abyss ? abyssEff(G.run).mpMult : 1));
 const baseAtk = p => 8 + p.lv * 2;
 const baseDef = p => 2 + p.lv;
 const expNeed = lv => Math.round(17.5 * Math.pow(lv, 1.55) * (lv >= 30 ? 1 + (lv - 29) * 0.015 : 1) * (lv >= 56 ? 1 + (lv - 55) * 0.022 : 1));
 
-const itemProps = it => !it ? [] : (Array.isArray(it.props) && it.props.length ? it.props : (it.prop ? [it.prop] : []));
+const itemProps = it => !it ? [] : (it.slot === 'weapon' && weeklyMod() && weeklyMod().noProps) ? [] : (Array.isArray(it.props) && it.props.length ? it.props : (it.prop ? [it.prop] : []));
 const hasProp = (it, k) => itemProps(it).includes(k);
 const propMeta = (slot, k) => (slot === 'armor' ? ARMOR_PROPS[k] : slot === 'acc' ? ACC_PROPS[k] : PROPS[k]);
 // ---- アクセサリー ----
@@ -3879,7 +3921,7 @@ function syncActiveCharState(p) {
 function newPlayer() {
   const stones = {}; for (const st of STONES) stones[st.id] = 0;
   const chars = makeDefaultChars();
-  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, charms: 0, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
+  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, charms: 0, charClear: {}, weekly: {}, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
   p.weapon = mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 });
   p.armor = mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 });
   p.hp = maxHp(p); p.mp = maxMp(p);
@@ -3924,6 +3966,11 @@ function flushPendingAchCoins(p, silent = false) {
   if (!silent && !G.headless) toast(`保留していた実績報酬 コイン+${c}枚を受け取りました！`);
   return c;
 }
+// キャラ別の到達記録（本編クリア・塔の最高階）。キャラ別の実績に使う
+function charClearOf(p, id) { p.charClear = p.charClear || {}; return p.charClear[id] || (p.charClear[id] = { ending: false, tower: 0 }); }
+const charAll = (p, f) => CHAR_IDS.every(id => f(charClearOf(p, id)));
+// 実績の報酬の表示（コインが無い実績は守り札だけ、など）
+const achRewardParts = a => [a.coins > 0 ? `🪙${a.coins}` : '', a.charms > 0 ? `🛡️守り札${a.charms}枚` : ''].filter(Boolean);
 function checkAchievements(ev = null, silent = false) {
   const p = G.p;
   if (!p) return [];
@@ -3938,6 +3985,7 @@ function checkAchievements(ev = null, silent = false) {
     if (!a.cond(p)) continue;
     p.ach[a.id] = today; markDexNew(p, 'a', a.id);
     if (a.titleId && !p.tower.titles.includes(a.titleId)) p.tower.titles.push(a.titleId);
+    if (a.charms > 0) p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + a.charms);
     if (a.coins > 0) {
       if (p.ending) {
         p.tower.coins = (p.tower.coins || 0) + a.coins;
@@ -3950,8 +3998,9 @@ function checkAchievements(ev = null, silent = false) {
     try { rewardDropsAch(a); } catch (e) {}
     if (!silent && !G.headless) {
       const tObj = a.titleId && TOWER_TITLES.find(t => t.id === a.titleId);
-      const tail = p.ending ? `🪙+${a.coins}` : `🪙+${a.coins}(クリア後付与)`;
-      achBanner(a, tail, tObj);
+      const tail = a.coins > 0 ? (p.ending ? `🪙+${a.coins}` : `🪙+${a.coins}(クリア後付与)`) : '';
+      const tailAll = [tail, a.charms > 0 ? `🛡️守り札+${a.charms}` : ''].filter(Boolean).join(' ');
+      achBanner(a, tailAll, tObj);
     }
   }
   return unlocked;
@@ -4282,6 +4331,12 @@ function load() {
     p.routeNotice = routeRefund;
     syncActiveCharState(p);
     p.charms = num(s.charms, 0, 0, SMITH_RULE.charmMax);
+    p.charClear = {};
+    for (const id of CHAR_IDS) { const e = s.charClear && s.charClear[id]; p.charClear[id] = { ending: !!(e && e.ending), tower: e ? num(e.tower, 0, 0, 500) : 0 }; }
+    if (!s.charClear) {   // 旧セーブ: これまでの記録は、いま使っているキャラの分として引き継ぐ
+      const cur = p.charClear[s.skin] || p.charClear[CHAR_IDS[0]];
+      if (cur) { cur.ending = !!s.ending; cur.tower = num(s.tower && s.tower.best, 0, 0, 500); }
+    }
     p.hints = {}; if (s.hints && typeof s.hints === 'object') for (const k of ['status', 'shop', 'drop', 'guide']) if (s.hints[k]) p.hints[k] = true;
     if ((Number(s.lv) || 1) > 1 || (s.stats && Number(s.stats.runs) > 0)) p.hints.guide = true;   // 進行済みのセーブはルルの初回紹介を済ませた扱い
     // 演習場の前回記録（キャラ×防御条件ごと）。数値だけを検証して取り込む
@@ -4307,6 +4362,7 @@ function load() {
     p.login = { last: typeof (s.login && s.login.last) === 'string' ? s.login.last.slice(0, 10) : '', claims: num(s.login && s.login.claims, 0, 0, 99999) };
     p.iap = {}; for (const k of ['speed4', 'adfree', 'bundle']) p.iap[k] = !!(s.iap && s.iap[k] === true);
     p.ads = { date: typeof (s.ads && s.ads.date) === 'string' ? s.ads.date.slice(0, 10) : '', drops: num(s.ads && s.ads.drops, 0, 0, 99), daily: num(s.ads && s.ads.daily, 0, 0, 99) };
+    p.weekly = s.weekly && typeof s.weekly === 'object' && Object.keys(s.weekly).length ? { wk: num(s.weekly.wk, 0, -99999, 99999), streak: num(s.weekly.streak, 0, 0, 999), lastClearWk: num(s.weekly.lastClearWk, -999, -99999, 99999), cleared: !!s.weekly.cleared, towerBest: num(s.weekly.towerBest, 0, 0, 500), towerGot: Array.isArray(s.weekly.towerGot) ? s.weekly.towerGot.map(Number) : [], date: typeof s.weekly.date === 'string' ? s.weekly.date.slice(0, 10) : '', used: num(s.weekly.used, 0, 0, 99) } : {};
     p.daily = { date: typeof (s.daily && s.daily.date) === 'string' ? s.daily.date.slice(0, 10) : '', used: num(s.daily && s.daily.used, 0, 0, 99), clears: num(s.daily && s.daily.clears, 0, 0, 99999) };
     p.goalDrops = {}; if (s.goalDrops && typeof s.goalDrops === 'object') for (const k of Object.keys(s.goalDrops)) if (s.goalDrops[k]) p.goalDrops[String(k).slice(0, 30)] = true;
     p.goalsHidden = !!s.goalsHidden;
@@ -5865,6 +5921,7 @@ function enemyAct() {
 
 function battleRound() {
   const p = G.p, run = G.run, en = run.enemy;
+  { const wm = weeklyMod(); if (wm && wm.turnCap) { run.turns = (run.turns || 0) + 1; if (run.turns > wm.turnCap) { addLog('制限ターンを超えてしまった…', 'l-bad'); finishRun('defeat'); return; } } }
   playerAct();
   if (en.hp <= 0) { onKill(); return; }
   if (en.id === 'o_boss' && run.df.id === 'extreme' && !en.raged && en.hp <= en.maxHp * 0.5) {
@@ -6039,6 +6096,7 @@ function finishRun(result) {
     p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
     const isNewBest = reached > (p.tower.best || 0);
     if (isNewBest) p.tower.best = reached;
+    { const cc = charClearOf(p, p.skin); cc.tower = Math.max(cc.tower || 0, reached); }   // キャラ別の塔の最高階
     if (p.tower.best >= 10) queueStoryOnce(p, 'TWR');
     p.tower.coins += coins;
     p.tower.totalCoins += coins;
@@ -6056,6 +6114,7 @@ function finishRun(result) {
       p.hp = maxHp(p);
     }
     towerRes = { reached, coins, isNewBest, blessings: [...run.tower.blessings], newTitles };
+    { const wl = weeklyTowerCheck(p, reached); if (wl.length) { towerRes.weeklyLines = wl; wl.forEach(l => addLog('📅 週間到達報酬 ' + l, 'l-sys')); } }
   } else if (run.abyss && result === 'clear') {
     const lv = run.abyss.lv, dfA = run.abyss.dfA;
     p.abyss = p.abyss || { best: 0, cleared: {} };
@@ -6087,6 +6146,7 @@ function finishRun(result) {
     clearSp = firstClear ? run.df.clearSp : 0;
     p.gold += clearGold; p.sp += clearSp; p.stats.clears++;
     p.cleared[run.d.id][run.df.id] = true;
+    if (run.d.id === 'O' && run.df.id === 'extreme') charClearOf(p, p.skin).ending = true;   // キャラ別の本編クリア記録
     queueStory(p, run.d.id, run.df.id, firstClear);
     if (SMITH_RULE.on && run.df.id === 'extreme' && SMITH_RULE.charmDungeons.includes(run.d.id) && rnd() < SMITH_RULE.charmDropChance) { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 1); addLog('🛡️ 鍛冶の守り札を手に入れた！', 'l-sys'); toast('🛡️ 鍛冶の守り札を手に入れた！'); }
     if (firstClear && FIRST_CLEAR_DROPS[run.df.id]) addDrops(FIRST_CLEAR_DROPS[run.df.id], '初踏破');
@@ -6161,6 +6221,7 @@ function ensureLoop() {
 /* ================= actions ================= */
 function usePotion(k, auto) {
   const p = G.p;
+  { const wm = weeklyMod(); if (wm && wm.id === 'nopot') { if (!auto) toast('この週課では薬が使えません'); return; } }
   if (p.potions[k] <= 0) { toast('薬がありません'); return; }
   if (k === 'hp') {
     if (p.hp >= maxHp(p)) { toast('HPはすでに満タンです'); return; }
@@ -6510,6 +6571,11 @@ function claimDexReward(key) {
     }
     if (!req.every(k => itMap[k])) return { ok: false, reason: 'incomplete' };
     coins = 100; titleId = 't_dex_it';
+  } else if (key === 'items_90') {   // 装備図鑑 達成率90%
+    const req = [];
+    for (const sl of ['weapon', 'armor']) { for (const st of DEX_STARS) req.push(`${sl}_${st}`); for (const st of DEX_MYTHICS) req.push(`${sl}_m${st}`); }
+    if (req.filter(k => itMap[k]).length < Math.ceil(req.length * 0.9)) return { ok: false, reason: 'incomplete' };
+    coins = 20; p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 2);
   } else if (key && key.startsWith('grp_')) {
     const gid = key.slice(4);
     const g = groups.find(x => x.id === gid);
@@ -7060,7 +7126,8 @@ const ACTS = {
   goAbyss() { startAbyssRun(G.abyssLv || 1); },
   goTower() { startTowerRun(); },
   goDaily() { startDailyRun(G.dailyDf); },
-  dgTab(d) { G.dgTab = d.tab === 'daily' ? 'daily' : 'normal'; renderDungeonSelect(); },
+  dgTab(d) { G.dgTab = d.tab === 'daily' ? 'daily' : d.tab === 'weekly' ? 'weekly' : 'normal'; renderDungeonSelect(); },
+  goWeekly() { startWeeklyRun(); },
   dailyDf(d) { if (DAILY_DIFFS.some(x => x.id === d.df)) { G.dailyDf = d.df; try { localStorage.setItem(DAILY_DF_KEY, d.df); } catch (e) {} renderDungeonSelect(); } },
   openDex() { openDexModal(G.dexTab || 'enemies'); },
   openAch() { openDexModal('ach'); },
@@ -7762,9 +7829,9 @@ function renderDungeonSelect() {
         : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}個）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
     </div></article>`;
   })();
-  const dgTab = G.dgTab === 'daily' ? 'daily' : 'normal';
-  const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類"><button class="seg-b ${dgTab === 'normal' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'normal'}" data-act="dgTab" data-tab="normal">通常ダンジョン</button><button class="seg-b ${dgTab === 'daily' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'daily'}" data-act="dgTab" data-tab="daily">🔔 限定ダンジョン</button></div>`;
-  $('#dg-list').innerHTML = tabs + (dgTab === 'daily' ? renderDailyCard(p0) : normalHtml);
+  const dgTab = G.dgTab === 'daily' ? 'daily' : G.dgTab === 'weekly' ? 'weekly' : 'normal';
+  const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類"><button class="seg-b ${dgTab === 'normal' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'normal'}" data-act="dgTab" data-tab="normal">通常ダンジョン</button><button class="seg-b ${dgTab === 'daily' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'daily'}" data-act="dgTab" data-tab="daily">🔔 限定ダンジョン</button><button class="seg-b ${dgTab === 'weekly' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'weekly'}" data-act="dgTab" data-tab="weekly">📅 週課</button></div>`;
+  $('#dg-list').innerHTML = tabs + (dgTab === 'daily' ? renderDailyCard(p0) : dgTab === 'weekly' ? renderWeeklyCard(p0) : normalHtml);
 }
 
 /* ================= render: battle ================= */
@@ -9605,7 +9672,7 @@ function openDexModal(tab = 'enemies') {
             const dt = achMap[a.id];
             const hid = !dt && a.hidden;
             const tObj = a.titleId && TOWER_TITLES.find(t => t.id === a.titleId);
-            const rewTxt = `🪙${a.coins}${tObj ? ` ＋ 称号「${tObj.name}」` : ''}`;
+            const rewTxt = [...achRewardParts(a), tObj ? `称号「${tObj.name}」` : ''].filter(Boolean).join(' ＋ ');
             const pgTxt = !dt && !hid && a.prog ? ` <span class="sub">(${esc(a.prog(p))})</span>` : '';
             return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
               <div style="min-width:0"><div><b>${dt ? '🏆 ' : '🔒 '}${hid ? '？？？' : esc(a.name)}</b>${dt && fresh.a && fresh.a[a.id] ? ' ' + NEW : ''}${pgTxt}</div>
@@ -9632,8 +9699,8 @@ function openDexModal(tab = 'enemies') {
           </div>`;
         }).join('')}</div></div>`;
     };
-    const allItReady = gotTotal === itemKeys.length;
-    body = `<div class="dex-gh"><span class="sub">入手 <b>${gotTotal} / ${itemKeys.length}</b></span>${rewardBtn('all_items', allItReady, '🪙100＋称号「蒐集家」')}</div>
+    const allItReady = gotTotal === itemKeys.length, it90Ready = gotTotal >= Math.ceil(itemKeys.length * 0.9);
+    body = `<div class="dex-gh"><span class="sub">入手 <b>${gotTotal} / ${itemKeys.length}</b></span>${rewardBtn('items_90', it90Ready, '🪙20＋守り札2（90%）')}${rewardBtn('all_items', allItReady, '🪙100＋称号「蒐集家」')}</div>
       ${dexBar(gotTotal, itemKeys.length, '装備図鑑')}${filterBar}
       <div class="dex-hint" id="dex-hint-box">未入手の装備をタップすると入手条件のヒントが表示されます。</div>
       <div class="dex-scroll">
@@ -9814,7 +9881,9 @@ function openModal() {
     <h2 class="${cls}" id="m-title">${title}</h2>
     <p class="sub" style="margin:0">${l.daily ? `鐘の試練「${esc(l.daily.theme.name)}」` : l.abyss ? `深淵（難度${l.abyss.lv}）` : `ダンジョン${l.d.id}「${esc(l.d.name)}」（${l.df.name}）`}　到達 ${l.floor} / ${l.floors}F　撃破 ${l.kills}体</p>
     ${l.abyss && l.abyss.mythicDrops && l.abyss.mythicDrops.length ? `<p class="l-r4" style="margin:6px 0;font-weight:700">★ 深淵の主から神話レア装備を獲得！（${l.abyss.mythicDrops.map(it => esc(itemName(it))).join(', ')}）</p>` : ''}
-    ${l.daily && l.result === 'clear' ? `<p class="l-good" style="margin:4px 0">💧 鐘のしずく +${l.daily.drops}個 獲得！${l.daily.sp ? `　SP +${l.daily.sp}` : ''}${l.daily.chest ? `　宝箱：${esc(itemName(l.daily.chest))}` : ''}</p>` : ''}
+    ${l.daily && l.daily.weekly ? (l.daily.weeklyLines || []).map(t => `<p class="l-good" style="margin:4px 0">📅 ${esc(t)}</p>`).join('') : ''}
+    ${l.tower && l.tower.weeklyLines ? l.tower.weeklyLines.map(t => `<p class="l-good" style="margin:4px 0">📅 週間到達報酬 ${esc(t)}</p>`).join('') : ''}
+    ${l.daily && !l.daily.weekly && l.result === 'clear' ? `<p class="l-good" style="margin:4px 0">💧 鐘のしずく +${l.daily.drops}個 獲得！${l.daily.sp ? `　SP +${l.daily.sp}` : ''}${l.daily.chest ? `　宝箱：${esc(itemName(l.daily.chest))}` : ''}</p>` : ''}
     ${l.abyss && l.abyss.coins ? `<p class="l-good" style="margin:4px 0">回廊コイン 🪙 +${l.abyss.coins}枚 獲得！</p>` : ''}
     <div class="res">
       <div><small>獲得Gold</small><b>+${fmt(l.gold)}G</b>${l.lost ? `<span class="neg">敗北で所持金が半減（−${fmt(l.lost)}G）</span>` : ''}${l.clearGold ? `<small>うち踏破ボーナス ${fmt(l.clearGold)}G</small>` : ''}</div>
@@ -11621,6 +11690,7 @@ function dailyFinish(run, result) {
       receiveItem(it); run.items.push(it); out.chest = it;
     }
   }
+  if (run.daily.weekly) weeklyFinish(run, result, out);
   p.hp = result === 'defeat' ? Math.max(1, Math.round(maxHp(p) * 0.25)) : maxHp(p);
   return out;
 }
@@ -11638,6 +11708,111 @@ function renderDailyCard(p) {
     <button class="btn primary wide" data-act="goDaily" ${left > 0 ? '' : 'disabled'}>${left > 0 ? `${dfx.name}で挑戦する` : '本日は終了（明日また）'}</button>
     ${left === 0 ? adButtonHtml('daily') : ''}
     </div></article>`;
+}
+
+/* ================= 週課「鐘の週課」・塔の週間到達報酬 ================= */
+// 週番号（月曜0時で切り替わる。端末の日付基準）
+function weekIndex(date = new Date()) { const dayNum = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000); return Math.floor((dayNum - 4) / 7); }
+const weeklyModOf = wk => WEEKLY_MODS[((wk % WEEKLY_MODS.length) + WEEKLY_MODS.length) % WEEKLY_MODS.length];
+const weeklySrcOf = wk => DAILY_THEMES[((wk % DAILY_THEMES.length) + DAILY_THEMES.length) % DAILY_THEMES.length];
+// 週課の走行中（終了前）だけ、条件を返す
+function weeklyMod() { const r = G.run; return r && r.daily && r.daily.weekly && !r.daily.weekly.done ? r.daily.weekly.mod : null; }
+const weeklyHpMult = () => { const m = weeklyMod(); return m && m.hpMult ? m.hpMult : 1; };
+function ensureWeekly(p) {
+  if (!p.weekly || typeof p.weekly !== 'object') p.weekly = {};
+  const w = p.weekly, wk = weekIndex();
+  const n = (v, lo = 0, hi = 1e6) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
+  w.streak = n(w.streak, 0, 999); w.lastClearWk = Number.isFinite(Number(w.lastClearWk)) ? Math.floor(Number(w.lastClearWk)) : -999;
+  if (w.wk !== wk) { w.wk = wk; w.cleared = false; w.towerBest = 0; w.towerGot = []; }
+  w.cleared = !!w.cleared; w.towerBest = n(w.towerBest, 0, 500);
+  w.towerGot = Array.isArray(w.towerGot) ? w.towerGot.map(Number).filter(f => WEEKLY_TOWER.some(r => r.floor === f)) : [];
+  if (w.date !== todayStr()) { w.date = todayStr(); w.used = 0; }
+  w.used = n(w.used, 0, 99);
+  return w;
+}
+const weeklyLeft = p => { const w = p.weekly; return w && w.date === todayStr() ? Math.max(0, WEEKLY_CFG.perDay - (w.used || 0)) : WEEKLY_CFG.perDay; };
+// 連続クリアの表示値（先週までつながっていなければ0）
+const weeklyStreakNow = p => { const w = p.weekly; return w && w.lastClearWk >= weekIndex() - 1 ? (w.streak || 0) : 0; };
+// 報酬の付与（守り札・しずく・石・コイン）。付与内容の文字列を返す
+function grantRewards(p, r, label) {
+  const parts = [];
+  if (r.charms) { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + r.charms); parts.push(`🛡️守り札${r.charms}枚`); }
+  if (r.drops) { addDrops(r.drops, label); parts.push(`💧鐘のしずく${r.drops}`); }
+  if (r.stones) for (const [id, n] of Object.entries(r.stones)) { p.stones[id] = Math.min(999, (p.stones[id] || 0) + n); const st = STONES.find(s => s.id === id); parts.push(`${st ? st.name : id}×${n}`); }
+  if (r.coins) { p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] }; p.tower.coins = (p.tower.coins || 0) + r.coins; p.tower.totalCoins = (p.tower.totalCoins || 0) + r.coins; parts.push(`🪙${r.coins}`); }
+  return parts.join('・');
+}
+function startWeeklyRun() {
+  if (G.run) return;
+  const p = G.p;
+  if (!p.ending) { toast('本編クリア後に挑戦できます'); return; }
+  const w = ensureWeekly(p);
+  if (w.used >= WEEKLY_CFG.perDay) { toast('今日の挑戦回数は使い切りました。日付が変わると回復します'); return; }
+  const wk = w.wk, mod = weeklyModOf(wk), th0 = weeklySrcOf(wk), src = dungeonOf(th0.src);
+  w.used++;
+  const d = Object.assign({}, src, { name: '鐘の週課', maxStar: 4, bossMaxStar: undefined });
+  const dfx = { id: 'weekly', name: '週課', mul: WEEKLY_CFG.mul, drops: 0, gold: 1 };
+  const th = { name: `鐘の週課「${mod.name}」`, src: th0.src, icon: mod.icon, bonus: {}, bonusTxt: '' };
+  G.run = {
+    d, df: DIFFS[1], floors: WEEKLY_CFG.floors, floor: 0, cleared: 0, phase: 'next', enemy: null, queued: null, guard: 0,
+    gold: 0, sp: 0, items: [], potions: { hp: 0, mp: 0 }, kills: 0, startLv: p.lv, skKey: '', skillCt: {}, turns: 0,
+    daily: { theme: th, dfx, df: 'weekly', S0: dailyScale(p, DAILY_DIFFS[1].id) * WEEKLY_CFG.mul, expM: 1, goldM: 1, weekly: { mod, done: false } }
+  };
+  G.run.snap = statSnap(p);
+  p.hp = Math.min(p.hp, maxHp(p)); p.mp = Math.min(p.mp, maxMp(p));
+  G.view = 'dungeon';
+  $('#log').innerHTML = '';
+  addLog(`鐘の週課「${mod.name}」（${mod.desc}・全${WEEKLY_CFG.floors}階層・今日あと${WEEKLY_CFG.perDay - w.used}回）に突入した！`, 'l-sys');
+  save();
+  renderAll(); ensureLoop();
+}
+// dailyFinish から呼ぶ。条件の効果を解除し、週の初回クリア報酬を付与して out.weeklyLines に積む
+function weeklyFinish(run, result, out) {
+  const p = G.p, w = ensureWeekly(p);
+  run.daily.weekly.done = true;   // 以後（HP全回復など）は条件を外す
+  out.weekly = true; out.weeklyLines = [];
+  if (result !== 'clear') return;
+  out.drops = 0; out.clearGold = out.clearGold || 0;
+  if (w.cleared) { out.weeklyLines.push('今週の初回クリア報酬は受け取り済みです'); return; }
+  w.cleared = true;
+  w.streak = (w.lastClearWk === w.wk - 1) ? w.streak + 1 : 1; w.lastClearWk = w.wk;
+  out.weeklyLines.push('今週の初回クリア報酬：' + grantRewards(p, WEEKLY_CFG.clear, '鐘の週課'));
+  if (w.streak % WEEKLY_CFG.streakEvery === 0) {
+    out.weeklyLines.push(`${w.streak}週連続クリア！ ` + grantRewards(p, { charms: WEEKLY_CFG.streakCharms }, '鐘の週課'));
+    if (!p.tower.titles.includes(WEEKLY_CFG.streakTitle)) { p.tower.titles.push(WEEKLY_CFG.streakTitle); const t = TOWER_TITLES.find(x => x.id === WEEKLY_CFG.streakTitle); out.weeklyLines.push(`称号「${t ? t.name : ''}」を獲得！`); }
+  } else out.weeklyLines.push(`連続 ${w.streak}週（あと${WEEKLY_CFG.streakEvery - (w.streak % WEEKLY_CFG.streakEvery)}週で報酬）`);
+}
+// 塔の終了時に呼ぶ。今週の最高階を更新し、新しく届いた到達報酬を付与する（付与の文字列の配列を返す）
+function weeklyTowerCheck(p, reached) {
+  const w = ensureWeekly(p), lines = [];
+  w.towerBest = Math.max(w.towerBest, reached);
+  for (const r of WEEKLY_TOWER) {
+    if (w.towerBest >= r.floor && !w.towerGot.includes(r.floor)) { w.towerGot.push(r.floor); lines.push(`${r.floor}階：` + grantRewards(p, r, '塔の週間報酬')); }
+  }
+  return lines;
+}
+function renderWeeklyCard(p) {
+  const w = ensureWeekly(p), wk = w.wk, mod = weeklyModOf(wk), th = weeklySrcOf(wk), left = weeklyLeft(p), st = weeklyStreakNow(p);
+  const pips = Array.from({ length: WEEKLY_CFG.perDay }, (_, i) => `<i class="dl-pip${i < left ? ' on' : ''}"></i>`).join('');
+  const rw = grantPreview(WEEKLY_CFG.clear);
+  const towerRows = WEEKLY_TOWER.map(r => { const got = w.towerGot.includes(r.floor), reach = w.towerBest >= r.floor;
+    return `<li class="${got ? 'wk-got' : ''}">${got ? '✓ ' : reach ? '🎁 ' : ''}${r.floor}階：${grantPreview(r)}</li>`; }).join('');
+  return `<article class="panel dcard dc-card dl-card" style="--a1:#10242a;--a2:#0a1418;--ac:#6fe0c8">
+    ${dgBanner(th.src, '週', `${mod.icon} 週替わりの挑戦`, `鐘の週課「${esc(mod.name)}」`, '')}
+    <div class="dc-body">
+    <p class="dc-blurb">毎週月曜に条件が変わる挑戦です。<b>${esc(mod.name)}</b>：${esc(mod.desc)}。今週の敵は「${esc(dungeonOf(th.src).name)}」から借ります。</p>
+    <p class="dc-info">全 <b>${WEEKLY_CFG.floors}階層</b>　今週の初回クリア報酬 <b>${w.cleared ? '✓ 受取済み' : rw}</b><br>連続クリア <b>${st}週</b>（${WEEKLY_CFG.streakEvery}週ごとに守り札${WEEKLY_CFG.streakCharms}枚、初回は称号）<span class="dl-pips" aria-label="今日の残り回数">${pips}</span></p>
+    ${p.ending ? `<button class="btn primary wide" data-act="goWeekly" ${left > 0 ? '' : 'disabled'}>${left > 0 ? '挑戦する' : '本日は終了（明日また）'}</button>` : '<button class="btn primary wide" disabled>🔒 本編クリアで解放</button>'}
+    <h3 style="font-size:14px;margin:12px 0 4px">塔の週間到達報酬（今週の最高 <b>${w.towerBest}</b> 階）</h3>
+    <ul class="wk-list" style="margin:0;padding-left:18px;font-size:12px">${towerRows}</ul>
+    </div></article>`;
+}
+function grantPreview(r) {
+  const parts = [];
+  if (r.charms) parts.push(`🛡️守り札${r.charms}`); if (r.drops) parts.push(`💧${r.drops}`);
+  if (r.stones) for (const [id, n] of Object.entries(r.stones)) { const st = STONES.find(s => s.id === id); parts.push(`${st ? st.name : id}×${n}`); }
+  if (r.coins) parts.push(`🪙${r.coins}`);
+  return parts.join('・');
 }
 /* ================= おまけ装備「髪染め」: 立ち絵の髪の色だけを変える =================
    立ち絵PNG（ドット絵）のうち、キャラごとの髪色に近い画素だけをHSLで塗り替える（影の濃淡は保つ）。
@@ -12518,7 +12693,7 @@ function boot() {
 window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
-  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,

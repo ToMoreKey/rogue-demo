@@ -92,13 +92,13 @@ function abyssEff(run) {
   };
 }
 
-const maxHp = p => Math.round((60 + p.lv * 12) * (1 + accBonus(p).hp) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1));
+const maxHp = p => Math.round((60 + p.lv * 12) * (1 + accBonus(p).hp) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1) * weeklyHpMult());
 const maxMp = p => Math.round((16 + p.lv * 4) * (1 + accBonus(p).mp) * (p.passiveSkills ? passiveBonus(p).mpMult : 1) * (p.mastery ? masteryBonus(p).mpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).mpMult : 1) * (G.run && G.run.abyss ? abyssEff(G.run).mpMult : 1));
 const baseAtk = p => 8 + p.lv * 2;
 const baseDef = p => 2 + p.lv;
 const expNeed = lv => Math.round(17.5 * Math.pow(lv, 1.55) * (lv >= 30 ? 1 + (lv - 29) * 0.015 : 1) * (lv >= 56 ? 1 + (lv - 55) * 0.022 : 1));
 
-const itemProps = it => !it ? [] : (Array.isArray(it.props) && it.props.length ? it.props : (it.prop ? [it.prop] : []));
+const itemProps = it => !it ? [] : (it.slot === 'weapon' && weeklyMod() && weeklyMod().noProps) ? [] : (Array.isArray(it.props) && it.props.length ? it.props : (it.prop ? [it.prop] : []));
 const hasProp = (it, k) => itemProps(it).includes(k);
 const propMeta = (slot, k) => (slot === 'armor' ? ARMOR_PROPS[k] : slot === 'acc' ? ACC_PROPS[k] : PROPS[k]);
 // ---- アクセサリー ----
@@ -288,7 +288,7 @@ function syncActiveCharState(p) {
 function newPlayer() {
   const stones = {}; for (const st of STONES) stones[st.id] = 0;
   const chars = makeDefaultChars();
-  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, charms: 0, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
+  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, charms: 0, charClear: {}, weekly: {}, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
   p.weapon = mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 });
   p.armor = mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 });
   p.hp = maxHp(p); p.mp = maxMp(p);
@@ -333,6 +333,11 @@ function flushPendingAchCoins(p, silent = false) {
   if (!silent && !G.headless) toast(`保留していた実績報酬 コイン+${c}枚を受け取りました！`);
   return c;
 }
+// キャラ別の到達記録（本編クリア・塔の最高階）。キャラ別の実績に使う
+function charClearOf(p, id) { p.charClear = p.charClear || {}; return p.charClear[id] || (p.charClear[id] = { ending: false, tower: 0 }); }
+const charAll = (p, f) => CHAR_IDS.every(id => f(charClearOf(p, id)));
+// 実績の報酬の表示（コインが無い実績は守り札だけ、など）
+const achRewardParts = a => [a.coins > 0 ? `🪙${a.coins}` : '', a.charms > 0 ? `🛡️守り札${a.charms}枚` : ''].filter(Boolean);
 function checkAchievements(ev = null, silent = false) {
   const p = G.p;
   if (!p) return [];
@@ -347,6 +352,7 @@ function checkAchievements(ev = null, silent = false) {
     if (!a.cond(p)) continue;
     p.ach[a.id] = today; markDexNew(p, 'a', a.id);
     if (a.titleId && !p.tower.titles.includes(a.titleId)) p.tower.titles.push(a.titleId);
+    if (a.charms > 0) p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + a.charms);
     if (a.coins > 0) {
       if (p.ending) {
         p.tower.coins = (p.tower.coins || 0) + a.coins;
@@ -359,8 +365,9 @@ function checkAchievements(ev = null, silent = false) {
     try { rewardDropsAch(a); } catch (e) {}
     if (!silent && !G.headless) {
       const tObj = a.titleId && TOWER_TITLES.find(t => t.id === a.titleId);
-      const tail = p.ending ? `🪙+${a.coins}` : `🪙+${a.coins}(クリア後付与)`;
-      achBanner(a, tail, tObj);
+      const tail = a.coins > 0 ? (p.ending ? `🪙+${a.coins}` : `🪙+${a.coins}(クリア後付与)`) : '';
+      const tailAll = [tail, a.charms > 0 ? `🛡️守り札+${a.charms}` : ''].filter(Boolean).join(' ');
+      achBanner(a, tailAll, tObj);
     }
   }
   return unlocked;

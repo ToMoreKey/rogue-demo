@@ -1,6 +1,9 @@
-// 実績データ（36種・8カテゴリ・称号18種）
-const ACH_CATS = ['進行', '装備', '回廊', '深淵', '成長', '累計', '図鑑', 'やり込み'];
+// 実績データ（50種・9カテゴリ）
+const ACH_CATS = ['進行', '装備', '回廊', '深淵', '成長', '累計', '図鑑', 'やり込み', 'キャラ'];
 
+// キャラ別の育成目標（6人 × 本編クリア／塔30階 ＋ 全員達成）
+const ACH_CHARS = [['stella', 'ステラ'], ['ruby', 'ルビィ'], ['silia', 'シリア'], ['chloe', 'クロエ'], ['dain', 'ダイン'], ['rio', 'リオ']];
+const ACH_CHAR_TOWER = 30;
 const ACHIEVEMENTS = [
   // 進行 (5)
   { id: 'prog_part1', cat: '進行', name: '魔王殺し', desc: '前編（魔王城・上級）をクリア', coins: 10, titleId: 'a_part1', ev: 'run',
@@ -108,3 +111,16 @@ const ACHIEVEMENTS = [
   { id: 'sp_nodmg_boss', cat: 'やり込み', name: '完全なる勝利', desc: 'ボス戦でノーダメージ勝利', coins: 30, titleId: 'a_nodmg', hidden: true, ev: 'kill',
     cond: p => !!(p.achStats && p.achStats.noDmgBoss) }
 ];
+
+// キャラ別（ev: run=ダンジョンクリア / tower=塔の終了）。ACHIEVEMENTS 末尾に足す
+for (const [id, nm] of ACH_CHARS) {
+  ACHIEVEMENTS.push({ id: 'ch_end_' + id, cat: 'キャラ', name: nm + 'の物語', desc: nm + 'で本編（虚空の神殿・極級）をクリア', coins: 10, ev: 'run',
+    cond: p => !!charClearOf(p, id).ending });
+  ACHIEVEMENTS.push({ id: 'ch_tw_' + id, cat: 'キャラ', name: nm + 'の塔', desc: `${nm}で天蓋の塔 ${ACH_CHAR_TOWER}階に到達`, coins: 10, ev: 'run',
+    cond: p => charClearOf(p, id).tower >= ACH_CHAR_TOWER,
+    prog: p => `${Math.min(ACH_CHAR_TOWER, charClearOf(p, id).tower)} / ${ACH_CHAR_TOWER}` });
+}
+ACHIEVEMENTS.push({ id: 'ch_six_end', cat: 'キャラ', name: '六人の継ぎ手', desc: '全6キャラで本編をクリア', coins: 0, charms: 3, titleId: 'a_six_end', ev: 'run',
+  cond: p => charAll(p, c => c.ending), prog: p => `${CHAR_IDS.filter(id => charClearOf(p, id).ending).length} / ${CHAR_IDS.length}` });
+ACHIEVEMENTS.push({ id: 'ch_six_tower', cat: 'キャラ', name: '六人の登攀者', desc: `全6キャラで天蓋の塔 ${ACH_CHAR_TOWER}階に到達`, coins: 0, charms: 3, titleId: 'a_six_tower', ev: 'run',
+  cond: p => charAll(p, c => c.tower >= ACH_CHAR_TOWER), prog: p => `${CHAR_IDS.filter(id => charClearOf(p, id).tower >= ACH_CHAR_TOWER).length} / ${CHAR_IDS.length}` });

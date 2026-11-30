@@ -310,6 +310,12 @@ function load() {
     p.routeNotice = routeRefund;
     syncActiveCharState(p);
     p.charms = num(s.charms, 0, 0, SMITH_RULE.charmMax);
+    p.charClear = {};
+    for (const id of CHAR_IDS) { const e = s.charClear && s.charClear[id]; p.charClear[id] = { ending: !!(e && e.ending), tower: e ? num(e.tower, 0, 0, 500) : 0 }; }
+    if (!s.charClear) {   // 旧セーブ: これまでの記録は、いま使っているキャラの分として引き継ぐ
+      const cur = p.charClear[s.skin] || p.charClear[CHAR_IDS[0]];
+      if (cur) { cur.ending = !!s.ending; cur.tower = num(s.tower && s.tower.best, 0, 0, 500); }
+    }
     p.hints = {}; if (s.hints && typeof s.hints === 'object') for (const k of ['status', 'shop', 'drop', 'guide']) if (s.hints[k]) p.hints[k] = true;
     if ((Number(s.lv) || 1) > 1 || (s.stats && Number(s.stats.runs) > 0)) p.hints.guide = true;   // 進行済みのセーブはルルの初回紹介を済ませた扱い
     // 演習場の前回記録（キャラ×防御条件ごと）。数値だけを検証して取り込む
@@ -335,6 +341,7 @@ function load() {
     p.login = { last: typeof (s.login && s.login.last) === 'string' ? s.login.last.slice(0, 10) : '', claims: num(s.login && s.login.claims, 0, 0, 99999) };
     p.iap = {}; for (const k of ['speed4', 'adfree', 'bundle']) p.iap[k] = !!(s.iap && s.iap[k] === true);
     p.ads = { date: typeof (s.ads && s.ads.date) === 'string' ? s.ads.date.slice(0, 10) : '', drops: num(s.ads && s.ads.drops, 0, 0, 99), daily: num(s.ads && s.ads.daily, 0, 0, 99) };
+    p.weekly = s.weekly && typeof s.weekly === 'object' && Object.keys(s.weekly).length ? { wk: num(s.weekly.wk, 0, -99999, 99999), streak: num(s.weekly.streak, 0, 0, 999), lastClearWk: num(s.weekly.lastClearWk, -999, -99999, 99999), cleared: !!s.weekly.cleared, towerBest: num(s.weekly.towerBest, 0, 0, 500), towerGot: Array.isArray(s.weekly.towerGot) ? s.weekly.towerGot.map(Number) : [], date: typeof s.weekly.date === 'string' ? s.weekly.date.slice(0, 10) : '', used: num(s.weekly.used, 0, 0, 99) } : {};
     p.daily = { date: typeof (s.daily && s.daily.date) === 'string' ? s.daily.date.slice(0, 10) : '', used: num(s.daily && s.daily.used, 0, 0, 99), clears: num(s.daily && s.daily.clears, 0, 0, 99999) };
     p.goalDrops = {}; if (s.goalDrops && typeof s.goalDrops === 'object') for (const k of Object.keys(s.goalDrops)) if (s.goalDrops[k]) p.goalDrops[String(k).slice(0, 30)] = true;
     p.goalsHidden = !!s.goalsHidden;
