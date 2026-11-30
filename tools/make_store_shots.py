@@ -26,5 +26,8 @@ with sync_playwright() as pw:
     shot('3_skill', "() => { G.view='status'; G.statusTab='skill'; __rogue.renderAll(); }")
     shot('4_gacha', "() => { G.view='town'; __rogue.renderAll(); __rogue.ACTS.townEnter({v:'gacha'}); }")
     shot('5_help', "() => { G.view='help'; G.helpTab='world'; __rogue.renderAll(); }")
+    pg.evaluate("() => { G.p.ending = true; for (const d of __rogue.DUNGEONS) G.p.cleared[d.id] = { novice: true, mid: true, high: true, super: true, extreme: true }; __rogue.ensureCycle(G.p).marks = 7; G.p.cycle.sel = 1; }")
+    shot('6_cycle', "() => { G.view='dungeon'; G.dgTab='normal'; __rogue.renderAll(); document.getElementById('dg-list').scrollIntoView(); }")
+    shot('7_weekly', "() => { G.view='dungeon'; G.dgTab='weekly'; __rogue.renderAll(); document.getElementById('dg-list').scrollIntoView(); }")
     print(errs)
     b.close()

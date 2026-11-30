@@ -253,7 +253,7 @@ function renderCycleCard(p) {
   const info = sel ? `<b>巡り${sel}</b>：極級の敵 ×${cfg.mul}・EXP/Gold ×${cfg.expM}・レア装備が出やすい。各ダンジョンの初クリアで<b>巡りの印${cfg.marks}</b>（${cycleDone(p, sel)}/${DUNGEONS.length}）` : '通常の進行です。巡りを選ぶと、極級に挑む時だけ強い敵と報酬アップになります。';
   return `<article class="panel dcard" style="--a1:#2a1a10;--a2:#140c08;--ac:#ffb070"><div class="dc-body">
     <h3 style="margin:0 0 6px">🔔 鐘の巡り <small style="font-weight:400">（極級のみ）</small></h3>
-    <div class="seg" role="group" aria-label="周回">${segs}</div>
+    <div class="seg" style="grid-template-columns:repeat(6,1fr)" role="group" aria-label="周回">${segs}</div>
     <p class="dc-info">${info}</p>
     <div class="act" style="display:flex;gap:8px;flex-wrap:wrap"><span style="align-self:center">巡りの印 <b>${c.marks}</b></span><button class="btn" data-act="cycleShop">🎁 交換所</button></div>
   </div></article>`;

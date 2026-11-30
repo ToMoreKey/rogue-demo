@@ -429,7 +429,7 @@ function renderDungeonSelect() {
     </div></article>`;
   })();
   const dgTab = G.dgTab === 'daily' ? 'daily' : G.dgTab === 'weekly' ? 'weekly' : 'normal';
-  const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類"><button class="seg-b ${dgTab === 'normal' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'normal'}" data-act="dgTab" data-tab="normal">通常ダンジョン</button><button class="seg-b ${dgTab === 'daily' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'daily'}" data-act="dgTab" data-tab="daily">🔔 限定ダンジョン</button><button class="seg-b ${dgTab === 'weekly' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'weekly'}" data-act="dgTab" data-tab="weekly">📅 週課</button></div>`;
+  const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類"><button class="seg-b ${dgTab === 'normal' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'normal'}" data-act="dgTab" data-tab="normal">通常</button><button class="seg-b ${dgTab === 'daily' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'daily'}" data-act="dgTab" data-tab="daily">🔔 限定</button><button class="seg-b ${dgTab === 'weekly' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'weekly'}" data-act="dgTab" data-tab="weekly">📅 週課</button></div>`;
   $('#dg-list').innerHTML = tabs + (dgTab === 'daily' ? renderDailyCard(p0) : dgTab === 'weekly' ? renderWeeklyCard(p0) : renderCycleCard(p0) + normalHtml);
 }
 
