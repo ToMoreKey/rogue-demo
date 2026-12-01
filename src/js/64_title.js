@@ -14,7 +14,8 @@ function maybePrologue() {
   const p = G.p;
   if (!STORY.PRO || storySkip() || !p || storySeen(p, 'PRO')) return;
   if (!(G.tutorial && !G.tutorial.done && G.tutorial.step === 0)) return;
-  setTimeout(() => { if (!G._storyUp && !storySeen(G.p, 'PRO')) playStory('PRO'); }, 300);
+  // タイトルの下で先に始める（タイトルが消える瞬間に裏のキャラ選択が見えないように。背景は不透明・フェードなし）
+  if (!G._storyUp) playStory('PRO', { noFade: true });
 }
 function showTitle(force) {
   if ((!force && titleSkip()) || document.getElementById('title-screen')) return;
@@ -49,9 +50,10 @@ function showTitle(force) {
   const close = () => {
     if (!G._titleUp) return;
     G._titleUp = false;
-    Sound.play('bell');
+    Sound.play('tollBell');   // ゴォーンと1回
+    try { maybePrologue(); } catch (e) {}
     el.classList.add('out');
-    setTimeout(() => { el.remove(); try { renderAll(); } catch (e) {} try { maybePrologue(); } catch (e) {} setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 500); }, isReducedMotion() ? 0 : 450);
+    setTimeout(() => { el.remove(); try { renderAll(); } catch (e) {} setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 500); }, isReducedMotion() ? 0 : 450);
   };
   el.addEventListener('click', e => { if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } if (e.target.closest('#ttl-gear')) { e.stopPropagation(); showOptions(); return; } close(); });
   el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit' || e.target.id === 'ttl-gear') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });

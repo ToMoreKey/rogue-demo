@@ -15,7 +15,11 @@ with sync_playwright() as pw:
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(URL); pg.wait_for_timeout(600)
     check('タイトルが出る', pg.locator('#title-screen').count() == 1)
+    pg.evaluate("() => { window.__gap = 0; const t0 = performance.now(); const f = () => { const t = performance.now() - t0; if (t < 1500) { if (document.querySelector('#title-screen') === null && document.querySelector('#story-screen') === null) window.__gap++; requestAnimationFrame(f); } }; document.querySelector('#ttl-start').addEventListener('click', () => requestAnimationFrame(f)); }")
+    pg.evaluate("() => { __rogue.Sound.calls.length = 0; }")
     pg.click('#ttl-start'); pg.wait_for_timeout(1500)
+    check('はじめるで鐘の音が1回鳴る', pg.evaluate("() => __rogue.Sound.calls.filter(x => x === 'tollBell').length") == 1)
+    check('タイトルが消えてもキャラ選択が一瞬見えない（隙間なし）', pg.evaluate("() => window.__gap") == 0, pg.evaluate("() => window.__gap"))
     check('プロローグが始まる', pg.locator('#story-screen').count() == 1 and 'プロローグ' in (pg.get_attribute('#story-screen', 'aria-label') or ''))
     omen = set(); bgs = set(); lines = 0
     for _ in range(60):

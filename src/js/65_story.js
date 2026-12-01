@@ -79,6 +79,7 @@ function playStory(id, opts) {
     <button class="stv-skip" type="button" id="stv-skip">スキップ ▶▶</button>
     <div class="stv-chara" id="stv-chara" aria-hidden="true"></div>
     <div class="stv-box" id="stv-box"><div class="stv-name" id="stv-name"></div><div class="stv-text" id="stv-text" aria-live="polite"></div><div class="stv-next" id="stv-next" aria-hidden="true">▼</div></div>`;
+  if (opts && opts.noFade) el.style.animation = 'none';   // フェードなしで即不透明（直前の画面を見せない）
   const prevFocus = document.activeElement;
   G._storyUp = true;
   document.body.appendChild(el);
