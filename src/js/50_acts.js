@@ -161,7 +161,9 @@ const ACTS = {
   learn(d) {
     // 旧互換: data-act="learn" は廃止、spAlloc経由に統合
   },
+  stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; renderAll(); },
   spAlloc(d) {
+    if (G._stSel && d) delete G._stSel[d.tree];
     // d.tree: ツリーID, d.amount: 割り振るSP数
     const p = G.p;
     const trees = getCharTrees(p && p.skin);
@@ -208,6 +210,7 @@ const ACTS = {
     }
   },
   spAllocReset(d) {
+    if (G._stSel && d) delete G._stSel[d.tree];
     // ツリーリセット（確認フラグ）
     const p = G.p;
     const key = 'resetTree_' + d.tree;

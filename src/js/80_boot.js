@@ -46,7 +46,6 @@ function boot() {
     if (fn) fn(b.dataset, b);
   }, true); // capture: true
   document.addEventListener('keydown', e => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('ms-pv')) { e.preventDefault(); e.target.click(); }
     if (e.key === 'Enter' && e.target && e.target.id === 'bank-amt') { e.preventDefault(); bankMove('dep', false); }
   });
   setInterval(() => {

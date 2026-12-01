@@ -1548,22 +1548,30 @@ function renderSkillTrees(p) {
     const pct = Math.min(100, Math.round(cur / tree.maxSp * 100));
     const spLeft = p.sp;
 
-    // マイルストーン表示
-    const msHtml = tree.milestones.map(ms => {
-      const reached = cur >= ms.sp;
-      const learned = ms.id ? !!p.skills[ms.id] : (ms.passive ? !!passives[ms.passive] : false);
-      const cls = reached ? 'ms-reached' : 'ms-pending';
-      const icon = ms.id ? (learned ? '✅' : '📖') : (learned ? '✅' : '💡');
-      const pv = ms.id && SK[ms.id];
-      return `<div class="ms-item ${cls}${pv ? ' ms-pv' : ''}"${pv ? ` data-act="skillPreview" data-id="${ms.id}" role="button" tabindex="0" aria-label="${esc(ms.name)}の効果を見る"` : ''}>
-        <span class="ms-sp">SP${ms.sp}</span>
-        <span class="ms-icon">${icon}</span>
-        <div class="ms-detail">
-          <b class="ms-name">${ms.name}</b>
-          <span class="ms-desc">${ms.desc}${ms.id && SK[ms.id] ? ` <small>MP${skillMpCost(p, SK[ms.id])} CT${SK[ms.id].ct}T</small>` : ''}</span>
-        </div>${pv ? '<span class="ms-view">▶ 見る</span>' : ''}
-      </div>`;
+    // マイルストーン表示（横ロードマップ＋選んだスキルの詳細）
+    const msN = tree.milestones.length;
+    const msState = ms => (cur >= ms.sp ? 'done' : 'lock');
+    const nextIdx = tree.milestones.findIndex(m => cur < m.sp);
+    const defIdx = nextIdx >= 0 ? nextIdx : msN - 1;
+    const selIdx = (G._stSel && Number.isInteger(G._stSel[tree.id]) && G._stSel[tree.id] >= 0 && G._stSel[tree.id] < msN) ? G._stSel[tree.id] : defIdx;
+    const typeOf = ms => ms.id && SK[ms.id] ? SK[ms.id].type : 'pas';
+    const TY = { atk: ['攻撃', '⚔️', 't-atk'], buff: ['強化', '🛡️', 't-buf'], heal: ['回復', '💚', 't-heal'], pas: ['パッシブ', '💡', 't-pas'] };
+    const reachedLast = tree.milestones.reduce((a, m, i) => (cur >= m.sp ? i : a), -1);
+    const nodes = tree.milestones.map((ms, i) => {
+      const ty = TY[typeOf(ms)] || TY.pas;
+      const cls = ['st-nd', msState(ms) === 'done' ? 'done' : '', i === nextIdx ? 'next' : '', i === selIdx ? 'sel' : ''].filter(Boolean).join(' ');
+      return `<div class="st-col"><button class="${cls}" data-act="stSel" data-tree="${tree.id}" data-i="${i}" aria-pressed="${i === selIdx}" aria-label="SP${ms.sp} ${esc(ms.name)}"><span>${msState(ms) === 'done' ? '✓' : ty[1]}</span></button><small class="st-sp${i === nextIdx ? ' nx' : ''}">SP${ms.sp}</small></div>`;
     }).join('');
+    const road = `<div class="st-road" style="--n:${msN}"><i class="st-fill" style="width:${reachedLast < 0 ? 0 : Math.round(reachedLast * 1000 / msN) / 10}%"></i>${nodes}</div>`;
+    const dm = tree.milestones[selIdx], dty = TY[typeOf(dm)] || TY.pas, dSk = dm.id && SK[dm.id];
+    const dLearned = dm.id ? !!p.skills[dm.id] : (dm.passive ? !!passives[dm.passive] : false);
+    const dStat = cur >= dm.sp ? (dLearned ? '<span class="st-ok">✓ 習得済み</span>' : '<span class="st-ok">習得可能</span>')
+      : (dm.sp > cap ? '<span class="st-lk">🔒 上限の解放が必要</span>' : `<span class="st-goal">${selIdx === nextIdx ? '次の目標・' : ''}あと${dm.sp - cur}SP</span>`);
+    const msHtml = `${road}<div class="st-detail" style="--sel:${nextIdx === selIdx ? 'var(--accent)' : 'var(--tc)'}">
+      <div class="st-dn"><b>${esc(dm.name)}</b><span class="tag ${dty[2]}">${dty[0]}</span></div>
+      <div class="st-dd">${dm.desc}${dSk ? ` <small>MP${skillMpCost(p, dSk)} CT${dSk.ct}T</small>` : ''}</div>
+      <div class="st-dr">${dStat}${dSk ? `<button class="btn small st-pv" data-act="skillPreview" data-id="${dm.id}" aria-label="${esc(dm.name)}の効果を見る">▶ 効果を見る</button>` : ''}</div>
+    </div>`;
 
     // SP割り振りボタン
     const canAdd1 = !isFull && spLeft >= 1;
@@ -1593,11 +1601,8 @@ function renderSkillTrees(p) {
         </div>
         <div class="st-pts">${cur}<span>/${tree.maxSp}</span></div>
       </div>
-      <div class="st-bar-wrap">
-        <div class="st-bar" style="width:${pct}%"></div>
-      </div>
       ${nextHtml}
-      <div class="ms-list">${msHtml}</div>
+      ${msHtml}
       <div class="st-actions">
         ${getCharTrees(p.skin).some(t => t.base === tree.id && t.route) ? `<button class="btn small" data-act="routeCompare" data-tree="${tree.id}">🧭 ルートを比較</button>` : ''}
         ${(G.tutorial && !G.tutorial.done && G.tutorial.step === 41 && tree.id === getCharTutorialTarget(p.skin).treeId) ? `<button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="${getCharTutorialTarget(p.skin).spReq}" data-tut="1">まとめて振る (+${getCharTutorialTarget(p.skin).spReq})</button>` : ''}
