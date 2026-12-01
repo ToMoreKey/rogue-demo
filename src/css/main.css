@@ -815,10 +815,12 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .ttl-hint{font-size:12px;color:#cdbf9a;opacity:.85}
 .ttl-ver{position:absolute;z-index:1;right:max(12px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));font-size:10px;color:#9a917c;opacity:.7}
 @keyframes ttlring{0%{transform:rotate(0)}6%{transform:rotate(16deg)}14%{transform:rotate(-14deg)}24%{transform:rotate(10deg)}36%{transform:rotate(-7deg)}50%{transform:rotate(4deg)}68%{transform:rotate(-2deg)}100%{transform:rotate(0)}}
-#title-screen.ringing .ttl-bell{animation:ttlring 6s ease-out 1 forwards;filter:drop-shadow(0 0 22px rgba(255,210,100,.95))}
+#title-screen.ringing::after{content:"";position:absolute;inset:0;z-index:20;background:#000;opacity:0;pointer-events:none;animation:ttlDark 3.2s ease-in forwards}
+@keyframes ttlDark{0%{opacity:0}25%{opacity:.05}100%{opacity:1}}
+#title-screen.ringing .ttl-bell{animation:ttlring 3.2s ease-out 1 forwards;filter:drop-shadow(0 0 22px rgba(255,210,100,.95))}
 .ttl-start:disabled{opacity:.6;cursor:default}
 @media (max-height:520px){.ttl-heroes{display:none}.ttl-sub{display:none}.ttl-bell{width:34px}}
-@media (prefers-reduced-motion:reduce){#title-screen,.ttl-bg,.ttl-bell,.ttl-motes i,.ttl-heroes img,.ttl-start{animation:none!important}.ttl-motes{display:none}}
+@media (prefers-reduced-motion:reduce){#title-screen,.ttl-bg,.ttl-bell,.ttl-motes i,.ttl-heroes img,.ttl-start,#title-screen.ringing::after{animation:none!important}#title-screen.ringing::after{opacity:.6}.ttl-motes{display:none}}
 .ttl-credit{position:absolute;z-index:2;left:max(12px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));padding:8px 10px;font:12px var(--font-body);color:#cdbf9a;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ttl-credit:focus-visible{outline:2px solid #fff;border-radius:4px}
 .ttl-gear{position:absolute;z-index:2;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#e6d9b0;background:rgba(10,12,20,.55);border:1px solid rgba(230,217,176,.35);border-radius:50%;cursor:pointer}

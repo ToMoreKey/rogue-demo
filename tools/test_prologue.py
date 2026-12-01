@@ -56,11 +56,13 @@ with sync_playwright() as pw:
     # 3.5) 本番相当（?bellwait=1）: 鐘の音が消えるまでタイトルが残り、そのあとでプロローグが始まる
     ctx = b.new_context(viewport={'width': 390, 'height': 844}); pg = ctx.new_page(); pg.goto(URL + '&bellwait=1'); pg.wait_for_timeout(600)
     pg.evaluate("() => { __rogue.Sound.calls.length = 0; }")
-    pg.click('#ttl-start'); pg.wait_for_timeout(3000)
+    pg.click('#ttl-start'); pg.wait_for_timeout(1600)
     check('鳴っている間はタイトルが残る', pg.locator('#title-screen').count() == 1 and pg.locator('#story-screen').count() == 0)
     check('鐘が鳴っている表示になる', pg.locator('#title-screen.ringing').count() == 1 and pg.locator('#ttl-start').is_disabled())
     check('鐘の音は1回だけ', pg.evaluate("() => __rogue.Sound.calls.filter(x => x === 'tollBell').length") == 1)
-    pg.wait_for_timeout(4200)
+    op = pg.evaluate("() => +getComputedStyle(document.querySelector('#title-screen'), '::after').opacity")
+    check('画面が暗転していく', 0.1 < op < 1, op)
+    pg.wait_for_timeout(2400)
     check('音が消えたあとプロローグが始まる', pg.locator('#story-screen').count() == 1)
     ctx.close()
     # 4) 自動テスト扱い（?story=1なし）では出ない

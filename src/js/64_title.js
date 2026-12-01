@@ -10,8 +10,8 @@ function titleSkip() {
   return /[?&]notitle\b/.test(location.search);
 }
 // 新規プレイ（チュートリアル未完了）で未視聴なら、タイトルの後にプロローグを再生する
-// 鐘の音（tollBell）が消えるまでの長さ(ms)。音の長さを変えたらこちらも合わせる
-const TITLE_BELL_MS = 6200;
+// 鐘の音（tollBell）が消えるまでの長さ(ms)。音の長さを変えたらこちらも合わせる。この間に画面が暗転していく（CSS の ttlDark も同じ長さ）
+const TITLE_BELL_MS = 3200;
 function maybePrologue() {
   const p = G.p;
   if (!STORY.PRO || storySkip() || !p || storySeen(p, 'PRO')) return;
