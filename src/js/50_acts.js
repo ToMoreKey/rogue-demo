@@ -540,7 +540,7 @@ const ACTS = {
   goAbyss() { startAbyssRun(G.abyssLv || 1); },
   goTower() { startTowerRun(); },
   goDaily() { startDailyRun(G.dailyDf); },
-  dgTab(d) { G.dgTab = d.tab === 'daily' ? 'daily' : d.tab === 'weekly' ? 'weekly' : 'normal'; renderDungeonSelect(); },
+  dgTab(d) { G.dgTab = ['daily', 'weekly', 'cycle', 'goal'].includes(d.tab) ? d.tab : 'normal'; renderDungeonSelect(); },
   goWeekly() { startWeeklyRun(); },
   cycleSel(d) { const c = ensureCycle(G.p), n = Number(d.n) || 0; if (n <= cycleOpen(G.p)) c.sel = n; save(); renderDungeonSelect(); },
   cycleShop() { openCycleShop(); },

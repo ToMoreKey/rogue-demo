@@ -43,6 +43,7 @@ function renderHUD() {
 
 /* ================= render: town ================= */
 function renderTown() {
+  document.body.dataset.fac = G.townView || 'plaza';   // お店に入っているときだけ G・預金を出す
   if (G.townView === 'plaza') {
     renderPlaza();
   } else {
@@ -369,7 +370,7 @@ function renderDungeonSelect() {
   const goal = dgNextGoal(p0);
   const goalCard = goal ? `<div class="panel dg-goal"><b>🎯 次の目標</b><span>ダンジョン${goal.d.id}「${esc(goal.d.name)}」${esc(goal.df.name)}をクリア</span><small>目安戦闘力 ${fmt(refPower(goal.d, DIFFS.indexOf(goal.df)))}／あなた ${fmt(playerPower(p0))}　推奨Lv${goal.d.rec[DIFFS.indexOf(goal.df)]}／あなた Lv${p0.lv}</small></div>` : '';
   if (!G.dailyDf) { try { G.dailyDf = localStorage.getItem(DAILY_DF_KEY) || 'normal'; } catch (e) { G.dailyDf = 'normal'; } }
-  const normalHtml = hint + goalCard + DUNGEONS.map(d => {
+  const normalHtml = DUNGEONS.map(d => {
     const dgUnlocked = isDungeonUnlocked(p0, d);
     let sel = diffOf(G.sel[d.id]) || DIFFS[0];
     if (!isDiffUnlocked(p0, d, sel)) { sel = DIFFS[0]; G.sel[d.id] = sel.id; }
@@ -431,9 +432,12 @@ function renderDungeonSelect() {
         : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}個）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
     </div></article>`;
   })();
-  const dgTab = G.dgTab === 'daily' ? 'daily' : G.dgTab === 'weekly' ? 'weekly' : 'normal';
-  const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類"><button class="seg-b ${dgTab === 'normal' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'normal'}" data-act="dgTab" data-tab="normal">通常</button><button class="seg-b ${dgTab === 'daily' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'daily'}" data-act="dgTab" data-tab="daily">🔔 限定</button><button class="seg-b ${dgTab === 'weekly' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'weekly'}" data-act="dgTab" data-tab="weekly">📅 週課</button></div>`;
-  $('#dg-list').innerHTML = tabs + (dgTab === 'daily' ? renderDailyCard(p0) : dgTab === 'weekly' ? renderWeeklyCard(p0) : renderCycleCard(p0) + normalHtml);
+  // タブ: 通常／限定／週課／鐘の巡り／目標（開いたタブの中身だけを出す。直前に開いたタブを覚えている）
+  const DG_TABS = [['normal', '通常'], ['daily', '🔔限定'], ['weekly', '📅週課'], ['cycle', '🔔巡り'], ['goal', '🎯目標']];
+  const dgTab = DG_TABS.some(t => t[0] === G.dgTab) ? G.dgTab : 'normal';
+  const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類">${DG_TABS.map(([k, n]) => `<button class="seg-b ${dgTab === k ? 'on' : ''}" role="tab" aria-selected="${dgTab === k}" data-act="dgTab" data-tab="${k}">${n}${k === 'goal' && learnable.length ? '<i class="dg-dot" aria-label="スキルを習得できます"></i>' : ''}</button>`).join('')}</div>`;
+  const goalHtml = (hint + goalCard) || '<div class="panel"><p class="sub" style="margin:0">いまの目標はありません。</p></div>';
+  $('#dg-list').innerHTML = tabs + (dgTab === 'daily' ? renderDailyCard(p0) : dgTab === 'weekly' ? renderWeeklyCard(p0) : dgTab === 'cycle' ? renderCycleCard(p0) : dgTab === 'goal' ? goalHtml : normalHtml);
 }
 
 /* ================= render: battle ================= */
@@ -3016,6 +3020,7 @@ function renderAll() {
   }
   const v = G.view;
   document.body.dataset.view = v || 'town';
+  document.body.dataset.fac = G.townView || 'plaza';   // お店に入っているときだけ G・預金を出す（CSS）
   for (const id of ['town', 'dungeon', 'status', 'help']) {
     $('#view-' + id).hidden = id !== v;
     const nb = $('#nav-' + id); if (nb) nb.classList.toggle('on', id === v);
