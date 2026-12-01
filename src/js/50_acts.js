@@ -563,6 +563,9 @@ const ACTS = {
     p.tower.title = p.tower.title === d.id ? null : d.id;
     save(); renderStatus();
   },
+  dexEnemy(d) { openEnemyInfo(d.id); },
+  enemyMotion(d) { enemyMotion(d.m); },
+  enemyInfoClose() { (G._eiTimers || []).forEach(clearTimeout); G._eiTimers = []; openDexModal('enemies'); },
   dexGear(d) { openGearInfo(d.slot, d.star, null, 'dex'); },
   dexHint(d) {
     const el = $('#dex-hint-box');

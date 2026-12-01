@@ -343,6 +343,46 @@ function openGearInfo(slot, star, kind, back) {
   $('#m-sheet').innerHTML = `<h2 id="m-title">📖 装備の説明</h2><div class="stack" style="gap:8px">${gearInfoHtml(slot, Number(star), kind)}</div><div class="act"><button class="btn primary" data-act="gearInfoClose">${back ? '戻る' : '閉じる'}</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }
+// ---- 敵の詳細（図鑑から。説明文とモーション再生） ----
+function openEnemyInfo(id) {
+  const p = G.p, grp = dexEnemyGroups().find(g => g.list.some(e => e.id === id));
+  const e = grp && grp.list.find(x => x.id === id);
+  if (!e) return;
+  const rec = (p.dex && p.dex.enemies && p.dex.enemies[id]) || {}, im = ENEMY_IMG[id];
+  G._eiId = id;
+  $('#m-sheet').innerHTML = `<h2 id="m-title">👾 ${esc(e.name)}</h2><div class="stack" style="gap:8px">
+    <div class="ei-stage"><div class="ei-spr" id="ei-spr" style="--sz:${im ? im.sz : 1}">${enemyArt(e, e.dId)}</div></div>
+    <p class="sub" style="margin:0;text-align:center">${esc(grp.title)}　／　撃破 ${rec.kills || 0}</p>
+    <p class="it-desc" style="margin:0" id="ei-desc">${esc(MONSTER_DESC[id] || '（説明文はまだありません）')}</p>
+    <p class="slot-t" style="margin:4px 0 0">モーション</p>
+    <div class="row" id="ei-motions">
+      <button class="btn small" data-act="enemyMotion" data-m="idle">待機</button>
+      <button class="btn small" data-act="enemyMotion" data-m="atk">攻撃</button>
+      <button class="btn small" data-act="enemyMotion" data-m="hit">被弾</button>
+      <button class="btn small" data-act="enemyMotion" data-m="dead">撃破</button>
+      <button class="btn small primary" data-act="enemyMotion" data-m="all">全部</button>
+    </div></div>
+    <div class="act"><button class="btn primary" data-act="enemyInfoClose">戻る</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+// 立ち絵 → 攻撃絵（ENEMY_IMG[id].atk があればその絵、無ければ CSS の突進演出）→ 立ち絵
+function enemyMotion(m) {
+  const box = $('#ei-spr'), id = G._eiId;
+  if (!box || !id) return;
+  clearTimeout(G._eiTimer); (G._eiTimers || []).forEach(clearTimeout); G._eiTimers = [];
+  const img = box.querySelector('img'), im = ENEMY_IMG[id];
+  const base = img ? img.getAttribute('src') : null;
+  const reset = () => { box.className = 'ei-spr'; if (img && base) img.src = base; };
+  const play = (name, ms) => {
+    reset(); void box.offsetWidth; box.classList.add('m-' + name);
+    if (name === 'atk' && img && im && im.atk) img.src = im.atk;
+    return ms;
+  };
+  const seq = m === 'all' ? [['idle', 700], ['atk', 650], ['hit', 550], ['dead', 900]] : [[m, m === 'idle' ? 1200 : m === 'dead' ? 900 : 650]];
+  let t = 0;
+  seq.forEach(([name, ms], i) => { G._eiTimers.push(setTimeout(() => play(name, ms), t)); t += ms; });
+  G._eiTimers.push(setTimeout(reset, t));
+}
 function dgDropCell(p, d, e) {
   const got = !!((p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]) || (e.slot && p.dex && p.dex.gear && p.dex.gear[e.key]));
   if (!got) return `<div class="dd-cell unk"><span class="dd-q">？？？</span>${e.boss ? '<small>ボス限定</small>' : ''}</div>`;
@@ -2270,7 +2310,7 @@ function openDexModal(tab = 'enemies') {
           <div class="dex-gh"><b>${esc(g.title)}</b><span class="sub">発見 ${gSeen}/${g.list.length}</span>${rewardBtn('grp_' + g.id, gReady, `🪙${g.rewardCoins}`)}</div>
           <div class="dex-grid">${g.list.filter(e => keep(!!(enMap[e.id] && enMap[e.id].seen))).map(e => {
             const rec = enMap[e.id], seen = !!(rec && rec.seen);
-            return `<div class="dex-card">${seen && fresh.e && fresh.e[e.id] ? NEW : ''}
+            return `<div class="dex-card${seen ? ' dex-tap' : ''}"${seen ? ` data-act="dexEnemy" data-id="${e.id}"` : ''}>${seen && fresh.e && fresh.e[e.id] ? NEW : ''}
               <div class="dex-spr${seen ? '' : ' dex-sil'}">${enemyArt(e, e.dId)}</div>
               <div class="dex-nm">${seen ? esc(e.name) : '？？？'}</div>
               <div class="dex-sub">${seen ? `撃破 ${rec.kills || 0}` : '未発見'}</div>

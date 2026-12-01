@@ -1098,6 +1098,19 @@ body[data-run="1"] #arena .fighter .spr{width:min(100%,148px)}
 body[data-run="1"] #arena{padding-top:34px;padding-bottom:20px}
 body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;margin:0;min-height:0}
 @media (max-height:700px){body[data-run="1"] #arena{padding-top:8px;padding-bottom:8px}body[data-run="1"] #arena .b-status{bottom:0}}
+
+/* v268: 図鑑の敵の詳細（説明文・モーション） */
+.dex-card.dex-tap{cursor:pointer}
+.ei-stage{display:flex;align-items:flex-end;justify-content:center;height:190px;border:1px solid var(--line);border-radius:8px;background:radial-gradient(ellipse at 50% 85%,rgba(120,140,200,.22),transparent 70%),var(--panel);overflow:hidden}
+.ei-spr{width:min(100%,calc(168px*var(--sz,1)));max-height:100%;display:flex;align-items:flex-end;justify-content:center}
+.ei-spr>.sprite-img,.ei-spr>div{width:100%;height:auto;max-height:180px}
+.ei-spr>.sprite-img{animation:bob 1.6s ease-in-out infinite}
+.ei-spr.m-idle>.sprite-img{animation:bob .9s ease-in-out 1}
+.ei-spr.m-atk>.sprite-img,.ei-spr.m-atk>div{animation:eiAtk .62s ease-out}
+.ei-spr.m-hit>.sprite-img,.ei-spr.m-hit>div{animation:ehit .5s ease-out}
+.ei-spr.m-dead>.sprite-img,.ei-spr.m-dead>div{animation:eiDead .85s ease-in forwards}
+@keyframes eiAtk{0%{transform:none;filter:none}22%{transform:translateX(10px) scale(.96)}50%{transform:translateX(-34px) scale(1.14);filter:brightness(1.5)}72%{transform:translateX(-34px) scale(1.14);filter:brightness(1.2)}100%{transform:none;filter:none}}
+@keyframes eiDead{0%{transform:none;filter:none;opacity:1}30%{transform:translateX(8px) scale(.96);filter:brightness(2.4)}100%{transform:translateY(12px) scale(.9);filter:grayscale(1);opacity:.15}}
 </style>
 
 <div id="app" class="wrap">
@@ -1214,7 +1227,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v267';
+const APP_VERSION = 'rogue-v268';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1388,6 +1401,103 @@ const ACC_DESC = {
   gold: '財の巡りを呼び込むと言われる腕輪。不思議と、拾える硬貨が少しだけ増える。',
   exp:  '経験を知恵に変える耳飾り。戦いの記憶が、いつもより深く心に刻まれる。',
   drop: '幸運を運ぶと伝わるお守り。宝箱の気配に、いち早く気づけるようになる。'
+};
+// モンスターの説明文（設定文）。図鑑で発見済みの敵の詳細画面に出す
+const MONSTER_DESC = {
+  a_slime: "墓石の苔が、長い年月で意思を持ったもの。じっとりと湿った体で、通りかかる者にそっと寄りかかってくる。",
+  a_bat: "地下墓地の天井に逆さまにぶら下がる大きなコウモリ。暗闇でも獲物の息づかいを聞き逃さない。",
+  a_skel: "墓から目覚めた古い兵士の骨。主を失ってもなお、錆びた剣を握り続けている。",
+  a_zombie: "土の中から腕を伸ばして現れる亡者。足取りは遅いが、決して追うのをやめない。",
+  a_ghost: "帰る場所を忘れた魂。壁をすり抜けながら、いつまでも出口を探している。",
+  a_boss: "墓地を千年守り続けた骸の王。眠りを妨げる者には、容赦なく玉座から立ち上がる。",
+  b_imp: "溶岩の泡から生まれた小さな火の悪魔。いたずら好きで、触れたものを何でも焦がしてしまう。",
+  b_sala: "溶岩の川を泳ぐ炎のトカゲ。尾の先の炎が揺れるたび、洞窟の空気が熱くなる。",
+  b_warrior: "炎を纏った鎧の戦士。熱さを感じない体で、燃える剣を軽々と振るう。",
+  b_golem: "冷え固まった溶岩が人の形を取ったもの。ひびの隙間から、いまも赤い光がもれている。",
+  b_spirit: "噴火の熱から生まれた炎の精霊。ゆらゆらと踊りながら、近づく者を焼き尽くす。",
+  b_boss: "火山の底で眠る古い炎の竜。目を覚ますたび、山が大きく震えるという。",
+  c_snowman: "吹雪の夜に雪が集まって生まれた雪だるま。にこにこしているが、冷たい息は本物だ。",
+  c_wolf: "氷原を群れで駆ける白い狼。吐く息さえ凍りつき、足跡は霜になって残る。",
+  c_knight: "氷の鎧に閉じ込められた騎士の亡霊。長い眠りの中でも、剣の構えだけは崩れていない。",
+  c_spider: "氷晶の洞窟に巣を張る透明な蜘蛛。糸は氷の細い刃で、触れると凍りつく。",
+  c_witch: "吹雪を操る氷の魔女。彼女が笑うと、洞窟の空気がきらきらと凍る。",
+  c_boss: "氷晶窟の最奥に君臨する氷の女帝。その視線に触れたものは、時間ごと凍りつく。",
+  d_mushroom: "湿った森に生えるきのこの魔物。かさから胞子をまき散らし、吸い込んだ者を眠らせる。",
+  d_moth: "鱗粉をまとって舞う毒蛾の群れ。羽ばたきのたびに、森がかすかに霞んで見える。",
+  d_treant: "古代樹の若木が動き出した森の番人。根を足代わりに、ゆっくりと侵入者を追う。",
+  d_beetle: "硬い甲殻に覆われた大きな甲虫。角で突き上げる力は、巨木さえ折るという。",
+  d_dryad: "古代樹に宿る木の精霊。やさしい姿だが、森を荒らす者には枝を鞭のように振るう。",
+  d_boss: "森のすべての木と根でつながる古樹の王。倒れても、森がある限り何度でも芽吹く。",
+  e_scarab: "遺跡の砂の中に潜む黄金の甲虫。古い王の守り虫として、墓荒らしを追い払ってきた。",
+  e_vulture: "熱風に乗って空から獲物を見張る大きな鳥。弱った旅人の上を、静かに旋回する。",
+  e_mummy: "包帯に巻かれた王の兵士。乾ききった体で、槍を構えたまま主の墓を守る。",
+  e_golem: "砂岩を積み上げて作られた守護者。砂が崩れても、すぐにまた人の形に固まる。",
+  e_djinn: "砂嵐の中から現れる気まぐれな精霊。人の願いを聞くふりをして、砂に埋めてしまう。",
+  e_boss: "砂漠の遺跡に眠る古の王。目覚めると砂が舞い上がり、遺跡全体が彼の玉座になる。",
+  f_jelly: "水没した神殿に漂う青緑のクラゲ。体の中の光る核が、暗い水の底で道しるべのように揺れる。",
+  f_piranha: "神殿の水路に群れる牙の鋭い魚。血の匂いがすると、あっという間に集まってくる。",
+  f_priest: "水に沈んだ神殿に今も祈りを捧げる神官の亡霊。錆びた杖で、誰もいない祭壇を指している。",
+  f_crab: "珊瑚と貝殻の鎧をまとった大きな蟹。ハサミの一撃は、石の柱も砕く。",
+  f_siren: "水底から歌いかける人魚。その歌声を聞いた者は、導かれるまま水の中へ沈んでいく。",
+  f_boss: "水没神殿の深みを支配する触手の王。沈んだ船の錨さえ、その腕には小さな飾りだ。",
+  g_sprite: "小さな雷雲の姿をした庭園の精。ふくれっ面で、ときどきぱちっと稲妻を鳴らす。",
+  g_hawk: "羽の縁に電気を走らせる鷹。急降下の瞬間、空に細い稲光の線が引かれる。",
+  g_gargoyle: "庭園の屋根を守る石の魔物。普段は像のふりをして、侵入者が通り過ぎるのを待っている。",
+  g_sentinel: "白い大理石でできた女神像の騎士。ひび割れの隙間から、青白い稲妻がこぼれている。",
+  g_valkyrie: "雷をまとった槍を携える翼の乙女。空の庭園の秩序を、静かに守り続けている。",
+  g_boss: "庭園の空に君臨する雷の竜。羽ばたきひとつで雷雲が呼び集められ、庭園全体が鳴り響く。",
+  h_sludge: "地下都市の排水に溜まった毒のスライム。体の中に、錆びたボルトや歯車が浮かんでいる。",
+  h_drone: "都市を巡回する小さな機械の目。侵入者を見つけると、赤い目を光らせて仲間を呼ぶ。",
+  h_gear: "歯車と鉄板で組まれた小さな兵士。関節から蒸気を噴きながら、命令だけを繰り返す。",
+  h_turret: "キャタピラで走り回る小型の砲台。大きな砲身が、正確に侵入者を狙っている。",
+  h_android: "魔法と機械が合わさって生まれた少女の人形。無表情のまま、背中の光の輪で戦う。",
+  h_boss: "地下都市のすべての機械を統べる巨大な神。歯車の光輪が回るたび、都市中の機械が目を覚ます。",
+  i_familiar: "魔王に仕える小さな使い魔。にやにや笑いながら、城に入った者の後をつけてくる。",
+  i_raven: "黒い炎を翼にまとう城のカラス。魔王の目として、城のあらゆる場所を見張っている。",
+  i_knight: "魔王に忠誠を誓った黒い鎧の騎士。兜の隙間から、赤い光だけがのぞいている。",
+  i_demon: "魔王城の門を守る屈強な悪魔。拳に炎をまとい、牙をむいて立ちはだかる。",
+  i_witch: "闇の魔法を操る城の魔女。冷たい笑みを浮かべ、青紫の炎を指先に揺らす。",
+  i_boss: "世界を闇に染めようとする魔王。城の玉座で、勇者の訪れをずっと待っていたという。",
+  j_bog: "湿原の泥が人の形になった魔物。足を取られた旅人を、そのまま泥の中へ引き込む。",
+  j_wisp: "霧の中をふわふわと漂う青白い火。ついていくと、二度と戻れない道へ誘われる。",
+  j_hag: "湿原の奥に住む年老いた魔女。大釜で煮るものは、毒草と迷い込んだ旅人の噂話だ。",
+  j_lizard: "沼の中で鍛えられた鰐の戦士。濁った水の中でも、獲物の気配を正確にとらえる。",
+  j_banshee: "霧に溶けて泣き叫ぶ幽霊。その声を聞いた者は、足がすくんで動けなくなる。",
+  j_boss: "湿原の底に棲む多頭の大蛇。首を落としても、別の首が静かに霧の中から現れる。",
+  k_geode: "割れた岩に擬態する鉱脈の魔物。割れ目からのぞく青い水晶が、こっそり獲物を観察している。",
+  k_bat: "水晶のように透き通った翼を持つコウモリ。羽ばたくたびに、洞窟にきらきらと光が散る。",
+  k_dwarf: "宝石に取りつかれたドワーフの亡者。ツルハシを振り上げ、今日も終わらない採掘を続けている。",
+  k_golem: "巨大な水晶の塊が人の形になった守護者。胸の宝石が光るたび、鉱脈全体が低く鳴る。",
+  k_fairy: "虹色に光る小さな妖精。宝石のかけらの翅で舞いながら、いたずらを仕掛けてくる。",
+  k_boss: "背中に巨大な水晶を生やした四つ足の巨獣。歩くだけで鉱脈が揺れ、結晶が砕け散る。",
+  l_wax: "溶けた蝋燭の蝋が人の形になったもの。頭の火が消えると、悲しそうにまた灯りたがる。",
+  l_choir: "聖堂に残る少年たちの幽霊。終わらない聖歌を、いまも誰もいない礼拝堂で歌い続けている。",
+  l_monk: "古い聖書を抱えたミイラの修道士。祈りの言葉だけが、乾いた口から漏れてくる。",
+  l_templar: "信じるものを失った聖騎士。ひび割れた鎧の隙間から、青白い炎が漏れている。",
+  l_saint: "白いベールの聖女の亡霊。祈る手を組んだまま、涙を流し続けている。",
+  l_boss: "六枚の黒い翼を広げた堕天使。割れた光の輪は、かつて神に最も近かった証だ。",
+  m_star: "夜空の星くずが集まってできたスライム。体の中で、小さな星が静かに瞬いている。",
+  m_comet: "尾羽が流れ星のように光る鳥。通り過ぎたあとに、淡い光の筋が長く残る。",
+  m_astro: "星を見続けて亡くなった天文学者の幽霊。いまも見えない望遠鏡をのぞいている。",
+  m_moon: "三日月の槍を持つ銀の騎士。月の光が届くかぎり、天文台の扉を守り続ける。",
+  m_zodiac: "星座の線でできた姿の精霊。点と線がほどけると、夜空に戻っていく。",
+  m_boss: "天の川を体に宿した長い竜。背後の星環が回ると、夜空ごと天文台が輝き出す。",
+  n_egg: "古い竜の卵の殻から這い出した魔物。まだ生まれ切れていないのに、すでに牙をむく。",
+  n_wyvern: "渓谷の空を舞う小さな竜。骨の山の上を旋回しながら、弱った獲物を探している。",
+  n_bone: "竜の骨をつなぎ合わせて作られた兵士。軽やかに動くが、一撃は重い。",
+  n_slayer: "竜を狩り続けて果てた戦士の亡霊。今も、見えない竜を追って渓谷をさまよっている。",
+  n_shaman: "竜の魂と語る巫女。骨の杖を振ると、渓谷の死んだ竜たちが低く唸る。",
+  n_boss: "竜骨の渓谷を築いた竜の王の亡骸。朽ちてなお、折れた翼で空を目指している。",
+  o_void: "虚空の黒をそのまま固めたスライム。触れたものから、色と音が消えていく。",
+  o_eye: "神殿の闇に浮かぶ大きな一つ目。見つめられると、自分の影が薄れていくようだ。",
+  o_guard: "終焉神に仕える無言の兵士。顔のない兜で、世界の終わりを見張っている。",
+  o_knight: "次元の裂け目から現れる騎士。剣を振るうたびに、背後の景色がずれて見える。",
+  o_oracle: "終焉神の言葉を伝える巫女。かつて世界を導いた声が、いまは終わりだけを告げる。",
+  o_boss: "虚空の神殿に座す終わりの神。世界の最初と最後の鐘が、その胸で静かに鳴っている。",
+  o_boss_rage: "本当の姿を現した終焉神。すべてを終わらせる力が、神殿ごと世界を震わせる。",
+  abyss_gula: "深淵の底で口を開け続ける黒い肉塊。何重にも並ぶ牙で、光さえ呑み込もうとする。",
+  abyss_mirror: "割れた鏡の甲冑をまとった騎士。映ったものを真似ることで、相手の力を試す。",
+  abyss_deep: "深淵のいちばん深くに沈むもの。その姿を見た者は、誰も戻っていない。"
 };
 // 装備アイコン（★1〜9。レア度は枠の色で表現）
 const ITEM_ICON = {
@@ -7417,6 +7527,9 @@ const ACTS = {
     p.tower.title = p.tower.title === d.id ? null : d.id;
     save(); renderStatus();
   },
+  dexEnemy(d) { openEnemyInfo(d.id); },
+  enemyMotion(d) { enemyMotion(d.m); },
+  enemyInfoClose() { (G._eiTimers || []).forEach(clearTimeout); G._eiTimers = []; openDexModal('enemies'); },
   dexGear(d) { openGearInfo(d.slot, d.star, null, 'dex'); },
   dexHint(d) {
     const el = $('#dex-hint-box');
@@ -8021,6 +8134,46 @@ function openGearInfo(slot, star, kind, back) {
   G._infoBack = back || null;
   $('#m-sheet').innerHTML = `<h2 id="m-title">📖 装備の説明</h2><div class="stack" style="gap:8px">${gearInfoHtml(slot, Number(star), kind)}</div><div class="act"><button class="btn primary" data-act="gearInfoClose">${back ? '戻る' : '閉じる'}</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
+}
+// ---- 敵の詳細（図鑑から。説明文とモーション再生） ----
+function openEnemyInfo(id) {
+  const p = G.p, grp = dexEnemyGroups().find(g => g.list.some(e => e.id === id));
+  const e = grp && grp.list.find(x => x.id === id);
+  if (!e) return;
+  const rec = (p.dex && p.dex.enemies && p.dex.enemies[id]) || {}, im = ENEMY_IMG[id];
+  G._eiId = id;
+  $('#m-sheet').innerHTML = `<h2 id="m-title">👾 ${esc(e.name)}</h2><div class="stack" style="gap:8px">
+    <div class="ei-stage"><div class="ei-spr" id="ei-spr" style="--sz:${im ? im.sz : 1}">${enemyArt(e, e.dId)}</div></div>
+    <p class="sub" style="margin:0;text-align:center">${esc(grp.title)}　／　撃破 ${rec.kills || 0}</p>
+    <p class="it-desc" style="margin:0" id="ei-desc">${esc(MONSTER_DESC[id] || '（説明文はまだありません）')}</p>
+    <p class="slot-t" style="margin:4px 0 0">モーション</p>
+    <div class="row" id="ei-motions">
+      <button class="btn small" data-act="enemyMotion" data-m="idle">待機</button>
+      <button class="btn small" data-act="enemyMotion" data-m="atk">攻撃</button>
+      <button class="btn small" data-act="enemyMotion" data-m="hit">被弾</button>
+      <button class="btn small" data-act="enemyMotion" data-m="dead">撃破</button>
+      <button class="btn small primary" data-act="enemyMotion" data-m="all">全部</button>
+    </div></div>
+    <div class="act"><button class="btn primary" data-act="enemyInfoClose">戻る</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+// 立ち絵 → 攻撃絵（ENEMY_IMG[id].atk があればその絵、無ければ CSS の突進演出）→ 立ち絵
+function enemyMotion(m) {
+  const box = $('#ei-spr'), id = G._eiId;
+  if (!box || !id) return;
+  clearTimeout(G._eiTimer); (G._eiTimers || []).forEach(clearTimeout); G._eiTimers = [];
+  const img = box.querySelector('img'), im = ENEMY_IMG[id];
+  const base = img ? img.getAttribute('src') : null;
+  const reset = () => { box.className = 'ei-spr'; if (img && base) img.src = base; };
+  const play = (name, ms) => {
+    reset(); void box.offsetWidth; box.classList.add('m-' + name);
+    if (name === 'atk' && img && im && im.atk) img.src = im.atk;
+    return ms;
+  };
+  const seq = m === 'all' ? [['idle', 700], ['atk', 650], ['hit', 550], ['dead', 900]] : [[m, m === 'idle' ? 1200 : m === 'dead' ? 900 : 650]];
+  let t = 0;
+  seq.forEach(([name, ms], i) => { G._eiTimers.push(setTimeout(() => play(name, ms), t)); t += ms; });
+  G._eiTimers.push(setTimeout(reset, t));
 }
 function dgDropCell(p, d, e) {
   const got = !!((p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]) || (e.slot && p.dex && p.dex.gear && p.dex.gear[e.key]));
@@ -9949,7 +10102,7 @@ function openDexModal(tab = 'enemies') {
           <div class="dex-gh"><b>${esc(g.title)}</b><span class="sub">発見 ${gSeen}/${g.list.length}</span>${rewardBtn('grp_' + g.id, gReady, `🪙${g.rewardCoins}`)}</div>
           <div class="dex-grid">${g.list.filter(e => keep(!!(enMap[e.id] && enMap[e.id].seen))).map(e => {
             const rec = enMap[e.id], seen = !!(rec && rec.seen);
-            return `<div class="dex-card">${seen && fresh.e && fresh.e[e.id] ? NEW : ''}
+            return `<div class="dex-card${seen ? ' dex-tap' : ''}"${seen ? ` data-act="dexEnemy" data-id="${e.id}"` : ''}>${seen && fresh.e && fresh.e[e.id] ? NEW : ''}
               <div class="dex-spr${seen ? '' : ' dex-sil'}">${enemyArt(e, e.dId)}</div>
               <div class="dex-nm">${seen ? esc(e.name) : '？？？'}</div>
               <div class="dex-sub">${seen ? `撃破 ${rec.kills || 0}` : '未発見'}</div>
@@ -13249,7 +13402,7 @@ window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
-  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,

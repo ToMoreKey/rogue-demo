@@ -1084,3 +1084,16 @@ body[data-run="1"] #arena .fighter .spr{width:min(100%,148px)}
 body[data-run="1"] #arena{padding-top:34px;padding-bottom:20px}
 body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;margin:0;min-height:0}
 @media (max-height:700px){body[data-run="1"] #arena{padding-top:8px;padding-bottom:8px}body[data-run="1"] #arena .b-status{bottom:0}}
+
+/* v268: 図鑑の敵の詳細（説明文・モーション） */
+.dex-card.dex-tap{cursor:pointer}
+.ei-stage{display:flex;align-items:flex-end;justify-content:center;height:190px;border:1px solid var(--line);border-radius:8px;background:radial-gradient(ellipse at 50% 85%,rgba(120,140,200,.22),transparent 70%),var(--panel);overflow:hidden}
+.ei-spr{width:min(100%,calc(168px*var(--sz,1)));max-height:100%;display:flex;align-items:flex-end;justify-content:center}
+.ei-spr>.sprite-img,.ei-spr>div{width:100%;height:auto;max-height:180px}
+.ei-spr>.sprite-img{animation:bob 1.6s ease-in-out infinite}
+.ei-spr.m-idle>.sprite-img{animation:bob .9s ease-in-out 1}
+.ei-spr.m-atk>.sprite-img,.ei-spr.m-atk>div{animation:eiAtk .62s ease-out}
+.ei-spr.m-hit>.sprite-img,.ei-spr.m-hit>div{animation:ehit .5s ease-out}
+.ei-spr.m-dead>.sprite-img,.ei-spr.m-dead>div{animation:eiDead .85s ease-in forwards}
+@keyframes eiAtk{0%{transform:none;filter:none}22%{transform:translateX(10px) scale(.96)}50%{transform:translateX(-34px) scale(1.14);filter:brightness(1.5)}72%{transform:translateX(-34px) scale(1.14);filter:brightness(1.2)}100%{transform:none;filter:none}}
+@keyframes eiDead{0%{transform:none;filter:none;opacity:1}30%{transform:translateX(8px) scale(.96);filter:brightness(2.4)}100%{transform:translateY(12px) scale(.9);filter:grayscale(1);opacity:.15}}
