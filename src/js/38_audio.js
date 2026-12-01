@@ -52,11 +52,13 @@ const Sound = (() => {
     buff:     () => { tone(N.G4, 0.1, 'triangle', 0.4, N.C5); tone(N.C5, 0.18, 'triangle', 0.4, N.G5, 0.08); },
     kill:     () => { tone(420, 0.2, 'square', 0.35, 90); noise(0.15, 0.3, 500, 0.02); },
     bell:     () => { tone(784, 0.9, 'sine', 0.5, 0); tone(1176, 0.7, 'sine', 0.25, 0, 0.02); tone(1568, 0.5, 'sine', 0.12, 0, 0.04); },
-    // タイトルで「はじめる」を押したときの、深く長い鐘の音（ゴォーン）。基音A3＋鐘らしい倍音を、長く余韻を残して重ねる（約4秒）
+    // タイトルで「はじめる」を押したときの、深く長い鐘の音（ゴォーン）。基音C3＋鐘らしい倍音を、長い余韻で重ねる（約6秒。TITLE_BELL_MS と合わせる）。コンプレッサーで音割れを防ぎつつ大きく鳴らす
     tollBell: () => {
-      noise(0.06, 0.3, 1400);
-      [[0.5, 0.32, 3.8], [1, 0.4, 3.6], [1.19, 0.24, 2.8], [1.5, 0.18, 2.4], [2, 0.22, 2.2], [2.5, 0.1, 1.5], [3, 0.09, 1.2], [4.2, 0.06, 0.9]]
-        .forEach(([r, v, d]) => tone(220 * r, d, 'sine', v, 220 * r * 0.996));
+      const bus = ctx.createDynamicsCompressor(); bus.threshold.value = -14; bus.knee.value = 8; bus.ratio.value = 10; bus.attack.value = 0.003; bus.release.value = 0.3;
+      const gain = ctx.createGain(); gain.gain.value = 2.4; bus.connect(gain); gain.connect(master);
+      noise(0.07, 0.35, 1000);
+      [[0.5, 0.5, 6.4], [1, 0.7, 6.0], [1.19, 0.4, 4.8], [1.5, 0.3, 4.2], [2, 0.36, 3.8], [2.5, 0.16, 2.6], [3, 0.14, 2.1], [4.2, 0.09, 1.4]]
+        .forEach(([r, v, d]) => tone(130.8 * r, d, 'sine', v, 130.8 * r * 0.994, 0, bus));
     },
     warn:     () => { tone(880, 0.26, 'square', 0.4, 700); tone(660, 0.26, 'square', 0.4, 520, 0.28); },
     rumble:   () => { tone(58, 1.1, 'sawtooth', 0.55, 36); noise(1.0, 0.35, 60); },

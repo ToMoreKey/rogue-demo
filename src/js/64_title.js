@@ -10,6 +10,8 @@ function titleSkip() {
   return /[?&]notitle\b/.test(location.search);
 }
 // 新規プレイ（チュートリアル未完了）で未視聴なら、タイトルの後にプロローグを再生する
+// 鐘の音（tollBell）が消えるまでの長さ(ms)。音の長さを変えたらこちらも合わせる
+const TITLE_BELL_MS = 6200;
 function maybePrologue() {
   const p = G.p;
   if (!STORY.PRO || storySkip() || !p || storySeen(p, 'PRO')) return;
@@ -47,13 +49,24 @@ function showTitle(force) {
     <div class="ttl-ver">ver ${typeof APP_VERSION === 'string' ? APP_VERSION.replace(/^rogue-/, '') : ''}</div>`;
   document.body.appendChild(el);
   G._titleUp = true;
-  const close = () => {
-    if (!G._titleUp) return;
+  // 「はじめる」を押すと鐘が鳴り、音が消えてから次の画面（プロローグ／ゲーム）へ進む（その間タイトルは残る）。自動テストでは待たない
+  const wait = () => { try { if (navigator.webdriver && !/[?&]bellwait=1\b/.test(location.search)) return 0; } catch (e) {} return TITLE_BELL_MS; };
+  const go = () => {
     G._titleUp = false;
-    Sound.play('tollBell');   // ゴォーンと1回
     try { maybePrologue(); } catch (e) {}
     el.classList.add('out');
     setTimeout(() => { el.remove(); try { renderAll(); } catch (e) {} setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 500); }, isReducedMotion() ? 0 : 450);
+  };
+  const close = () => {
+    if (!G._titleUp || G._titleRinging) return;
+    G._titleRinging = true;
+    Sound.play('tollBell');   // ゴォーンと1回
+    const btn2 = el.querySelector('#ttl-start'), hint = el.querySelector('.ttl-hint');
+    if (btn2) btn2.disabled = true;
+    if (hint) hint.textContent = '鐘の音が響いています…';
+    el.classList.add('ringing');
+    const w = wait();
+    if (w > 0) setTimeout(go, w); else go();
   };
   el.addEventListener('click', e => { if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } if (e.target.closest('#ttl-gear')) { e.stopPropagation(); showOptions(); return; } close(); });
   el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit' || e.target.id === 'ttl-gear') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });
