@@ -1,7 +1,8 @@
 const ACC_EMOJI = { hp: '💍', mp: '📿', gold: '🪙', exp: '🧿', drop: '🍀' };
 const itemIcon = it => {
   if (it.slot === 'acc') return `<span class="it-ico" style="font-size:22px">${ACC_EMOJI[it.kind] || '💍'}</span>`;
-  const arr = ITEM_ICON[it.slot] || [];
+  const sk = (G.p && G.p.skin) || 'ruby';
+  const arr = (ITEM_ICON_CHAR[sk] && ITEM_ICON_CHAR[sk][it.slot]) || ITEM_ICON[it.slot] || [];   // キャラ別アイコン（無ければ共通）
   const ts = tierOf(it), src = arr[ts] || arr[Math.min(ts, 5)];
   const badge = ts >= 6 && !arr[ts] ? `<i class="it-sb">★${ts}</i>` : '';
   return src ? `<span class="it-ico"><img src="${src}" alt="" draggable="false">${badge}</span>` : '';

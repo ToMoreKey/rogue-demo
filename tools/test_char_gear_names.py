@@ -30,6 +30,14 @@ with sync_playwright() as pw:
     check('各キャラの★1〜9は重複しない', not r['dupW'], r['dupW'])
     check('ダインの★8神話=神話の魔王殺しの神斧／シリアの★8防具=神話の機神の法衣', r['myth'] == ['神話の魔王殺しの神斧', '神話の機神の法衣'], r['myth'])
     check('ルビィ★1武器=見習いの杖／リオ★9武器=創世の弓／クロエ★5防具=影縫いの忍装束', r['names']['ruby:weapon'][0] == '見習いの杖' and r['names']['rio:weapon'][8] == '創世の弓' and r['names']['chloe:armor'][4] == '影縫いの忍装束', r['names'])
+    d = pg.evaluate("""() => { const R = window.__rogue, out = { missing: [], dup: [] };
+      for (const c of R.CHAR_IDS) for (const slot of ['weapon', 'armor']) { const seen = new Set();
+        for (let s = 1; s <= 9; s++) { const t = R.gearDesc(slot, s, c); if (!t || t.length < 12) out.missing.push([c, slot, s]); if (seen.has(t)) out.dup.push([c, slot, s]); seen.add(t); } }
+      out.rubyW1 = R.gearDesc('weapon', 1, 'ruby'); out.stellaW1 = R.gearDesc('weapon', 1, 'stella'); out.dainA5 = R.gearDesc('armor', 5, 'dain');
+      out.iconOk = typeof R.ITEM_ICON_CHAR === 'object'; return out; }""")
+    check('説明文: 全キャラ・全★に説明がある（空なし・同キャラ内の重複なし）', not d['missing'] and not d['dup'], (d['missing'][:3], d['dup'][:3]))
+    check('説明文: ルビィは杖の文／ステラは従来文／ダイン★5防具は既存文', d['rubyW1'].startswith('魔法学校') and d['stellaW1'].startswith('駆け出し') and d['dainA5'].startswith('仲間の前に立つ者'), d)
+    check('キャラ別アイコン表が存在する（画像が無ければ共通アイコン）', d['iconOk'])
     check('ページエラーなし', not errs, errs)
     b.close()
 print('RESULT: OK' if F == 0 else f'RESULT: NG ({F})')

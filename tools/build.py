@@ -22,6 +22,7 @@ JS_ORDER = [
     'data/items.js',
     'data/gear_desc.js',
     'assets/item_icons.js',
+    'assets/item_icons_char.js',
     'data/skills.js',
     'data/char_trees.js',
     'data/dungeons.js',
