@@ -24,6 +24,7 @@ function powerAfterimage(a, b) {
   document.body.appendChild(box); setTimeout(() => box.remove(), 1900);
 }
 function renderHUD() {
+  document.body.dataset.run = G.run ? '1' : '';   // 探索中は下のタブを隠す（CSS）
   lowHpWarn();
   const p = G.p, mh = maxHp(p), mm = maxMp(p), need = expNeed(p.lv);
   { const pw = playerPower(p); const pe = $('#h-pwv'); if (pe) pe.textContent = fmt(pw);

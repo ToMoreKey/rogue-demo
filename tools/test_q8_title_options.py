@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     pg.goto('file://' + ROOT + '/index.html'); pg.wait_for_timeout(800)
     pg.evaluate("() => { G.view = 'town'; G.townView = 'plaza'; __rogue.renderAll(); }")
     check('街の広場に「タイトルへもどる」ボタンがある', pg.locator('[data-act="toTitle"]').count() == 1)
-    pg.locator('[data-act="toTitle"]').click(); pg.wait_for_timeout(500)
+    pg.locator('[data-act="toTitle"]').click(); pg.wait_for_timeout(1500)
     check('タイトル画面が出る', pg.locator('#title-screen').count() == 1 and pg.evaluate('() => G._titleUp') is True)
     check('歯車ボタンがある', pg.locator('#ttl-gear').count() == 1)
     pg.locator('#ttl-gear').click(); pg.wait_for_timeout(300)

@@ -1060,3 +1060,8 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .rng-d{font-style:normal;font-weight:700;font-size:11px}
 .rng-d.up{color:#6fdc8c}.rng-d.down{color:#ff7a7a}.rng-d.same{color:var(--muted)}
 .rng-cmp{margin:8px 0 0;font-size:12px;padding:6px 10px;border-radius:8px;background:rgba(120,140,255,.12)}
+
+/* 探索中（ダンジョンに潜っている間）は下のタブを隠して、戦闘画面を広く使う。撤退・結果が出ると探索中ではなくなり、タブが戻る */
+body[data-run="1"] .nav{display:none}
+body[data-run="1"] #app{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+body[data-run="1"] .tut-bubble.lulu.at-bottom{bottom:calc(env(safe-area-inset-bottom) + 12px)}

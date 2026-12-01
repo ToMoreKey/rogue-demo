@@ -27,7 +27,12 @@ const ACTS = {
       }, 300);
       return;
     }
+    // タブを押したら、そのタブのトップ（最初の画面）を開く。店・サブタブの途中状態は残さない
+    if (v === 'town') { G.townView = 'plaza'; G._npc = null; G._npcEvt = null; }
+    else if (v === 'status') G.statusTab = 'hero';
+    else if (v === 'help') G.helpTab = 'intro';
     G.view = v; renderAll(); ensureLoop();
+    try { window.scrollTo(0, 0); } catch (e) {}
   },
   statusTab(d) {
     const t = d && d.tab;

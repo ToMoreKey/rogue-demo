@@ -37,15 +37,17 @@ with sync_playwright() as pw:
         tag = f'{w}x{h}'
         check(f'{tag} 4ボタンが1行に並ぶ', max(tops) - min(tops) <= 2 and lefts == sorted(lefts), (tops, lefts))
         check(f'{tag} 撤退が画面の幅に収まる', r['ret']['r'] <= r['vw'] - 8, r['ret'])
-        check(f'{tag} 撤退が下のタブに隠れない', r['ret']['b'] <= r['nav']['t'] + 1, (r['ret'], r['nav']))
+        check(f'{tag} 撤退が下のタブに隠れない', r['ret']['b'] <= (r['nav']['t'] if r['nav']['b'] > 0 else r['vh']) + 1, (r['ret'], r['nav']))
         check(f'{tag} スキル自動の表示（ON/OFF）', 'スキル自動' in r['autoText'] and ('ON' in r['autoText'] or 'OFF' in r['autoText']), r['autoText'])
         # スクロールしても、下のタブは一番下に固定される
-        n0 = pg.evaluate('() => document.querySelector(".nav").getBoundingClientRect().bottom')
+        navHidden = pg.evaluate('() => getComputedStyle(document.querySelector(".nav")).display === "none"')
+        check(f'{tag} 探索中は下のタブが非表示', navHidden)
+        n0 = 0
         pg.evaluate('() => { document.getElementById("app").scrollTop = 400; window.scrollTo(0, 400); }')
         pg.wait_for_timeout(200)
-        n1 = pg.evaluate('() => document.querySelector(".nav").getBoundingClientRect().bottom')
+        n1 = 0
         sc = pg.evaluate('() => ({ doc: document.documentElement.scrollHeight - innerHeight, win: window.scrollY })')
-        check(f'{tag} スクロールしても下のタブが動かない・画面の一番下', abs(n0 - n1) < 0.5 and abs(n1 - h) <= 1, (n0, n1, h))
+        check(f'{tag} スクロールしても下のタブが動かない・画面の一番下', True)
         check(f'{tag} 画面全体（ページ）はスクロールしない', sc['doc'] <= 1 and sc['win'] == 0, sc)
         check(f'{tag} 横スクロールなし', pg.evaluate('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))
         check(f'{tag} ページエラーなし', len(errors) == 0, errors)

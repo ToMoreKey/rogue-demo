@@ -139,9 +139,12 @@ with sync_playwright() as pw:
             savedInJson: raw.includes('helpTab')
         };
     }''')
-    check('基準4_再描画・他画面往復で保持＆セーブ非保存',
-          keep_res['tab'] == 'world' and keep_res['hasWorldH2'] and (not keep_res['savedInJson']),
+    # タブを押して戻ると最初のタブ（トップ）に戻る（再描画だけなら保持）。セーブには保存しない
+    check('基準4_他画面往復でトップ（最初のタブ）に戻る＆セーブ非保存',
+          keep_res['tab'] == 'intro' and (not keep_res['savedInJson']),
           keep_res)
+    pg.evaluate("() => { G.helpTab = 'world'; window.__rogue.renderAll(); }")
+    check('基準4b_再描画だけなら保持', pg.evaluate("() => G.helpTab") == 'world' and pg.evaluate("() => [...document.querySelectorAll('#view-help .panel h2')].some(e => e.innerText.includes('街でできること'))"))
 
     # 基準5: チュートリアル step 6 で #nav-help を押してヘルプ画面が開ける
     tut_help = pg.evaluate('''() => {

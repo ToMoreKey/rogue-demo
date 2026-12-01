@@ -1074,6 +1074,11 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .rng-d{font-style:normal;font-weight:700;font-size:11px}
 .rng-d.up{color:#6fdc8c}.rng-d.down{color:#ff7a7a}.rng-d.same{color:var(--muted)}
 .rng-cmp{margin:8px 0 0;font-size:12px;padding:6px 10px;border-radius:8px;background:rgba(120,140,255,.12)}
+
+/* 探索中（ダンジョンに潜っている間）は下のタブを隠して、戦闘画面を広く使う。撤退・結果が出ると探索中ではなくなり、タブが戻る */
+body[data-run="1"] .nav{display:none}
+body[data-run="1"] #app{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+body[data-run="1"] .tut-bubble.lulu.at-bottom{bottom:calc(env(safe-area-inset-bottom) + 12px)}
 </style>
 
 <div id="app" class="wrap">
@@ -1186,7 +1191,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v255';
+const APP_VERSION = 'rogue-v257';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -6743,7 +6748,12 @@ const ACTS = {
       }, 300);
       return;
     }
+    // タブを押したら、そのタブのトップ（最初の画面）を開く。店・サブタブの途中状態は残さない
+    if (v === 'town') { G.townView = 'plaza'; G._npc = null; G._npcEvt = null; }
+    else if (v === 'status') G.statusTab = 'hero';
+    else if (v === 'help') G.helpTab = 'intro';
     G.view = v; renderAll(); ensureLoop();
+    try { window.scrollTo(0, 0); } catch (e) {}
   },
   statusTab(d) {
     const t = d && d.tab;
@@ -7558,6 +7568,7 @@ function powerAfterimage(a, b) {
   document.body.appendChild(box); setTimeout(() => box.remove(), 1900);
 }
 function renderHUD() {
+  document.body.dataset.run = G.run ? '1' : '';   // 探索中は下のタブを隠す（CSS）
   lowHpWarn();
   const p = G.p, mh = maxHp(p), mm = maxMp(p), need = expNeed(p.lv);
   { const pw = playerPower(p); const pe = $('#h-pwv'); if (pe) pe.textContent = fmt(pw);

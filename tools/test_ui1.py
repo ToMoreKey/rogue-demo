@@ -198,9 +198,12 @@ with sync_playwright() as pw:
             savedInJson: raw.includes('statusTab')
         };
     }''')
-    check('基準5_再描画・他画面往復で保持＆セーブ非保存',
-          keep_res['tab'] == 'gear' and keep_res['hasGearH2'] and (not keep_res['savedInJson']),
+    # タブを押して戻ると「勇者」タブ（トップ）に戻る（再描画だけなら保持）。セーブには保存しない
+    check('基準5_他画面往復でトップ（勇者）に戻る＆セーブ非保存',
+          keep_res['tab'] == 'hero' and (not keep_res['savedInJson']),
           keep_res)
+    pg.evaluate("() => { G.statusTab = 'gear'; window.__rogue.renderAll(); }")
+    check('基準5b_再描画だけなら保持', pg.evaluate("() => G.statusTab") == 'gear' and pg.evaluate("() => [...document.querySelectorAll('#view-status .panel h2')].some(e => e.innerText.includes('装備'))"))
 
     # 基準6: チュートリアル step 4 -> 41 で自動的に「スキル」タブに切り替わる
     tut_tab = pg.evaluate('''() => {

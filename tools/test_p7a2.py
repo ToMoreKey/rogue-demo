@@ -169,6 +169,7 @@ with sync_playwright() as pw:
         R.renderAll();
         document.querySelector('#modal').hidden = true; G.modalOpen = false;
     }''')
+    pg.evaluate('() => { G.run = null; window.__rogue.renderAll(); }')
     pg.click('#nav-status')
     pg.wait_for_timeout(150)
     hero_txt = pg.evaluate('() => document.querySelector("#view-status").innerText')
