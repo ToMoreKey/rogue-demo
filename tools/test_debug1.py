@@ -193,26 +193,31 @@ with sync_playwright() as pw:
         const R = window.__rogue;
         R.setHeadless(true); R.noTimer(true);
         G.p = R.newPlayer(); G.p.gold = 999999;
-        const w1 = R.mkItem ? null : R.genItem(R.DIFFS[0], false, 'weapon', 5, 1);
+        const w1 = R.genItem(R.DIFFS[0], false, 'weapon', 5, 1);
         w1.locked = true;
         G.p.bag = [w1];
         const lenBefore = G.p.bag.length;
         G.shopSel = [true, true, true, true, true];
         R.ACTS.sell(); // ロック済みは売れない
         const lockProtected = G.p.bag.length === lenBefore;
-        // 非★9防具は再鍛造不可
+        // 通常の防具も特性を振り直せる（装備リロール）が、アクセサリーは不可
+        G.p.gold = Math.max(G.p.gold, 999999);
         const a5 = R.genItem(R.DIFFS[2], false, 'armor', 5, 5);
         G.p.bag.push(a5);
         const g0 = G.p.gold;
         R.smithReforge(a5.id);
-        const armorReforgeBlocked = G.p.gold === g0;
+        const acc0 = R.genItem(R.DIFFS[2], false, 'acc', 5, 5);
+        G.p.bag.push(acc0);
+        const g1 = G.p.gold;
+        R.smithReforge(acc0.id);
+        const armorReforgeBlocked = G.p.gold < g0 && G.p.gold === g1;
         // 装備重複チェック
         R.equipBest();
         const eqIds = new Set([G.p.weapon && G.p.weapon.id, G.p.armor && G.p.armor.id].filter(Boolean));
         const dupInBag = G.p.bag.some(it => eqIds.has(it.id));
         return { lockProtected, armorReforgeBlocked, dupInBag };
     }''')
-    check('1-5 locked gear cannot be sold, non-mythic9 armor cannot reforge, no equipped item duplicated in bag',
+    check('1-5 locked gear cannot be sold, armor can reforge but accessory cannot, no equipped item duplicated in bag',
           eq_res['lockProtected'] and eq_res['armorReforgeBlocked'] and not eq_res['dupInBag'], eq_res)
 
     # 1-6. 回廊・深淵の整合性 (深淵敗北で次難度解放されない)

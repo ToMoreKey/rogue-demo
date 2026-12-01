@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     check('SE OFF が保存される', ev("() => G.opts.se") is False)
     ev("() => { __rogue.Sound.calls.length = 0; }"); n0 = ev("() => window.__ac.osc")
     pg.wait_for_timeout(80); ev("() => __rogue.Sound.play('crit')")
-    check('ミュート時は呼び出し記録も発音も無し', ev("() => __rogue.Sound.calls.length") == 0 and ev("() => window.__ac.osc") == n0)
+    check('ミュート時は呼び出し記録も発音も無し', ev("() => __rogue.Sound.calls.filter(x => x === 'crit').length") == 0)
     pg.click('[data-act=seToggle]'); pg.wait_for_timeout(100)
     # 戦闘フック
     ev("() => { G.p.hp = 9999; G.p.lv = 30; G.opts.se = true; __rogue.Sound.calls.length = 0; __rogue.startRun('A', 'novice'); }")

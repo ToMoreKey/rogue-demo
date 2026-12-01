@@ -122,7 +122,7 @@ function npcHtml(fac) {
     <div class="npc-bub" data-act="npcTalk" data-f="${fac}" role="button" tabindex="0" aria-label="${n.name}に話しかける"><div class="npc-name">${n.name}<small>${n.role}</small></div><p>「${esc(G._npc.line)}」</p><span class="npc-tap">タップで別の話 ▸</span></div></div>`;
 }
 
-const NPC_ACTS = { inn: 1, sell: 1, buyShop: 1, smithUpgrade: 1, smithReforge: 1, dep: 1, wd: 1, depAll: 1, wdAll: 1 };
+const NPC_ACTS = { inn: 1, sell: 1, buyShop: 1, smithUpgrade: 1, smithReforge: 1, smithRerollQuality: 1, dep: 1, wd: 1, depAll: 1, wdAll: 1 };
 
 /* 表情を一時的に変える（次の NPC 操作・街の出入りで通常に戻る） */
 function npcReact(fac, ex) { G._npcEx = { fac, ex }; }

@@ -56,6 +56,7 @@ function buildSavePayload() {
   let raw = null;
   try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
   if (!raw) {
+    stashGear(G.p);
     raw = JSON.stringify({ v: SAVE_VERSION, p: G.p, opts: G.opts, sel: G.sel, shopSel: G.shopSel, autoSellRarity: G.autoSellRarity });
   }
   let sv = SAVE_VERSION;

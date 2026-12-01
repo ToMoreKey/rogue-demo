@@ -17,18 +17,18 @@
 
 <div id="app" class="wrap">
   <header class="hud">
+    <h1 class="sr-only">鐘鳴りのダンジョン</h1>
     <div class="hud-top">
-      <div class="brand"><span class="moon" aria-hidden="true"></span><h1>鐘鳴りのダンジョン</h1></div>
       <div class="purse">
         <span class="chip">G <b id="h-gold">0</b></span>
         <span class="chip">預金 <b id="h-bank">0</b></span>
-        <span class="chip">SP <b id="h-sp">0</b></span>
       </div>
     </div>
     <div class="gauges">
       <div class="g wide"><div class="g-label"><span>LV <span id="h-lv">1</span><span class="pw" id="h-pw" title="戦闘力（攻撃＋防御＋HP/8＋MP/20）">戦闘力 <b id="h-pwv">0</b></span></span><span id="h-exp">0/0</span></div><div class="gauge exp"><i id="h-expbar"></i></div></div>
       <div class="g"><div class="g-label"><span>HP</span><span id="h-hp">0/0</span></div><div class="gauge hp" id="h-hpg"><i id="h-hpbar"></i></div></div>
       <div class="g"><div class="g-label"><span>MP</span><span id="h-mp">0/0</span></div><div class="gauge mp"><i id="h-mpbar"></i></div></div>
+      <div class="g sp"><span class="chip">SP <b id="h-sp">0</b></span></div>
     </div>
   </header>
 
@@ -55,16 +55,20 @@
           <div class="arena-row">
             <div class="fighter" id="f-player">
               <div class="spr" id="spr-player"></div>
-              <div class="fname">勇者 Lv<span id="b-lv">1</span></div>
+              <div class="fname">勇者 Lv<span id="b-lv">1</span><span class="b-pw" id="b-pw">戦闘力 <b id="b-pwv">0</b></span></div>
               <div class="gauge hp" id="b-pg"><i id="b-php"></i></div>
               <div class="fnum" id="b-phpn"></div>
-            </div>
+                          </div>
             <div class="fighter" id="f-enemy">
               <div class="spr" id="spr-enemy"></div>
               <div class="fname" id="b-ename">-</div>
               <div class="gauge hp" id="b-eg"><i id="b-ehp"></i></div>
               <div class="fnum" id="b-ehpn"></div>
             </div>
+          </div>
+          <div class="b-foot">
+            <div class="b-mini"><span class="bl">MP</span><div class="gauge mp"><i id="b-pmp"></i></div><span class="bn" id="b-pmpn"></span></div>
+            <div class="b-mini"><span class="bl">EXP</span><div class="gauge exp"><i id="b-pxp"></i></div><span class="bn" id="b-pxpn"></span></div>
           </div>
           <div class="b-status" id="b-status"></div>
         </div>

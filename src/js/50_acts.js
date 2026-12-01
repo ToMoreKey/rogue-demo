@@ -27,7 +27,12 @@ const ACTS = {
       }, 300);
       return;
     }
+    // タブを押したら、そのタブのトップ（最初の画面）を開く。店・サブタブの途中状態は残さない
+    if (v === 'town') { G.townView = 'plaza'; G._npc = null; G._npcEvt = null; }
+    else if (v === 'status') G.statusTab = 'hero';
+    else if (v === 'help') G.helpTab = 'intro';
     G.view = v; renderAll(); ensureLoop();
+    try { window.scrollTo(0, 0); } catch (e) {}
   },
   statusTab(d) {
     const t = d && d.tab;
@@ -87,6 +92,7 @@ const ACTS = {
   gearInfo(d) { const inModal = !$('#modal').hidden; openGearInfo(d.slot, d.star, d.kind, d.back || (inModal ? 'modal' : null)); },
   gearInfoClose() {
     const b = G._infoBack; G._infoBack = null;
+    if (b === 'dex') { openDexModal('items'); return; }
     if (b && b.startsWith('dg:')) openDgDrops(b.slice(3));
     else if (b === 'modal' && G.last) openModal();
     else closeModal();
@@ -161,7 +167,9 @@ const ACTS = {
   learn(d) {
     // 旧互換: data-act="learn" は廃止、spAlloc経由に統合
   },
+  stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; renderAll(); },
   spAlloc(d) {
+    if (G._stSel && d) delete G._stSel[d.tree];
     // d.tree: ツリーID, d.amount: 割り振るSP数
     const p = G.p;
     const trees = getCharTrees(p && p.skin);
@@ -208,6 +216,7 @@ const ACTS = {
     }
   },
   spAllocReset(d) {
+    if (G._stSel && d) delete G._stSel[d.tree];
     // ツリーリセット（確認フラグ）
     const p = G.p;
     const key = 'resetTree_' + d.tree;
@@ -368,6 +377,8 @@ const ACTS = {
     toast('セーブデータを初期化しました'); renderAll();
     // tutInitの遅延をなくし即座に開始（遅延中にユーザーが操作するのを防ぐ）
     tutInit();
+    // 初期化したらタイトルへ戻る（起動直後と同じ。裏でキャラ選択が待っていて、「はじめる」でプロローグ→キャラ選択へ進む）
+    try { showTitle(true); } catch (e) {}
   },
   // テスト用: 全種類の武器・防具（★1〜5 × レア度4種）とアクセサリー（5種 × ★1〜5）をバッグに追加
   debugAllGear() {
@@ -385,6 +396,15 @@ const ACTS = {
     }
     save(); toast(`テスト用装備を追加（武器${cnt.weapon}・防具${cnt.armor}・アクセ${cnt.acc}）`); renderAll();
   },
+  // テスト用: スキル習得の確認用にSPを+100（テスト版のみ）
+  debugSp() {
+    if (!IS_DEV_BUILD) return;
+    G.p.sp = (G.p.sp || 0) + 100; save(); toast('テスト用：SPを+100しました'); renderAll();
+  },
+  skillPreview(d) { if (d && d.id && SK[d.id]) openSkillPreviewModal(d.id); },
+  fxpReplay() { fxPreviewPlay(); },
+  fxpLoop() { _fxPv.loop = !_fxPv.loop; if (!_fxPv.loop) clearTimeout(_fxPv.tLoop); else fxPreviewPlay(); renderFxPreviewCtrl(); },
+  fxpEnemy(d) { _fxPv.enemy = (d && d.v) === 'boss' ? 'boss' : 'mob'; renderFxPreviewArena(); renderFxPreviewCtrl(); fxPreviewPlay(); },
   openFxDebug() {
     if (!IS_DEV_BUILD) return;
     openFxDebugModal();
@@ -444,6 +464,11 @@ const ACTS = {
   toggleCharm(d) { G.useCharm = !G.useCharm; if (G.useCharm && !((G.p.charms || 0) > 0)) G.useCharm = false; renderTown(); },
   smithUpgrade(d) { smithUpgrade(d.id); },
   smithReforge(d) { smithReforge(d.id); },
+  // 品質リロール: 高額なので1回目は確認待ち、4秒以内にもう一度押すと実行
+  smithRerollQuality(d) {
+    if (G._rrArm !== String(d.id)) { G._rrArm = String(d.id); renderAll(); setTimeout(() => { if (G._rrArm === String(d.id)) { G._rrArm = null; try { renderAll(); } catch (e) {} } }, 4000); return; }
+    smithRerollQuality(d.id);
+  },
   buyShop(d) { buyShopItem(d.id); },
   buyBuildBook() { buyBuildBook(); },
   npcTalk(d) { npcTalk(d.f); },
@@ -521,7 +546,7 @@ const ACTS = {
   goAbyss() { startAbyssRun(G.abyssLv || 1); },
   goTower() { startTowerRun(); },
   goDaily() { startDailyRun(G.dailyDf); },
-  dgTab(d) { G.dgTab = d.tab === 'daily' ? 'daily' : d.tab === 'weekly' ? 'weekly' : 'normal'; renderDungeonSelect(); },
+  dgTab(d) { G.dgTab = ['daily', 'weekly', 'cycle', 'goal'].includes(d.tab) ? d.tab : 'normal'; renderDungeonSelect(); },
   goWeekly() { startWeeklyRun(); },
   cycleSel(d) { const c = ensureCycle(G.p), n = Number(d.n) || 0; if (n <= cycleOpen(G.p)) c.sel = n; save(); renderDungeonSelect(); },
   cycleShop() { openCycleShop(); },
@@ -538,6 +563,10 @@ const ACTS = {
     p.tower.title = p.tower.title === d.id ? null : d.id;
     save(); renderStatus();
   },
+  dexEnemy(d) { openEnemyInfo(d.id); },
+  enemyMotion(d) { enemyMotion(d.m); },
+  enemyInfoClose() { (G._eiTimers || []).forEach(clearTimeout); G._eiTimers = []; openDexModal('enemies'); },
+  dexGear(d) { openGearInfo(d.slot, d.star, null, 'dex'); },
   dexHint(d) {
     const el = $('#dex-hint-box');
     if (!el) return;

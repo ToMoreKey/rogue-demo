@@ -105,7 +105,7 @@ if __name__ == '__main__':
             if r['offscreenBtns']: probs.append('ボタン画面外 ' + ','.join(r['offscreenBtns'][:4]))
             if r['small']: probs.append('小さいタップ ' + ','.join(r['small'][:5]))
             bt = r.get('battle')
-            if bt and bt['ret'] and (bt['ret']['b'] > bt['nav']['t'] + 0.5 or bt['ret']['t'] < 0): probs.append(f"撤退ボタンが見切れ(b={bt['ret']['b']:.0f}/nav={bt['nav']['t']:.0f})")
+            if bt and bt['ret'] and (bt['ret']['b'] > (bt['nav']['t'] if bt['nav']['b'] > 0 else bt['vh']) + 0.5 or bt['ret']['t'] < 0): probs.append(f"撤退ボタンが見切れ(b={bt['ret']['b']:.0f}/nav={bt['nav']['t']:.0f})")
         if probs:
             bad += 1
             print(f"{r['vp']:>9} {r['screen']:<11} " + ' | '.join(probs))

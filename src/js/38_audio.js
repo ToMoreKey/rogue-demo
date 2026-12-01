@@ -52,6 +52,13 @@ const Sound = (() => {
     buff:     () => { tone(N.G4, 0.1, 'triangle', 0.4, N.C5); tone(N.C5, 0.18, 'triangle', 0.4, N.G5, 0.08); },
     kill:     () => { tone(420, 0.2, 'square', 0.35, 90); noise(0.15, 0.3, 500, 0.02); },
     bell:     () => { tone(784, 0.9, 'sine', 0.5, 0); tone(1176, 0.7, 'sine', 0.25, 0, 0.02); tone(1568, 0.5, 'sine', 0.12, 0, 0.04); },
+    // タイトルで「はじめる」を押したときの、深く長い鐘の音（ゴォーン）。基音C3＋鐘らしい倍音を、長い余韻で重ねる（約3秒。TITLE_BELL_MS と合わせる）。コンプレッサーで音割れを防ぎつつ大きく鳴らす
+    tollBell: () => {
+      const bus = ctx.createDynamicsCompressor(); bus.threshold.value = -14; bus.knee.value = 8; bus.ratio.value = 10; bus.attack.value = 0.003; bus.release.value = 0.3;
+      const gain = ctx.createGain(); gain.gain.value = 2.4; bus.connect(gain); gain.connect(master);
+      [[0.5, 0.5, 3.5], [1, 0.7, 3.3], [1.19, 0.4, 2.7], [1.5, 0.3, 2.4], [2, 0.36, 2.1], [2.5, 0.16, 1.5], [3, 0.14, 1.2], [4.2, 0.09, 0.8]]
+        .forEach(([r, v, d]) => tone(130.8 * r, d, 'sine', v, 130.8 * r * 0.994, 0, bus));
+    },
     warn:     () => { tone(880, 0.26, 'square', 0.4, 700); tone(660, 0.26, 'square', 0.4, 520, 0.28); },
     rumble:   () => { tone(58, 1.1, 'sawtooth', 0.55, 36); noise(1.0, 0.35, 60); },
     bossKill: () => { tone(300, 0.5, 'sawtooth', 0.5, 50); noise(0.45, 0.5, 300); [N.C5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, 0.25, 'triangle', 0.4, 0, 0.35 + i * 0.1)); },

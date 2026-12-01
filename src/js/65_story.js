@@ -49,6 +49,24 @@ function storyLineText(line, heroId) {
   return typeof t === 'string' ? t : (t[heroId] || t.ruby || '');
 }
 const STORY_NAMES = { guide: 'ルル', inn: 'ミレイ', shop: 'トト', smith: 'ガンド', bank: 'ノア' };
+// 文を文節ごとに分ける（折り返しを文節の切れ目だけにして読みやすくする）。助詞などのひらがなだけの語は直前にくっつけ、。、は直前、開きかっこは直後にくっつける
+function storyPhrases(text) {
+  try {
+    if (typeof Intl === 'undefined' || !Intl.Segmenter) return null;
+    const segs = [...new Intl.Segmenter('ja', { granularity: 'word' }).segment(text)].map(x => x.segment);
+    const out = [], isHira = t => /^[぀-ゟ]+$/.test(t), isClose = t => /^[、。，．！？!?）』」…ー―]+$/.test(t), isOpen = t => /^[（『「]+$/.test(t);
+    let pendingOpen = '';
+    for (const t of segs) {
+      if (isOpen(t)) { pendingOpen += t; continue; }
+      const prev = out[out.length - 1];
+      if (prev !== undefined && (isClose(t) || (isHira(t) && !/[、。！？!?]$/.test(prev) && !pendingOpen))) out[out.length - 1] = prev + t;
+      else out.push(pendingOpen + t);
+      pendingOpen = '';
+    }
+    if (pendingOpen) out.push(pendingOpen);
+    return out.join('') === text ? out : null;
+  } catch (e) { return null; }
+}
 function playStory(id, opts) {
   const sc = STORY[id]; if (!sc || document.querySelector('#story-screen:not(.out)')) return;
   const p = G.p, heroId = (p && p.skin && CHAR_META_OK(p.skin)) ? p.skin : 'ruby';
@@ -61,26 +79,54 @@ function playStory(id, opts) {
     <button class="stv-skip" type="button" id="stv-skip">スキップ ▶▶</button>
     <div class="stv-chara" id="stv-chara" aria-hidden="true"></div>
     <div class="stv-box" id="stv-box"><div class="stv-name" id="stv-name"></div><div class="stv-text" id="stv-text" aria-live="polite"></div><div class="stv-next" id="stv-next" aria-hidden="true">▼</div></div>`;
+  if (opts && opts.noFade) el.style.animation = 'none';   // フェードなしで即不透明（直前の画面を見せない）
   const prevFocus = document.activeElement;
   G._storyUp = true;
   document.body.appendChild(el);
   let i = -1, typing = null, full = '', done = false;
   const instant = () => isReducedMotion() || !isFxEnabled() || G.headless;
   const $s = s => el.querySelector(s);
+  let phrases = null;
+  const put = k => {   // 先頭 k 文字を表示、残りは透明。文節の間に wbr（折り返しできる位置）を入れる
+    const tx = $s('#stv-text'); tx.textContent = '';
+    const a = document.createElement('span'), r = document.createElement('span'); r.className = 'stv-rest';
+    tx.classList.toggle('stv-ph', !!phrases);
+    let pos = 0;
+    for (const seg of (phrases || [full])) {
+      const end = pos + seg.length, wb = phrases ? document.createElement('wbr') : null;
+      if (end <= k) { a.append(seg); if (wb) a.append(wb); }
+      else if (pos >= k) { r.append(seg); if (wb) r.append(wb); }
+      else { a.append(seg.slice(0, k - pos)); r.append(seg.slice(k - pos)); if (wb) r.append(wb); }
+      pos = end;
+    }
+    tx.append(a, r);
+  };
   function show(line) {
     const sp = line.sp, name = sp === 'hero' ? heroMeta.name : (sp === 'narr' ? '' : STORY_NAMES[sp] || '');
     $s('#stv-name').textContent = name; $s('#stv-name').style.visibility = name ? 'visible' : 'hidden';
     el.dataset.sp = sp;
+    el.classList.toggle('omen', !!line.omen);   // 災いの場面: 赤く暗転して強調
+    if (line.omen && !instant() && !el.classList.contains('omen-hit')) { el.classList.add('omen-hit'); setTimeout(() => el.classList.remove('omen-hit'), 700); }
+    if (line.bg) {   // 行ごとの背景切り替え（フェード）
+      const bgEl = $s('.stv-bg'), uri = sceneUri(line.bg);
+      if (bgEl && bgEl.dataset.bg !== line.bg) {
+        bgEl.dataset.bg = line.bg;
+        const setBg = () => { bgEl.style.background = ''; bgEl.style.backgroundImage = uri; };   // 最初の背景(none)は background 一括指定なので、一旦消してから画像を指定
+        if (instant()) setBg();
+        else { bgEl.style.opacity = '0'; setTimeout(() => { setBg(); bgEl.style.opacity = ''; }, 400); }
+      }
+    }
     let img = '';
     if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
     else if (NPC_PNG[sp]) img = `<img class="stv-npc" src="${NPC_PNG[sp][line.ex && NPC_PNG[sp][line.ex] ? line.ex : 'normal']}" alt="" draggable="false">`;
     $s('#stv-chara').innerHTML = img; $s('#stv-chara').className = 'stv-chara ' + (sp === 'hero' ? 'left' : 'right');
-    full = storyLineText(line, heroId);
+    full = storyLineText(line, heroId); phrases = storyPhrases(full);
     $s('#stv-box').classList.toggle('narr', sp === 'narr');
     $s('#stv-next').style.visibility = 'hidden';
     const tx = $s('#stv-text'); tx.textContent = '';
-    if (instant()) { tx.textContent = full; $s('#stv-next').style.visibility = 'visible'; return; }
-    let n = 0; typing = setInterval(() => { n++; tx.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(typing); typing = null; $s('#stv-next').style.visibility = 'visible'; } }, 32);
+    if (instant()) { put(full.length); $s('#stv-next').style.visibility = 'visible'; return; }
+    // 全文を先に並べ、まだ出していない部分を透明にする（折り返しの位置が文字送りの途中で動かない）。折り返しは文節の切れ目（wbr）だけ
+    let n = 0; put(0); typing = setInterval(() => { n++; put(n); if (n >= full.length) { clearInterval(typing); typing = null; $s('#stv-next').style.visibility = 'visible'; } }, 32);
   }
   function finish() {
     if (done) return; done = true;
@@ -96,7 +142,7 @@ function playStory(id, opts) {
   }
   function next() {
     if (done) return;
-    if (typing) { clearInterval(typing); typing = null; $s('#stv-text').textContent = full; $s('#stv-next').style.visibility = 'visible'; return; }
+    if (typing) { clearInterval(typing); typing = null; put(full.length); $s('#stv-next').style.visibility = 'visible'; return; }
     i++; if (i >= sc.lines.length) { finish(); return; }
     show(sc.lines[i]);
   }
@@ -114,7 +160,7 @@ function CHAR_META_OK(id) { return !!CHAR_CLASS_META[id]; }
 function openStoryList() {
   const p = G.p;
   const btn = (id, ok, label, sub) => `<button class="btn small" style="display:block;width:100%;text-align:left;margin:4px 0" data-act="storyPlay" data-id="${id}" ${ok ? '' : 'disabled'}>${ok ? '' : '🔒 '}${label}　${ok ? esc(STORY[id].title) : '？？？'}<small style="opacity:.7">　${esc(sub)}</small></button>`;
-  let rows = DUNGEONS.filter(d => STORY[d.id]).map(d => btn(d.id, storySeen(p, d.id) || (p.cleared && p.cleared[d.id] && p.cleared[d.id].high), d.id, d.name)).join('');
+  let rows = (STORY.PRO ? btn('PRO', true, '序', 'プロローグ') : '') + DUNGEONS.filter(d => STORY[d.id]).map(d => btn(d.id, storySeen(p, d.id) || (p.cleared && p.cleared[d.id] && p.cleared[d.id].high), d.id, d.name)).join('');
   const ex = [
     ['TWR', (p.tower && p.tower.best >= 10), '塔', '天蓋の塔 10階到達'],
     ['ABY', (p.abyss && p.abyss.cleared && p.abyss.cleared[1]), '深', '深淵 Lv1クリア'],

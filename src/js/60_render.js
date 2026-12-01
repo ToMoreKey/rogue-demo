@@ -1,6 +1,6 @@
 /* ================= render: HUD ================= */
 // 戦力が変わる操作（装備・鍛冶・スキル・極意）。操作直後のHUD更新で「戦力 A → B ▲」を表示する
-const POWER_ACTS = { unequipAcc: 1, equip: 1, equipBest: 1, autoEquipNow: 1, smithUpgrade: 1, smithReforge: 1, spAlloc: 1, spAllocReset: 1, resetAllTrees: 1, switchBuild: 1, masteryUp: 1, masteryReset: 1, mEquip: 1 };
+const POWER_ACTS = { unequipAcc: 1, equip: 1, equipBest: 1, autoEquipNow: 1, smithUpgrade: 1, smithReforge: 1, smithRerollQuality: 1, spAlloc: 1, spAllocReset: 1, resetAllTrees: 1, switchBuild: 1, masteryUp: 1, masteryReset: 1, mEquip: 1 };
 function showPowerChange(a, b) {
   const d = b - a, el = $('#h-pw');
   if (!el || d === 0) return;
@@ -24,6 +24,7 @@ function powerAfterimage(a, b) {
   document.body.appendChild(box); setTimeout(() => box.remove(), 1900);
 }
 function renderHUD() {
+  document.body.dataset.run = G.run ? '1' : '';   // 探索中は下のタブを隠す（CSS）
   lowHpWarn();
   const p = G.p, mh = maxHp(p), mm = maxMp(p), need = expNeed(p.lv);
   { const pw = playerPower(p); const pe = $('#h-pwv'); if (pe) pe.textContent = fmt(pw);
@@ -43,6 +44,7 @@ function renderHUD() {
 
 /* ================= render: town ================= */
 function renderTown() {
+  document.body.dataset.fac = G.townView || 'plaza';   // お店に入っているときだけ G・預金を出す
   if (G.townView === 'plaza') {
     renderPlaza();
   } else {
@@ -127,8 +129,10 @@ function smithHelpHtml() {
       <p class="sub" style="margin:0 0 8px">「守り札を使う」にチェックを入れると、失敗しても★が下がりません。★が下がる場面だけ1枚消費します。L〜Oの極級クリアで${pc(R.charmDropChance)}の確率で手に入るほか、広告でも入手できます。</p>
       <h3 style="font-size:14px;margin:0 0 4px">図鑑と装い</h3>
       <p class="sub" style="margin:0 0 8px">装備図鑑と装い（見た目）は、その★の装備をドロップで手に入れたときに解放されます。強化だけでは解放されません。</p>
-      <h3 style="font-size:14px;margin:0 0 4px">再鍛造</h3>
-      <p class="sub" style="margin:0">武器の特性を付け直します（Goldのみ）。</p>
+      <h3 style="font-size:14px;margin:0 0 4px">特性を振り直す（再鍛造）</h3>
+      <p class="sub" style="margin:0 0 8px">武器と防具の特性を付け直します（Goldのみ）。武器は72%、防具は50%で特性が1個付きます（付かないこともあります）。★9神話は特性の数も振り直します。アクセサリーは対象外です。</p>
+      <h3 style="font-size:14px;margin:0 0 4px">品質を振り直す</h3>
+      <p class="sub" style="margin:0">武器と防具の品質（50〜100%）を振り直します（Goldのみ）。結果はそのまま反映され、下がることもあります。高額なので、1回目は確認表示になり、もう一度押すと実行されます。</p>
     </div>
     <div class="act"><button class="btn primary" data-act="smithHelpClose">閉じる</button></div>`;
 }
@@ -205,12 +209,13 @@ function renderFacility(fac) {
       const canAfford = p.gold >= cost;
       const canUpgrade = !maxed && canAfford && hasStone;
       const rfCost = reforgeCost(it);
-      const canReforge = it.slot === 'weapon' && p.gold >= rfCost;
+      const canReforge = it.slot !== 'acc' && p.gold >= rfCost;
+      const rqCost = rerollQualityCost(it), canRq = it.slot !== 'acc' && p.gold >= rqCost, rqArm = G._rrArm === String(it.id);
       const loc = it === p.weapon ? '【装備中・武器】' : it === p.armor ? '【装備中・防具】' : accList(p).includes(it) ? '【装備中・アクセ】' : '【バッグ】';
       return `<div class="smith-item">
         <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}${maxed ? '' : '☆'.repeat(SMITH_MAX_STAR - it.star)}</span><span class="sub" style="margin-left:4px">${loc}</span></div>
         <div class="it-meta"><span class="rc r${it.rarity}">${RARITY[it.rarity].name}</span>${it.slot === 'acc' ? `<span><b>${accText(it)}</b></span>` : `<span>戦力 <b>${fmt(gearPower(it))}</b></span>`}${itemProps(it).map(k => `<span class="badge ${k}">${propMeta(it.slot, k)?.name || k}</span>`).join('')}<span>${maxed ? '<b>MAX強化済み</b>' : `強化費用 <b>${fmt(cost)}G</b>${stReq ? ` ＋ <span style="color:${stReq.color}">${stReq.name} ×1</span>（所持:${p.stones[stReq.id] || 0}）` : ''}`}</span></div>
-        <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化（成功${Math.round(smithChance(it).rate * 100)}%）</button>${smithRiskHtml(it)}`}${it.slot === 'weapon' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>再鍛造 (${fmt(rfCost)}G)</button>` : ''}</div>
+        <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化（成功${Math.round(smithChance(it).rate * 100)}%）</button>${smithRiskHtml(it)}`}${it.slot !== 'acc' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>特性を振り直す (${fmt(rfCost)}G)</button><button class="btn small${rqArm ? ' danger' : ''}" data-act="smithRerollQuality" data-id="${it.id}" ${canRq ? '' : 'disabled'}>${rqArm ? `⚠ もう一度押すと品質 ${Math.round(it.roll * 100)}% を振り直す` : `品質を振り直す (${fmt(rqCost)}G)`}</button>` : ''}</div>
       </div>`;
     };
     const equipped = [p.weapon, p.armor, ...accList(p)].filter(Boolean);
@@ -305,13 +310,13 @@ function gearInfoHtml(slot, star, kind) {
   let nm, flavor, ic, tbl = '', how = '', props = '';
   const rows = fn => RARITY.map((r, i) => `<tr><td>${r.name}</td><td>${fn(i)}</td></tr>`).join('');
   if (slot === 'weapon') {
-    nm = WEAPON_NAMES[star]; flavor = WEAPON_DESC[star]; ic = itemIcon({ slot, star });
+    nm = gearBaseName('weapon', star, p.skin); flavor = gearDesc('weapon', star, p.skin); ic = itemIcon({ slot, star });
     tbl = rows(i => `攻撃力 +${Math.round(WEAPON_BASE[star] * RARITY[i].mult)}（品質100%）`);
     how = '攻撃力 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。実際の攻撃は「基本ATK（8＋Lv×2）＋武器の攻撃力」にスキル・極意の倍率が掛かります。同じ★でもレア度と品質で強さが変わります。';
     props = Object.values(PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">特性は武器のみ。ドロップ時に30%の確率で1つ付きます（★9神話は再鍛造で複数付くことも）。</p>';
   } else if (slot === 'armor') {
-    nm = (star === 5 && ARMOR_STAR5_NAMES[p.skin]) || ARMOR_NAMES[star];
-    flavor = (star === 5 && ARMOR_STAR5_DESC[p.skin]) || ARMOR_DESC[star]; ic = itemIcon({ slot, star });
+    nm = gearBaseName('armor', star, p.skin);
+    flavor = gearDesc('armor', star, p.skin); ic = itemIcon({ slot, star });
     tbl = rows(i => `防御力 +${Math.round(ARMOR_BASE[star] * RARITY[i].mult)}（品質100%）`);
     how = '防御力 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。実際の防御は「基本DEF（2＋Lv）＋防具の防御力」に極意の倍率が掛かります。受けるダメージは、防御が高いほど減ります。';
     props = Object.values(ARMOR_PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">防具の特性は★9神話のドロップ品にだけ付きます。</p>';
@@ -338,12 +343,52 @@ function openGearInfo(slot, star, kind, back) {
   $('#m-sheet').innerHTML = `<h2 id="m-title">📖 装備の説明</h2><div class="stack" style="gap:8px">${gearInfoHtml(slot, Number(star), kind)}</div><div class="act"><button class="btn primary" data-act="gearInfoClose">${back ? '戻る' : '閉じる'}</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
 }
+// ---- 敵の詳細（図鑑から。説明文とモーション再生） ----
+function openEnemyInfo(id) {
+  const p = G.p, grp = dexEnemyGroups().find(g => g.list.some(e => e.id === id));
+  const e = grp && grp.list.find(x => x.id === id);
+  if (!e) return;
+  const rec = (p.dex && p.dex.enemies && p.dex.enemies[id]) || {}, im = ENEMY_IMG[id];
+  G._eiId = id;
+  $('#m-sheet').innerHTML = `<h2 id="m-title">👾 ${esc(e.name)}</h2><div class="stack" style="gap:8px">
+    <div class="ei-stage"><div class="ei-spr" id="ei-spr" style="--sz:${im ? im.sz : 1}">${enemyArt(e, e.dId)}</div></div>
+    <p class="sub" style="margin:0;text-align:center">${esc(grp.title)}　／　撃破 ${rec.kills || 0}</p>
+    <p class="it-desc" style="margin:0" id="ei-desc">${esc(MONSTER_DESC[id] || '（説明文はまだありません）')}</p>
+    <p class="slot-t" style="margin:4px 0 0">モーション</p>
+    <div class="row" id="ei-motions">
+      <button class="btn small" data-act="enemyMotion" data-m="idle">待機</button>
+      <button class="btn small" data-act="enemyMotion" data-m="atk">攻撃</button>
+      <button class="btn small" data-act="enemyMotion" data-m="hit">被弾</button>
+      <button class="btn small" data-act="enemyMotion" data-m="dead">撃破</button>
+      <button class="btn small primary" data-act="enemyMotion" data-m="all">全部</button>
+    </div></div>
+    <div class="act"><button class="btn primary" data-act="enemyInfoClose">戻る</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+// 立ち絵 → 攻撃絵（ENEMY_IMG[id].atk があればその絵、無ければ CSS の突進演出）→ 立ち絵
+function enemyMotion(m) {
+  const box = $('#ei-spr'), id = G._eiId;
+  if (!box || !id) return;
+  clearTimeout(G._eiTimer); (G._eiTimers || []).forEach(clearTimeout); G._eiTimers = [];
+  const img = box.querySelector('img'), im = ENEMY_IMG[id];
+  const base = img ? img.getAttribute('src') : null;
+  const reset = () => { box.className = 'ei-spr'; if (img && base) img.src = base; };
+  const play = (name, ms) => {
+    reset(); void box.offsetWidth; box.classList.add('m-' + name);
+    if (name === 'atk' && img && im && im.atk) img.src = im.atk;
+    return ms;
+  };
+  const seq = m === 'all' ? [['idle', 700], ['atk', 650], ['hit', 550], ['dead', 900]] : [[m, m === 'idle' ? 1200 : m === 'dead' ? 900 : 650]];
+  let t = 0;
+  seq.forEach(([name, ms], i) => { G._eiTimers.push(setTimeout(() => play(name, ms), t)); t += ms; });
+  G._eiTimers.push(setTimeout(reset, t));
+}
 function dgDropCell(p, d, e) {
   const got = !!((p.dex && p.dex.drops && p.dex.drops[d.id] && p.dex.drops[d.id][e.key]) || (e.slot && p.dex && p.dex.gear && p.dex.gear[e.key]));
   if (!got) return `<div class="dd-cell unk"><span class="dd-q">？？？</span>${e.boss ? '<small>ボス限定</small>' : ''}</div>`;
   let ic, nm;
   if (e.slot === 'acc') { ic = `<span class="it-ico" style="font-size:22px">💍</span>`; nm = `${ACC_MATS[e.star].replace('の', '')}のアクセサリー`; }
-  else if (e.slot) { ic = itemIcon({ slot: e.slot, star: e.star }); nm = e.slot === 'weapon' ? WEAPON_NAMES[e.star] : ((e.star === 5 && ARMOR_STAR5_NAMES[p.skin]) || ARMOR_NAMES[e.star]); }
+  else if (e.slot) { ic = itemIcon({ slot: e.slot, star: e.star }); nm = gearBaseName(e.slot, e.star, p.skin); }
   else if (e.stone) { ic = `<span class="it-ico" style="font-size:22px;color:${e.stone.color}">💎</span>`; nm = e.stone.name; }
   else { ic = `<span class="it-ico" style="font-size:22px">🧪</span>`; nm = e.potion; }
   const tap = e.slot ? ` data-act="gearInfo" data-slot="${e.slot}" data-star="${e.star}" data-kind="${e.slot === 'acc' ? 'all' : 'hp'}" data-back="dg:${d.id}"` : '';
@@ -366,7 +411,7 @@ function renderDungeonSelect() {
   const goal = dgNextGoal(p0);
   const goalCard = goal ? `<div class="panel dg-goal"><b>🎯 次の目標</b><span>ダンジョン${goal.d.id}「${esc(goal.d.name)}」${esc(goal.df.name)}をクリア</span><small>目安戦闘力 ${fmt(refPower(goal.d, DIFFS.indexOf(goal.df)))}／あなた ${fmt(playerPower(p0))}　推奨Lv${goal.d.rec[DIFFS.indexOf(goal.df)]}／あなた Lv${p0.lv}</small></div>` : '';
   if (!G.dailyDf) { try { G.dailyDf = localStorage.getItem(DAILY_DF_KEY) || 'normal'; } catch (e) { G.dailyDf = 'normal'; } }
-  const normalHtml = hint + goalCard + DUNGEONS.map(d => {
+  const normalHtml = DUNGEONS.map(d => {
     const dgUnlocked = isDungeonUnlocked(p0, d);
     let sel = diffOf(G.sel[d.id]) || DIFFS[0];
     if (!isDiffUnlocked(p0, d, sel)) { sel = DIFFS[0]; G.sel[d.id] = sel.id; }
@@ -428,9 +473,12 @@ function renderDungeonSelect() {
         : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}個）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
     </div></article>`;
   })();
-  const dgTab = G.dgTab === 'daily' ? 'daily' : G.dgTab === 'weekly' ? 'weekly' : 'normal';
-  const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類"><button class="seg-b ${dgTab === 'normal' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'normal'}" data-act="dgTab" data-tab="normal">通常</button><button class="seg-b ${dgTab === 'daily' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'daily'}" data-act="dgTab" data-tab="daily">🔔 限定</button><button class="seg-b ${dgTab === 'weekly' ? 'on' : ''}" role="tab" aria-selected="${dgTab === 'weekly'}" data-act="dgTab" data-tab="weekly">📅 週課</button></div>`;
-  $('#dg-list').innerHTML = tabs + (dgTab === 'daily' ? renderDailyCard(p0) : dgTab === 'weekly' ? renderWeeklyCard(p0) : renderCycleCard(p0) + normalHtml);
+  // タブ: 通常／限定／週課／鐘の巡り／目標（開いたタブの中身だけを出す。直前に開いたタブを覚えている）
+  const DG_TABS = [['normal', '通常'], ['daily', '🔔限定'], ['weekly', '📅週課'], ['cycle', '🔔巡り'], ['goal', '🎯目標']];
+  const dgTab = DG_TABS.some(t => t[0] === G.dgTab) ? G.dgTab : 'normal';
+  const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類">${DG_TABS.map(([k, n]) => `<button class="seg-b ${dgTab === k ? 'on' : ''}" role="tab" aria-selected="${dgTab === k}" data-act="dgTab" data-tab="${k}">${n}${k === 'goal' && learnable.length ? '<i class="dg-dot" aria-label="スキルを習得できます"></i>' : ''}</button>`).join('')}</div>`;
+  const goalHtml = (hint + goalCard) || '<div class="panel"><p class="sub" style="margin:0">いまの目標はありません。</p></div>';
+  $('#dg-list').innerHTML = tabs + (dgTab === 'daily' ? renderDailyCard(p0) : dgTab === 'weekly' ? renderWeeklyCard(p0) : dgTab === 'cycle' ? renderCycleCard(p0) : dgTab === 'goal' ? goalHtml : normalHtml);
 }
 
 /* ================= render: battle ================= */
@@ -1232,6 +1280,13 @@ function renderBattle() {
   $('#b-php').style.width = clamp(p.hp / maxHp(p) * 100, 0, 100) + '%';
   $('#b-pg').classList.toggle('low', p.hp / maxHp(p) < 0.3);
   $('#b-phpn').textContent = `HP ${fmt(p.hp)} / ${fmt(maxHp(p))}`;
+  { const mm = maxMp(p), need = expNeed(p.lv), pw = playerPower(p);
+    $('#b-pmp').style.width = clamp(p.mp / mm * 100, 0, 100) + '%';
+    $('#b-pmpn').textContent = `${fmt(p.mp)}/${fmt(mm)}`;
+    $('#b-pxp').style.width = (p.lv >= LV_CAP ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
+    $('#b-pxpn').textContent = p.lv >= LV_CAP ? 'MAX' : `${fmt(p.exp)}/${fmt(need)}`;
+    $('#b-pwv').textContent = fmt(pw); $('#b-pw').style.setProperty('--rc', powerRank(pw).color);
+  }
   const en = run.enemy;
   if (en) {
     $('#b-ename').textContent = en.name;
@@ -1449,7 +1504,7 @@ function gearSlotPanels(p) {
   const slotBtn = (s, ic, nm) => { const it = s === 'acc' ? null : p[s]; return `<button class="gs-btn${slot === s ? ' on' : ''}" data-act="gearSlot" data-slot="${s}" aria-pressed="${slot === s}"><span class="gs-ic">${ic}</span><span class="gs-nm">${nm}</span><small>${s === 'acc' ? (accList(p).length + ' / ' + ACC_SLOTS + ' 装備中') : it ? esc(itemName(it)) : '装備なし'}</small></button>`; };
   const cands = p.bag.filter(it => it.slot === slot).sort((a, b) => gearScore(b) - gearScore(a));
   const other = p.bag.filter(it => it.slot !== slot).length, nm0 = isA ? 'アクセサリー' : isW ? '武器' : '防具';
-  const eqPanel = `<div class="panel"><h2>装備</h2>
+  const eqPanel = `<div class="panel"><h2>${esc((CHAR_SKINS.find(x => x.id === p.skin) || {}).name || '勇者')}の装備</h2>
       <div class="gs-row" role="group" aria-label="装備の種類">${slotBtn('weapon', '⚔️', '武器')}${slotBtn('armor', '🛡️', '防具')}${slotBtn('acc', '💍', 'アクセ')}</div>
       ${isA ? `<p class="slot-t" style="margin-top:12px">いま装備中のアクセサリー（${ACC_SLOTS}枠）</p><p class="sub" style="margin:0 0 6px">獲得EXP・ゴールド・ドロップ率は重複せず、効果の高い1個だけ有効（最大+20%）。EXP・ゴールドは極意との合計で最大1.5倍。</p>${(() => { const b = accBonus(p), t = ['hp:最大HP', 'mp:最大MP', 'gold:ゴールド', 'exp:EXP', 'drop:装備ドロップ率'].map(s => s.split(':')).filter(([k]) => b[k] > 0).map(([k, n]) => `${n} +${Math.round(b[k] * 1000) / 10}%`); return `<p class="sub" style="margin:0 0 6px">効果の合計：${t.length ? t.join('／') : 'なし'}</p>`; })()}${[0, 1].map(i => `<div class="cur-eq"><p class="sub" style="margin:6px 0 2px">枠${i + 1}</p>${p.accs[i] ? itemCard(p.accs[i], { showRec: false }) + `<div class="it-act"><button class="btn small" data-act="unequipAcc" data-si="${i}">はずす</button></div>` : '<p class="empty">装備なし</p>'}</div>`).join('')}`
       : `<p class="slot-t" style="margin-top:12px">いま装備中の${isW ? '武器' : '防具'}</p>
@@ -1460,7 +1515,7 @@ function gearSlotPanels(p) {
         <button class="btn small ${G.opts.autoEquip ? 'on' : ''}" data-act="autoEquipToggle" aria-pressed="${G.opts.autoEquip}">拾った装備を自動で装備（通常はOFF）：${G.opts.autoEquip ? 'ON' : 'OFF'}</button>
       </div></div>`;
   const bagPanel = `<div class="panel"><h2>バッグ <span class="sub" style="font-size:13px">${p.bag.length} / ${p.bagCap || BAG_CAP}</span></h2>
-      <p class="sub" style="margin:0 0 10px">「${nm0}」の切り替え候補です（強い順）。ロックすると売却・自動売却から除外できます。</p>
+      <p class="sub" style="margin:0 0 10px">「${nm0}」の切り替え候補です（強い順）。武器・防具はキャラごと、アクセサリーは全キャラ共通です。ロックすると売却・自動売却から除外できます。</p>
       ${(p.bagCap || BAG_CAP) < MAX_BAG_CAP ? `<div class="row" style="margin-bottom:10px"><button class="btn small" data-act="expandBag" ${p.gold >= bagExpandCost(p.bagCap || BAG_CAP) ? '' : 'disabled'}>バッグ拡張 +10枠（${fmt(bagExpandCost(p.bagCap || BAG_CAP))}G）</button></div>` : ''}
       ${cands.length ? `<div class="items">${cands.map(it => `<div class="swap-card">${itemCard(it, { showRec: false, actions: false, statDelta: swapStatDelta(it) })}${swapCmpHtml(it)}<div class="it-act">${isA ? accEquipBtns(it) : `<button class="btn small primary" data-act="equip" data-id="${it.id}">この${isW ? '武器' : '防具'}に切り替える</button>`}<button class="btn small ${it.locked ? 'on' : ''}" data-act="lock" data-id="${it.id}" aria-pressed="${!!it.locked}">${it.locked ? '🔒 ロック中' : 'ロック'}</button></div></div>`).join('')}</div>` : `<p class="empty">切り替えられる${nm0}はバッグにありません。</p>`}
       ${other ? `<p class="sub" style="margin:10px 0 0">ほかの種類の装備が ${other}個 あります。上のボタンで切り替えて確認できます。</p>` : ''}</div>`;
@@ -1499,7 +1554,7 @@ function routeCompareHtml(baseId) {
     const mine = picked && picked.id === r.id;
     const cnt = {}; r.milestones.forEach(m => { const k = SK[m.id] ? SK[m.id].type : 'pas'; cnt[k] = (cnt[k] || 0) + 1; });
     const sum = Object.keys(cnt).map(k => `${kinds[k] || 'パッシブ'}${cnt[k]}`).join('・');
-    const ms = r.milestones.map(m => `<li><b>SP${m.sp}</b> ${esc(m.name)}<br><span class="sub">${esc(m.desc)}${SK[m.id] ? `（MP${skillMpCost(p, SK[m.id])} CT${SK[m.id].ct}）` : ''}</span></li>`).join('');
+    const ms = r.milestones.map(m => `<li><b>SP${m.sp}</b> ${esc(m.name)}${SK[m.id] ? ` <button class="btn small" style="font-size:10px;padding:1px 6px" data-act="skillPreview" data-id="${m.id}" data-from="route" data-tree="${baseId}">▶見る</button>` : ''}<br><span class="sub">${esc(m.desc)}${SK[m.id] ? `（MP${skillMpCost(p, SK[m.id])} CT${SK[m.id].ct}）` : ''}</span></li>`).join('');
     return `<div class="rc-card${mine ? ' on' : ''}" style="--tc:${r.color}">
       <div class="rc-head"><span class="st-icon">${r.icon}</span><b>${esc(r.name.split('：')[1] || r.name)}</b>${mine ? '<span class="badge rec">選択中</span>' : ''}</div>
       <p class="sub" style="margin:2px 0 6px">${esc(r.desc)}</p>
@@ -1548,21 +1603,30 @@ function renderSkillTrees(p) {
     const pct = Math.min(100, Math.round(cur / tree.maxSp * 100));
     const spLeft = p.sp;
 
-    // マイルストーン表示
-    const msHtml = tree.milestones.map(ms => {
-      const reached = cur >= ms.sp;
-      const learned = ms.id ? !!p.skills[ms.id] : (ms.passive ? !!passives[ms.passive] : false);
-      const cls = reached ? 'ms-reached' : 'ms-pending';
-      const icon = ms.id ? (learned ? '✅' : '📖') : (learned ? '✅' : '💡');
-      return `<div class="ms-item ${cls}">
-        <span class="ms-sp">SP${ms.sp}</span>
-        <span class="ms-icon">${icon}</span>
-        <div class="ms-detail">
-          <b class="ms-name">${ms.name}</b>
-          <span class="ms-desc">${ms.desc}${ms.id && SK[ms.id] ? ` <small>MP${skillMpCost(p, SK[ms.id])} CT${SK[ms.id].ct}T</small>` : ''}</span>
-        </div>
-      </div>`;
+    // マイルストーン表示（横ロードマップ＋選んだスキルの詳細）
+    const msN = tree.milestones.length;
+    const msState = ms => (cur >= ms.sp ? 'done' : 'lock');
+    const nextIdx = tree.milestones.findIndex(m => cur < m.sp);
+    const defIdx = nextIdx >= 0 ? nextIdx : msN - 1;
+    const selIdx = (G._stSel && Number.isInteger(G._stSel[tree.id]) && G._stSel[tree.id] >= 0 && G._stSel[tree.id] < msN) ? G._stSel[tree.id] : defIdx;
+    const typeOf = ms => ms.id && SK[ms.id] ? SK[ms.id].type : 'pas';
+    const TY = { atk: ['攻撃', '⚔️', 't-atk'], buff: ['強化', '🛡️', 't-buf'], heal: ['回復', '💚', 't-heal'], pas: ['パッシブ', '💡', 't-pas'] };
+    const reachedLast = tree.milestones.reduce((a, m, i) => (cur >= m.sp ? i : a), -1);
+    const nodes = tree.milestones.map((ms, i) => {
+      const ty = TY[typeOf(ms)] || TY.pas;
+      const cls = ['st-nd', msState(ms) === 'done' ? 'done' : '', i === nextIdx ? 'next' : '', i === selIdx ? 'sel' : ''].filter(Boolean).join(' ');
+      return `<div class="st-col"><button class="${cls}" data-act="stSel" data-tree="${tree.id}" data-i="${i}" aria-pressed="${i === selIdx}" aria-label="SP${ms.sp} ${esc(ms.name)}"><span>${msState(ms) === 'done' ? '✓' : ty[1]}</span></button><small class="st-sp${i === nextIdx ? ' nx' : ''}">SP${ms.sp}</small></div>`;
     }).join('');
+    const road = `<div class="st-road" style="--n:${msN}"><i class="st-fill" style="width:${reachedLast < 0 ? 0 : Math.round(reachedLast * 1000 / msN) / 10}%"></i>${nodes}</div>`;
+    const dm = tree.milestones[selIdx], dty = TY[typeOf(dm)] || TY.pas, dSk = dm.id && SK[dm.id];
+    const dLearned = dm.id ? !!p.skills[dm.id] : (dm.passive ? !!passives[dm.passive] : false);
+    const dStat = cur >= dm.sp ? (dLearned ? '<span class="st-ok">✓ 習得済み</span>' : '<span class="st-ok">習得可能</span>')
+      : (dm.sp > cap ? '<span class="st-lk">🔒 上限の解放が必要</span>' : `<span class="st-goal">${selIdx === nextIdx ? '次の目標・' : ''}あと${dm.sp - cur}SP</span>`);
+    const msHtml = `${road}<div class="st-detail" style="--sel:${nextIdx === selIdx ? 'var(--accent)' : 'var(--tc)'}">
+      <div class="st-dn"><b>${esc(dm.name)}</b><span class="tag ${dty[2]}">${dty[0]}</span></div>
+      <div class="st-dd">${dm.desc}${dSk ? ` <small>MP${skillMpCost(p, dSk)} CT${dSk.ct}T</small>` : ''}</div>
+      <div class="st-dr">${dStat}${dSk ? `<button class="btn small st-pv" data-act="skillPreview" data-id="${dm.id}" aria-label="${esc(dm.name)}の効果を見る">▶ 効果を見る</button>` : ''}</div>
+    </div>`;
 
     // SP割り振りボタン
     const canAdd1 = !isFull && spLeft >= 1;
@@ -1592,11 +1656,8 @@ function renderSkillTrees(p) {
         </div>
         <div class="st-pts">${cur}<span>/${tree.maxSp}</span></div>
       </div>
-      <div class="st-bar-wrap">
-        <div class="st-bar" style="width:${pct}%"></div>
-      </div>
       ${nextHtml}
-      <div class="ms-list">${msHtml}</div>
+      ${msHtml}
       <div class="st-actions">
         ${getCharTrees(p.skin).some(t => t.base === tree.id && t.route) ? `<button class="btn small" data-act="routeCompare" data-tree="${tree.id}">🧭 ルートを比較</button>` : ''}
         ${(G.tutorial && !G.tutorial.done && G.tutorial.step === 41 && tree.id === getCharTutorialTarget(p.skin).treeId) ? `<button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="${getCharTutorialTarget(p.skin).spReq}" data-tut="1">まとめて振る (+${getCharTutorialTarget(p.skin).spReq})</button>` : ''}
@@ -1633,6 +1694,7 @@ function renderSkillTrees(p) {
     <h2>スキル枠（${esc(cMeta.name)}・${esc(cMeta.job)}）</h2>
     ${buildPanel}
     <p class="sub">SP（全キャラ共通プール）を現在のキャラの枠に割り振ると自動でスキルを習得します。<br>各ツリーは途中から<b>2〜3つのルートに分かれ、1つしか進められません</b>（リセットで選び直せます）。<br>残りSP: <b style="color:var(--accent)">${p.sp}</b></p>
+    ${IS_DEV_BUILD ? '<p style="margin:4px 0"><button class="btn small" data-act="debugSp">テスト用：SPを+100</button></p>' : ''}
     <div class="st-grid">${baseTrees.map(treeCard).join('')}</div>
     ${unlockedEvo.length ? `<div style="margin-top:12px"><p class="sub" style="margin:0 0 8px">── 進化枠（解放済み）──</p><div class="st-grid">${unlockedEvo.map(treeCard).join('')}</div></div>` : ''}
     ${lockedEvo.length ? `<div style="margin-top:12px"><p class="sub" style="margin:0 0 8px">── 進化枠（未解放）──</p><div class="st-grid locked-trees">${lockedEvo.map(treeCard).join('')}</div></div>` : ''}
@@ -1675,7 +1737,7 @@ function renderSkillSlots(p) {
           <div class="sk-list-name">${s.name}${isEquipped ? ` <span style="font-size:10px;color:var(--accent)">▶ S${eqSlot + 1}</span>` : ''}</div>
           <div class="sk-list-meta"><span class="mp">MP ${skillMpCost(p, s)}</span><span class="ct">CT ${s.ct}T</span><span>${s.desc}</span></div>
         </div>
-        <div class="sk-equip-btns">${equipBtns}</div>
+        <div class="sk-equip-btns"><button class="btn small" style="font-size:10px;padding:2px 8px" data-act="skillPreview" data-id="${id}">▶見る</button>${equipBtns}</div>
       </div>`;
     }).join('');
 
@@ -2042,7 +2104,7 @@ function openTowerShopModal() {
     <p class="slot-t">★8 神話装備（倍率 6.0）</p>
     <div style="display:grid;gap:8px;margin-bottom:12px">${TOWER_SHOP.map(it => `
       <div class="item r4" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div><div><b class="rc">${esc(it.name)}</b></div><div class="sub">${esc(it.desc)}</div></div>
+        <div><div><b class="rc">${esc(PREFIX[4] + gearBaseName(it.slot, it.star, G.p.skin))}</b></div><div class="sub">${esc(it.desc)}</div></div>
         <button class="btn primary small" data-act="buyTowerShop" data-id="${it.id}" ${(tw.coins || 0) >= it.price ? '' : 'disabled'}>🪙 ${it.price}</button>
       </div>`).join('')}</div>
     <p class="slot-t">称号（ステータス画面に表示）</p>
@@ -2248,7 +2310,7 @@ function openDexModal(tab = 'enemies') {
           <div class="dex-gh"><b>${esc(g.title)}</b><span class="sub">発見 ${gSeen}/${g.list.length}</span>${rewardBtn('grp_' + g.id, gReady, `🪙${g.rewardCoins}`)}</div>
           <div class="dex-grid">${g.list.filter(e => keep(!!(enMap[e.id] && enMap[e.id].seen))).map(e => {
             const rec = enMap[e.id], seen = !!(rec && rec.seen);
-            return `<div class="dex-card">${seen && fresh.e && fresh.e[e.id] ? NEW : ''}
+            return `<div class="dex-card${seen ? ' dex-tap' : ''}"${seen ? ` data-act="dexEnemy" data-id="${e.id}"` : ''}>${seen && fresh.e && fresh.e[e.id] ? NEW : ''}
               <div class="dex-spr${seen ? '' : ' dex-sil'}">${enemyArt(e, e.dId)}</div>
               <div class="dex-nm">${seen ? esc(e.name) : '？？？'}</div>
               <div class="dex-sub">${seen ? `撃破 ${rec.kills || 0}` : '未発見'}</div>
@@ -2291,17 +2353,17 @@ function openDexModal(tab = 'enemies') {
           const fake = { slot: sl, star: st, rarity: mythic ? 4 : (st >= 8 ? 3 : 0) };
           const nm = itemName(fake);
           const lbl = `${mythic ? '神話 ' : ''}★${st} ${sl === 'weapon' ? '武器' : '防具'}`;
-          return `<div class="dex-icard${mythic ? ' r4' : ''}" data-act="dexHint" data-hkey="${mythic ? 'm' + st : st}" data-label="${esc(lbl)}">
+          return `<div class="dex-icard${mythic ? ' r4' : ''}" ${got ? `data-act="dexGear" data-slot="${sl}" data-star="${st}"` : `data-act="dexHint" data-hkey="${mythic ? 'm' + st : st}" data-label="${esc(lbl)}"`}>
             ${got && fresh.i && fresh.i[key] ? NEW : ''}<div class="${got ? '' : 'dex-sil'}">${itemIcon(fake)}</div>
             <div class="dex-nm">${got ? esc(nm) : `★${st} 未入手`}</div>
-            <div class="dex-sub">${got ? `★${st}` : 'タップでヒント'}</div>
+            <div class="dex-sub">${got ? `★${st}・タップで説明` : 'タップでヒント'}</div>
           </div>`;
         }).join('')}</div></div>`;
     };
     const allItReady = gotTotal === itemKeys.length, it90Ready = gotTotal >= Math.ceil(itemKeys.length * 0.9);
     body = `<div class="dex-gh"><span class="sub">入手 <b>${gotTotal} / ${itemKeys.length}</b></span>${rewardBtn('items_90', it90Ready, '🪙20＋守り札2（90%）')}${rewardBtn('all_items', allItReady, '🪙100＋称号「蒐集家」')}</div>
       ${dexBar(gotTotal, itemKeys.length, '装備図鑑')}${filterBar}
-      <div class="dex-hint" id="dex-hint-box">未入手の装備をタップすると入手条件のヒントが表示されます。</div>
+      <div class="dex-hint" id="dex-hint-box">未入手の装備をタップすると入手条件のヒントが、入手済みの装備をタップすると説明が表示されます。名前と説明は、いま選んでいるキャラ（${esc((CHAR_SKINS.find(x => x.id === (p && p.skin)) || {}).name || '勇者')}）のものです。</div>
       <div class="dex-scroll">
         ${renderSlotGrid('weapon', '武器（★1〜★9）', false)}
         ${renderSlotGrid('armor', '防具（★1〜★9）', false)}
@@ -2498,6 +2560,82 @@ function openModal() {
   $('#modal').hidden = false; G.modalOpen = true;
   setTimeout(() => { const b = $('#m-retry'); if (b) b.focus(); }, 0);
 }
+
+/* ================= スキルプレビュー（取得前でも効果を試し見） ================= */
+const _fxPv = { id: null, enemy: 'mob', loop: false, speed: 1, cleanupTimer: null, rageBurstTimer: null, tStart: null, tLoop: null, tAtk: null };
+function fxPreviewTarget() {
+  return { isDebug: true, arena: $('#fxp-arena'), layer: $('#fxp-layer'), fp: $('#fxp-player'), fe: $('#fxp-enemy'), nm: $('#fxp-ename'),
+    timerHost: _fxPv, speed: 1, forceFx: true, buffTone: 'none' };
+}
+function fxPreviewStop() {
+  clearTimeout(_fxPv.tStart); clearTimeout(_fxPv.tLoop); clearTimeout(_fxPv.tAtk);
+  _fxPv.tStart = _fxPv.tLoop = _fxPv.tAtk = null;
+  if ($('#fxp-arena')) clearAllBattleFx(fxPreviewTarget());
+}
+function renderFxPreviewArena() {
+  const arena = $('#fxp-arena'), nm = $('#fxp-ename'), sprE = $('#fxp-spr-enemy'), sprP = $('#fxp-spr-player');
+  if (!arena || !nm || !sprE || !sprP) return;
+  const isBoss = _fxPv.enemy === 'boss', dId = isBoss ? 'O' : 'A';
+  const dObj = dungeonOf(dId) || DUNGEONS[0];
+  arena.style.setProperty('--a1', dObj.a1); arena.style.setProperty('--a2', dObj.a2);
+  const base = isBoss ? dObj.boss : dObj.mobs[0];
+  sprE.innerHTML = enemyArt({ id: base.id, fallbackId: base.id, name: base.name, shape: base.shape }, dId);
+  sprP.innerHTML = getPlayerSVG();
+  nm.textContent = base.name;
+}
+function fxPreviewPlay() {
+  const id = _fxPv.id, s = SK[id];
+  if (!s || !$('#fxp-arena')) return;
+  clearTimeout(_fxPv.tLoop); clearTimeout(_fxPv.tAtk);
+  const tg = fxPreviewTarget();
+  // 攻撃スキルは攻撃絵に切り替える
+  if (s.type === 'atk' && !G.headless) {
+    const skin = CHAR_SKINS.find(x => x.id === ((G.p && G.p.skin) || 'ruby')), im = $('#fxp-spr-player img.sprite-img');
+    const fr = skin && skinFrames(skin), hc = cosHair(G.p);
+    if (fr && fr.atk && im && (!hc || hairCached(fr.atk, skin.id, hc))) {
+      const a0 = hc ? hairSrc(fr.atk, skin.id, hc) : fr.atk, b0 = hc ? hairSrc(fr.img, skin.id, hc) : fr.img;
+      im.src = a0;
+      _fxPv.tAtk = setTimeout(() => { const i2 = $('#fxp-spr-player img.sprite-img'); if (i2) i2.src = b0; }, 520);
+    }
+  }
+  playSkillFx(id, s.hits || 1, tg);
+  if (_fxPv.loop) {
+    const spec = getSkillFxSpec(id), dur = Math.min(1200, spec.durMs || 900);
+    _fxPv.tLoop = setTimeout(() => { if ($('#fxp-arena') && _fxPv.loop) fxPreviewPlay(); }, dur + 1200);
+  }
+}
+function renderFxPreviewCtrl() {
+  const b = $('#fxp-ctrl'); if (!b) return;
+  b.innerHTML = `<button class="btn primary" data-act="fxpReplay">▶ もう一度</button>
+    <button class="btn ${_fxPv.loop ? 'on' : ''}" data-act="fxpLoop" aria-pressed="${!!_fxPv.loop}">🔁 くり返し：${_fxPv.loop ? 'ON' : 'OFF'}</button>
+    <div class="fxp-enemy-row"><button class="btn ${_fxPv.enemy === 'mob' ? 'on' : ''}" data-act="fxpEnemy" data-v="mob">ザコ</button><button class="btn ${_fxPv.enemy === 'boss' ? 'on' : ''}" data-act="fxpEnemy" data-v="boss">ボス</button></div>`;
+}
+function openSkillPreviewModal(id) {
+  const s = SK[id]; if (!s) return;
+  fxPreviewStop();
+  _fxPv.id = id; _fxPv.loop = true; _fxPv.enemy = 'mob';
+  const p = G.p, learned = !!(p && p.skills && p.skills[id]);
+  const kinds = { atk: '攻撃', buff: '強化', heal: '回復' };
+  const rmNote = isReducedMotion() ? '<p class="sub" style="margin:4px 0 0;font-size:11px">※「視差効果を減らす」設定のため、簡易表示です。</p>' : '';
+  $('#m-sheet').innerHTML = `
+    <h2 class="win" id="m-title">🎬 スキルを見る：${esc(s.name)}</h2>
+    <div class="arena fxd-arena" id="fxp-arena">
+      <div class="fx-layer" id="fxp-layer" aria-hidden="true"></div>
+      <div class="arena-row">
+        <div class="fighter" id="fxp-player"><div class="spr" id="fxp-spr-player"></div><div class="fname">${esc((CHAR_SKINS.find(x => x.id === p.skin) || {}).name || '勇者')}</div></div>
+        <div class="fighter" id="fxp-enemy"><div class="spr" id="fxp-spr-enemy"></div><div class="fname" id="fxp-ename">-</div></div>
+      </div>
+    </div>
+    ${rmNote}
+    <div class="fxp-info"><b>${esc(s.name)}</b> <span class="sub">${kinds[s.type] || ''}｜MP${skillMpCost(p, s)}｜CT${s.ct}T｜${learned ? '習得済み' : '未習得'}</span>
+      <p class="sub" style="margin:2px 0 0">${esc(s.desc)}</p></div>
+    <div class="fxp-ctrl" id="fxp-ctrl"></div>
+    <p class="sub" style="margin:4px 0">※見るだけです。セーブ・戦闘には影響しません。</p>
+    <div class="act" style="grid-template-columns:1fr"><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+  renderFxPreviewArena(); renderFxPreviewCtrl();
+  _fxPv.tStart = setTimeout(fxPreviewPlay, 300);
+}
 function renderFxDebugArena() {
   if (!IS_DEV_BUILD) return;
   const arena = $('#fxd-arena'), fe = $('#fxd-enemy'), nm = $('#fxd-ename'), sprE = $('#fxd-spr-enemy'), sprP = $('#fxd-spr-player');
@@ -2661,6 +2799,7 @@ function startRunGuarded(dId, dfId) {
 function closeModal() {
   if (G._charSelectOpen) return;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
+  if ($('#fxp-arena')) fxPreviewStop();
   if ($('#fxd-arena')) {
     _fxDbgState.raged = false;
     _fxDbgState.buff = 'none';
@@ -2843,7 +2982,7 @@ function renderHelp() {
     <div class="help-table">
       ${CHAR_IDS.map(cid => { const m = CHAR_CLASS_META[cid]; return row(esc(m.name), esc(m.job)); }).join('')}
     </div>
-    <p class="sub" style="margin:8px 0 0">キャラごとに専用のスキル枠・ビルド・見た目（衣装・染め）を持ちます。</p>
+    <p class="sub" style="margin:8px 0 0">キャラごとに専用のスキル枠・ビルド・見た目（衣装）を持ちます。</p>
   </div>`;
   const _dexN = (() => { try { return { en: dexEnemyGroups().reduce((a, g) => a + (g.list ? g.list.length : 0), 0), it: DEX_STARS.length * 2 + DEX_MYTHICS.length * 2, ach: ACHIEVEMENTS.length }; } catch (e) { return { en: '', it: '', ach: '' }; } })();
   const gachaPanels = `
@@ -2852,7 +2991,7 @@ function renderHelp() {
     <p class="sub" style="margin:0 0 8px">街の「福音のくじ」で、<b>鐘のしずく</b>を使ってくじを引きます（1回3個・10連30個）。景品は見た目だけで、強さには影響しません。</p>
     <div class="help-table">
       ${row('👘 衣装', 'キャラごとの衣装（SR・SSR）。試着すると立ち絵と攻撃モーションを確認できる')}
-      ${row('👗 おまけ装備', '染め・背中・足元・オーラ。キャラの見た目が変わる')}
+      ${row('👗 おまけ装備', '背中・足元・オーラ。キャラの見た目が変わる')}
       ${row('🖼️ 図鑑の飾り', '図鑑・実績画面を飾る額縁')}
       ${row('🏷️ 称号', 'ステータスで名前の横に付けられる二つ名')}
     </div>
@@ -2929,6 +3068,7 @@ function renderAll() {
   }
   const v = G.view;
   document.body.dataset.view = v || 'town';
+  document.body.dataset.fac = G.townView || 'plaza';   // お店に入っているときだけ G・預金を出す（CSS）
   for (const id of ['town', 'dungeon', 'status', 'help']) {
     $('#view-' + id).hidden = id !== v;
     const nb = $('#nav-' + id); if (nb) nb.classList.toggle('on', id === v);

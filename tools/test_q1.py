@@ -313,7 +313,7 @@ with sync_playwright() as pw:
             const ovBattle = document.documentElement.scrollWidth - document.documentElement.clientWidth;
             const btns = [...document.querySelectorAll('.controls .row .btn')];
             const rects = btns.map(b => b.getBoundingClientRect());
-            const navTop = document.querySelector('.nav').getBoundingClientRect().top;
+            const navTop = window.innerHeight;
             const btnsVisible = rects.length === 4 && rects.every(r => r.width > 40 && r.right <= window.innerWidth && r.bottom <= navTop);
             // データタブも確認
             const viewBk = G.view;

@@ -106,13 +106,13 @@ with sync_playwright() as pw:
       R.closeModal(); R.startRun('A', 'novice'); R.receiveItem({ id: 9999, slot: 'weapon', star: 2, rarity: 0, roll: 1, prop: null, props: [], locked: false });
       const d = G.p.dex.drops; G.run = null; R.openDgDrops('A'); const unk1 = document.querySelectorAll('#m-sheet .dd-cell.unk').length, t1 = document.querySelector('#m-sheet').innerText;
       R.openDgDrops('B'); const bUnk = document.querySelectorAll('#m-sheet .dd-cell.unk').length, bAll = document.querySelectorAll('#m-sheet .dd-cell').length;
-      return { btn, unk0, all, unk1, rec: d && d.A && d.A.weapon_2, hasName: t1.includes('鉄の剣'), q: t0.includes('？？？'), bUnk, bAll }; }""")
+      return { btn, unk0, all, unk1, rec: d && d.A && d.A.weapon_2, hasName: t1.includes('樫の杖'), q: t0.includes('？？？'), bUnk, bAll }; }""")
     check('ドロップ一覧: 未入手は？？？・入手すると名前が出る・装備は他のダンジョンでも共通で埋まる', r['btn'] and r['q'] and r['unk0'] == r['all'] and r['unk1'] == r['all'] - 1 and r['rec'] and r['hasName'] and r['bUnk'] == r['bAll'] - 1, r)
     pg.evaluate("() => { __rogue.closeModal(); }")
     # 装備の説明画面
     r = pg.evaluate("""() => { const R = __rogue; G.p.dex.gear = {}; G.p.dex.drops = { A: { weapon_2: true, acc_3: true } }; R.openDgDrops('A');
       const cell = document.querySelector('#m-sheet .dd-cell.tap'); cell.click(); const t = document.querySelector('#m-sheet').innerText;
-      const w = t.includes('鉄の剣') && t.includes('効果のしくみ') && t.includes('コモン') && t.includes('狂気');
+      const w = t.includes('樫の杖') && t.includes('効果のしくみ') && t.includes('コモン') && t.includes('狂気');
       document.querySelector('[data-act="gearInfoClose"]').click(); const back = document.querySelector('#m-sheet').innerText.includes('のドロップ');
       document.querySelector('#m-sheet [data-act="gearInfo"][data-slot="acc"]').click(); const a = document.querySelector('#m-sheet').innerText;
       const ai = a.includes('生命の指輪') && a.includes('上限');
