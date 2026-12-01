@@ -1100,3 +1100,8 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 
 /* v270: 装備説明のレア度名をレア度の色に */
 .gi-tbl .gi-rar{color:var(--rc)}
+
+/* v271: ステータス整理 */
+.set-h{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:700}
+.pwp-more>summary{cursor:pointer;font-size:12px;color:var(--muted);margin:8px 0 4px;list-style:none}
+.pwp-more>summary::before{content:'▸ '}.pwp-more[open]>summary::before{content:'▾ '}

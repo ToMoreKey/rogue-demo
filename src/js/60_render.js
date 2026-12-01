@@ -473,8 +473,8 @@ function renderDungeonSelect() {
         : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}個）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
     </div></article>`;
   })();
-  // タブ: 通常／限定／週課／鐘の巡り／目標（開いたタブの中身だけを出す。直前に開いたタブを覚えている）
-  const DG_TABS = [['normal', '通常'], ['daily', '🔔限定'], ['weekly', '📅週課'], ['cycle', '🔔巡り'], ['goal', '🎯目標']];
+  // タブ: 通常／日替わり／週課／鐘の巡り／目標（開いたタブの中身だけを出す。直前に開いたタブを覚えている）
+  const DG_TABS = [['normal', '⚔️通常'], ['daily', '⏳日替わり'], ['weekly', '📅週課'], ['cycle', cycleOpen(p0) ? '🔁巡り' : '🔁巡り🔒'], ['goal', '🎯目標']];
   const dgTab = DG_TABS.some(t => t[0] === G.dgTab) ? G.dgTab : 'normal';
   const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類">${DG_TABS.map(([k, n]) => `<button class="seg-b ${dgTab === k ? 'on' : ''}" role="tab" aria-selected="${dgTab === k}" data-act="dgTab" data-tab="${k}">${n}${k === 'goal' && learnable.length ? '<i class="dg-dot" aria-label="スキルを習得できます"></i>' : ''}</button>`).join('')}</div>`;
   const goalHtml = (hint + goalCard) || '<div class="panel"><p class="sub" style="margin:0">いまの目標はありません。</p></div>';
@@ -1782,7 +1782,7 @@ function renderStatus() {
     { id: 'gear',    label: '装備',   dot: false },
     { id: 'skill',   label: 'スキル', dot: p.sp > 0 },
     { id: 'mastery', label: '極意',   dot: !!(p.ending && p.sp > 0) },
-    { id: 'data',    label: 'データ', dot: false }
+    { id: 'data',    label: 'データ・設定', dot: false }
   ];
   const tabBarHtml = renderSubTabs(tabs, tab, 'statusTab', 'ステータス項目');
   const powerPanel = (() => {
@@ -1794,14 +1794,14 @@ function renderStatus() {
     return `<div class="panel pwpanel" style="--rc:${rk.color}"><h2>戦闘力</h2>
       <div class="pwp-top"><div class="pwp-num" id="pwp-num">${fmt(pw)}</div><div class="pwp-rank"><span class="pwp-badge">${rk.name}</span><small>${rk.next ? `次のランク「${rk.next.name}」まで あと ${fmt(Math.max(0, rk.next.min - pw))}` : '最高ランクです'}</small></div></div>
       <div class="pwp-bar"><i style="width:${(rk.pct * 100).toFixed(1)}%"></i></div>
+      <details class="pwp-more"><summary>内訳と挑戦先の目安</summary>
       <div class="pwp-mix">${seg(at, '#ff8a6a', '攻撃力')}${seg(df, '#6aa6ff', '防御力')}${seg(hp, '#58c98a', 'HP/8')}${seg(mp, '#b48cff', 'MP/20')}</div>
       <div class="pwp-leg"><span><u style="background:#ff8a6a"></u>攻撃 ${fmt(at)}</span><span><u style="background:#6aa6ff"></u>防御 ${fmt(df)}</span><span><u style="background:#58c98a"></u>HP ${fmt(hp)}</span><span><u style="background:#b48cff"></u>MP ${fmt(mp)}</span></div>
       ${tv ? `<p class="pwp-tg v-${tv.k}">次の挑戦先「ダンジョン${tgt.d.id}・${DIFFS[tgt.i].name}」の目安は <b>${fmt(refPower(tgt.d, tgt.i))}</b>（推奨Lv${tgt.d.rec[tgt.i]}／あなた Lv${p.lv}）　→　<em>${tv.label}</em>${tv.lvLow ? '（Lv不足）' : ''}</p>` : ''}
-      <p class="sub" style="margin:6px 0 0;font-size:11px">戦闘力＝攻撃力＋防御力＋最大HP÷8＋最大MP÷20。Lv・装備・スキル・極意すべての強化が反映されます（目安は標準的な装備での値）。</p></div>`;
+      <p class="sub" style="margin:6px 0 0;font-size:11px">戦闘力＝攻撃力＋防御力＋最大HP÷8＋最大MP÷20。Lv・装備・スキル・極意すべての強化が反映されます（目安は標準的な装備での値）。</p></details></div>`;
   })();
   const heroPanels = `
     ${hintBox('status', '「戦闘力」は今の強さの目安です。装備タブで武器・防具を切り替えると、変化が▲▼で分かります。')}
-    ${powerPanel}
     <div class="panel"><h2>勇者</h2>
       <div class="portrait${tierChanged ? ' changed' : ''}" id="st-portrait">
         <div class="pt-img cos-stage">${skinArt(pSkin, 'width:96px;height:96px')}${cosOverlayHtml(p)}</div>
@@ -1824,6 +1824,7 @@ function renderStatus() {
         <button class="btn primary" data-act="openDex">📖 図鑑${dexNewCount(p) ? ` <span class="dex-new">NEW ${dexNewCount(p)}</span>` : ''}</button>
         <button class="btn" data-act="openAch">🏆 実績</button>
       </div></div>
+    ${powerPanel}
     <div class="panel"><h2>称号（獲得済: ${(p.tower && p.tower.titles ? p.tower.titles.length : 0)} / ${TOWER_TITLES.length}）</h2>
       ${!(p.tower && p.tower.titles && p.tower.titles.length)
         ? '<p class="empty">まだ称号を獲得していません（回廊・図鑑・実績で獲得できます）。</p>'
@@ -1871,9 +1872,9 @@ function renderStatus() {
           <div style="margin-top:8px"><button class="btn small danger" data-act="masteryReset">極意リセット (${fmt(skillResetCost(p))}G)</button></div>`}
     </div>`;
   const dataPanels = `
-    <div class="panel"><h2>データ</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
+    <div class="panel"><h2>データ・設定</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
+      <h3 class="set-h">💾 セーブ・バックアップ</h3>
       ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button>' : ''}
-      <button class="btn small danger" data-act="reset">${G.resetArm ? 'もう一度押すと初期化します' : 'セーブデータを初期化'}</button>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">
@@ -1888,23 +1889,30 @@ function renderStatus() {
         </div>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245" id="sound-panel">
+        <h3 class="set-h">🔊 サウンド</h3>
         ${soundPanelHtml()}
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
+        <h3 class="set-h">🎬 表示</h3>
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
           <button class="btn small ${G.opts.fx !== false ? 'on' : ''}" data-act="fxToggle" aria-pressed="${G.opts.fx !== false}">戦闘エフェクト：${G.opts.fx !== false ? 'ON' : 'OFF'}</button>
         </div>
         <p class="sub" style="margin:6px 0 0;font-size:11px">スキル発動時のエフェクトやボス激昂時の閃光・オーラ表示を切り替えます（ダメージ数字やログは常に表示されます）。</p>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
-        <b>⚙ 自動設定（回復・薬）</b>
+        <h3 class="set-h">⚙ 自動設定（回復・薬）</h3>
         <div class="auto-panel">${autoPanelHtml()}</div>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
+        <h3 class="set-h">📡 プライバシー</h3>
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
           <button class="btn small ${!isAnalyticsOptOut() ? 'on' : ''}" data-act="toggleAnalyticsOptOut" aria-pressed="${!isAnalyticsOptOut()}">匿名の利用状況を送信する：${!isAnalyticsOptOut() ? 'ON' : 'OFF'}</button>
         </div>
         <p class="sub" style="margin:6px 0 0;font-size:11px">進行状況（Lv・到達ダンジョン・プレイ時間など）を1日1回匿名で送信します。名前やセーブデータ等の個人情報は送信しません。</p>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
+        <h3 class="set-h">⚠️ 危険な操作</h3>
+        <button class="btn small danger" data-act="reset">${G.resetArm ? 'もう一度押すと初期化します' : 'セーブデータを初期化'}</button>
       </div></div>`;
   const bodyByTab = { hero: heroPanels, gear: gearPanels, skill: skillPanels, mastery: masteryPanels, data: dataPanels };
   const STH = { hero: ['⚔️', '勇者の状態', '能力・経験・称号'], gear: ['🛡️', '装備', '武器・防具・所持品'], skill: ['📜', 'スキル', '習得と装備の管理'], mastery: ['🏯', '極意', '達成で得られる恒久強化'], data: ['📊', 'データ', '記録・設定・セーブ'] };
@@ -2542,7 +2550,7 @@ function openModal() {
     <h2 class="${cls}" id="m-title">${title}</h2>
     <p class="sub" style="margin:0">${l.daily ? `鐘の試練「${esc(l.daily.theme.name)}」` : l.abyss ? `深淵（難度${l.abyss.lv}）` : `ダンジョン${l.d.id}「${esc(l.d.name)}」（${l.df.name}）`}　到達 ${l.floor} / ${l.floors}F　撃破 ${l.kills}体</p>
     ${l.abyss && l.abyss.mythicDrops && l.abyss.mythicDrops.length ? `<p class="l-r4" style="margin:6px 0;font-weight:700">★ 深淵の主から神話レア装備を獲得！（${l.abyss.mythicDrops.map(it => esc(itemName(it))).join(', ')}）</p>` : ''}
-    ${l.cycle ? l.cycle.lines.map(t => `<p class="l-good" style="margin:4px 0">🔔 巡り${l.cycle.n}：${esc(t)}</p>`).join('') : ''}
+    ${l.cycle ? l.cycle.lines.map(t => `<p class="l-good" style="margin:4px 0">🔁 巡り${l.cycle.n}：${esc(t)}</p>`).join('') : ''}
     ${l.daily && l.daily.weekly ? (l.daily.weeklyLines || []).map(t => `<p class="l-good" style="margin:4px 0">📅 ${esc(t)}</p>`).join('') : ''}
     ${l.tower && l.tower.weeklyLines ? l.tower.weeklyLines.map(t => `<p class="l-good" style="margin:4px 0">📅 週間到達報酬 ${esc(t)}</p>`).join('') : ''}
     ${l.daily && !l.daily.weekly && l.result === 'clear' ? `<p class="l-good" style="margin:4px 0">💧 鐘のしずく +${l.daily.drops}個 獲得！${l.daily.sp ? `　SP +${l.daily.sp}` : ''}${l.daily.chest ? `　宝箱：${esc(itemName(l.daily.chest))}` : ''}</p>` : ''}
@@ -2853,7 +2861,7 @@ function renderHelp() {
     <p class="sub" style="margin:0 0 8px">下のメニューの4つの画面で遊びます。</p>
     <div class="help-table">
       ${row('🏘️ 街', 'HP回復・ショップ・鍛冶屋・銀行・福音のくじ')}
-      ${row('⚔️ ダンジョン', '通常ダンジョン／限定ダンジョン、天蓋の塔、深淵')}
+      ${row('⚔️ ダンジョン', '通常ダンジョン／日替わりダンジョン、天蓋の塔、深淵')}
       ${row('📊 ステータス', 'キャラの強さ・装備・スキル・極意・データ管理')}
       ${row('📖 ヘルプ', 'いま見ているこの画面。いつでも読み返せる')}
     </div>
@@ -2905,8 +2913,8 @@ function renderHelp() {
     </div>
   </div>
   <div class="panel">
-    <h2>🔔 限定ダンジョン「鐘の試練」</h2>
-    <p class="sub" style="margin:0 0 8px">ダンジョンタブの「限定ダンジョン」から挑戦できる、1日限定のダンジョンです。</p>
+    <h2>⏳ 日替わりダンジョン「鐘の試練」</h2>
+    <p class="sub" style="margin:0 0 8px">ダンジョンタブの「日替わりダンジョン」から挑戦できる、1日限定のダンジョンです。</p>
     <div class="help-table">
       ${row('内容', '全10階。敵の強さは自分のレベルに合わせて決まる')}
       ${row('回数', '1日3回まで。日付が変わると回復')}
@@ -3004,7 +3012,7 @@ function renderHelp() {
     <h2>💧 鐘のしずくの集め方</h2>
     <div class="help-table">
       ${row('ログインボーナス', '毎日ログインして受け取る（7日周期）')}
-      ${row('限定ダンジョン', '「鐘の試練」のクリア報酬（1日3回）')}
+      ${row('日替わりダンジョン', '「鐘の試練」のクリア報酬（1日3回）')}
       ${row('初踏破', '各ダンジョンを初めてクリアした難易度（初級〜上級）ごと')}
       ${row('実績・目標', '実績の初達成、「はじめの目標」の達成')}
       ${monetAdsOn() ? row('広告（任意）', 'くじ画面で広告を見ると +1（1日3回まで）。「広告スキップ」を購入すると、広告を見ずに受け取れる') : ''}
