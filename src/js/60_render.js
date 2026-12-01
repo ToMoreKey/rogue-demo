@@ -1639,6 +1639,7 @@ function renderSkillTrees(p) {
     <h2>スキル枠（${esc(cMeta.name)}・${esc(cMeta.job)}）</h2>
     ${buildPanel}
     <p class="sub">SP（全キャラ共通プール）を現在のキャラの枠に割り振ると自動でスキルを習得します。<br>各ツリーは途中から<b>2〜3つのルートに分かれ、1つしか進められません</b>（リセットで選び直せます）。<br>残りSP: <b style="color:var(--accent)">${p.sp}</b></p>
+    ${IS_DEV_BUILD ? '<p style="margin:4px 0"><button class="btn small" data-act="debugSp">テスト用：SPを+100</button></p>' : ''}
     <div class="st-grid">${baseTrees.map(treeCard).join('')}</div>
     ${unlockedEvo.length ? `<div style="margin-top:12px"><p class="sub" style="margin:0 0 8px">── 進化枠（解放済み）──</p><div class="st-grid">${unlockedEvo.map(treeCard).join('')}</div></div>` : ''}
     ${lockedEvo.length ? `<div style="margin-top:12px"><p class="sub" style="margin:0 0 8px">── 進化枠（未解放）──</p><div class="st-grid locked-trees">${lockedEvo.map(treeCard).join('')}</div></div>` : ''}
@@ -2557,7 +2558,7 @@ function renderFxPreviewCtrl() {
 function openSkillPreviewModal(id) {
   const s = SK[id]; if (!s) return;
   fxPreviewStop();
-  _fxPv.id = id; _fxPv.loop = false; _fxPv.enemy = 'mob';
+  _fxPv.id = id; _fxPv.loop = true; _fxPv.enemy = 'mob';
   const p = G.p, learned = !!(p && p.skills && p.skills[id]);
   const kinds = { atk: '攻撃', buff: '強化', heal: '回復' };
   const rmNote = isReducedMotion() ? '<p class="sub" style="margin:4px 0 0;font-size:11px">※「視差効果を減らす」設定のため、簡易表示です。</p>' : '';

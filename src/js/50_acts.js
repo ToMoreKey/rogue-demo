@@ -388,6 +388,11 @@ const ACTS = {
     }
     save(); toast(`テスト用装備を追加（武器${cnt.weapon}・防具${cnt.armor}・アクセ${cnt.acc}）`); renderAll();
   },
+  // テスト用: スキル習得の確認用にSPを+100（テスト版のみ）
+  debugSp() {
+    if (!IS_DEV_BUILD) return;
+    G.p.sp = (G.p.sp || 0) + 100; save(); toast('テスト用：SPを+100しました'); renderAll();
+  },
   skillPreview(d) { if (d && d.id && SK[d.id]) openSkillPreviewModal(d.id); },
   fxpReplay() { fxPreviewPlay(); },
   fxpLoop() { _fxPv.loop = !_fxPv.loop; if (!_fxPv.loop) clearTimeout(_fxPv.tLoop); else fxPreviewPlay(); renderFxPreviewCtrl(); },
