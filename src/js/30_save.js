@@ -145,6 +145,7 @@ function save(milestone) {
   if (G._saveBlocked || G._staleTab) return;   // 破損データ保護中／別タブが新しい間は書き込まない
   let raw = null;
   try {
+    stashGear(G.p);
     raw = JSON.stringify({ v: SAVE_VERSION, p: G.p, opts: G.opts, sel: G.sel, shopSel: G.shopSel, autoSellRarity: G.autoSellRarity });
     localStorage.setItem(SAVE_KEY, raw);
     if (G._saveErr) setSaveWarn(null);
@@ -308,6 +309,19 @@ function load() {
       }
     }
     p.routeNotice = routeRefund;
+    {   // キャラ別の武器・防具（旧セーブは他キャラの分が無い → 今のキャラが引き継ぎ、他は★1の初期装備）
+      const cidA = p.skin; let any = false;
+      for (const k of CHAR_IDS) {
+        const sg = s.chars && s.chars[k] && s.chars[k].gear;
+        if (k === cidA || !sg || typeof sg !== 'object') continue;
+        any = true;
+        const w = cleanItem(sg.weapon), a = cleanItem(sg.armor);
+        p.chars[k].gear = { weapon: w && w.slot === 'weapon' ? w : null, armor: a && a.slot === 'armor' ? a : null,
+          bag: Array.isArray(sg.bag) ? sg.bag.map(cleanItem).filter(x => x && x.slot !== 'acc').slice(0, p.bagCap) : [] };
+      }
+      p.gearOwner = null; p.accPool = [];
+      p.gearNotice = !any && ((Number(s.lv) || 1) > 1 || !!(s.stats && Number(s.stats.runs) > 0));
+    }
     syncActiveCharState(p);
     p.charms = num(s.charms, 0, 0, SMITH_RULE.charmMax);
     p.charClear = {};

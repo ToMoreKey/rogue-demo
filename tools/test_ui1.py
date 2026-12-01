@@ -92,7 +92,7 @@ with sync_playwright() as pw:
         ('data', 'データ')
     ]
     exact_match = (len(all_hs) == 12 and all(
-        any(h.startswith(pref) for h in tab_headings[t]) for t, pref in expected_prefixes
+        any(pref in h for h in tab_headings[t]) for t, pref in expected_prefixes
     ))
     check('基準2_全12パネルが欠落・重複なく5タブに割り当て', exact_match, tab_headings)
 

@@ -4,6 +4,7 @@ const TUT_SAVE_KEY = 'rogue_tut_done_v1';
 // スキルツリーがルート式になったとき、旧セーブで戻したSPがあれば一度だけ知らせる
 function routeNoticeShow() {
   const p = G.p; if (!p || G.headless) return;
+  if (p.gearNotice) { p.gearNotice = false; setTimeout(() => toast('武器・防具がキャラごとになりました。今のキャラが持ち物を引き継ぎ、ほかのキャラは★1の初期装備からです'), 1200); }
   if (p.dyeNotice) { const d = p.dyeNotice; p.dyeNotice = 0; setTimeout(() => toast(`髪染めを廃止しました。持っていた ${d} 種を、しずく ${d * GACHA_CFG.costSingle} にして返却しました`), 2500); }
   if (!p.routeNotice) return;
   const n = p.routeNotice; p.routeNotice = 0;

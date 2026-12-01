@@ -1464,7 +1464,7 @@ function gearSlotPanels(p) {
   const slotBtn = (s, ic, nm) => { const it = s === 'acc' ? null : p[s]; return `<button class="gs-btn${slot === s ? ' on' : ''}" data-act="gearSlot" data-slot="${s}" aria-pressed="${slot === s}"><span class="gs-ic">${ic}</span><span class="gs-nm">${nm}</span><small>${s === 'acc' ? (accList(p).length + ' / ' + ACC_SLOTS + ' 装備中') : it ? esc(itemName(it)) : '装備なし'}</small></button>`; };
   const cands = p.bag.filter(it => it.slot === slot).sort((a, b) => gearScore(b) - gearScore(a));
   const other = p.bag.filter(it => it.slot !== slot).length, nm0 = isA ? 'アクセサリー' : isW ? '武器' : '防具';
-  const eqPanel = `<div class="panel"><h2>装備</h2>
+  const eqPanel = `<div class="panel"><h2>${esc((CHAR_SKINS.find(x => x.id === p.skin) || {}).name || '勇者')}の装備</h2>
       <div class="gs-row" role="group" aria-label="装備の種類">${slotBtn('weapon', '⚔️', '武器')}${slotBtn('armor', '🛡️', '防具')}${slotBtn('acc', '💍', 'アクセ')}</div>
       ${isA ? `<p class="slot-t" style="margin-top:12px">いま装備中のアクセサリー（${ACC_SLOTS}枠）</p><p class="sub" style="margin:0 0 6px">獲得EXP・ゴールド・ドロップ率は重複せず、効果の高い1個だけ有効（最大+20%）。EXP・ゴールドは極意との合計で最大1.5倍。</p>${(() => { const b = accBonus(p), t = ['hp:最大HP', 'mp:最大MP', 'gold:ゴールド', 'exp:EXP', 'drop:装備ドロップ率'].map(s => s.split(':')).filter(([k]) => b[k] > 0).map(([k, n]) => `${n} +${Math.round(b[k] * 1000) / 10}%`); return `<p class="sub" style="margin:0 0 6px">効果の合計：${t.length ? t.join('／') : 'なし'}</p>`; })()}${[0, 1].map(i => `<div class="cur-eq"><p class="sub" style="margin:6px 0 2px">枠${i + 1}</p>${p.accs[i] ? itemCard(p.accs[i], { showRec: false }) + `<div class="it-act"><button class="btn small" data-act="unequipAcc" data-si="${i}">はずす</button></div>` : '<p class="empty">装備なし</p>'}</div>`).join('')}`
       : `<p class="slot-t" style="margin-top:12px">いま装備中の${isW ? '武器' : '防具'}</p>
@@ -1475,7 +1475,7 @@ function gearSlotPanels(p) {
         <button class="btn small ${G.opts.autoEquip ? 'on' : ''}" data-act="autoEquipToggle" aria-pressed="${G.opts.autoEquip}">拾った装備を自動で装備（通常はOFF）：${G.opts.autoEquip ? 'ON' : 'OFF'}</button>
       </div></div>`;
   const bagPanel = `<div class="panel"><h2>バッグ <span class="sub" style="font-size:13px">${p.bag.length} / ${p.bagCap || BAG_CAP}</span></h2>
-      <p class="sub" style="margin:0 0 10px">「${nm0}」の切り替え候補です（強い順）。ロックすると売却・自動売却から除外できます。</p>
+      <p class="sub" style="margin:0 0 10px">「${nm0}」の切り替え候補です（強い順）。武器・防具はキャラごと、アクセサリーは全キャラ共通です。ロックすると売却・自動売却から除外できます。</p>
       ${(p.bagCap || BAG_CAP) < MAX_BAG_CAP ? `<div class="row" style="margin-bottom:10px"><button class="btn small" data-act="expandBag" ${p.gold >= bagExpandCost(p.bagCap || BAG_CAP) ? '' : 'disabled'}>バッグ拡張 +10枠（${fmt(bagExpandCost(p.bagCap || BAG_CAP))}G）</button></div>` : ''}
       ${cands.length ? `<div class="items">${cands.map(it => `<div class="swap-card">${itemCard(it, { showRec: false, actions: false, statDelta: swapStatDelta(it) })}${swapCmpHtml(it)}<div class="it-act">${isA ? accEquipBtns(it) : `<button class="btn small primary" data-act="equip" data-id="${it.id}">この${isW ? '武器' : '防具'}に切り替える</button>`}<button class="btn small ${it.locked ? 'on' : ''}" data-act="lock" data-id="${it.id}" aria-pressed="${!!it.locked}">${it.locked ? '🔒 ロック中' : 'ロック'}</button></div></div>`).join('')}</div>` : `<p class="empty">切り替えられる${nm0}はバッグにありません。</p>`}
       ${other ? `<p class="sub" style="margin:10px 0 0">ほかの種類の装備が ${other}個 あります。上のボタンで切り替えて確認できます。</p>` : ''}</div>`;

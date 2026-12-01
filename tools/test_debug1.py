@@ -193,7 +193,7 @@ with sync_playwright() as pw:
         const R = window.__rogue;
         R.setHeadless(true); R.noTimer(true);
         G.p = R.newPlayer(); G.p.gold = 999999;
-        const w1 = R.mkItem ? null : R.genItem(R.DIFFS[0], false, 'weapon', 5, 1);
+        const w1 = R.genItem(R.DIFFS[0], false, 'weapon', 5, 1);
         w1.locked = true;
         G.p.bag = [w1];
         const lenBefore = G.p.bag.length;

@@ -324,7 +324,7 @@ function runEvent() {
       addLog(`【${run.floor}F】回復の泉だ。HPとMPが全回復した！`, 'l-good');
     }
   } else {
-    const pool = allGear(p);
+    const pool = activeGear(p);
     addLog(`【${run.floor}F】鍛冶屋の祝福を受けた。`, 'l-good');
     if (!pool.length) addLog('強化できる装備がなかった。', 'l-sys');
     else {
@@ -1019,7 +1019,7 @@ function smithChance(it) {
 }
 function smithUpgrade(id) {
   const p = G.p;
-  const it = allGear(p).find(x => x.id === Number(id));
+  const it = activeGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   if (it.star >= SMITH_MAX_STAR) { toast('これ以上強化できません'); return; }
   const cost = smithCost(it);
@@ -1058,7 +1058,7 @@ function smithUpgrade(id) {
 // 品質リロール: 品質（0.50〜1.00）を振り直す。結果はそのまま反映される（下がることもある）。武器・防具のみ
 function smithRerollQuality(id) {
   const p = G.p;
-  const it = allGear(p).find(x => x.id === Number(id));
+  const it = activeGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   if (it.slot === 'acc') { toast('アクセサリーは振り直せません'); return; }
   const cost = rerollQualityCost(it);
@@ -1074,7 +1074,7 @@ function smithRerollQuality(id) {
 }
 function smithReforge(id) {
   const p = G.p;
-  const it = allGear(p).find(x => x.id === Number(id));
+  const it = activeGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   const isMythic9 = it.rarity === 4 && it.star === 9;
   if (it.slot === 'acc') { toast('アクセサリーは再鍛造できません'); return; }

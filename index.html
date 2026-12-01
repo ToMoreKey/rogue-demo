@@ -1214,7 +1214,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v261';
+const APP_VERSION = 'rogue-v263';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -3835,7 +3835,18 @@ const propMeta = (slot, k) => (slot === 'armor' ? ARMOR_PROPS[k] : slot === 'acc
 // ---- アクセサリー ----
 const accVal = it => !it || it.slot !== 'acc' || !ACC_KINDS[it.kind] ? 0 : ACC_KINDS[it.kind].base[it.star - 1] / 100 * ACC_RMULT[it.rarity] * it.roll * itemProps(it).reduce((m, k) => m * ((ACC_PROPS[k] && ACC_PROPS[k].mult) || 1), 1);
 const accList = p => (p && Array.isArray(p.accs) ? p.accs : []).filter(Boolean);
-const allGear = p => [p.weapon, p.armor, ...(Array.isArray(p.accs) ? p.accs : []), ...p.bag].filter(Boolean);
+// 今のキャラの装備・バッグ（バッグには全キャラ共通のアクセ品も含む）
+const activeGear = p => [p.weapon, p.armor, ...(Array.isArray(p.accs) ? p.accs : []), ...p.bag].filter(Boolean);
+// 全キャラ分（図鑑・実績・セーブ検査用）
+const allGear = p => {
+  const out = activeGear(p);
+  if (p.chars) for (const k of Object.keys(p.chars)) {
+    const g = p.chars[k] && p.chars[k].gear;
+    if (!g || k === p.gearOwner) continue;
+    out.push(g.weapon, g.armor, ...(Array.isArray(g.bag) ? g.bag : []));
+  }
+  return out.filter(Boolean);
+};
 const ACC_NOSTACK = ['gold', 'exp', 'drop'];
 const TOTAL_BONUS_CAP = 1.5;   // 経験値・ゴールドの恒常ボーナス（極意×アクセサリー）の合計上限（1.5倍）
 function accBonus(p) {
@@ -3960,6 +3971,43 @@ const BUILD_MAX = 3;
 const BUILD_BOOK_PRICES = [5000, 60000];   // 1冊目は安め・2冊目から高め（暫定）
 function buildCount(p) { return 1 + Math.max(0, Math.min(BUILD_MAX - 1, (p && p.buildSlots) | 0)); }
 function spentSp(pts) { let n = 0; for (const v of Object.values(pts || {})) n += Number(v) || 0; return n; }
+// ---- キャラ別の武器・防具 ----
+// p.weapon / p.armor / p.bag は「今のキャラの分」。p.bag には全キャラ共通のアクセ品（p.accPool）も混ぜて持つ。
+// 他キャラの分は p.chars[cid].gear = { weapon, armor, bag }。p.gearOwner = いま p.weapon 等が指しているキャラ。
+function starterGear(p) {
+  return { weapon: mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 }), armor: mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 }), bag: [] };
+}
+function stashGear(p) {
+  const o = p && p.gearOwner;
+  if (!o || !p.chars || !p.chars[o]) return;
+  const bag = Array.isArray(p.bag) ? p.bag.filter(Boolean) : [];
+  p.chars[o].gear = { weapon: p.weapon, armor: p.armor, bag: bag.filter(x => x.slot !== 'acc') };
+  p.accPool = bag.filter(x => x.slot === 'acc');
+}
+function switchGear(p, cid) {
+  if (!p.chars || !p.chars[cid]) return;
+  if (!p.gearOwner || !p.chars[p.gearOwner]) {
+    // 初回（旧セーブ・新規）: いまの p.weapon 等を cid のものにする
+    const bag = Array.isArray(p.bag) ? p.bag.filter(Boolean) : [];
+    p.chars[cid].gear = { weapon: p.weapon, armor: p.armor, bag: bag.filter(x => x.slot !== 'acc') };
+    p.accPool = bag.filter(x => x.slot === 'acc');
+    p.gearOwner = cid;
+  } else if (p.gearOwner !== cid) stashGear(p);
+  for (const k of CHAR_IDS) {
+    const g = p.chars[k].gear;
+    if (!g || typeof g !== 'object') p.chars[k].gear = starterGear(p);
+    else {
+      if (!g.weapon || g.weapon.slot !== 'weapon') g.weapon = mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 });
+      if (!g.armor || g.armor.slot !== 'armor') g.armor = mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 });
+      if (!Array.isArray(g.bag)) g.bag = [];
+    }
+  }
+  if (p.gearOwner !== cid || !Array.isArray(p.accPool)) {
+    if (!Array.isArray(p.accPool)) p.accPool = [];
+    const g = p.chars[cid].gear;
+    p.weapon = g.weapon; p.armor = g.armor; p.bag = [...g.bag, ...p.accPool]; p.gearOwner = cid;
+  }
+}
 function syncActiveCharState(p) {
   if (!p) return;
   const cid = (p.skin && CHAR_TREES[p.skin]) ? p.skin : 'ruby';
@@ -3995,6 +4043,7 @@ function syncActiveCharState(p) {
       b.equippedSkills = eq.map(x => (x && SK[x]) ? x : null);
     }
   }
+  switchGear(p, cid);
   const active = p.chars[cid];
   p.skillPts = active.skillPts;
   p.equippedSkills = active.equippedSkills;
@@ -4022,6 +4071,7 @@ function newPlayer() {
   const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, charms: 0, charClear: {}, weekly: {}, cycle: { sel: 0, marks: 0, clr: {}, bought: {} }, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
   p.weapon = mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 });
   p.armor = mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 });
+  switchGear(p, p.skin);   // 全キャラの初期装備を用意
   p.hp = maxHp(p); p.mp = maxMp(p);
   return p;
 }
@@ -4264,6 +4314,7 @@ function save(milestone) {
   if (G._saveBlocked || G._staleTab) return;   // 破損データ保護中／別タブが新しい間は書き込まない
   let raw = null;
   try {
+    stashGear(G.p);
     raw = JSON.stringify({ v: SAVE_VERSION, p: G.p, opts: G.opts, sel: G.sel, shopSel: G.shopSel, autoSellRarity: G.autoSellRarity });
     localStorage.setItem(SAVE_KEY, raw);
     if (G._saveErr) setSaveWarn(null);
@@ -4427,6 +4478,19 @@ function load() {
       }
     }
     p.routeNotice = routeRefund;
+    {   // キャラ別の武器・防具（旧セーブは他キャラの分が無い → 今のキャラが引き継ぎ、他は★1の初期装備）
+      const cidA = p.skin; let any = false;
+      for (const k of CHAR_IDS) {
+        const sg = s.chars && s.chars[k] && s.chars[k].gear;
+        if (k === cidA || !sg || typeof sg !== 'object') continue;
+        any = true;
+        const w = cleanItem(sg.weapon), a = cleanItem(sg.armor);
+        p.chars[k].gear = { weapon: w && w.slot === 'weapon' ? w : null, armor: a && a.slot === 'armor' ? a : null,
+          bag: Array.isArray(sg.bag) ? sg.bag.map(cleanItem).filter(x => x && x.slot !== 'acc').slice(0, p.bagCap) : [] };
+      }
+      p.gearOwner = null; p.accPool = [];
+      p.gearNotice = !any && ((Number(s.lv) || 1) > 1 || !!(s.stats && Number(s.stats.runs) > 0));
+    }
     syncActiveCharState(p);
     p.charms = num(s.charms, 0, 0, SMITH_RULE.charmMax);
     p.charClear = {};
@@ -4549,6 +4613,7 @@ function buildSavePayload() {
   let raw = null;
   try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
   if (!raw) {
+    stashGear(G.p);
     raw = JSON.stringify({ v: SAVE_VERSION, p: G.p, opts: G.opts, sel: G.sel, shopSel: G.shopSel, autoSellRarity: G.autoSellRarity });
   }
   let sv = SAVE_VERSION;
@@ -5772,7 +5837,7 @@ function runEvent() {
       addLog(`【${run.floor}F】回復の泉だ。HPとMPが全回復した！`, 'l-good');
     }
   } else {
-    const pool = allGear(p);
+    const pool = activeGear(p);
     addLog(`【${run.floor}F】鍛冶屋の祝福を受けた。`, 'l-good');
     if (!pool.length) addLog('強化できる装備がなかった。', 'l-sys');
     else {
@@ -6467,7 +6532,7 @@ function smithChance(it) {
 }
 function smithUpgrade(id) {
   const p = G.p;
-  const it = allGear(p).find(x => x.id === Number(id));
+  const it = activeGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   if (it.star >= SMITH_MAX_STAR) { toast('これ以上強化できません'); return; }
   const cost = smithCost(it);
@@ -6506,7 +6571,7 @@ function smithUpgrade(id) {
 // 品質リロール: 品質（0.50〜1.00）を振り直す。結果はそのまま反映される（下がることもある）。武器・防具のみ
 function smithRerollQuality(id) {
   const p = G.p;
-  const it = allGear(p).find(x => x.id === Number(id));
+  const it = activeGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   if (it.slot === 'acc') { toast('アクセサリーは振り直せません'); return; }
   const cost = rerollQualityCost(it);
@@ -6522,7 +6587,7 @@ function smithRerollQuality(id) {
 }
 function smithReforge(id) {
   const p = G.p;
-  const it = allGear(p).find(x => x.id === Number(id));
+  const it = activeGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   const isMythic9 = it.rarity === 4 && it.star === 9;
   if (it.slot === 'acc') { toast('アクセサリーは再鍛造できません'); return; }
@@ -9031,7 +9096,7 @@ function gearSlotPanels(p) {
   const slotBtn = (s, ic, nm) => { const it = s === 'acc' ? null : p[s]; return `<button class="gs-btn${slot === s ? ' on' : ''}" data-act="gearSlot" data-slot="${s}" aria-pressed="${slot === s}"><span class="gs-ic">${ic}</span><span class="gs-nm">${nm}</span><small>${s === 'acc' ? (accList(p).length + ' / ' + ACC_SLOTS + ' 装備中') : it ? esc(itemName(it)) : '装備なし'}</small></button>`; };
   const cands = p.bag.filter(it => it.slot === slot).sort((a, b) => gearScore(b) - gearScore(a));
   const other = p.bag.filter(it => it.slot !== slot).length, nm0 = isA ? 'アクセサリー' : isW ? '武器' : '防具';
-  const eqPanel = `<div class="panel"><h2>装備</h2>
+  const eqPanel = `<div class="panel"><h2>${esc((CHAR_SKINS.find(x => x.id === p.skin) || {}).name || '勇者')}の装備</h2>
       <div class="gs-row" role="group" aria-label="装備の種類">${slotBtn('weapon', '⚔️', '武器')}${slotBtn('armor', '🛡️', '防具')}${slotBtn('acc', '💍', 'アクセ')}</div>
       ${isA ? `<p class="slot-t" style="margin-top:12px">いま装備中のアクセサリー（${ACC_SLOTS}枠）</p><p class="sub" style="margin:0 0 6px">獲得EXP・ゴールド・ドロップ率は重複せず、効果の高い1個だけ有効（最大+20%）。EXP・ゴールドは極意との合計で最大1.5倍。</p>${(() => { const b = accBonus(p), t = ['hp:最大HP', 'mp:最大MP', 'gold:ゴールド', 'exp:EXP', 'drop:装備ドロップ率'].map(s => s.split(':')).filter(([k]) => b[k] > 0).map(([k, n]) => `${n} +${Math.round(b[k] * 1000) / 10}%`); return `<p class="sub" style="margin:0 0 6px">効果の合計：${t.length ? t.join('／') : 'なし'}</p>`; })()}${[0, 1].map(i => `<div class="cur-eq"><p class="sub" style="margin:6px 0 2px">枠${i + 1}</p>${p.accs[i] ? itemCard(p.accs[i], { showRec: false }) + `<div class="it-act"><button class="btn small" data-act="unequipAcc" data-si="${i}">はずす</button></div>` : '<p class="empty">装備なし</p>'}</div>`).join('')}`
       : `<p class="slot-t" style="margin-top:12px">いま装備中の${isW ? '武器' : '防具'}</p>
@@ -9042,7 +9107,7 @@ function gearSlotPanels(p) {
         <button class="btn small ${G.opts.autoEquip ? 'on' : ''}" data-act="autoEquipToggle" aria-pressed="${G.opts.autoEquip}">拾った装備を自動で装備（通常はOFF）：${G.opts.autoEquip ? 'ON' : 'OFF'}</button>
       </div></div>`;
   const bagPanel = `<div class="panel"><h2>バッグ <span class="sub" style="font-size:13px">${p.bag.length} / ${p.bagCap || BAG_CAP}</span></h2>
-      <p class="sub" style="margin:0 0 10px">「${nm0}」の切り替え候補です（強い順）。ロックすると売却・自動売却から除外できます。</p>
+      <p class="sub" style="margin:0 0 10px">「${nm0}」の切り替え候補です（強い順）。武器・防具はキャラごと、アクセサリーは全キャラ共通です。ロックすると売却・自動売却から除外できます。</p>
       ${(p.bagCap || BAG_CAP) < MAX_BAG_CAP ? `<div class="row" style="margin-bottom:10px"><button class="btn small" data-act="expandBag" ${p.gold >= bagExpandCost(p.bagCap || BAG_CAP) ? '' : 'disabled'}>バッグ拡張 +10枠（${fmt(bagExpandCost(p.bagCap || BAG_CAP))}G）</button></div>` : ''}
       ${cands.length ? `<div class="items">${cands.map(it => `<div class="swap-card">${itemCard(it, { showRec: false, actions: false, statDelta: swapStatDelta(it) })}${swapCmpHtml(it)}<div class="it-act">${isA ? accEquipBtns(it) : `<button class="btn small primary" data-act="equip" data-id="${it.id}">この${isW ? '武器' : '防具'}に切り替える</button>`}<button class="btn small ${it.locked ? 'on' : ''}" data-act="lock" data-id="${it.id}" aria-pressed="${!!it.locked}">${it.locked ? '🔒 ロック中' : 'ロック'}</button></div></div>`).join('')}</div>` : `<p class="empty">切り替えられる${nm0}はバッグにありません。</p>`}
       ${other ? `<p class="sub" style="margin:10px 0 0">ほかの種類の装備が ${other}個 あります。上のボタンで切り替えて確認できます。</p>` : ''}</div>`;
@@ -12794,6 +12859,7 @@ const TUT_SAVE_KEY = 'rogue_tut_done_v1';
 // スキルツリーがルート式になったとき、旧セーブで戻したSPがあれば一度だけ知らせる
 function routeNoticeShow() {
   const p = G.p; if (!p || G.headless) return;
+  if (p.gearNotice) { p.gearNotice = false; setTimeout(() => toast('武器・防具がキャラごとになりました。今のキャラが持ち物を引き継ぎ、ほかのキャラは★1の初期装備からです'), 1200); }
   if (p.dyeNotice) { const d = p.dyeNotice; p.dyeNotice = 0; setTimeout(() => toast(`髪染めを廃止しました。持っていた ${d} 種を、しずく ${d * GACHA_CFG.costSingle} にして返却しました`), 2500); }
   if (!p.routeNotice) return;
   const n = p.routeNotice; p.routeNotice = 0;
@@ -13135,6 +13201,7 @@ function boot() {
 window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
+  stashGear, switchGear, activeGear, starterGear, mkItem,
   checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,

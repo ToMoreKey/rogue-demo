@@ -104,7 +104,18 @@ const propMeta = (slot, k) => (slot === 'armor' ? ARMOR_PROPS[k] : slot === 'acc
 // ---- アクセサリー ----
 const accVal = it => !it || it.slot !== 'acc' || !ACC_KINDS[it.kind] ? 0 : ACC_KINDS[it.kind].base[it.star - 1] / 100 * ACC_RMULT[it.rarity] * it.roll * itemProps(it).reduce((m, k) => m * ((ACC_PROPS[k] && ACC_PROPS[k].mult) || 1), 1);
 const accList = p => (p && Array.isArray(p.accs) ? p.accs : []).filter(Boolean);
-const allGear = p => [p.weapon, p.armor, ...(Array.isArray(p.accs) ? p.accs : []), ...p.bag].filter(Boolean);
+// 今のキャラの装備・バッグ（バッグには全キャラ共通のアクセ品も含む）
+const activeGear = p => [p.weapon, p.armor, ...(Array.isArray(p.accs) ? p.accs : []), ...p.bag].filter(Boolean);
+// 全キャラ分（図鑑・実績・セーブ検査用）
+const allGear = p => {
+  const out = activeGear(p);
+  if (p.chars) for (const k of Object.keys(p.chars)) {
+    const g = p.chars[k] && p.chars[k].gear;
+    if (!g || k === p.gearOwner) continue;
+    out.push(g.weapon, g.armor, ...(Array.isArray(g.bag) ? g.bag : []));
+  }
+  return out.filter(Boolean);
+};
 const ACC_NOSTACK = ['gold', 'exp', 'drop'];
 const TOTAL_BONUS_CAP = 1.5;   // 経験値・ゴールドの恒常ボーナス（極意×アクセサリー）の合計上限（1.5倍）
 function accBonus(p) {
@@ -229,6 +240,43 @@ const BUILD_MAX = 3;
 const BUILD_BOOK_PRICES = [5000, 60000];   // 1冊目は安め・2冊目から高め（暫定）
 function buildCount(p) { return 1 + Math.max(0, Math.min(BUILD_MAX - 1, (p && p.buildSlots) | 0)); }
 function spentSp(pts) { let n = 0; for (const v of Object.values(pts || {})) n += Number(v) || 0; return n; }
+// ---- キャラ別の武器・防具 ----
+// p.weapon / p.armor / p.bag は「今のキャラの分」。p.bag には全キャラ共通のアクセ品（p.accPool）も混ぜて持つ。
+// 他キャラの分は p.chars[cid].gear = { weapon, armor, bag }。p.gearOwner = いま p.weapon 等が指しているキャラ。
+function starterGear(p) {
+  return { weapon: mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 }), armor: mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 }), bag: [] };
+}
+function stashGear(p) {
+  const o = p && p.gearOwner;
+  if (!o || !p.chars || !p.chars[o]) return;
+  const bag = Array.isArray(p.bag) ? p.bag.filter(Boolean) : [];
+  p.chars[o].gear = { weapon: p.weapon, armor: p.armor, bag: bag.filter(x => x.slot !== 'acc') };
+  p.accPool = bag.filter(x => x.slot === 'acc');
+}
+function switchGear(p, cid) {
+  if (!p.chars || !p.chars[cid]) return;
+  if (!p.gearOwner || !p.chars[p.gearOwner]) {
+    // 初回（旧セーブ・新規）: いまの p.weapon 等を cid のものにする
+    const bag = Array.isArray(p.bag) ? p.bag.filter(Boolean) : [];
+    p.chars[cid].gear = { weapon: p.weapon, armor: p.armor, bag: bag.filter(x => x.slot !== 'acc') };
+    p.accPool = bag.filter(x => x.slot === 'acc');
+    p.gearOwner = cid;
+  } else if (p.gearOwner !== cid) stashGear(p);
+  for (const k of CHAR_IDS) {
+    const g = p.chars[k].gear;
+    if (!g || typeof g !== 'object') p.chars[k].gear = starterGear(p);
+    else {
+      if (!g.weapon || g.weapon.slot !== 'weapon') g.weapon = mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 });
+      if (!g.armor || g.armor.slot !== 'armor') g.armor = mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 });
+      if (!Array.isArray(g.bag)) g.bag = [];
+    }
+  }
+  if (p.gearOwner !== cid || !Array.isArray(p.accPool)) {
+    if (!Array.isArray(p.accPool)) p.accPool = [];
+    const g = p.chars[cid].gear;
+    p.weapon = g.weapon; p.armor = g.armor; p.bag = [...g.bag, ...p.accPool]; p.gearOwner = cid;
+  }
+}
 function syncActiveCharState(p) {
   if (!p) return;
   const cid = (p.skin && CHAR_TREES[p.skin]) ? p.skin : 'ruby';
@@ -264,6 +312,7 @@ function syncActiveCharState(p) {
       b.equippedSkills = eq.map(x => (x && SK[x]) ? x : null);
     }
   }
+  switchGear(p, cid);
   const active = p.chars[cid];
   p.skillPts = active.skillPts;
   p.equippedSkills = active.equippedSkills;
@@ -291,6 +340,7 @@ function newPlayer() {
   const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, charms: 0, charClear: {}, weekly: {}, cycle: { sel: 0, marks: 0, clr: {}, bought: {} }, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
   p.weapon = mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 });
   p.armor = mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 });
+  switchGear(p, p.skin);   // 全キャラの初期装備を用意
   p.hp = maxHp(p); p.mp = maxMp(p);
   return p;
 }
