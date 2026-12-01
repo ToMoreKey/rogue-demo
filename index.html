@@ -1094,6 +1094,10 @@ body[data-run="1"] .hud{display:none}
 body[data-run="1"] #arena .fighter .spr{width:min(100%,148px)}
 @media (max-width:420px){body[data-run="1"] #arena .fighter .spr{width:min(100%,128px)}}
 @media (max-height:700px){body[data-run="1"] #arena .fighter .spr{width:min(100%,72px)}}
+/* v261: 戦闘枠の中身を約1ゲージ分下げる（高さは変えない）。バフ表示は最下部に重ねる */
+body[data-run="1"] #arena{padding-top:34px;padding-bottom:20px}
+body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;margin:0;min-height:0}
+@media (max-height:700px){body[data-run="1"] #arena{padding-top:8px;padding-bottom:8px}body[data-run="1"] #arena .b-status{bottom:0}}
 </style>
 
 <div id="app" class="wrap">
@@ -1210,7 +1214,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v260';
+const APP_VERSION = 'rogue-v261';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
