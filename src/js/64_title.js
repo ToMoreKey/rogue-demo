@@ -9,6 +9,13 @@ function titleSkip() {
   try { if (navigator.webdriver) return true; } catch (e) {}
   return /[?&]notitle\b/.test(location.search);
 }
+// 新規プレイ（チュートリアル未完了）で未視聴なら、タイトルの後にプロローグを再生する
+function maybePrologue() {
+  const p = G.p;
+  if (!STORY.PRO || storySkip() || !p || storySeen(p, 'PRO')) return;
+  if (!(G.tutorial && !G.tutorial.done && G.tutorial.step === 0)) return;
+  setTimeout(() => { if (!G._storyUp && !storySeen(G.p, 'PRO')) playStory('PRO'); }, 300);
+}
 function showTitle(force) {
   if ((!force && titleSkip()) || document.getElementById('title-screen')) return;
   const p = G.p;
@@ -44,7 +51,7 @@ function showTitle(force) {
     G._titleUp = false;
     Sound.play('bell');
     el.classList.add('out');
-    setTimeout(() => { el.remove(); try { renderAll(); } catch (e) {} setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 500); }, isReducedMotion() ? 0 : 450);
+    setTimeout(() => { el.remove(); try { renderAll(); } catch (e) {} try { maybePrologue(); } catch (e) {} setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 500); }, isReducedMotion() ? 0 : 450);
   };
   el.addEventListener('click', e => { if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } if (e.target.closest('#ttl-gear')) { e.stopPropagation(); showOptions(); return; } close(); });
   el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit' || e.target.id === 'ttl-gear') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });

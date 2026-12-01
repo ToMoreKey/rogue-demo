@@ -71,6 +71,17 @@ function playStory(id, opts) {
     const sp = line.sp, name = sp === 'hero' ? heroMeta.name : (sp === 'narr' ? '' : STORY_NAMES[sp] || '');
     $s('#stv-name').textContent = name; $s('#stv-name').style.visibility = name ? 'visible' : 'hidden';
     el.dataset.sp = sp;
+    el.classList.toggle('omen', !!line.omen);   // 災いの場面: 赤く暗転して強調
+    if (line.omen && !instant() && !el.classList.contains('omen-hit')) { el.classList.add('omen-hit'); setTimeout(() => el.classList.remove('omen-hit'), 700); }
+    if (line.bg) {   // 行ごとの背景切り替え（フェード）
+      const bgEl = $s('.stv-bg'), uri = sceneUri(line.bg);
+      if (bgEl && bgEl.dataset.bg !== line.bg) {
+        bgEl.dataset.bg = line.bg;
+        const setBg = () => { bgEl.style.background = ''; bgEl.style.backgroundImage = uri; };   // 最初の背景(none)は background 一括指定なので、一旦消してから画像を指定
+        if (instant()) setBg();
+        else { bgEl.style.opacity = '0'; setTimeout(() => { setBg(); bgEl.style.opacity = ''; }, 400); }
+      }
+    }
     let img = '';
     if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
     else if (NPC_PNG[sp]) img = `<img class="stv-npc" src="${NPC_PNG[sp][line.ex && NPC_PNG[sp][line.ex] ? line.ex : 'normal']}" alt="" draggable="false">`;
@@ -114,7 +125,7 @@ function CHAR_META_OK(id) { return !!CHAR_CLASS_META[id]; }
 function openStoryList() {
   const p = G.p;
   const btn = (id, ok, label, sub) => `<button class="btn small" style="display:block;width:100%;text-align:left;margin:4px 0" data-act="storyPlay" data-id="${id}" ${ok ? '' : 'disabled'}>${ok ? '' : '🔒 '}${label}　${ok ? esc(STORY[id].title) : '？？？'}<small style="opacity:.7">　${esc(sub)}</small></button>`;
-  let rows = DUNGEONS.filter(d => STORY[d.id]).map(d => btn(d.id, storySeen(p, d.id) || (p.cleared && p.cleared[d.id] && p.cleared[d.id].high), d.id, d.name)).join('');
+  let rows = (STORY.PRO ? btn('PRO', true, '序', 'プロローグ') : '') + DUNGEONS.filter(d => STORY[d.id]).map(d => btn(d.id, storySeen(p, d.id) || (p.cleared && p.cleared[d.id] && p.cleared[d.id].high), d.id, d.name)).join('');
   const ex = [
     ['TWR', (p.tower && p.tower.best >= 10), '塔', '天蓋の塔 10階到達'],
     ['ABY', (p.abyss && p.abyss.cleared && p.abyss.cleared[1]), '深', '深淵 Lv1クリア'],
