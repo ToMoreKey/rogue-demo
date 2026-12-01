@@ -1214,7 +1214,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v263';
+const APP_VERSION = 'rogue-v264';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1290,6 +1290,24 @@ const ARMOR_STAR5_NAMES = {
   dain:   '守護騎士の重鎧',
   rio:    '風狩りの外套'
 };
+// キャラ別の武器・防具名（★1〜9）。ステラは従来名のまま
+const CHAR_WEAPON_NAMES = {
+  stella: WEAPON_NAMES,
+  ruby:   ['', '見習いの杖', '樫の杖', '銀鈴の杖', '魔銀の魔杖', '星詠みの大杖', '竜眼の魔杖', '時渡りの杖', '星海の神杖', '創世の杖'],
+  silia:  ['', '見習いのメイス', '鉄の鎚矛', '鋼の聖槌', '魔銀の祓魔槌', '聖女の錫杖', '竜祓いの大槌', '時渡りの聖鐘', '魔王封じの神槌', '創世の聖杖'],
+  chloe:  ['', '見習いの短剣', '鉄の小刀', '鋼の苦無', '魔銀の双刃', '影縫いの双刃', '竜殺しの暗刃', '時渡りの刃', '魔王殺しの神刀', '創世の刃'],
+  dain:   ['', '見習いの斧', '鉄の戦斧', '鋼の大斧', '魔銀の大戦斧', '守護騎士の大斧', '竜殺しの大斧', '雷霆の大斧', '魔王殺しの神斧', '創世の斧'],
+  rio:    ['', '見習いの弓', '鉄の弓', '鋼の長弓', '魔銀の大弓', '風狩りの聖弓', '竜殺しの大弓', '時渡りの弓', '魔王殺しの神弓', '創世の弓']
+};
+const CHAR_ARMOR_NAMES = {
+  stella: ['', '布の服', '革の鎧', '鎖かたびら', '魔銀の鎧', '竜騎士の鎧', '古竜の鎧', '雷霆の鎧', '機神の鎧', '創世の鎧'],
+  ruby:   ['', '見習いのローブ', '絹のローブ', '銀糸のローブ', '魔銀のローブ', '星詠みのローブ', '古竜のローブ', '雷霆のローブ', '星海のローブ', '創世のローブ'],
+  silia:  ['', '見習いの法衣', '麻の法衣', '銀糸の法衣', '魔銀の法衣', '聖女の法衣', '古竜の法衣', '雷霆の法衣', '機神の法衣', '創世の法衣'],
+  chloe:  ['', '布の忍装束', '革の忍装束', '鎖の忍装束', '魔銀の忍装束', '影縫いの忍装束', '古竜の忍装束', '雷霆の忍装束', '機神の忍装束', '創世の忍装束'],
+  dain:   ['', '見習いの鎧', '鉄の重鎧', '鋼の重鎧', '魔銀の重鎧', '守護騎士の重鎧', '古竜の重鎧', '雷霆の重鎧', '機神の重鎧', '創世の重鎧'],
+  rio:    ['', '布の外套', '革の外套', '狩人の外套', '魔銀の外套', '風狩りの外套', '古竜の外套', '雷霆の外套', '機神の外套', '創世の外套']
+};
+const gearBaseName = (slot, star, skin) => ((slot === 'weapon' ? CHAR_WEAPON_NAMES : CHAR_ARMOR_NAMES)[skin] || (slot === 'weapon' ? WEAPON_NAMES : ARMOR_NAMES))[star] || '';
 // 装備の最大★（データ定義上限） / 鍛冶屋での強化上限（★9は創世の欠片で強化解放）
 const MAX_STAR = WEAPON_BASE.length - 1;
 const SMITH_MAX_STAR = 9;
@@ -3866,9 +3884,7 @@ const armorDef = it => it ? Math.round(itemPower(it) * itemProps(it).reduce((m, 
 const itemName = (it, skinId) => {
   const sk = skinId || (G.p && G.p.skin) || 'ruby', t = tierOf(it), up = it.star - t, plus = up > 0 ? ` +${up}` : '';   // 名前は母体の★、強化分は「+n」
   if (it.slot === 'acc') return ACC_MATS[t] && (PREFIX[it.rarity] + ACC_MATS[t] + (ACC_KINDS[it.kind] ? ACC_KINDS[it.kind].name : 'アクセサリー') + plus);
-  const base = it.slot === 'weapon'
-    ? WEAPON_NAMES[t]
-    : (t === 5 && ARMOR_STAR5_NAMES[sk]) || ARMOR_NAMES[t];
+  const base = gearBaseName(it.slot, t, sk);
   return PREFIX[it.rarity] + base + plus;
 };
 const sellValue = it => Math.max(1, Math.round(RARITY[it.rarity].sell * 0.65 * (1 + (it.star - 1) * 0.5) * (0.6 + 0.4 * it.roll)));
@@ -7942,12 +7958,12 @@ function gearInfoHtml(slot, star, kind) {
   let nm, flavor, ic, tbl = '', how = '', props = '';
   const rows = fn => RARITY.map((r, i) => `<tr><td>${r.name}</td><td>${fn(i)}</td></tr>`).join('');
   if (slot === 'weapon') {
-    nm = WEAPON_NAMES[star]; flavor = WEAPON_DESC[star]; ic = itemIcon({ slot, star });
+    nm = gearBaseName('weapon', star, p.skin); flavor = WEAPON_DESC[star]; ic = itemIcon({ slot, star });
     tbl = rows(i => `攻撃力 +${Math.round(WEAPON_BASE[star] * RARITY[i].mult)}（品質100%）`);
     how = '攻撃力 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。実際の攻撃は「基本ATK（8＋Lv×2）＋武器の攻撃力」にスキル・極意の倍率が掛かります。同じ★でもレア度と品質で強さが変わります。';
     props = Object.values(PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">特性は武器のみ。ドロップ時に30%の確率で1つ付きます（★9神話は再鍛造で複数付くことも）。</p>';
   } else if (slot === 'armor') {
-    nm = (star === 5 && ARMOR_STAR5_NAMES[p.skin]) || ARMOR_NAMES[star];
+    nm = gearBaseName('armor', star, p.skin);
     flavor = (star === 5 && ARMOR_STAR5_DESC[p.skin]) || ARMOR_DESC[star]; ic = itemIcon({ slot, star });
     tbl = rows(i => `防御力 +${Math.round(ARMOR_BASE[star] * RARITY[i].mult)}（品質100%）`);
     how = '防御力 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。実際の防御は「基本DEF（2＋Lv）＋防具の防御力」に極意の倍率が掛かります。受けるダメージは、防御が高いほど減ります。';
@@ -7980,7 +7996,7 @@ function dgDropCell(p, d, e) {
   if (!got) return `<div class="dd-cell unk"><span class="dd-q">？？？</span>${e.boss ? '<small>ボス限定</small>' : ''}</div>`;
   let ic, nm;
   if (e.slot === 'acc') { ic = `<span class="it-ico" style="font-size:22px">💍</span>`; nm = `${ACC_MATS[e.star].replace('の', '')}のアクセサリー`; }
-  else if (e.slot) { ic = itemIcon({ slot: e.slot, star: e.star }); nm = e.slot === 'weapon' ? WEAPON_NAMES[e.star] : ((e.star === 5 && ARMOR_STAR5_NAMES[p.skin]) || ARMOR_NAMES[e.star]); }
+  else if (e.slot) { ic = itemIcon({ slot: e.slot, star: e.star }); nm = gearBaseName(e.slot, e.star, p.skin); }
   else if (e.stone) { ic = `<span class="it-ico" style="font-size:22px;color:${e.stone.color}">💎</span>`; nm = e.stone.name; }
   else { ic = `<span class="it-ico" style="font-size:22px">🧪</span>`; nm = e.potion; }
   const tap = e.slot ? ` data-act="gearInfo" data-slot="${e.slot}" data-star="${e.star}" data-kind="${e.slot === 'acc' ? 'all' : 'hp'}" data-back="dg:${d.id}"` : '';
@@ -9696,7 +9712,7 @@ function openTowerShopModal() {
     <p class="slot-t">★8 神話装備（倍率 6.0）</p>
     <div style="display:grid;gap:8px;margin-bottom:12px">${TOWER_SHOP.map(it => `
       <div class="item r4" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div><div><b class="rc">${esc(it.name)}</b></div><div class="sub">${esc(it.desc)}</div></div>
+        <div><div><b class="rc">${esc(PREFIX[4] + gearBaseName(it.slot, it.star, G.p.skin))}</b></div><div class="sub">${esc(it.desc)}</div></div>
         <button class="btn primary small" data-act="buyTowerShop" data-id="${it.id}" ${(tw.coins || 0) >= it.price ? '' : 'disabled'}>🪙 ${it.price}</button>
       </div>`).join('')}</div>
     <p class="slot-t">称号（ステータス画面に表示）</p>
@@ -13202,7 +13218,7 @@ window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
-  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, gearBaseName, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,

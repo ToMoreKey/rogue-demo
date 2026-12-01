@@ -310,12 +310,12 @@ function gearInfoHtml(slot, star, kind) {
   let nm, flavor, ic, tbl = '', how = '', props = '';
   const rows = fn => RARITY.map((r, i) => `<tr><td>${r.name}</td><td>${fn(i)}</td></tr>`).join('');
   if (slot === 'weapon') {
-    nm = WEAPON_NAMES[star]; flavor = WEAPON_DESC[star]; ic = itemIcon({ slot, star });
+    nm = gearBaseName('weapon', star, p.skin); flavor = WEAPON_DESC[star]; ic = itemIcon({ slot, star });
     tbl = rows(i => `攻撃力 +${Math.round(WEAPON_BASE[star] * RARITY[i].mult)}（品質100%）`);
     how = '攻撃力 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。実際の攻撃は「基本ATK（8＋Lv×2）＋武器の攻撃力」にスキル・極意の倍率が掛かります。同じ★でもレア度と品質で強さが変わります。';
     props = Object.values(PROPS).map(x => `<div><span class="badge">${x.name}</span> <span class="it-desc">${x.desc}</span></div>`).join('') + '<p class="sub" style="margin:4px 0 0">特性は武器のみ。ドロップ時に30%の確率で1つ付きます（★9神話は再鍛造で複数付くことも）。</p>';
   } else if (slot === 'armor') {
-    nm = (star === 5 && ARMOR_STAR5_NAMES[p.skin]) || ARMOR_NAMES[star];
+    nm = gearBaseName('armor', star, p.skin);
     flavor = (star === 5 && ARMOR_STAR5_DESC[p.skin]) || ARMOR_DESC[star]; ic = itemIcon({ slot, star });
     tbl = rows(i => `防御力 +${Math.round(ARMOR_BASE[star] * RARITY[i].mult)}（品質100%）`);
     how = '防御力 ＝ ★ごとの基礎値 × レア度の倍率 × 品質（50〜100%）。実際の防御は「基本DEF（2＋Lv）＋防具の防御力」に極意の倍率が掛かります。受けるダメージは、防御が高いほど減ります。';
@@ -348,7 +348,7 @@ function dgDropCell(p, d, e) {
   if (!got) return `<div class="dd-cell unk"><span class="dd-q">？？？</span>${e.boss ? '<small>ボス限定</small>' : ''}</div>`;
   let ic, nm;
   if (e.slot === 'acc') { ic = `<span class="it-ico" style="font-size:22px">💍</span>`; nm = `${ACC_MATS[e.star].replace('の', '')}のアクセサリー`; }
-  else if (e.slot) { ic = itemIcon({ slot: e.slot, star: e.star }); nm = e.slot === 'weapon' ? WEAPON_NAMES[e.star] : ((e.star === 5 && ARMOR_STAR5_NAMES[p.skin]) || ARMOR_NAMES[e.star]); }
+  else if (e.slot) { ic = itemIcon({ slot: e.slot, star: e.star }); nm = gearBaseName(e.slot, e.star, p.skin); }
   else if (e.stone) { ic = `<span class="it-ico" style="font-size:22px;color:${e.stone.color}">💎</span>`; nm = e.stone.name; }
   else { ic = `<span class="it-ico" style="font-size:22px">🧪</span>`; nm = e.potion; }
   const tap = e.slot ? ` data-act="gearInfo" data-slot="${e.slot}" data-star="${e.star}" data-kind="${e.slot === 'acc' ? 'all' : 'hp'}" data-back="dg:${d.id}"` : '';
@@ -2064,7 +2064,7 @@ function openTowerShopModal() {
     <p class="slot-t">★8 神話装備（倍率 6.0）</p>
     <div style="display:grid;gap:8px;margin-bottom:12px">${TOWER_SHOP.map(it => `
       <div class="item r4" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div><div><b class="rc">${esc(it.name)}</b></div><div class="sub">${esc(it.desc)}</div></div>
+        <div><div><b class="rc">${esc(PREFIX[4] + gearBaseName(it.slot, it.star, G.p.skin))}</b></div><div class="sub">${esc(it.desc)}</div></div>
         <button class="btn primary small" data-act="buyTowerShop" data-id="${it.id}" ${(tw.coins || 0) >= it.price ? '' : 'disabled'}>🪙 ${it.price}</button>
       </div>`).join('')}</div>
     <p class="slot-t">称号（ステータス画面に表示）</p>

@@ -135,9 +135,7 @@ const armorDef = it => it ? Math.round(itemPower(it) * itemProps(it).reduce((m, 
 const itemName = (it, skinId) => {
   const sk = skinId || (G.p && G.p.skin) || 'ruby', t = tierOf(it), up = it.star - t, plus = up > 0 ? ` +${up}` : '';   // 名前は母体の★、強化分は「+n」
   if (it.slot === 'acc') return ACC_MATS[t] && (PREFIX[it.rarity] + ACC_MATS[t] + (ACC_KINDS[it.kind] ? ACC_KINDS[it.kind].name : 'アクセサリー') + plus);
-  const base = it.slot === 'weapon'
-    ? WEAPON_NAMES[t]
-    : (t === 5 && ARMOR_STAR5_NAMES[sk]) || ARMOR_NAMES[t];
+  const base = gearBaseName(it.slot, t, sk);
   return PREFIX[it.rarity] + base + plus;
 };
 const sellValue = it => Math.max(1, Math.round(RARITY[it.rarity].sell * 0.65 * (1 + (it.star - 1) * 0.5) * (0.6 + 0.4 * it.roll)));

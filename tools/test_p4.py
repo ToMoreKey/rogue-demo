@@ -135,7 +135,7 @@ with sync_playwright() as pw:
     }''')
     check('stone_genesis drops from O bosses', gen_res['droppedGenesis'], gen_res)
     check('★8 upgrades to ★9 (創世の剣) with stone_genesis and stops at ★9',
-          gen_res['starAfter'] == 9 and '魔王殺しの神剣 +1' in gen_res['name9'] and not gen_res['upAgain'], gen_res)
+          gen_res['starAfter'] == 9 and '星海の神杖 +1' in gen_res['name9'] and not gen_res['upAgain'], gen_res)
     check('stone_genesis is not sold in shop', not gen_res['shopHasGen'], gen_res)
 
     # 4. 最終ボス怒り形態 (HP50%以下で o_boss_rage / ATK×1.35)
