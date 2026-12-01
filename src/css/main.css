@@ -443,7 +443,7 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 .sheet .act{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* 下端のボタン（閉じる等）は、内容が長くても常に見える位置に留める（スマホで見えなくなるのを防ぐ） */
 .sheet>.act:last-child,.sheet>.dxf>.act:last-child{position:sticky;bottom:0;z-index:2;background:var(--panel);padding:8px 0 2px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:60;background:#0a1016;border:1px solid var(--accent);color:var(--fg);padding:8px 14px;border-radius:4px;font-size:13px;max-width:calc(100vw - 32px);text-align:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));z-index:60;background:#0a1016;border:1px solid var(--accent);color:var(--fg);padding:8px 14px;border-radius:4px;font-size:13px;max-width:calc(100vw - 32px);text-align:center}
 .rk-wrap{overflow-x:auto;max-height:260px;border:1px solid var(--line);border-radius:4px;background:var(--ink)}
 .rk-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
 .rk-table th,.rk-table td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.06);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
