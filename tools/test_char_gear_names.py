@@ -38,6 +38,14 @@ with sync_playwright() as pw:
     check('説明文: 全キャラ・全★に説明がある（空なし・同キャラ内の重複なし）', not d['missing'] and not d['dup'], (d['missing'][:3], d['dup'][:3]))
     check('説明文: ルビィは杖の文／ステラは従来文／ダイン★5防具は既存文', d['rubyW1'].startswith('魔法学校') and d['stellaW1'].startswith('駆け出し') and d['dainA5'].startswith('仲間の前に立つ者'), d)
     check('キャラ別アイコン表が存在する（画像が無ければ共通アイコン）', d['iconOk'])
+    ic = pg.evaluate("""() => { const R = window.__rogue, I = R.ITEM_ICON_CHAR, out = { w: {}, fall: null, own: null };
+      for (const c of ['ruby', 'silia', 'chloe', 'dain', 'rio']) out.w[c] = I[c] && I[c].weapon ? I[c].weapon.filter(x => x && x.startsWith('data:image/png')).length : 0;
+      const p = G.p; p.skin = 'silia'; R.syncActiveCharState(p); const it = R.mkItem(p, { slot: 'weapon', star: 5, rarity: 0, roll: 1 }), ar = R.mkItem(p, { slot: 'armor', star: 5, rarity: 0, roll: 1 });
+      out.own = document.createElement('div'); out.own = (new DOMParser()).parseFromString(itemIcon(it), 'text/html').querySelector('img').src === I.silia.weapon[5];
+      out.fall = (new DOMParser()).parseFromString(itemIcon(ar), 'text/html').querySelector('img').src === R.ITEM_ICON.armor[5];
+      return out; }""".replace('itemIcon(', 'window.__rogue.itemIcon('))
+    check('武器アイコン: ルビィ・シリア・クロエ・ダイン・リオ各9枚', all(v == 9 for v in ic['w'].values()), ic['w'])
+    check('今のキャラの武器はキャラ別アイコン、防具（未作成）は共通アイコン', ic['own'] and ic['fall'], ic)
     check('ページエラーなし', not errs, errs)
     b.close()
 print('RESULT: OK' if F == 0 else f'RESULT: NG ({F})')
