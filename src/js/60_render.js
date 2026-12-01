@@ -1246,7 +1246,7 @@ function renderBattle() {
     $('#b-pxp').style.width = (p.lv >= LV_CAP ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
     $('#b-pxpn').textContent = p.lv >= LV_CAP ? 'MAX' : `${fmt(p.exp)}/${fmt(need)}`;
     $('#b-pwv').textContent = fmt(pw); $('#b-pw').style.setProperty('--rc', powerRank(pw).color);
-    $('#b-spv').textContent = fmt(p.sp); }
+  }
   const en = run.enemy;
   if (en) {
     $('#b-ename').textContent = en.name;

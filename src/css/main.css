@@ -1073,6 +1073,10 @@ body[data-run="1"] .hud{display:none}
 .b-mini .bl{font-size:9px;width:22px;text-align:left;color:var(--muted)}
 .b-mini .gauge{flex:1;height:5px;margin:0}
 .b-mini .bn{font-size:9px;min-width:46px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-.b-sp{position:absolute;top:8px;right:8px;z-index:3;padding:2px 8px;border:1px solid #c9a95a;border-radius:8px;font-size:12px;background:rgba(20,20,50,.8)}
 .arena{position:relative}
-.b-mini.b-ph{visibility:hidden}
+.b-foot{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+@media (max-width:420px){.b-foot{gap:8px}}
+/* 探索中の戦闘枠はキャラを大きく */
+body[data-run="1"] #arena .fighter .spr{width:min(100%,148px)}
+@media (max-width:420px){body[data-run="1"] #arena .fighter .spr{width:min(100%,128px)}}
+@media (max-height:700px){body[data-run="1"] #arena .fighter .spr{width:min(100%,72px)}}

@@ -1087,9 +1087,13 @@ body[data-run="1"] .hud{display:none}
 .b-mini .bl{font-size:9px;width:22px;text-align:left;color:var(--muted)}
 .b-mini .gauge{flex:1;height:5px;margin:0}
 .b-mini .bn{font-size:9px;min-width:46px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-.b-sp{position:absolute;top:8px;right:8px;z-index:3;padding:2px 8px;border:1px solid #c9a95a;border-radius:8px;font-size:12px;background:rgba(20,20,50,.8)}
 .arena{position:relative}
-.b-mini.b-ph{visibility:hidden}
+.b-foot{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+@media (max-width:420px){.b-foot{gap:8px}}
+/* 探索中の戦闘枠はキャラを大きく */
+body[data-run="1"] #arena .fighter .spr{width:min(100%,148px)}
+@media (max-width:420px){body[data-run="1"] #arena .fighter .spr{width:min(100%,128px)}}
+@media (max-height:700px){body[data-run="1"] #arena .fighter .spr{width:min(100%,72px)}}
 </style>
 
 <div id="app" class="wrap">
@@ -1135,20 +1139,19 @@ body[data-run="1"] .hud{display:none}
               <div class="fname">勇者 Lv<span id="b-lv">1</span><span class="b-pw" id="b-pw">戦闘力 <b id="b-pwv">0</b></span></div>
               <div class="gauge hp" id="b-pg"><i id="b-php"></i></div>
               <div class="fnum" id="b-phpn"></div>
-              <div class="b-mini"><span class="bl">MP</span><div class="gauge mp"><i id="b-pmp"></i></div><span class="bn" id="b-pmpn"></span></div>
-              <div class="b-mini"><span class="bl">EXP</span><div class="gauge exp"><i id="b-pxp"></i></div><span class="bn" id="b-pxpn"></span></div>
-            </div>
+                          </div>
             <div class="fighter" id="f-enemy">
               <div class="spr" id="spr-enemy"></div>
               <div class="fname" id="b-ename">-</div>
               <div class="gauge hp" id="b-eg"><i id="b-ehp"></i></div>
               <div class="fnum" id="b-ehpn"></div>
-              <div class="b-mini b-ph" aria-hidden="true"><span class="bl">&nbsp;</span><div class="gauge"><i></i></div><span class="bn">&nbsp;</span></div>
-              <div class="b-mini b-ph" aria-hidden="true"><span class="bl">&nbsp;</span><div class="gauge"><i></i></div><span class="bn">&nbsp;</span></div>
             </div>
           </div>
+          <div class="b-foot">
+            <div class="b-mini"><span class="bl">MP</span><div class="gauge mp"><i id="b-pmp"></i></div><span class="bn" id="b-pmpn"></span></div>
+            <div class="b-mini"><span class="bl">EXP</span><div class="gauge exp"><i id="b-pxp"></i></div><span class="bn" id="b-pxpn"></span></div>
+          </div>
           <div class="b-status" id="b-status"></div>
-          <div class="b-sp"><span>SP <b id="b-spv">0</b></span></div>
         </div>
         <div class="controls">
           <div class="skill-row" id="skill-row"></div>
@@ -1207,7 +1210,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v259';
+const APP_VERSION = 'rogue-v260';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -8806,7 +8809,7 @@ function renderBattle() {
     $('#b-pxp').style.width = (p.lv >= LV_CAP ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
     $('#b-pxpn').textContent = p.lv >= LV_CAP ? 'MAX' : `${fmt(p.exp)}/${fmt(need)}`;
     $('#b-pwv').textContent = fmt(pw); $('#b-pw').style.setProperty('--rc', powerRank(pw).color);
-    $('#b-spv').textContent = fmt(p.sp); }
+  }
   const en = run.enemy;
   if (en) {
     $('#b-ename').textContent = en.name;
