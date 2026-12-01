@@ -56,14 +56,15 @@ function tutDone() {
 // step 6: 完了メッセージ
 // place: 'above' = 吹き出しをターゲットの上（矢印↓）, 'below' = 下（矢印↑）, 'center' = 中央
 const TUT_MSGS = {
-  0:  { ex: 'normal',   body: 'まずは、下の <b>ダンジョン</b> タブを押してください！ 冒険のはじまりです！', place: 'above' },
-  1:  { ex: 'normal',   body: '最初は <b>苔むす地下墓地（初級）</b> がおすすめです。「挑戦」を押して、潜ってみましょう！', place: 'below' },
-  2:  { ex: 'normal',   body: '戦闘は自動で進みますよ。HPが減りすぎないか、私も見てますね！', place: 'below' },
-  3:  { ex: 'surprise', body: 'あっ、HPが半分を切りました！ 無理は禁物です。<b>撤退</b> を押して、街へ帰りましょう！', place: 'above' },
-  4:  { ex: 'joy',      body: 'ナイス判断です！ 次は下の <b>ステータス</b> タブで、スキルを覚えましょう。', place: 'above' },
+  0:  { ex: 'normal',   body: 'まずは、下の <b>ダンジョン</b> タブを押してください！<br>冒険のはじまりです！', place: 'above' },
+  1:  { ex: 'normal',   body: '最初は <b>苔むす地下墓地（初級）</b> がおすすめです。<br>「挑戦」を押して、潜ってみましょう！', place: 'below' },
+  2:  { ex: 'normal',   body: '戦闘は自動で進みますよ。<br>HPが減りすぎないか、私も見てますね！', place: 'below' },
+  3:  { ex: 'surprise', body: 'あっ、HPが半分を切りました！<br>無理は禁物です。<br><b>撤退</b> を押して、街へ帰りましょう！', place: 'above' },
+  4:  { ex: 'joy',      body: 'ナイス判断です！<br>次は下の <b>ステータス</b> タブで、スキルを覚えましょう。', place: 'above' },
   41: { ex: 'normal',   body: '<b>生命枠</b> の「まとめて振る」を押して、<b>ヒール</b> を覚えましょう！', place: 'below' },
   5:  { ex: 'normal',   body: '覚えた <b>ヒール</b> のS1〜S3を押して、スロットにセットしましょう！', place: 'below' },
-  6:  { ex: 'joy',      body: 'これで準備OKです！ スキルは戦闘で自動発動しますよ。困ったら <b>ヘルプ</b> を見てくださいね。いってらっしゃい！', place: 'above' },
+  6:  { ex: 'joy',      body: 'これで準備OKです！<br>スキルは戦闘で自動発動しますよ。<br>困ったら <b>ヘルプ</b> を見てくださいね。', place: 'above' },
+  66: { ex: 'joy',      body: 'いってらっしゃい！', place: 'above' },   // 6 のあとに別ウィンドウで出す
 };
 
 function getTutMsg(step) {
@@ -71,20 +72,21 @@ function getTutMsg(step) {
   if (step === 41) {
     return {
       ex: 'normal',
-      body: `<b>${esc(tgt.treeName)}</b> の「まとめて振る」を押して、<b>${esc(tgt.skillName)}</b> を覚えましょう！<br><span class="sub">${esc(tgt.hint)}</span>`,
+      body: `<b>${esc(tgt.treeName)}</b> の「まとめて振る」を押して、<br><b>${esc(tgt.skillName)}</b> を覚えましょう！<br><span class="sub">${esc(tgt.hint).replace('。', '。<br>')}</span>`,
       place: 'below'
     };
   }
   if (step === 5) {
     return {
       ex: 'normal',
-      body: `覚えた <b>${esc(tgt.skillName)}</b> のS1〜S3を押して、スロットにセットしましょう！`,
+      body: `覚えた <b>${esc(tgt.skillName)}</b> のS1〜S3を押して、<br>スロットにセットしましょう！`,
       place: 'below'
     };
   }
   if (step === 3 && G.tutorial && G.tutorial.byHp === false) {
-    return { ex: 'normal', body: 'ここまでにしましょう。無理は禁物です！ <b>撤退</b> を押して、街へ帰りましょう！', place: 'above' };
+    return { ex: 'normal', body: 'ここまでにしましょう。<br>無理は禁物です！<br><b>撤退</b> を押して、街へ帰りましょう！', place: 'above' };
   }
+  if (step === 6 && G.tutorial && G.tutorial.bye) return TUT_MSGS[66];
   return TUT_MSGS[step] || null;
 }
 
@@ -121,7 +123,9 @@ function tutStep(step) {
   }
   if (step === 6) {
     // スキルセット後にもう一度ルルとの会話 → 終わったらチュートリアル完了
-    if (storySkip() || !STORY.TUT2) { renderTutorial(); setTimeout(tutDone, 3200); return; }
+    if (storySkip() || !STORY.TUT2) { renderTutorial();
+      setTimeout(() => { if (G.tutorial && !G.tutorial.done && G.tutorial.step === 6) { G.tutorial.bye = true; renderTutorial(); } }, 3200);   // 「いってらっしゃい！」は別ウィンドウ
+      setTimeout(tutDone, 5400); return; }
     tutHide();
     playStory('TUT2', { onEnd: () => { G.tutorial && (G.tutorial.step = 6); tutDone(); } });
     return;
@@ -172,6 +176,9 @@ function tutRenderBubble(el, msg) {
   bubble.style.left = ''; bubble.style.width = ''; bubble.style.transform = '';
   bubble.classList.toggle('at-top', top); bubble.classList.toggle('at-bottom', !top);
   bubble.style.display = 'flex';
+  // 決めた改行（<br>）のまま収めるため、いちばん長い行がはみ出す間だけ文字を小さくする
+  const tx = bubble.querySelector('.tut-text'), say = bubble.querySelector('.tut-say');
+  if (tx && say) { let fs = 14; tx.style.fontSize = ''; while (tx.scrollWidth > say.clientWidth + 0.5 && fs > 10) { fs -= 0.5; tx.style.fontSize = fs + 'px'; } }
 }
 
 function tutSetTarget(el, blockAll) {

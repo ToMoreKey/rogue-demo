@@ -59,7 +59,7 @@ with sync_playwright() as pw:
     click('[data-act="equipSkill"][data-id="heal"]:not([disabled])')
     pg.wait_for_timeout(800)
     check('step6（完了メッセージ）へ進む', pg.evaluate('() => G.tutorial.step') == 6)
-    pg.wait_for_timeout(3600)
+    pg.wait_for_timeout(6000)
     check('チュートリアルが完了する', pg.evaluate('() => G.tutorial.done === true'))
     check('ページエラーなし', len(errors) == 0, errors)
     b.close()
