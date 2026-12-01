@@ -1240,6 +1240,13 @@ function renderBattle() {
   $('#b-php').style.width = clamp(p.hp / maxHp(p) * 100, 0, 100) + '%';
   $('#b-pg').classList.toggle('low', p.hp / maxHp(p) < 0.3);
   $('#b-phpn').textContent = `HP ${fmt(p.hp)} / ${fmt(maxHp(p))}`;
+  { const mm = maxMp(p), need = expNeed(p.lv), pw = playerPower(p);
+    $('#b-pmp').style.width = clamp(p.mp / mm * 100, 0, 100) + '%';
+    $('#b-pmpn').textContent = `${fmt(p.mp)}/${fmt(mm)}`;
+    $('#b-pxp').style.width = (p.lv >= LV_CAP ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
+    $('#b-pxpn').textContent = p.lv >= LV_CAP ? 'MAX' : `${fmt(p.exp)}/${fmt(need)}`;
+    $('#b-pwv').textContent = fmt(pw); $('#b-pw').style.setProperty('--rc', powerRank(pw).color);
+    $('#b-spv').textContent = fmt(p.sp); }
   const en = run.enemy;
   if (en) {
     $('#b-ename').textContent = en.name;

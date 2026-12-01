@@ -1079,6 +1079,16 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 body[data-run="1"] .nav{display:none}
 body[data-run="1"] #app{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 body[data-run="1"] .tut-bubble.lulu.at-bottom{bottom:calc(env(safe-area-inset-bottom) + 12px)}
+
+/* v258: 探索中は上の帯を出さず、HP/MP/EXP/SP/戦闘力を戦闘枠の中に収める */
+body[data-run="1"] .hud{display:none}
+.b-pw{display:inline-block;margin-left:6px;padding:0 7px;border:1px solid var(--rc,#8a8f9c);border-radius:10px;font-size:11px;font-weight:400;opacity:.9;white-space:nowrap}
+.b-mini{display:flex;align-items:center;gap:4px;width:100%}
+.b-mini .bl{font-size:9px;width:22px;text-align:left;color:var(--muted)}
+.b-mini .gauge{flex:1;height:5px;margin:0}
+.b-mini .bn{font-size:9px;min-width:46px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.b-sp{position:absolute;top:8px;right:8px;z-index:3;padding:2px 8px;border:1px solid #c9a95a;border-radius:8px;font-size:12px;background:rgba(20,20,50,.8)}
+.arena{position:relative}
 </style>
 
 <div id="app" class="wrap">
@@ -1121,9 +1131,11 @@ body[data-run="1"] .tut-bubble.lulu.at-bottom{bottom:calc(env(safe-area-inset-bo
           <div class="arena-row">
             <div class="fighter" id="f-player">
               <div class="spr" id="spr-player"></div>
-              <div class="fname">勇者 Lv<span id="b-lv">1</span></div>
+              <div class="fname">勇者 Lv<span id="b-lv">1</span><span class="b-pw" id="b-pw">戦闘力 <b id="b-pwv">0</b></span></div>
               <div class="gauge hp" id="b-pg"><i id="b-php"></i></div>
               <div class="fnum" id="b-phpn"></div>
+              <div class="b-mini"><span class="bl">MP</span><div class="gauge mp"><i id="b-pmp"></i></div><span class="bn" id="b-pmpn"></span></div>
+              <div class="b-mini"><span class="bl">EXP</span><div class="gauge exp"><i id="b-pxp"></i></div><span class="bn" id="b-pxpn"></span></div>
             </div>
             <div class="fighter" id="f-enemy">
               <div class="spr" id="spr-enemy"></div>
@@ -1133,6 +1145,7 @@ body[data-run="1"] .tut-bubble.lulu.at-bottom{bottom:calc(env(safe-area-inset-bo
             </div>
           </div>
           <div class="b-status" id="b-status"></div>
+          <div class="b-sp"><span>SP <b id="b-spv">0</b></span></div>
         </div>
         <div class="controls">
           <div class="skill-row" id="skill-row"></div>
@@ -1191,7 +1204,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v257';
+const APP_VERSION = 'rogue-v258';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -8784,6 +8797,13 @@ function renderBattle() {
   $('#b-php').style.width = clamp(p.hp / maxHp(p) * 100, 0, 100) + '%';
   $('#b-pg').classList.toggle('low', p.hp / maxHp(p) < 0.3);
   $('#b-phpn').textContent = `HP ${fmt(p.hp)} / ${fmt(maxHp(p))}`;
+  { const mm = maxMp(p), need = expNeed(p.lv), pw = playerPower(p);
+    $('#b-pmp').style.width = clamp(p.mp / mm * 100, 0, 100) + '%';
+    $('#b-pmpn').textContent = `${fmt(p.mp)}/${fmt(mm)}`;
+    $('#b-pxp').style.width = (p.lv >= LV_CAP ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
+    $('#b-pxpn').textContent = p.lv >= LV_CAP ? 'MAX' : `${fmt(p.exp)}/${fmt(need)}`;
+    $('#b-pwv').textContent = fmt(pw); $('#b-pw').style.setProperty('--rc', powerRank(pw).color);
+    $('#b-spv').textContent = fmt(p.sp); }
   const en = run.enemy;
   if (en) {
     $('#b-ename').textContent = en.name;

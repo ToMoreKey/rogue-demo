@@ -1065,3 +1065,13 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 body[data-run="1"] .nav{display:none}
 body[data-run="1"] #app{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 body[data-run="1"] .tut-bubble.lulu.at-bottom{bottom:calc(env(safe-area-inset-bottom) + 12px)}
+
+/* v258: 探索中は上の帯を出さず、HP/MP/EXP/SP/戦闘力を戦闘枠の中に収める */
+body[data-run="1"] .hud{display:none}
+.b-pw{display:inline-block;margin-left:6px;padding:0 7px;border:1px solid var(--rc,#8a8f9c);border-radius:10px;font-size:11px;font-weight:400;opacity:.9;white-space:nowrap}
+.b-mini{display:flex;align-items:center;gap:4px;width:100%}
+.b-mini .bl{font-size:9px;width:22px;text-align:left;color:var(--muted)}
+.b-mini .gauge{flex:1;height:5px;margin:0}
+.b-mini .bn{font-size:9px;min-width:46px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.b-sp{position:absolute;top:8px;right:8px;z-index:3;padding:2px 8px;border:1px solid #c9a95a;border-radius:8px;font-size:12px;background:rgba(20,20,50,.8)}
+.arena{position:relative}

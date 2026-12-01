@@ -55,9 +55,11 @@
           <div class="arena-row">
             <div class="fighter" id="f-player">
               <div class="spr" id="spr-player"></div>
-              <div class="fname">勇者 Lv<span id="b-lv">1</span></div>
+              <div class="fname">勇者 Lv<span id="b-lv">1</span><span class="b-pw" id="b-pw">戦闘力 <b id="b-pwv">0</b></span></div>
               <div class="gauge hp" id="b-pg"><i id="b-php"></i></div>
               <div class="fnum" id="b-phpn"></div>
+              <div class="b-mini"><span class="bl">MP</span><div class="gauge mp"><i id="b-pmp"></i></div><span class="bn" id="b-pmpn"></span></div>
+              <div class="b-mini"><span class="bl">EXP</span><div class="gauge exp"><i id="b-pxp"></i></div><span class="bn" id="b-pxpn"></span></div>
             </div>
             <div class="fighter" id="f-enemy">
               <div class="spr" id="spr-enemy"></div>
@@ -67,6 +69,7 @@
             </div>
           </div>
           <div class="b-status" id="b-status"></div>
+          <div class="b-sp"><span>SP <b id="b-spv">0</b></span></div>
         </div>
         <div class="controls">
           <div class="skill-row" id="skill-row"></div>
