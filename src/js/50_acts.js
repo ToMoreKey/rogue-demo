@@ -92,6 +92,7 @@ const ACTS = {
   gearInfo(d) { const inModal = !$('#modal').hidden; openGearInfo(d.slot, d.star, d.kind, d.back || (inModal ? 'modal' : null)); },
   gearInfoClose() {
     const b = G._infoBack; G._infoBack = null;
+    if (b === 'dex') { openDexModal('items'); return; }
     if (b && b.startsWith('dg:')) openDgDrops(b.slice(3));
     else if (b === 'modal' && G.last) openModal();
     else closeModal();
@@ -562,6 +563,7 @@ const ACTS = {
     p.tower.title = p.tower.title === d.id ? null : d.id;
     save(); renderStatus();
   },
+  dexGear(d) { openGearInfo(d.slot, d.star, null, 'dex'); },
   dexHint(d) {
     const el = $('#dex-hint-box');
     if (!el) return;

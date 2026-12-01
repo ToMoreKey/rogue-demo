@@ -2313,17 +2313,17 @@ function openDexModal(tab = 'enemies') {
           const fake = { slot: sl, star: st, rarity: mythic ? 4 : (st >= 8 ? 3 : 0) };
           const nm = itemName(fake);
           const lbl = `${mythic ? '神話 ' : ''}★${st} ${sl === 'weapon' ? '武器' : '防具'}`;
-          return `<div class="dex-icard${mythic ? ' r4' : ''}" data-act="dexHint" data-hkey="${mythic ? 'm' + st : st}" data-label="${esc(lbl)}">
+          return `<div class="dex-icard${mythic ? ' r4' : ''}" ${got ? `data-act="dexGear" data-slot="${sl}" data-star="${st}"` : `data-act="dexHint" data-hkey="${mythic ? 'm' + st : st}" data-label="${esc(lbl)}"`}>
             ${got && fresh.i && fresh.i[key] ? NEW : ''}<div class="${got ? '' : 'dex-sil'}">${itemIcon(fake)}</div>
             <div class="dex-nm">${got ? esc(nm) : `★${st} 未入手`}</div>
-            <div class="dex-sub">${got ? `★${st}` : 'タップでヒント'}</div>
+            <div class="dex-sub">${got ? `★${st}・タップで説明` : 'タップでヒント'}</div>
           </div>`;
         }).join('')}</div></div>`;
     };
     const allItReady = gotTotal === itemKeys.length, it90Ready = gotTotal >= Math.ceil(itemKeys.length * 0.9);
     body = `<div class="dex-gh"><span class="sub">入手 <b>${gotTotal} / ${itemKeys.length}</b></span>${rewardBtn('items_90', it90Ready, '🪙20＋守り札2（90%）')}${rewardBtn('all_items', allItReady, '🪙100＋称号「蒐集家」')}</div>
       ${dexBar(gotTotal, itemKeys.length, '装備図鑑')}${filterBar}
-      <div class="dex-hint" id="dex-hint-box">未入手の装備をタップすると入手条件のヒントが表示されます。</div>
+      <div class="dex-hint" id="dex-hint-box">未入手の装備をタップすると入手条件のヒントが、入手済みの装備をタップすると説明が表示されます。名前と説明は、いま選んでいるキャラ（${esc((CHAR_SKINS.find(x => x.id === (p && p.skin)) || {}).name || '勇者')}）のものです。</div>
       <div class="dex-scroll">
         ${renderSlotGrid('weapon', '武器（★1〜★9）', false)}
         ${renderSlotGrid('armor', '防具（★1〜★9）', false)}
