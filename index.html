@@ -1111,6 +1111,9 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .ei-spr.m-dead>.sprite-img,.ei-spr.m-dead>div{animation:eiDead .85s ease-in forwards}
 @keyframes eiAtk{0%{transform:none;filter:none}22%{transform:translateX(10px) scale(.96)}50%{transform:translateX(-34px) scale(1.14);filter:brightness(1.5)}72%{transform:translateX(-34px) scale(1.14);filter:brightness(1.2)}100%{transform:none;filter:none}}
 @keyframes eiDead{0%{transform:none;filter:none;opacity:1}30%{transform:translateX(8px) scale(.96);filter:brightness(2.4)}100%{transform:translateY(12px) scale(.9);filter:grayscale(1);opacity:.15}}
+
+/* v270: 装備説明のレア度名をレア度の色に */
+.gi-tbl .gi-rar{color:var(--rc)}
 </style>
 
 <div id="app" class="wrap">
@@ -1227,7 +1230,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v269';
+const APP_VERSION = 'rogue-v270';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -8100,7 +8103,7 @@ function dgDropEntries(d) {
 function gearInfoHtml(slot, star, kind) {
   const p = G.p;
   let nm, flavor, ic, tbl = '', how = '', props = '';
-  const rows = fn => RARITY.map((r, i) => `<tr><td>${r.name}</td><td>${fn(i)}</td></tr>`).join('');
+  const rows = fn => RARITY.map((r, i) => `<tr><td class="r${i}"><b class="gi-rar">${r.name}</b></td><td>${fn(i)}</td></tr>`).join('');
   if (slot === 'weapon') {
     nm = gearBaseName('weapon', star, p.skin); flavor = gearDesc('weapon', star, p.skin); ic = itemIcon({ slot, star });
     tbl = rows(i => `攻撃力 +${Math.round(WEAPON_BASE[star] * RARITY[i].mult)}（品質100%）`);

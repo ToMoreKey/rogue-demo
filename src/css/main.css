@@ -1097,3 +1097,6 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .ei-spr.m-dead>.sprite-img,.ei-spr.m-dead>div{animation:eiDead .85s ease-in forwards}
 @keyframes eiAtk{0%{transform:none;filter:none}22%{transform:translateX(10px) scale(.96)}50%{transform:translateX(-34px) scale(1.14);filter:brightness(1.5)}72%{transform:translateX(-34px) scale(1.14);filter:brightness(1.2)}100%{transform:none;filter:none}}
 @keyframes eiDead{0%{transform:none;filter:none;opacity:1}30%{transform:translateX(8px) scale(.96);filter:brightness(2.4)}100%{transform:translateY(12px) scale(.9);filter:grayscale(1);opacity:.15}}
+
+/* v270: 装備説明のレア度名をレア度の色に */
+.gi-tbl .gi-rar{color:var(--rc)}

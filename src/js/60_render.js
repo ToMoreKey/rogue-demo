@@ -308,7 +308,7 @@ function dgDropEntries(d) {
 function gearInfoHtml(slot, star, kind) {
   const p = G.p;
   let nm, flavor, ic, tbl = '', how = '', props = '';
-  const rows = fn => RARITY.map((r, i) => `<tr><td>${r.name}</td><td>${fn(i)}</td></tr>`).join('');
+  const rows = fn => RARITY.map((r, i) => `<tr><td class="r${i}"><b class="gi-rar">${r.name}</b></td><td>${fn(i)}</td></tr>`).join('');
   if (slot === 'weapon') {
     nm = gearBaseName('weapon', star, p.skin); flavor = gearDesc('weapon', star, p.skin); ic = itemIcon({ slot, star });
     tbl = rows(i => `攻撃力 +${Math.round(WEAPON_BASE[star] * RARITY[i].mult)}（品質100%）`);
