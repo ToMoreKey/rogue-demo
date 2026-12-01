@@ -854,7 +854,9 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .stv-box{position:relative;z-index:2;margin:0 max(12px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right));padding:14px 16px 18px;min-height:112px;background:rgba(12,15,26,.88);border:1px solid #3a4259;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .stv-box.narr .stv-text{color:#dfe3f0}
 .stv-name{position:absolute;left:14px;top:-14px;padding:3px 12px;font:900 13px var(--font-display);letter-spacing:.12em;color:#2b1a04;background:#e9b43c;border-radius:999px}
-.stv-text{font-size:15px;line-height:1.75;min-height:3.5em;padding-top:4px}
+.stv-text{font-size:15px;line-height:1.75;min-height:3.5em;padding-top:4px;white-space:pre-line;text-wrap:balance;line-break:strict;overflow-wrap:anywhere}
+.stv-text.stv-ph{word-break:keep-all}
+.stv-rest{opacity:0}
 .stv-next{position:absolute;right:14px;bottom:6px;font-size:12px;color:#e9b43c;animation:stvblink 1s steps(2,end) infinite}
 @keyframes stvblink{50%{opacity:0}}
 @media (max-height:520px){.stv-chara{height:34vh}.stv-text{font-size:14px;line-height:1.6;min-height:3em}.stv-box{min-height:88px}}

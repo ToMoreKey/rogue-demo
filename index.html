@@ -868,7 +868,9 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .stv-box{position:relative;z-index:2;margin:0 max(12px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right));padding:14px 16px 18px;min-height:112px;background:rgba(12,15,26,.88);border:1px solid #3a4259;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .stv-box.narr .stv-text{color:#dfe3f0}
 .stv-name{position:absolute;left:14px;top:-14px;padding:3px 12px;font:900 13px var(--font-display);letter-spacing:.12em;color:#2b1a04;background:#e9b43c;border-radius:999px}
-.stv-text{font-size:15px;line-height:1.75;min-height:3.5em;padding-top:4px}
+.stv-text{font-size:15px;line-height:1.75;min-height:3.5em;padding-top:4px;white-space:pre-line;text-wrap:balance;line-break:strict;overflow-wrap:anywhere}
+.stv-text.stv-ph{word-break:keep-all}
+.stv-rest{opacity:0}
 .stv-next{position:absolute;right:14px;bottom:6px;font-size:12px;color:#e9b43c;animation:stvblink 1s steps(2,end) infinite}
 @keyframes stvblink{50%{opacity:0}}
 @media (max-height:520px){.stv-chara{height:34vh}.stv-text{font-size:14px;line-height:1.6;min-height:3em}.stv-box{min-height:88px}}
@@ -1174,7 +1176,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v238';
+const APP_VERSION = 'rogue-v239';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -2956,12 +2958,12 @@ const STORY = {
   // プロローグ（新規プレイでタイトルの後、キャラ選択の前に再生。主人公未選択なので地の文のみ）。bg=行ごとの背景 / omen=災いの強調（赤く暗転）
   PRO: { title: 'プロローグ', bg: 'none', lines: [
     { sp: 'narr', t: '――百年前。' },
-    { sp: 'narr', bg: 'town', t: '里の中心に、ひとつの鐘が据えられた。その音が響くかぎり、魔物は里に近づけない。人々はそれを『福音の鐘』と呼び、代々守ってきた。' },
+    { sp: 'narr', bg: 'town', t: '里の中心に、ひとつの鐘が据えられた。\nその音が響くかぎり、魔物は里に近づけない。\n人々はそれを『福音の鐘』と呼び、代々守ってきた。' },
     { sp: 'narr', omen: 1, t: 'ところが近ごろ、鐘の音は日ごとに弱まっている。' },
-    { sp: 'narr', omen: 1, t: '大地には『歪み』が生まれ、ダンジョンが口を開き、魔物があふれ出した。' },
-    { sp: 'narr', omen: 1, t: '畑は荒らされ、夜ごとに灯りが消え、里の人々は、すがるように鐘の音に耳をすませている。' },
-    { sp: 'narr', omen: 1, bg: 'I', t: '魔王城の主、魔王ガルゼ。その影が鐘の力を狙っている――そんな噂が流れはじめる。' },
-    { sp: 'narr', bg: 'town', t: '里を守るために。鐘の音を取り戻すために。冒険者たちが、福音の里へ集まってくる。' },
+    { sp: 'narr', omen: 1, t: '大地には『歪み』が生まれ、\nダンジョンが口を開き、魔物があふれ出した。' },
+    { sp: 'narr', omen: 1, t: '畑は荒らされ、夜ごとに灯りが消え、\n里の人々は、すがるように鐘の音に耳をすませている。' },
+    { sp: 'narr', omen: 1, bg: 'I', t: '魔王城の主、魔王ガルゼ。\nその影が鐘の力を狙っている――\nそんな噂が流れはじめる。' },
+    { sp: 'narr', bg: 'town', t: '里を守るために。鐘の音を取り戻すために。\n冒険者たちが、福音の里へ集まってくる。' },
     { sp: 'narr', t: 'そして、あなたも。' }
   ] },
   TUT: { title: 'はじめまして', bg: 'town', lines: [
@@ -11420,6 +11422,24 @@ function storyLineText(line, heroId) {
   return typeof t === 'string' ? t : (t[heroId] || t.ruby || '');
 }
 const STORY_NAMES = { guide: 'ルル', inn: 'ミレイ', shop: 'トト', smith: 'ガンド', bank: 'ノア' };
+// 文を文節ごとに分ける（折り返しを文節の切れ目だけにして読みやすくする）。助詞などのひらがなだけの語は直前にくっつけ、。、は直前、開きかっこは直後にくっつける
+function storyPhrases(text) {
+  try {
+    if (typeof Intl === 'undefined' || !Intl.Segmenter) return null;
+    const segs = [...new Intl.Segmenter('ja', { granularity: 'word' }).segment(text)].map(x => x.segment);
+    const out = [], isHira = t => /^[぀-ゟ]+$/.test(t), isClose = t => /^[、。，．！？!?）』」…ー―]+$/.test(t), isOpen = t => /^[（『「]+$/.test(t);
+    let pendingOpen = '';
+    for (const t of segs) {
+      if (isOpen(t)) { pendingOpen += t; continue; }
+      const prev = out[out.length - 1];
+      if (prev !== undefined && (isClose(t) || (isHira(t) && !/[、。！？!?]$/.test(prev) && !pendingOpen))) out[out.length - 1] = prev + t;
+      else out.push(pendingOpen + t);
+      pendingOpen = '';
+    }
+    if (pendingOpen) out.push(pendingOpen);
+    return out.join('') === text ? out : null;
+  } catch (e) { return null; }
+}
 function playStory(id, opts) {
   const sc = STORY[id]; if (!sc || document.querySelector('#story-screen:not(.out)')) return;
   const p = G.p, heroId = (p && p.skin && CHAR_META_OK(p.skin)) ? p.skin : 'ruby';
@@ -11438,6 +11458,21 @@ function playStory(id, opts) {
   let i = -1, typing = null, full = '', done = false;
   const instant = () => isReducedMotion() || !isFxEnabled() || G.headless;
   const $s = s => el.querySelector(s);
+  let phrases = null;
+  const put = k => {   // 先頭 k 文字を表示、残りは透明。文節の間に wbr（折り返しできる位置）を入れる
+    const tx = $s('#stv-text'); tx.textContent = '';
+    const a = document.createElement('span'), r = document.createElement('span'); r.className = 'stv-rest';
+    tx.classList.toggle('stv-ph', !!phrases);
+    let pos = 0;
+    for (const seg of (phrases || [full])) {
+      const end = pos + seg.length, wb = phrases ? document.createElement('wbr') : null;
+      if (end <= k) { a.append(seg); if (wb) a.append(wb); }
+      else if (pos >= k) { r.append(seg); if (wb) r.append(wb); }
+      else { a.append(seg.slice(0, k - pos)); r.append(seg.slice(k - pos)); if (wb) r.append(wb); }
+      pos = end;
+    }
+    tx.append(a, r);
+  };
   function show(line) {
     const sp = line.sp, name = sp === 'hero' ? heroMeta.name : (sp === 'narr' ? '' : STORY_NAMES[sp] || '');
     $s('#stv-name').textContent = name; $s('#stv-name').style.visibility = name ? 'visible' : 'hidden';
@@ -11457,12 +11492,13 @@ function playStory(id, opts) {
     if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
     else if (NPC_PNG[sp]) img = `<img class="stv-npc" src="${NPC_PNG[sp][line.ex && NPC_PNG[sp][line.ex] ? line.ex : 'normal']}" alt="" draggable="false">`;
     $s('#stv-chara').innerHTML = img; $s('#stv-chara').className = 'stv-chara ' + (sp === 'hero' ? 'left' : 'right');
-    full = storyLineText(line, heroId);
+    full = storyLineText(line, heroId); phrases = storyPhrases(full);
     $s('#stv-box').classList.toggle('narr', sp === 'narr');
     $s('#stv-next').style.visibility = 'hidden';
     const tx = $s('#stv-text'); tx.textContent = '';
-    if (instant()) { tx.textContent = full; $s('#stv-next').style.visibility = 'visible'; return; }
-    let n = 0; typing = setInterval(() => { n++; tx.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(typing); typing = null; $s('#stv-next').style.visibility = 'visible'; } }, 32);
+    if (instant()) { put(full.length); $s('#stv-next').style.visibility = 'visible'; return; }
+    // 全文を先に並べ、まだ出していない部分を透明にする（折り返しの位置が文字送りの途中で動かない）。折り返しは文節の切れ目（wbr）だけ
+    let n = 0; put(0); typing = setInterval(() => { n++; put(n); if (n >= full.length) { clearInterval(typing); typing = null; $s('#stv-next').style.visibility = 'visible'; } }, 32);
   }
   function finish() {
     if (done) return; done = true;
@@ -11478,7 +11514,7 @@ function playStory(id, opts) {
   }
   function next() {
     if (done) return;
-    if (typing) { clearInterval(typing); typing = null; $s('#stv-text').textContent = full; $s('#stv-next').style.visibility = 'visible'; return; }
+    if (typing) { clearInterval(typing); typing = null; put(full.length); $s('#stv-next').style.visibility = 'visible'; return; }
     i++; if (i >= sc.lines.length) { finish(); return; }
     show(sc.lines[i]);
   }
