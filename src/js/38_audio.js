@@ -56,7 +56,6 @@ const Sound = (() => {
     tollBell: () => {
       const bus = ctx.createDynamicsCompressor(); bus.threshold.value = -14; bus.knee.value = 8; bus.ratio.value = 10; bus.attack.value = 0.003; bus.release.value = 0.3;
       const gain = ctx.createGain(); gain.gain.value = 2.4; bus.connect(gain); gain.connect(master);
-      noise(0.07, 0.35, 1000);
       [[0.5, 0.5, 3.5], [1, 0.7, 3.3], [1.19, 0.4, 2.7], [1.5, 0.3, 2.4], [2, 0.36, 2.1], [2.5, 0.16, 1.5], [3, 0.14, 1.2], [4.2, 0.09, 0.8]]
         .forEach(([r, v, d]) => tone(130.8 * r, d, 'sine', v, 130.8 * r * 0.994, 0, bus));
     },

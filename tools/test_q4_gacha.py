@@ -17,6 +17,7 @@ with sync_playwright() as pw:
     check('ログインボーナスが出る', pg.locator('[data-act="loginClaim"]').count() == 1)
     check('7日分のマス', pg.locator('.lg-cell').count() == 7)
     check('ルルのセリフが出る', '今日のログインボーナスはこれだよ！' in pg.locator('.lg-lulu').inner_text() and pg.locator('.lg-lulu img').count() == 1)
+    check('ログインボーナスの枠が横にはみ出さない', pg.evaluate("() => { const m = document.querySelector('.lg-lulu').closest('.modal-box, .modal, #modal > div') || document.querySelector('#modal'); const l = document.querySelector('.lg-lulu .tut-text'); return l.scrollWidth <= l.clientWidth + 1 && getComputedStyle(l).whiteSpace !== 'nowrap'; }"))
     pg.screenshot(path='/tmp/claude-0/login_lulu.png')
     pg.locator('[data-act="loginClaim"]').click(); pg.wait_for_timeout(300)
     d = pg.evaluate("() => G.p.gacha.drops")
