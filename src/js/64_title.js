@@ -57,9 +57,10 @@ function showTitle(force) {
     el.classList.add('out');
     setTimeout(() => { el.remove(); try { renderAll(); } catch (e) {} setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 500); }, isReducedMotion() ? 0 : 450);
   };
+  let ringing = false;   // このタイトル表示で鐘が鳴り始めたか（表示のたびに新しくする。再表示で押せなくならないように）
   const close = () => {
-    if (!G._titleUp || G._titleRinging) return;
-    G._titleRinging = true;
+    if (!G._titleUp || ringing) return;
+    ringing = true;
     Sound.play('tollBell');   // ゴォーンと1回
     const btn2 = el.querySelector('#ttl-start'), hint = el.querySelector('.ttl-hint');
     if (btn2) btn2.disabled = true;

@@ -65,6 +65,18 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(2400)
     check('音が消えたあとプロローグが始まる', pg.locator('#story-screen').count() == 1)
     ctx.close()
+    # 3.6) ゲーム画面からタイトルへ戻っても、もう一度「はじめる」が押せる（鳴っている印が残らない）
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}); pg = ctx.new_page(); pg.goto(URL); pg.wait_for_timeout(600)
+    pg.evaluate("() => { G.tutorial = { done: true }; }")
+    pg.click('#ttl-start'); pg.wait_for_timeout(1500)
+    check('1回目のタイトルが閉じる', pg.locator('#title-screen').count() == 0)
+    pg.evaluate("() => { G.run = null; G.modalOpen = false; document.querySelector('#modal').hidden = true; __rogue.showTitle(true); }"); pg.wait_for_timeout(600)
+    check('タイトルへ戻れる', pg.locator('#title-screen').count() == 1)
+    pg.evaluate("() => { __rogue.Sound.calls.length = 0; }")
+    pg.click('#ttl-start'); pg.wait_for_timeout(1500)
+    check('2回目もボタンが反応して閉じる', pg.locator('#title-screen').count() == 0)
+    check('2回目も鐘が鳴る', pg.evaluate("() => __rogue.Sound.calls.filter(x => x === 'tollBell').length") == 1)
+    ctx.close()
     # 4) 自動テスト扱い（?story=1なし）では出ない
     ctx = b.new_context(viewport={'width': 390, 'height': 844}); pg = ctx.new_page(); pg.goto('file://' + ROOT + '/index.html?title=1'); pg.wait_for_timeout(600)
     pg.click('#ttl-start'); pg.wait_for_timeout(1500)
