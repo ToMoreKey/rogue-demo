@@ -1499,7 +1499,7 @@ function routeCompareHtml(baseId) {
     const mine = picked && picked.id === r.id;
     const cnt = {}; r.milestones.forEach(m => { const k = SK[m.id] ? SK[m.id].type : 'pas'; cnt[k] = (cnt[k] || 0) + 1; });
     const sum = Object.keys(cnt).map(k => `${kinds[k] || 'パッシブ'}${cnt[k]}`).join('・');
-    const ms = r.milestones.map(m => `<li><b>SP${m.sp}</b> ${esc(m.name)}<br><span class="sub">${esc(m.desc)}${SK[m.id] ? `（MP${skillMpCost(p, SK[m.id])} CT${SK[m.id].ct}）` : ''}</span></li>`).join('');
+    const ms = r.milestones.map(m => `<li><b>SP${m.sp}</b> ${esc(m.name)}${SK[m.id] ? ` <button class="btn small" style="font-size:10px;padding:1px 6px" data-act="skillPreview" data-id="${m.id}" data-from="route" data-tree="${baseId}">▶見る</button>` : ''}<br><span class="sub">${esc(m.desc)}${SK[m.id] ? `（MP${skillMpCost(p, SK[m.id])} CT${SK[m.id].ct}）` : ''}</span></li>`).join('');
     return `<div class="rc-card${mine ? ' on' : ''}" style="--tc:${r.color}">
       <div class="rc-head"><span class="st-icon">${r.icon}</span><b>${esc(r.name.split('：')[1] || r.name)}</b>${mine ? '<span class="badge rec">選択中</span>' : ''}</div>
       <p class="sub" style="margin:2px 0 6px">${esc(r.desc)}</p>
@@ -1554,13 +1554,14 @@ function renderSkillTrees(p) {
       const learned = ms.id ? !!p.skills[ms.id] : (ms.passive ? !!passives[ms.passive] : false);
       const cls = reached ? 'ms-reached' : 'ms-pending';
       const icon = ms.id ? (learned ? '✅' : '📖') : (learned ? '✅' : '💡');
-      return `<div class="ms-item ${cls}">
+      const pv = ms.id && SK[ms.id];
+      return `<div class="ms-item ${cls}${pv ? ' ms-pv' : ''}"${pv ? ` data-act="skillPreview" data-id="${ms.id}" role="button" tabindex="0" aria-label="${esc(ms.name)}の効果を見る"` : ''}>
         <span class="ms-sp">SP${ms.sp}</span>
         <span class="ms-icon">${icon}</span>
         <div class="ms-detail">
           <b class="ms-name">${ms.name}</b>
           <span class="ms-desc">${ms.desc}${ms.id && SK[ms.id] ? ` <small>MP${skillMpCost(p, SK[ms.id])} CT${SK[ms.id].ct}T</small>` : ''}</span>
-        </div>
+        </div>${pv ? '<span class="ms-view">▶ 見る</span>' : ''}
       </div>`;
     }).join('');
 
@@ -1675,7 +1676,7 @@ function renderSkillSlots(p) {
           <div class="sk-list-name">${s.name}${isEquipped ? ` <span style="font-size:10px;color:var(--accent)">▶ S${eqSlot + 1}</span>` : ''}</div>
           <div class="sk-list-meta"><span class="mp">MP ${skillMpCost(p, s)}</span><span class="ct">CT ${s.ct}T</span><span>${s.desc}</span></div>
         </div>
-        <div class="sk-equip-btns">${equipBtns}</div>
+        <div class="sk-equip-btns"><button class="btn small" style="font-size:10px;padding:2px 8px" data-act="skillPreview" data-id="${id}">▶見る</button>${equipBtns}</div>
       </div>`;
     }).join('');
 
@@ -2498,6 +2499,83 @@ function openModal() {
   $('#modal').hidden = false; G.modalOpen = true;
   setTimeout(() => { const b = $('#m-retry'); if (b) b.focus(); }, 0);
 }
+
+/* ================= スキルプレビュー（取得前でも効果を試し見） ================= */
+const _fxPv = { id: null, enemy: 'mob', loop: false, speed: 1, cleanupTimer: null, rageBurstTimer: null, tStart: null, tLoop: null, tAtk: null };
+function fxPreviewTarget() {
+  return { isDebug: true, arena: $('#fxp-arena'), layer: $('#fxp-layer'), fp: $('#fxp-player'), fe: $('#fxp-enemy'), nm: $('#fxp-ename'),
+    timerHost: _fxPv, speed: 1, forceFx: true, buffTone: 'none' };
+}
+function fxPreviewStop() {
+  clearTimeout(_fxPv.tStart); clearTimeout(_fxPv.tLoop); clearTimeout(_fxPv.tAtk);
+  _fxPv.tStart = _fxPv.tLoop = _fxPv.tAtk = null;
+  if ($('#fxp-arena')) clearAllBattleFx(fxPreviewTarget());
+}
+function renderFxPreviewArena() {
+  const arena = $('#fxp-arena'), nm = $('#fxp-ename'), sprE = $('#fxp-spr-enemy'), sprP = $('#fxp-spr-player');
+  if (!arena || !nm || !sprE || !sprP) return;
+  const isBoss = _fxPv.enemy === 'boss', dId = isBoss ? 'O' : 'A';
+  const dObj = dungeonOf(dId) || DUNGEONS[0];
+  arena.style.setProperty('--a1', dObj.a1); arena.style.setProperty('--a2', dObj.a2);
+  const base = isBoss ? dObj.boss : dObj.mobs[0];
+  sprE.innerHTML = enemyArt({ id: base.id, fallbackId: base.id, name: base.name, shape: base.shape }, dId);
+  sprP.innerHTML = getPlayerSVG();
+  nm.textContent = base.name;
+}
+function fxPreviewPlay() {
+  const id = _fxPv.id, s = SK[id];
+  if (!s || !$('#fxp-arena')) return;
+  clearTimeout(_fxPv.tLoop); clearTimeout(_fxPv.tAtk);
+  const tg = fxPreviewTarget();
+  // 攻撃スキルは攻撃絵に切り替える
+  if (s.type === 'atk' && !G.headless) {
+    const skin = CHAR_SKINS.find(x => x.id === ((G.p && G.p.skin) || 'ruby')), im = $('#fxp-spr-player img.sprite-img');
+    const fr = skin && skinFrames(skin), hc = cosHair(G.p);
+    if (fr && fr.atk && im && (!hc || hairCached(fr.atk, skin.id, hc))) {
+      const a0 = hc ? hairSrc(fr.atk, skin.id, hc) : fr.atk, b0 = hc ? hairSrc(fr.img, skin.id, hc) : fr.img;
+      im.src = a0;
+      _fxPv.tAtk = setTimeout(() => { const i2 = $('#fxp-spr-player img.sprite-img'); if (i2) i2.src = b0; }, 520);
+    }
+  }
+  playSkillFx(id, s.hits || 1, tg);
+  if (_fxPv.loop) {
+    const spec = getSkillFxSpec(id), dur = Math.min(1200, spec.durMs || 900);
+    _fxPv.tLoop = setTimeout(() => { if ($('#fxp-arena') && _fxPv.loop) fxPreviewPlay(); }, dur + 1200);
+  }
+}
+function renderFxPreviewCtrl() {
+  const b = $('#fxp-ctrl'); if (!b) return;
+  b.innerHTML = `<button class="btn primary" data-act="fxpReplay">▶ もう一度</button>
+    <button class="btn ${_fxPv.loop ? 'on' : ''}" data-act="fxpLoop" aria-pressed="${!!_fxPv.loop}">🔁 くり返し：${_fxPv.loop ? 'ON' : 'OFF'}</button>
+    <button class="btn ${_fxPv.enemy === 'mob' ? 'on' : ''}" data-act="fxpEnemy" data-v="mob">ザコ</button>
+    <button class="btn ${_fxPv.enemy === 'boss' ? 'on' : ''}" data-act="fxpEnemy" data-v="boss">ボス</button>`;
+}
+function openSkillPreviewModal(id) {
+  const s = SK[id]; if (!s) return;
+  fxPreviewStop();
+  _fxPv.id = id; _fxPv.loop = false; _fxPv.enemy = 'mob';
+  const p = G.p, learned = !!(p && p.skills && p.skills[id]);
+  const kinds = { atk: '攻撃', buff: '強化', heal: '回復' };
+  const rmNote = isReducedMotion() ? '<p class="sub" style="margin:4px 0 0;font-size:11px">※「視差効果を減らす」設定のため、簡易表示です。</p>' : '';
+  $('#m-sheet').innerHTML = `
+    <h2 class="win" id="m-title">🎬 スキルを見る：${esc(s.name)}</h2>
+    <div class="arena fxd-arena" id="fxp-arena">
+      <div class="fx-layer" id="fxp-layer" aria-hidden="true"></div>
+      <div class="arena-row">
+        <div class="fighter" id="fxp-player"><div class="spr" id="fxp-spr-player"></div><div class="fname">${esc((CHAR_SKINS.find(x => x.id === p.skin) || {}).name || '勇者')}</div></div>
+        <div class="fighter" id="fxp-enemy"><div class="spr" id="fxp-spr-enemy"></div><div class="fname" id="fxp-ename">-</div></div>
+      </div>
+    </div>
+    ${rmNote}
+    <div class="fxp-info"><b>${esc(s.name)}</b> <span class="sub">${kinds[s.type] || ''}｜MP${skillMpCost(p, s)}｜CT${s.ct}T｜${learned ? '習得済み' : '未習得'}</span>
+      <p class="sub" style="margin:2px 0 0">${esc(s.desc)}</p></div>
+    <div class="fxp-ctrl" id="fxp-ctrl"></div>
+    <p class="sub" style="margin:4px 0">※見るだけです。セーブ・戦闘には影響しません。</p>
+    <div class="act" style="grid-template-columns:1fr"><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+  renderFxPreviewArena(); renderFxPreviewCtrl();
+  _fxPv.tStart = setTimeout(fxPreviewPlay, 300);
+}
 function renderFxDebugArena() {
   if (!IS_DEV_BUILD) return;
   const arena = $('#fxd-arena'), fe = $('#fxd-enemy'), nm = $('#fxd-ename'), sprE = $('#fxd-spr-enemy'), sprP = $('#fxd-spr-player');
@@ -2661,6 +2739,7 @@ function startRunGuarded(dId, dfId) {
 function closeModal() {
   if (G._charSelectOpen) return;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
+  if ($('#fxp-arena')) fxPreviewStop();
   if ($('#fxd-arena')) {
     _fxDbgState.raged = false;
     _fxDbgState.buff = 'none';

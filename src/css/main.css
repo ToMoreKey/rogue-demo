@@ -200,6 +200,11 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 .ms-item.ms-reached{background:color-mix(in srgb,var(--tc,var(--accent)) 10%,var(--ink))}
 .ms-sp{font-family:var(--font-display);font-size:11px;color:var(--tc,var(--accent));min-width:28px;padding-top:1px;white-space:nowrap}
 .ms-icon{font-size:14px;flex:none}
+.ms-pv{cursor:pointer}
+.ms-view{align-self:center;flex:none;font-size:11px;color:var(--accent);border:1px solid var(--line);border-radius:10px;padding:1px 7px;white-space:nowrap}
+.fxp-ctrl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.fxp-ctrl .btn{padding:6px 10px;font-size:13px}
+.fxp-info{margin:6px 0}
 .ms-detail{flex:1;min-width:0}
 .ms-name{font-size:13px;display:block}
 .ms-desc{font-size:11px;color:var(--muted);display:block;line-height:1.4}

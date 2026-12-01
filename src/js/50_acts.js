@@ -385,6 +385,10 @@ const ACTS = {
     }
     save(); toast(`テスト用装備を追加（武器${cnt.weapon}・防具${cnt.armor}・アクセ${cnt.acc}）`); renderAll();
   },
+  skillPreview(d) { if (d && d.id && SK[d.id]) openSkillPreviewModal(d.id); },
+  fxpReplay() { fxPreviewPlay(); },
+  fxpLoop() { _fxPv.loop = !_fxPv.loop; if (!_fxPv.loop) clearTimeout(_fxPv.tLoop); else fxPreviewPlay(); renderFxPreviewCtrl(); },
+  fxpEnemy(d) { _fxPv.enemy = (d && d.v) === 'boss' ? 'boss' : 'mob'; renderFxPreviewArena(); renderFxPreviewCtrl(); fxPreviewPlay(); },
   openFxDebug() {
     if (!IS_DEV_BUILD) return;
     openFxDebugModal();
