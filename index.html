@@ -1184,7 +1184,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v249';
+const APP_VERSION = 'rogue-v251';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -2506,25 +2506,13 @@ const GACHA_RARITY = [
   { k: 'SSR', name: 'SSR', color: '#ffd45a' }
 ];
 const COS_SLOTS = [
-  { k: 'tint',  name: '染め' },
   { k: 'back',  name: '背中' },
   { k: 'floor', name: '足元' },
   { k: 'aura',  name: 'オーラ' }
 ];
-// おまけ装備。tint=髪色の染め（hair: 色相h・彩度s・明度l）/ その他=fx でオーバーレイの種類と色
+// おまけ装備。fx でオーバーレイの種類と色（髪染めは廃止。RETIRED_DYE_IDS は旧セーブの整理用）
+const RETIRED_DYE_IDS = ["c_tint_red", "c_tint_sea", "c_tint_leaf", "c_tint_vio", "c_tint_pink", "c_tint_mono", "c_tint_sepia", "c_tint_gold", "c_tint_ember", "c_tint_ink", "c_tint_snow"];
 const COSMETICS = [
-  // N: 染め
-  { id: 'c_tint_red', rar: 0, slot: 'tint', name: '紅蓮の髪染め', hair: { h: 355, s: 0.8, l: 0.5 } },
-  { id: 'c_tint_sea', rar: 0, slot: 'tint', name: '深海の髪染め', hair: { h: 212, s: 0.7, l: 0.48 } },
-  { id: 'c_tint_leaf', rar: 0, slot: 'tint', name: '若葉の髪染め', hair: { h: 105, s: 0.6, l: 0.5 } },
-  { id: 'c_tint_vio', rar: 0, slot: 'tint', name: '菫の髪染め', hair: { h: 268, s: 0.6, l: 0.55 } },
-  { id: 'c_tint_pink', rar: 0, slot: 'tint', name: '桃色の髪染め', hair: { h: 330, s: 0.8, l: 0.7 } },
-  { id: 'c_tint_mono', rar: 0, slot: 'tint', name: '月影の灰髪', hair: { h: 0, s: 0, l: 0.6 } },
-  { id: 'c_tint_sepia', rar: 0, slot: 'tint', name: '古書の栗色', hair: { h: 30, s: 0.45, l: 0.38 } },
-  { id: 'c_tint_gold', rar: 0, slot: 'tint', name: '黄金の髪染め', hair: { h: 45, s: 0.9, l: 0.62 } },
-  { id: 'c_tint_ember', rar: 0, slot: 'tint', name: '夕焼けの髪染め', hair: { h: 22, s: 0.9, l: 0.55 } },
-  { id: 'c_tint_ink', rar: 0, slot: 'tint', name: '墨染めの黒髪', hair: { h: 230, s: 0.15, l: 0.2 } },
-  { id: 'c_tint_snow', rar: 0, slot: 'tint', name: '雪原の白髪', hair: { h: 200, s: 0.4, l: 0.92 } },
   { id: 'c_floor_dust', rar: 0, slot: 'floor', name: '土の輪',       fx: 'ring', col: '#c9a77a' },
   { id: 'c_aura_snow',  rar: 0, slot: 'aura',  name: '雪の粒',       fx: 'dots', col: '#e6f4ff' },
   // R
@@ -4435,6 +4423,8 @@ function load() {
     for (const gr of GACHA_GENRES) p.gacha.pities[gr.k] = num(s.gacha && s.gacha.pities && s.gacha.pities[gr.k], num(s.gacha && s.gacha.pity, 0, 0, 999), 0, 999);   // 旧セーブの共通天井は各ジャンルに引き継ぐ
     if (s.gacha && typeof s.gacha === 'object') {
       if (s.gacha.owned && typeof s.gacha.owned === 'object') for (const k of Object.keys(s.gacha.owned)) { const n = Math.floor(Number(s.gacha.owned[k])); if (n > 0 && /^(cos|title|frame|outfit):/.test(k)) p.gacha.owned[k] = Math.min(n, 9999); }
+      { let n = 0; for (const id of RETIRED_DYE_IDS) if (p.gacha.owned['cos:' + id]) { delete p.gacha.owned['cos:' + id]; n++; }   // 廃止した髪染めは削除して、しずくで返却（1つ=1回分）
+        if (n) { p.gacha.drops = Math.min(999999, p.gacha.drops + n * GACHA_CFG.costSingle); p.dyeNotice = n; } }
       if (s.gacha.eq && typeof s.gacha.eq === 'object') for (const sl of COS_SLOTS) { const c = cosById(s.gacha.eq[sl.k]); p.gacha.eq[sl.k] = c && c.slot === sl.k && p.gacha.owned['cos:' + c.id] ? c.id : null; }
       p.gacha.frame = DEX_FRAMES.some(f => f.id === s.gacha.frame) && p.gacha.owned['frame:' + s.gacha.frame] ? s.gacha.frame : null;
     }
@@ -7072,6 +7062,8 @@ const ACTS = {
     toast('セーブデータを初期化しました'); renderAll();
     // tutInitの遅延をなくし即座に開始（遅延中にユーザーが操作するのを防ぐ）
     tutInit();
+    // 初期化したらタイトルへ戻る（起動直後と同じ。裏でキャラ選択が待っていて、「はじめる」でプロローグ→キャラ選択へ進む）
+    try { showTitle(true); } catch (e) {}
   },
   // テスト用: 全種類の武器・防具（★1〜5 × レア度4種）とアクセサリー（5種 × ★1〜5）をバッグに追加
   debugAllGear() {
@@ -10439,7 +10431,7 @@ function renderHelp() {
     <div class="help-table">
       ${CHAR_IDS.map(cid => { const m = CHAR_CLASS_META[cid]; return row(esc(m.name), esc(m.job)); }).join('')}
     </div>
-    <p class="sub" style="margin:8px 0 0">キャラごとに専用のスキル枠・ビルド・見た目（衣装・染め）を持ちます。</p>
+    <p class="sub" style="margin:8px 0 0">キャラごとに専用のスキル枠・ビルド・見た目（衣装）を持ちます。</p>
   </div>`;
   const _dexN = (() => { try { return { en: dexEnemyGroups().reduce((a, g) => a + (g.list ? g.list.length : 0), 0), it: DEX_STARS.length * 2 + DEX_MYTHICS.length * 2, ach: ACHIEVEMENTS.length }; } catch (e) { return { en: '', it: '', ach: '' }; } })();
   const gachaPanels = `
@@ -10448,7 +10440,7 @@ function renderHelp() {
     <p class="sub" style="margin:0 0 8px">街の「福音のくじ」で、<b>鐘のしずく</b>を使ってくじを引きます（1回3個・10連30個）。景品は見た目だけで、強さには影響しません。</p>
     <div class="help-table">
       ${row('👘 衣装', 'キャラごとの衣装（SR・SSR）。試着すると立ち絵と攻撃モーションを確認できる')}
-      ${row('👗 おまけ装備', '染め・背中・足元・オーラ。キャラの見た目が変わる')}
+      ${row('👗 おまけ装備', '背中・足元・オーラ。キャラの見た目が変わる')}
       ${row('🖼️ 図鑑の飾り', '図鑑・実績画面を飾る額縁')}
       ${row('🏷️ 称号', 'ステータスで名前の横に付けられる二つ名')}
     </div>
@@ -12722,7 +12714,9 @@ const TUT_SAVE_KEY = 'rogue_tut_done_v1';
 
 // スキルツリーがルート式になったとき、旧セーブで戻したSPがあれば一度だけ知らせる
 function routeNoticeShow() {
-  const p = G.p; if (!p || !p.routeNotice || G.headless) return;
+  const p = G.p; if (!p || G.headless) return;
+  if (p.dyeNotice) { const d = p.dyeNotice; p.dyeNotice = 0; setTimeout(() => toast(`髪染めを廃止しました。持っていた ${d} 種を、しずく ${d * GACHA_CFG.costSingle} にして返却しました`), 2500); }
+  if (!p.routeNotice) return;
   const n = p.routeNotice; p.routeNotice = 0;
   setTimeout(() => toast(`スキルツリーがルート式になりました。上限を超えた分のSP ${n} を返却しました。振り直してください`), 1500);
 }
@@ -13067,7 +13061,7 @@ window.__rogue = {
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
   maxHp, maxMp, playerAtk, playerDef, armorDef, skillMpCost, expNeed, renderAll, renderBattle, renderEnemy, save, load, equipBest, newPlayer, usePotion, scaleOf,
-  showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isReducedMotion, openFxDebugModal, fxDebugTarget,
+  COS_SLOTS, RETIRED_DYE_IDS, showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isReducedMotion, openFxDebugModal, fxDebugTarget,
   playerAct, enemyAct, useSkillEffect, genBuffMult, statSnap, playerPower, powerRank, powerVerdict, refPower, powerAfterimage, POWER_RANKS, openModal, dropsHtml, growthHtml, sceneUri, SCENE_ACCENT, weaponAtk,
   setHeadless(v) { G.headless = !!v; },
   setRng(f) { rng = f || Math.random; },

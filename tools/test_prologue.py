@@ -77,6 +77,17 @@ with sync_playwright() as pw:
     check('2回目もボタンが反応して閉じる', pg.locator('#title-screen').count() == 0)
     check('2回目も鐘が鳴る', pg.evaluate("() => __rogue.Sound.calls.filter(x => x === 'tollBell').length") == 1)
     ctx.close()
+    # 3.7) セーブデータを初期化したらタイトルに戻る（「はじめる」でプロローグが始まる）
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}); pg = ctx.new_page(); pg.goto(URL); pg.wait_for_timeout(600)
+    pg.evaluate("() => { G.tutorial = { done: true }; G.p.lv = 5; }")
+    pg.click('#ttl-start'); pg.wait_for_timeout(1500)
+    check('初期化前はタイトルなし', pg.locator('#title-screen').count() == 0)
+    pg.evaluate("() => { __rogue.ACTS.reset(); __rogue.ACTS.reset(); }"); pg.wait_for_timeout(700)
+    check('初期化後にタイトルへ戻る', pg.locator('#title-screen').count() == 1)
+    check('「はじめる」と表示される', pg.inner_text('#ttl-start').strip() == 'はじめる', pg.inner_text('#ttl-start'))
+    pg.click('#ttl-start'); pg.wait_for_timeout(1500)
+    check('そのあとプロローグが始まる', pg.locator('#story-screen').count() == 1)
+    ctx.close()
     # 4) 自動テスト扱い（?story=1なし）では出ない
     ctx = b.new_context(viewport={'width': 390, 'height': 844}); pg = ctx.new_page(); pg.goto('file://' + ROOT + '/index.html?title=1'); pg.wait_for_timeout(600)
     pg.click('#ttl-start'); pg.wait_for_timeout(1500)

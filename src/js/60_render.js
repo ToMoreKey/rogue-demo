@@ -2927,7 +2927,7 @@ function renderHelp() {
     <div class="help-table">
       ${CHAR_IDS.map(cid => { const m = CHAR_CLASS_META[cid]; return row(esc(m.name), esc(m.job)); }).join('')}
     </div>
-    <p class="sub" style="margin:8px 0 0">キャラごとに専用のスキル枠・ビルド・見た目（衣装・染め）を持ちます。</p>
+    <p class="sub" style="margin:8px 0 0">キャラごとに専用のスキル枠・ビルド・見た目（衣装）を持ちます。</p>
   </div>`;
   const _dexN = (() => { try { return { en: dexEnemyGroups().reduce((a, g) => a + (g.list ? g.list.length : 0), 0), it: DEX_STARS.length * 2 + DEX_MYTHICS.length * 2, ach: ACHIEVEMENTS.length }; } catch (e) { return { en: '', it: '', ach: '' }; } })();
   const gachaPanels = `
@@ -2936,7 +2936,7 @@ function renderHelp() {
     <p class="sub" style="margin:0 0 8px">街の「福音のくじ」で、<b>鐘のしずく</b>を使ってくじを引きます（1回3個・10連30個）。景品は見た目だけで、強さには影響しません。</p>
     <div class="help-table">
       ${row('👘 衣装', 'キャラごとの衣装（SR・SSR）。試着すると立ち絵と攻撃モーションを確認できる')}
-      ${row('👗 おまけ装備', '染め・背中・足元・オーラ。キャラの見た目が変わる')}
+      ${row('👗 おまけ装備', '背中・足元・オーラ。キャラの見た目が変わる')}
       ${row('🖼️ 図鑑の飾り', '図鑑・実績画面を飾る額縁')}
       ${row('🏷️ 称号', 'ステータスで名前の横に付けられる二つ名')}
     </div>

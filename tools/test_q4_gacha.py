@@ -103,30 +103,13 @@ with sync_playwright() as pw:
     before = pg.evaluate("() => G.p.gacha.drops")
     pg.evaluate("() => { __rogue.addDrops(3, 'test'); }")
     check('addDropsで加算', pg.evaluate("() => G.p.gacha.drops") == before + 3)
-    # 髪染め: 髪だけが変わる（服などは変わらない）
-    r = pg.evaluate("""async () => {
-      const R = __rogue, c = R.COSMETICS.find(x => x.id === 'c_tint_red'), out = {};
-      for (const sk of R.CHAR_SKINS) {
-        R.hairSrc(sk.img, sk.id, c); await new Promise(r => setTimeout(r, 400));
-        const a = R.hairSrc(sk.img, sk.id, c), load = src => new Promise(res => { const i = new Image(); i.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 192; const x = cv.getContext('2d'); x.drawImage(i, 0, 0); res(x.getImageData(0, 0, 192, 192).data); }; i.src = src; });
-        const [d0, d1] = [await load(sk.img), await load(a)];
-        let ch = 0, op = 0; for (let k = 0; k < d0.length; k += 4) { if (d0[k + 3] > 128) { op++; if (d0[k] !== d1[k] || d0[k + 1] !== d1[k + 1] || d0[k + 2] !== d1[k + 2]) ch++; } }
-        out[sk.id] = [a !== sk.img, ch / op];
-      }
-      return out; }""")
-    for k, v in r.items():
-        if k == 'dain':   # ダインは髪染めの対象外（兜と髪の境目が判別できない）
-            check('髪染め dain: 対象外（絵が変わらない）', not v[0] and v[1] == 0, v)
-        else:
-            check(f'髪染め {k}: 色が変わり、髪以外は残る', v[0] and 0.03 < v[1] < 0.5, v)
-    # ダイン（髪染め対象外）: 試着中の警告と、装備時のポップアップ
-    r = pg.evaluate("""() => { const R = __rogue, G = R.G; const g = R.ensureGacha(G.p); g.owned['cos:c_tint_red'] = 1; G.p.skin = 'dain';
-      G._gc = null; R.openGachaCollection('cos'); const st = R.gcState(); st.eq.tint = 'c_tint_red'; st.view = 'dain'; R.openGachaCollection(null, true);
-      const warn = document.querySelector('#m-sheet').textContent.includes('髪染めが効きません');
-      R.ACTS.gcTry({ slot: 'tint', id: 'c_tint_red' }); const tryPop = document.querySelector('#m-sheet').textContent.includes('装備しても見た目は変わりません'); R.ACTS.gcBack();
-      R.ACTS.gcApply(); const pop = document.querySelector('#m-sheet').textContent.includes('髪染めが効きません');
-      g.eq.tint = null; G.p.skin = 'ruby'; return [warn, pop, tryPop]; }""")
-    check('ダイン: 髪染めの警告表示とポップアップ', r[0] and r[1] and r[2], r)
+    # 髪染めは廃止: 景品・スロットに無い。旧セーブの所持分は削除して、しずくで返却（1種=1回分）
+    check('景品に髪染めがない', pg.evaluate("() => !__rogue.COSMETICS.some(c => c.slot === 'tint' || c.hair)"))
+    check('染めのスロットがない', pg.evaluate("() => !__rogue.COS_SLOTS.some(s => s.k === 'tint')"))
+    pg.evaluate("() => { const g = __rogue.ensureGacha(G.p); g.owned['cos:c_tint_red'] = 1; g.owned['cos:c_tint_sea'] = 3; g.drops = 0; __rogue.save(); }")
+    pg.goto(URL + '?login=1'); pg.wait_for_timeout(1800)
+    r = pg.evaluate("() => { const g = G.p.gacha; return [Object.keys(g.owned).filter(k => k.includes('c_tint')).length, g.drops, 'tint' in g.eq]; }")
+    check('旧セーブの髪染めは削除され、2種ぶん（しずく6）が返却される', r[0] == 0 and r[1] >= 6 and r[2] is False, r)
     # 引く演出（?reveal=1 で有効）
     pg.goto(URL + '?reveal=1'); pg.wait_for_timeout(600)
     pg.evaluate("() => { G._titleUp = false; G.p.gacha.drops = 50; __rogue.renderAll(); }")

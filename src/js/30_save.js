@@ -334,6 +334,8 @@ function load() {
     for (const gr of GACHA_GENRES) p.gacha.pities[gr.k] = num(s.gacha && s.gacha.pities && s.gacha.pities[gr.k], num(s.gacha && s.gacha.pity, 0, 0, 999), 0, 999);   // 旧セーブの共通天井は各ジャンルに引き継ぐ
     if (s.gacha && typeof s.gacha === 'object') {
       if (s.gacha.owned && typeof s.gacha.owned === 'object') for (const k of Object.keys(s.gacha.owned)) { const n = Math.floor(Number(s.gacha.owned[k])); if (n > 0 && /^(cos|title|frame|outfit):/.test(k)) p.gacha.owned[k] = Math.min(n, 9999); }
+      { let n = 0; for (const id of RETIRED_DYE_IDS) if (p.gacha.owned['cos:' + id]) { delete p.gacha.owned['cos:' + id]; n++; }   // 廃止した髪染めは削除して、しずくで返却（1つ=1回分）
+        if (n) { p.gacha.drops = Math.min(999999, p.gacha.drops + n * GACHA_CFG.costSingle); p.dyeNotice = n; } }
       if (s.gacha.eq && typeof s.gacha.eq === 'object') for (const sl of COS_SLOTS) { const c = cosById(s.gacha.eq[sl.k]); p.gacha.eq[sl.k] = c && c.slot === sl.k && p.gacha.owned['cos:' + c.id] ? c.id : null; }
       p.gacha.frame = DEX_FRAMES.some(f => f.id === s.gacha.frame) && p.gacha.owned['frame:' + s.gacha.frame] ? s.gacha.frame : null;
     }

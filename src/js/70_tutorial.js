@@ -3,7 +3,9 @@ const TUT_SAVE_KEY = 'rogue_tut_done_v1';
 
 // スキルツリーがルート式になったとき、旧セーブで戻したSPがあれば一度だけ知らせる
 function routeNoticeShow() {
-  const p = G.p; if (!p || !p.routeNotice || G.headless) return;
+  const p = G.p; if (!p || G.headless) return;
+  if (p.dyeNotice) { const d = p.dyeNotice; p.dyeNotice = 0; setTimeout(() => toast(`髪染めを廃止しました。持っていた ${d} 種を、しずく ${d * GACHA_CFG.costSingle} にして返却しました`), 2500); }
+  if (!p.routeNotice) return;
   const n = p.routeNotice; p.routeNotice = 0;
   setTimeout(() => toast(`スキルツリーがルート式になりました。上限を超えた分のSP ${n} を返却しました。振り直してください`), 1500);
 }
