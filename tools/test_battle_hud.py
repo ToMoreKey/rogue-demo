@@ -23,6 +23,8 @@ with sync_playwright() as pw:
           return { out, hs: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }""")
         check(f'{t} HP/MP/EXP/戦闘力/SPが枠内に収まる', all(r['out'].values()), r['out'])
         check(f'{t} 横スクロールなし', r['hs'] <= 0, r['hs'])
+        al = pg.evaluate("""() => { const t = i => document.getElementById(i).getBoundingClientRect().top; return [t('b-pg') - t('b-eg'), document.querySelector('#f-player .fname').getBoundingClientRect().top - document.querySelector('#f-enemy .fname').getBoundingClientRect().top]; }""")
+        check(f'{t} 自分と敵のHPゲージ・名前の高さが揃う', abs(al[0]) <= 1, al)
         pg.evaluate("() => { G.p.mp = 5; G.p.exp = 3; G.p.sp = 7; window.__rogue.renderAll(); }")
         v = pg.evaluate("() => ['b-pmpn','b-pxpn','b-spv'].map(i => document.getElementById(i).textContent)")
         check(f'{t} MP/EXP/SPの値が反映される', v[0].startswith('5/') and v[1].startswith('3/') and v[2] == '7', v)

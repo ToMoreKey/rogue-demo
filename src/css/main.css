@@ -1075,3 +1075,4 @@ body[data-run="1"] .hud{display:none}
 .b-mini .bn{font-size:9px;min-width:46px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .b-sp{position:absolute;top:8px;right:8px;z-index:3;padding:2px 8px;border:1px solid #c9a95a;border-radius:8px;font-size:12px;background:rgba(20,20,50,.8)}
 .arena{position:relative}
+.b-mini.b-ph{visibility:hidden}
