@@ -11,7 +11,19 @@ const HAIR_CFG = {
   rio:    { h: [[5, 40]],                     s: [0.3, 1], l: [0.12, 0.6], y: 100 }
 };
 // 衣装ごとに兜の形が違うので、★5の絵だけ別の範囲を使う
+// 衣装の絵ごとの除外範囲（顔の火照り・頬の赤みが髪と同じ色味のため、顔の範囲を染めない）。[x0,y0,x1,y1(,明るさ)]
+const HAIR_SKIP = { towel_ruby: { img: [[82, 60, 121, 90], [0, 112, 191, 191], [90, 88, 114, 106], [80, 44, 123, 60, 1]], atk: [[72, 60, 110, 88], [0, 112, 191, 191], [88, 88, 112, 106], [116, 88, 191, 191], [70, 42, 114, 60, 1]] } };
+function hairSkipFor(skinId, src) {
+  for (const k in HAIR_SKIP) {
+    if (k.slice(-skinId.length - 1) !== '_' + skinId) continue;
+    const o = typeof OUTFIT_IMG !== 'undefined' && OUTFIT_IMG[k]; if (!o) continue;
+    if (src === o.img) return HAIR_SKIP[k].img; if (src === o.atk) return HAIR_SKIP[k].atk;
+  }
+  return null;
+}
 function hairCfgFor(skinId, src) {
+  const sk0 = hairSkipFor(skinId, src);
+  if (sk0) return Object.assign({}, HAIR_CFG[skinId], { skip: sk0 });
   const c = HAIR_CFG[skinId]; if (!c || !c.alt) return c;
   const sk = CHAR_SKINS.find(x => x.id === skinId), t = sk && sk.tiers && sk.tiers[5];
   if (t && src === t.img && c.alt.t5i) return Object.assign({}, c, c.alt.t5i);
@@ -45,7 +57,8 @@ function hairRecolorData(data, w, hh, cfg, tg) {
   const mask = new Uint8Array(N);   // 1=髪(判定) 2=髪(ハイライトの穴埋め)
   const op = i => data[i * 4 + 3] >= 128;
   const bxs = cfg.boxes || (cfg.box ? [cfg.box] : null), boxOf = (x, y) => bxs && bxs.find(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]), rim = (x, y) => { const r = +cfg.rim || 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (!dx && !dy) continue; const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= hh || data[(yy * w + xx) * 4 + 3] < 128) return true; } return false; };   // rim: 外周の輪郭画素は染めない
-  const inBox = (x, y) => (!bxs || boxOf(x, y)) && !rim(x, y);   // box: 髪がある範囲だけに限定（兜の縁などを染めない）
+  const skipBox = (x, y) => cfg.skip && cfg.skip.some(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && (b[4] === undefined || (h => h >= 6 && h <= 60)(_rgb2hsl(data[(y * w + x) * 4], data[(y * w + x) * 4 + 1], data[(y * w + x) * 4 + 2])[0])));   // b[4]あり: 肌色（橙寄りの色相）の画素だけ除外（前髪を残して額の肌だけ外す）
+  const inBox = (x, y) => (!bxs || boxOf(x, y)) && !rim(x, y) && !skipBox(x, y);   // box: 髪がある範囲だけに限定（兜の縁などを染めない）
   let sumL = 0, cnt = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
     const k = y * w + x; if (!op(k) || !inBox(x, y)) continue;
