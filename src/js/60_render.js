@@ -2547,8 +2547,7 @@ function renderFxPreviewCtrl() {
   const b = $('#fxp-ctrl'); if (!b) return;
   b.innerHTML = `<button class="btn primary" data-act="fxpReplay">▶ もう一度</button>
     <button class="btn ${_fxPv.loop ? 'on' : ''}" data-act="fxpLoop" aria-pressed="${!!_fxPv.loop}">🔁 くり返し：${_fxPv.loop ? 'ON' : 'OFF'}</button>
-    <button class="btn ${_fxPv.enemy === 'mob' ? 'on' : ''}" data-act="fxpEnemy" data-v="mob">ザコ</button>
-    <button class="btn ${_fxPv.enemy === 'boss' ? 'on' : ''}" data-act="fxpEnemy" data-v="boss">ボス</button>`;
+    <div class="fxp-enemy-row"><button class="btn ${_fxPv.enemy === 'mob' ? 'on' : ''}" data-act="fxpEnemy" data-v="mob">ザコ</button><button class="btn ${_fxPv.enemy === 'boss' ? 'on' : ''}" data-act="fxpEnemy" data-v="boss">ボス</button></div>`;
 }
 function openSkillPreviewModal(id) {
   const s = SK[id]; if (!s) return;
