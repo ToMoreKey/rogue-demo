@@ -79,8 +79,10 @@ const MonetNative = {
     } catch (e) { return false; }
   }
 };
-const MONET_AD_TESTING = true;   // 公開前に false にする
-const MONET_AD_UNIT_REWARDED = 'ca-app-pub-3940256099942544/5224354917';   // Google の公開テスト用ID。本番IDに差し替える
+const MONET_AD_TESTING = true;   // 公開直前に false にする（false で本番の広告ユニットを使う）。テスト中に本番IDで自分の広告を押すと規約違反になる
+const MONET_AD_UNIT_TEST = 'ca-app-pub-3940256099942544/5224354917';   // Google の公開テスト用ID
+const MONET_AD_UNIT_PROD = 'ca-app-pub-6781944327338215/9471538510';   // 本番のリワード広告ユニット（AdMob アプリID: ca-app-pub-6781944327338215~3736383142）
+const MONET_AD_UNIT_REWARDED = MONET_AD_TESTING ? MONET_AD_UNIT_TEST : MONET_AD_UNIT_PROD;
 function monetProvider() { return monetMode() === 'native' ? MonetNative : MonetMock; }
 async function monetBoot() {
   if (monetMode() === 'native') { await MonetNative.init(); }
