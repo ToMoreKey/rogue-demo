@@ -1184,7 +1184,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v252';
+const APP_VERSION = 'rogue-v253';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -6343,6 +6343,9 @@ function smithCost(it) {
 function reforgeCost(it) {
   return Math.max(80, Math.floor(smithCost(it) * 0.9));
 }
+function rerollQualityCost(it) {
+  return Math.max(50, Math.floor(smithCost(it) * 0.5));
+}
 function bagExpandCost(cap) {
   return BAG_EXPAND_COSTS[cap] || 0;
 }
@@ -6470,13 +6473,29 @@ function smithUpgrade(id) {
   toast(msg);
   renderAll();
 }
+// 品質リロール: 品質（0.50〜1.00）を振り直す。結果はそのまま反映される（下がることもある）。武器・防具のみ
+function smithRerollQuality(id) {
+  const p = G.p;
+  const it = allGear(p).find(x => x.id === Number(id));
+  if (!it) { toast('アイテムが見つかりません'); return; }
+  if (it.slot === 'acc') { toast('アクセサリーは振り直せません'); return; }
+  const cost = rerollQualityCost(it);
+  if (p.gold < cost) { toast(`所持金が足りません（${fmt(cost)}G必要）`); return; }
+  p.gold -= cost;
+  const before = Math.round(it.roll * 100);
+  it.roll = Math.round((0.5 + rnd() * 0.5) * 100) / 100;
+  const after = Math.round(it.roll * 100);
+  G._rrArm = null;
+  save();
+  toast(`品質 ${before}% → ${after}%${after > before ? '（上がった！）' : after < before ? '（下がった…）' : '（変わらず）'}`);
+  renderAll();
+}
 function smithReforge(id) {
   const p = G.p;
   const it = allGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   const isMythic9 = it.rarity === 4 && it.star === 9;
   if (it.slot === 'acc') { toast('アクセサリーは再鍛造できません'); return; }
-  if (it.slot !== 'weapon' && !isMythic9) { toast('特性の付与は武器のみ行えます'); return; }
   const cost = reforgeCost(it);
   if (p.gold < cost) { toast(`所持金が足りません（${fmt(cost)}G必要）`); return; }
   p.gold -= cost;
@@ -6488,6 +6507,10 @@ function smithReforge(id) {
     it.prop = it.props[0] || null;
     const names = it.props.map(k => propMeta(it.slot, k)?.name).filter(Boolean);
     toast(names.length ? `再鍛造で［${names.join('・')}］が付与された！` : '再鍛造の結果、特性は付かなかった…');
+  } else if (it.slot === 'armor') {   // 通常の防具: 50%で特性1個
+    it.prop = rnd() < 0.5 ? pick(Object.keys(ARMOR_PROPS)) : null;
+    it.props = it.prop ? [it.prop] : [];
+    toast(it.prop ? `再鍛造で［${ARMOR_PROPS[it.prop].name}］が付与された！` : '再鍛造の結果、特性は付かなかった…');
   } else {
     it.prop = rnd() < 0.72 ? pick(Object.keys(PROPS)) : null;
     it.props = it.prop ? [it.prop] : [];
@@ -7149,6 +7172,11 @@ const ACTS = {
   toggleCharm(d) { G.useCharm = !G.useCharm; if (G.useCharm && !((G.p.charms || 0) > 0)) G.useCharm = false; renderTown(); },
   smithUpgrade(d) { smithUpgrade(d.id); },
   smithReforge(d) { smithReforge(d.id); },
+  // 品質リロール: 高額なので1回目は確認待ち、4秒以内にもう一度押すと実行
+  smithRerollQuality(d) {
+    if (G._rrArm !== String(d.id)) { G._rrArm = String(d.id); renderAll(); setTimeout(() => { if (G._rrArm === String(d.id)) { G._rrArm = null; try { renderAll(); } catch (e) {} } }, 4000); return; }
+    smithRerollQuality(d.id);
+  },
   buyShop(d) { buyShopItem(d.id); },
   buyBuildBook() { buyBuildBook(); },
   npcTalk(d) { npcTalk(d.f); },
@@ -7504,7 +7532,7 @@ const ACTS = {
 
 /* ================= render: HUD ================= */
 // 戦力が変わる操作（装備・鍛冶・スキル・極意）。操作直後のHUD更新で「戦力 A → B ▲」を表示する
-const POWER_ACTS = { unequipAcc: 1, equip: 1, equipBest: 1, autoEquipNow: 1, smithUpgrade: 1, smithReforge: 1, spAlloc: 1, spAllocReset: 1, resetAllTrees: 1, switchBuild: 1, masteryUp: 1, masteryReset: 1, mEquip: 1 };
+const POWER_ACTS = { unequipAcc: 1, equip: 1, equipBest: 1, autoEquipNow: 1, smithUpgrade: 1, smithReforge: 1, smithRerollQuality: 1, spAlloc: 1, spAllocReset: 1, resetAllTrees: 1, switchBuild: 1, masteryUp: 1, masteryReset: 1, mEquip: 1 };
 function showPowerChange(a, b) {
   const d = b - a, el = $('#h-pw');
   if (!el || d === 0) return;
@@ -7631,8 +7659,10 @@ function smithHelpHtml() {
       <p class="sub" style="margin:0 0 8px">「守り札を使う」にチェックを入れると、失敗しても★が下がりません。★が下がる場面だけ1枚消費します。L〜Oの極級クリアで${pc(R.charmDropChance)}の確率で手に入るほか、広告でも入手できます。</p>
       <h3 style="font-size:14px;margin:0 0 4px">図鑑と装い</h3>
       <p class="sub" style="margin:0 0 8px">装備図鑑と装い（見た目）は、その★の装備をドロップで手に入れたときに解放されます。強化だけでは解放されません。</p>
-      <h3 style="font-size:14px;margin:0 0 4px">再鍛造</h3>
-      <p class="sub" style="margin:0">武器の特性を付け直します（Goldのみ）。</p>
+      <h3 style="font-size:14px;margin:0 0 4px">特性を振り直す（再鍛造）</h3>
+      <p class="sub" style="margin:0 0 8px">武器と防具の特性を付け直します（Goldのみ）。武器は72%、防具は50%で特性が1個付きます（付かないこともあります）。★9神話は特性の数も振り直します。アクセサリーは対象外です。</p>
+      <h3 style="font-size:14px;margin:0 0 4px">品質を振り直す</h3>
+      <p class="sub" style="margin:0">武器と防具の品質（50〜100%）を振り直します（Goldのみ）。結果はそのまま反映され、下がることもあります。高額なので、1回目は確認表示になり、もう一度押すと実行されます。</p>
     </div>
     <div class="act"><button class="btn primary" data-act="smithHelpClose">閉じる</button></div>`;
 }
@@ -7709,12 +7739,13 @@ function renderFacility(fac) {
       const canAfford = p.gold >= cost;
       const canUpgrade = !maxed && canAfford && hasStone;
       const rfCost = reforgeCost(it);
-      const canReforge = it.slot === 'weapon' && p.gold >= rfCost;
+      const canReforge = it.slot !== 'acc' && p.gold >= rfCost;
+      const rqCost = rerollQualityCost(it), canRq = it.slot !== 'acc' && p.gold >= rqCost, rqArm = G._rrArm === String(it.id);
       const loc = it === p.weapon ? '【装備中・武器】' : it === p.armor ? '【装備中・防具】' : accList(p).includes(it) ? '【装備中・アクセ】' : '【バッグ】';
       return `<div class="smith-item">
         <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}${maxed ? '' : '☆'.repeat(SMITH_MAX_STAR - it.star)}</span><span class="sub" style="margin-left:4px">${loc}</span></div>
         <div class="it-meta"><span class="rc r${it.rarity}">${RARITY[it.rarity].name}</span>${it.slot === 'acc' ? `<span><b>${accText(it)}</b></span>` : `<span>戦力 <b>${fmt(gearPower(it))}</b></span>`}${itemProps(it).map(k => `<span class="badge ${k}">${propMeta(it.slot, k)?.name || k}</span>`).join('')}<span>${maxed ? '<b>MAX強化済み</b>' : `強化費用 <b>${fmt(cost)}G</b>${stReq ? ` ＋ <span style="color:${stReq.color}">${stReq.name} ×1</span>（所持:${p.stones[stReq.id] || 0}）` : ''}`}</span></div>
-        <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化（成功${Math.round(smithChance(it).rate * 100)}%）</button>${smithRiskHtml(it)}`}${it.slot === 'weapon' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>再鍛造 (${fmt(rfCost)}G)</button>` : ''}</div>
+        <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化（成功${Math.round(smithChance(it).rate * 100)}%）</button>${smithRiskHtml(it)}`}${it.slot !== 'acc' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>特性を振り直す (${fmt(rfCost)}G)</button><button class="btn small${rqArm ? ' danger' : ''}" data-act="smithRerollQuality" data-id="${it.id}" ${canRq ? '' : 'disabled'}>${rqArm ? `⚠ もう一度押すと品質 ${Math.round(it.roll * 100)}% を振り直す` : `品質を振り直す (${fmt(rqCost)}G)`}</button>` : ''}</div>
       </div>`;
     };
     const equipped = [p.weapon, p.armor, ...accList(p)].filter(Boolean);
@@ -11258,7 +11289,7 @@ function npcHtml(fac) {
     <div class="npc-bub" data-act="npcTalk" data-f="${fac}" role="button" tabindex="0" aria-label="${n.name}に話しかける"><div class="npc-name">${n.name}<small>${n.role}</small></div><p>「${esc(G._npc.line)}」</p><span class="npc-tap">タップで別の話 ▸</span></div></div>`;
 }
 
-const NPC_ACTS = { inn: 1, sell: 1, buyShop: 1, smithUpgrade: 1, smithReforge: 1, dep: 1, wd: 1, depAll: 1, wdAll: 1 };
+const NPC_ACTS = { inn: 1, sell: 1, buyShop: 1, smithUpgrade: 1, smithReforge: 1, smithRerollQuality: 1, dep: 1, wd: 1, depAll: 1, wdAll: 1 };
 
 /* 表情を一時的に変える（次の NPC 操作・街の出入りで通常に戻る） */
 function npcReact(fac, ex) { G._npcEx = { fac, ex }; }
@@ -13061,7 +13092,7 @@ window.__rogue = {
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
   maxHp, maxMp, playerAtk, playerDef, armorDef, skillMpCost, expNeed, renderAll, renderBattle, renderEnemy, save, load, equipBest, newPlayer, usePotion, scaleOf,
-  COS_SLOTS, RETIRED_DYE_IDS, showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isReducedMotion, openFxDebugModal, fxDebugTarget,
+  COS_SLOTS, RETIRED_DYE_IDS, smithRerollQuality, rerollQualityCost, showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isReducedMotion, openFxDebugModal, fxDebugTarget,
   playerAct, enemyAct, useSkillEffect, genBuffMult, statSnap, playerPower, powerRank, powerVerdict, refPower, powerAfterimage, POWER_RANKS, openModal, dropsHtml, growthHtml, sceneUri, SCENE_ACCENT, weaponAtk,
   setHeadless(v) { G.headless = !!v; },
   setRng(f) { rng = f || Math.random; },

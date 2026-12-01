@@ -1,6 +1,6 @@
 /* ================= render: HUD ================= */
 // 戦力が変わる操作（装備・鍛冶・スキル・極意）。操作直後のHUD更新で「戦力 A → B ▲」を表示する
-const POWER_ACTS = { unequipAcc: 1, equip: 1, equipBest: 1, autoEquipNow: 1, smithUpgrade: 1, smithReforge: 1, spAlloc: 1, spAllocReset: 1, resetAllTrees: 1, switchBuild: 1, masteryUp: 1, masteryReset: 1, mEquip: 1 };
+const POWER_ACTS = { unequipAcc: 1, equip: 1, equipBest: 1, autoEquipNow: 1, smithUpgrade: 1, smithReforge: 1, smithRerollQuality: 1, spAlloc: 1, spAllocReset: 1, resetAllTrees: 1, switchBuild: 1, masteryUp: 1, masteryReset: 1, mEquip: 1 };
 function showPowerChange(a, b) {
   const d = b - a, el = $('#h-pw');
   if (!el || d === 0) return;
@@ -127,8 +127,10 @@ function smithHelpHtml() {
       <p class="sub" style="margin:0 0 8px">「守り札を使う」にチェックを入れると、失敗しても★が下がりません。★が下がる場面だけ1枚消費します。L〜Oの極級クリアで${pc(R.charmDropChance)}の確率で手に入るほか、広告でも入手できます。</p>
       <h3 style="font-size:14px;margin:0 0 4px">図鑑と装い</h3>
       <p class="sub" style="margin:0 0 8px">装備図鑑と装い（見た目）は、その★の装備をドロップで手に入れたときに解放されます。強化だけでは解放されません。</p>
-      <h3 style="font-size:14px;margin:0 0 4px">再鍛造</h3>
-      <p class="sub" style="margin:0">武器の特性を付け直します（Goldのみ）。</p>
+      <h3 style="font-size:14px;margin:0 0 4px">特性を振り直す（再鍛造）</h3>
+      <p class="sub" style="margin:0 0 8px">武器と防具の特性を付け直します（Goldのみ）。武器は72%、防具は50%で特性が1個付きます（付かないこともあります）。★9神話は特性の数も振り直します。アクセサリーは対象外です。</p>
+      <h3 style="font-size:14px;margin:0 0 4px">品質を振り直す</h3>
+      <p class="sub" style="margin:0">武器と防具の品質（50〜100%）を振り直します（Goldのみ）。結果はそのまま反映され、下がることもあります。高額なので、1回目は確認表示になり、もう一度押すと実行されます。</p>
     </div>
     <div class="act"><button class="btn primary" data-act="smithHelpClose">閉じる</button></div>`;
 }
@@ -205,12 +207,13 @@ function renderFacility(fac) {
       const canAfford = p.gold >= cost;
       const canUpgrade = !maxed && canAfford && hasStone;
       const rfCost = reforgeCost(it);
-      const canReforge = it.slot === 'weapon' && p.gold >= rfCost;
+      const canReforge = it.slot !== 'acc' && p.gold >= rfCost;
+      const rqCost = rerollQualityCost(it), canRq = it.slot !== 'acc' && p.gold >= rqCost, rqArm = G._rrArm === String(it.id);
       const loc = it === p.weapon ? '【装備中・武器】' : it === p.armor ? '【装備中・防具】' : accList(p).includes(it) ? '【装備中・アクセ】' : '【バッグ】';
       return `<div class="smith-item">
         <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}${maxed ? '' : '☆'.repeat(SMITH_MAX_STAR - it.star)}</span><span class="sub" style="margin-left:4px">${loc}</span></div>
         <div class="it-meta"><span class="rc r${it.rarity}">${RARITY[it.rarity].name}</span>${it.slot === 'acc' ? `<span><b>${accText(it)}</b></span>` : `<span>戦力 <b>${fmt(gearPower(it))}</b></span>`}${itemProps(it).map(k => `<span class="badge ${k}">${propMeta(it.slot, k)?.name || k}</span>`).join('')}<span>${maxed ? '<b>MAX強化済み</b>' : `強化費用 <b>${fmt(cost)}G</b>${stReq ? ` ＋ <span style="color:${stReq.color}">${stReq.name} ×1</span>（所持:${p.stones[stReq.id] || 0}）` : ''}`}</span></div>
-        <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化（成功${Math.round(smithChance(it).rate * 100)}%）</button>${smithRiskHtml(it)}`}${it.slot === 'weapon' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>再鍛造 (${fmt(rfCost)}G)</button>` : ''}</div>
+        <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化（成功${Math.round(smithChance(it).rate * 100)}%）</button>${smithRiskHtml(it)}`}${it.slot !== 'acc' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>特性を振り直す (${fmt(rfCost)}G)</button><button class="btn small${rqArm ? ' danger' : ''}" data-act="smithRerollQuality" data-id="${it.id}" ${canRq ? '' : 'disabled'}>${rqArm ? `⚠ もう一度押すと品質 ${Math.round(it.roll * 100)}% を振り直す` : `品質を振り直す (${fmt(rqCost)}G)`}</button>` : ''}</div>
       </div>`;
     };
     const equipped = [p.weapon, p.armor, ...accList(p)].filter(Boolean);

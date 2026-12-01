@@ -925,6 +925,9 @@ function smithCost(it) {
 function reforgeCost(it) {
   return Math.max(80, Math.floor(smithCost(it) * 0.9));
 }
+function rerollQualityCost(it) {
+  return Math.max(50, Math.floor(smithCost(it) * 0.5));
+}
 function bagExpandCost(cap) {
   return BAG_EXPAND_COSTS[cap] || 0;
 }
@@ -1052,13 +1055,29 @@ function smithUpgrade(id) {
   toast(msg);
   renderAll();
 }
+// 品質リロール: 品質（0.50〜1.00）を振り直す。結果はそのまま反映される（下がることもある）。武器・防具のみ
+function smithRerollQuality(id) {
+  const p = G.p;
+  const it = allGear(p).find(x => x.id === Number(id));
+  if (!it) { toast('アイテムが見つかりません'); return; }
+  if (it.slot === 'acc') { toast('アクセサリーは振り直せません'); return; }
+  const cost = rerollQualityCost(it);
+  if (p.gold < cost) { toast(`所持金が足りません（${fmt(cost)}G必要）`); return; }
+  p.gold -= cost;
+  const before = Math.round(it.roll * 100);
+  it.roll = Math.round((0.5 + rnd() * 0.5) * 100) / 100;
+  const after = Math.round(it.roll * 100);
+  G._rrArm = null;
+  save();
+  toast(`品質 ${before}% → ${after}%${after > before ? '（上がった！）' : after < before ? '（下がった…）' : '（変わらず）'}`);
+  renderAll();
+}
 function smithReforge(id) {
   const p = G.p;
   const it = allGear(p).find(x => x.id === Number(id));
   if (!it) { toast('アイテムが見つかりません'); return; }
   const isMythic9 = it.rarity === 4 && it.star === 9;
   if (it.slot === 'acc') { toast('アクセサリーは再鍛造できません'); return; }
-  if (it.slot !== 'weapon' && !isMythic9) { toast('特性の付与は武器のみ行えます'); return; }
   const cost = reforgeCost(it);
   if (p.gold < cost) { toast(`所持金が足りません（${fmt(cost)}G必要）`); return; }
   p.gold -= cost;
@@ -1070,6 +1089,10 @@ function smithReforge(id) {
     it.prop = it.props[0] || null;
     const names = it.props.map(k => propMeta(it.slot, k)?.name).filter(Boolean);
     toast(names.length ? `再鍛造で［${names.join('・')}］が付与された！` : '再鍛造の結果、特性は付かなかった…');
+  } else if (it.slot === 'armor') {   // 通常の防具: 50%で特性1個
+    it.prop = rnd() < 0.5 ? pick(Object.keys(ARMOR_PROPS)) : null;
+    it.props = it.prop ? [it.prop] : [];
+    toast(it.prop ? `再鍛造で［${ARMOR_PROPS[it.prop].name}］が付与された！` : '再鍛造の結果、特性は付かなかった…');
   } else {
     it.prop = rnd() < 0.72 ? pick(Object.keys(PROPS)) : null;
     it.props = it.prop ? [it.prop] : [];

@@ -458,6 +458,11 @@ const ACTS = {
   toggleCharm(d) { G.useCharm = !G.useCharm; if (G.useCharm && !((G.p.charms || 0) > 0)) G.useCharm = false; renderTown(); },
   smithUpgrade(d) { smithUpgrade(d.id); },
   smithReforge(d) { smithReforge(d.id); },
+  // 品質リロール: 高額なので1回目は確認待ち、4秒以内にもう一度押すと実行
+  smithRerollQuality(d) {
+    if (G._rrArm !== String(d.id)) { G._rrArm = String(d.id); renderAll(); setTimeout(() => { if (G._rrArm === String(d.id)) { G._rrArm = null; try { renderAll(); } catch (e) {} } }, 4000); return; }
+    smithRerollQuality(d.id);
+  },
   buyShop(d) { buyShopItem(d.id); },
   buyBuildBook() { buyBuildBook(); },
   npcTalk(d) { npcTalk(d.f); },
