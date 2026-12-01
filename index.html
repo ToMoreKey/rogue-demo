@@ -1176,7 +1176,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v239';
+const APP_VERSION = 'rogue-v241';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -2958,11 +2958,13 @@ const STORY = {
   // プロローグ（新規プレイでタイトルの後、キャラ選択の前に再生。主人公未選択なので地の文のみ）。bg=行ごとの背景 / omen=災いの強調（赤く暗転）
   PRO: { title: 'プロローグ', bg: 'none', lines: [
     { sp: 'narr', t: '――百年前。' },
-    { sp: 'narr', bg: 'town', t: '里の中心に、ひとつの鐘が据えられた。\nその音が響くかぎり、魔物は里に近づけない。\n人々はそれを『福音の鐘』と呼び、代々守ってきた。' },
-    { sp: 'narr', omen: 1, t: 'ところが近ごろ、鐘の音は日ごとに弱まっている。' },
+    { sp: 'narr', bg: 'town', t: '里の中心に、ひとつの鐘が据えられた。\nその音が響くかぎり、魔物は里に近づけない。' },
+    { sp: 'narr', t: '人々はそれを『福音の鐘』と呼び、\n代々守ってきた。' },
+    { sp: 'narr', omen: 1, t: 'ところが近ごろ、鐘の音は\n日ごとに弱まっている。' },
     { sp: 'narr', omen: 1, t: '大地には『歪み』が生まれ、\nダンジョンが口を開き、魔物があふれ出した。' },
-    { sp: 'narr', omen: 1, t: '畑は荒らされ、夜ごとに灯りが消え、\n里の人々は、すがるように鐘の音に耳をすませている。' },
-    { sp: 'narr', omen: 1, bg: 'I', t: '魔王城の主、魔王ガルゼ。\nその影が鐘の力を狙っている――\nそんな噂が流れはじめる。' },
+    { sp: 'narr', omen: 1, t: '畑は荒らされ、夜ごとに灯りが消え、\n里の人々は、すがるように鐘の音に\n耳をすませている。' },
+    { sp: 'narr', omen: 1, bg: 'I', t: '魔王城の主、魔王ガルゼ。\nその影が鐘の力を狙っている――' },
+    { sp: 'narr', omen: 1, t: 'そんな噂が流れはじめる。' },
     { sp: 'narr', bg: 'town', t: '里を守るために。鐘の音を取り戻すために。\n冒険者たちが、福音の里へ集まってくる。' },
     { sp: 'narr', t: 'そして、あなたも。' }
   ] },
