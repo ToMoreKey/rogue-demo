@@ -1319,7 +1319,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v299';
+const APP_VERSION = 'rogue-v300';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -9785,7 +9785,7 @@ function charModalHtml() {
     const m = CHAR_CLASS_META[sk.id] || CHAR_CLASS_META.stella, tg = getCharTutorialTarget(m.id);
     return `<div class="sl" data-id="${sk.id}">
       <div class="sl-head"><div class="sl-art">${skinArt(sk, 'width:84px;height:84px')}</div>
-        <div class="sl-info"><div class="sl-name">${esc(m.name)}<small>（${esc(m.job)}）</small></div><span class="cd-role">${esc(m.role)}</span><div class="sl-sk">初期スキル：${esc(tg.skillName)}</div></div></div>
+        <div class="sl-info"><div class="sl-name">${esc(m.name)}<small>（${esc(m.job)}）</small></div><span class="cd-role">${esc(m.role)}</span><div class="sl-sk">初期スキル<br>${esc(tg.skillName)}</div></div></div>
       <p class="sl-blurb">${esc(m.blurb).replace(/。(?=.)/g, '。<br>')}</p>
       <div class="sl-row"><b>得意</b><span>${esc(m.strengths).replace(/、/g, '・')}</span></div>
       <div class="sl-row"><b>弱み</b><span>${esc(m.weakness).replace(/、/g, '')}</span></div>
