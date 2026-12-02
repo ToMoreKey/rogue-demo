@@ -1160,6 +1160,11 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .cw{animation:cwBob 1.6s ease-in-out infinite}
 .fighter .cw{animation:none}
 @media (prefers-reduced-motion:reduce){.cw{animation:none}}
+/* v286 攻撃絵に切り替わった瞬間、胸が右へ揺れる */
+@keyframes chestAtk{0%{translate:0 0}32%{translate:calc(var(--cs,1)*2.4%) calc(var(--cs,1)*.8%)}68%{translate:calc(var(--cs,1)*-.8%) 0}100%{translate:0 0}}
+.cw-ov.cw-atk{animation:chestAtk .42s ease-out}
+.fighter:not(.hit):not(.dead) .spr img.cw-ov.cw-atk{animation:bob 1.6s ease-in-out infinite,chestAtk .42s ease-out}
+@media (prefers-reduced-motion:reduce){.cw-ov.cw-atk{animation:none}}
 </style>
 
 <div id="app" class="wrap">
@@ -1276,7 +1281,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v285';
+const APP_VERSION = 'rogue-v286';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -3834,11 +3839,11 @@ const CHEST_SWAY = {
     t3:     { s: 0.6, i: [86, 106, 18, 10], a: [82, 104, 18, 10] },
     t4:     { s: 0.6, i: [91, 104, 20, 11], a: [90, 114, 20, 11] },
     t5:     { s: 0.6, i: [90, 104, 18, 10], a: [96, 106, 20, 11] },
-    blazer: { s: 1,   i: [99, 110, 20, 11], a: [97, 106, 20, 11] },
-    nurse:  { s: 1,   i: [95, 102, 20, 11], a: [94, 102, 20, 11] },
-    sailor: { s: 1,   i: [98, 110, 20, 11], a: [96, 108, 20, 11] },
-    swim:   { s: 1,   i: [98, 110, 20, 11], a: [88, 100, 20, 11] },
-    towel:  { s: 1,   i: [96, 108, 20, 11], a: [88, 108, 20, 11] },
+    blazer: { s: 1,   i: [99, 110, 20, 11], a: [93, 107, 14, 10] },
+    nurse:  { s: 1,   i: [95, 102, 20, 11], a: [91, 103, 14, 10] },
+    sailor: { s: 1,   i: [98, 110, 20, 11], a: [92, 109, 14, 10] },
+    swim:   { s: 1,   i: [98, 110, 20, 11], a: [86, 101, 14, 10] },
+    towel:  { s: 1,   i: [96, 108, 20, 11], a: [85, 109, 14, 10] },
   },
 };
 const ACC_EMOJI = { hp: '💍', mp: '📿', gold: '🪙', exp: '🧿', drop: '🍀' };
@@ -3914,7 +3919,7 @@ let _chestMap = null;
 function chestFor(src) {
   if (!_chestMap) {
     _chestMap = new Map();
-    const add = (s, c, key, frame) => { if (s && c && c[key]) _chestMap.set(s, { s: c.s || 1, r: c[key] }); };
+    const add = (s, c, key, frame) => { if (s && c && c[key]) _chestMap.set(s, { s: c.s || 1, r: c[key], atk: key === 'a' }); };
     CHAR_SKINS.forEach(sk => {
       const cs = CHEST_SWAY[sk.id]; if (!cs) return;
       add(sk.img, cs.base, 'i'); add(sk.atk, cs.base, 'a');
@@ -3932,6 +3937,7 @@ if (typeof MutationObserver !== 'undefined') new MutationObserver(ms => ms.forEa
   const cs = chestFor(t.getAttribute('src'));
   if (!cs) { ov.style.visibility = 'hidden'; return; }
   ov.style.visibility = ''; ov.setAttribute('src', t.getAttribute('src'));
+  ov.classList.remove('cw-atk'); if (cs.atk) { void ov.offsetWidth; ov.classList.add('cw-atk'); }   // 攻撃絵に切り替わった瞬間、胸が右へ揺れる
   ov.style.cssText = ov.style.cssText.replace(/--(cx|cy|rx|ry|cs):[^;]+;?/g, '') + ';' + chestVars(cs);
 })).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['src'] });
 function auraClass(p) {

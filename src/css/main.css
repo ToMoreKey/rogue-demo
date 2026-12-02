@@ -1146,3 +1146,8 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .cw{animation:cwBob 1.6s ease-in-out infinite}
 .fighter .cw{animation:none}
 @media (prefers-reduced-motion:reduce){.cw{animation:none}}
+/* v286 攻撃絵に切り替わった瞬間、胸が右へ揺れる */
+@keyframes chestAtk{0%{translate:0 0}32%{translate:calc(var(--cs,1)*2.4%) calc(var(--cs,1)*.8%)}68%{translate:calc(var(--cs,1)*-.8%) 0}100%{translate:0 0}}
+.cw-ov.cw-atk{animation:chestAtk .42s ease-out}
+.fighter:not(.hit):not(.dead) .spr img.cw-ov.cw-atk{animation:bob 1.6s ease-in-out infinite,chestAtk .42s ease-out}
+@media (prefers-reduced-motion:reduce){.cw-ov.cw-atk{animation:none}}

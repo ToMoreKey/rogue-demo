@@ -71,7 +71,7 @@ let _chestMap = null;
 function chestFor(src) {
   if (!_chestMap) {
     _chestMap = new Map();
-    const add = (s, c, key, frame) => { if (s && c && c[key]) _chestMap.set(s, { s: c.s || 1, r: c[key] }); };
+    const add = (s, c, key, frame) => { if (s && c && c[key]) _chestMap.set(s, { s: c.s || 1, r: c[key], atk: key === 'a' }); };
     CHAR_SKINS.forEach(sk => {
       const cs = CHEST_SWAY[sk.id]; if (!cs) return;
       add(sk.img, cs.base, 'i'); add(sk.atk, cs.base, 'a');
@@ -89,6 +89,7 @@ if (typeof MutationObserver !== 'undefined') new MutationObserver(ms => ms.forEa
   const cs = chestFor(t.getAttribute('src'));
   if (!cs) { ov.style.visibility = 'hidden'; return; }
   ov.style.visibility = ''; ov.setAttribute('src', t.getAttribute('src'));
+  ov.classList.remove('cw-atk'); if (cs.atk) { void ov.offsetWidth; ov.classList.add('cw-atk'); }   // 攻撃絵に切り替わった瞬間、胸が右へ揺れる
   ov.style.cssText = ov.style.cssText.replace(/--(cx|cy|rx|ry|cs):[^;]+;?/g, '') + ';' + chestVars(cs);
 })).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['src'] });
 function auraClass(p) {
