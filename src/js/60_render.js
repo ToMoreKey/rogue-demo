@@ -74,7 +74,7 @@ function renderPlaza() {
     { v: 'inn',   icon: '🏨', name: '宿屋「満月亭」',   desc: 'アイテム購入・MP回復' },
     { v: 'smith', icon: '🔨', name: '鍛冶屋「鉄の大地」', desc: '武器・防具・アクセサリーの強化' },
     { v: 'gacha', icon: '🔔', name: '福音のくじ',       desc: '鐘のしずくで回す・着せ替え' },
-    { v: 'shop',  icon: '💰', name: '売却専門ショップ', desc: 'アイテム売却・自動売却設定' },
+    { v: 'shop',  icon: '💰', name: 'よろず屋「トトの店」', desc: 'アイテム購入・売却・自動売却設定' },
     { v: 'bank',  icon: '🏦', name: '福音銀行',         desc: 'ゴールドの預け入れ・引き出し' },
     { v: 'range', icon: '🎯', name: '演習場',           desc: '木人で最大・平均火力を測る' },
   ];
@@ -250,7 +250,7 @@ function renderFacility(fac) {
       </div>`;
   }
 
-  const FAC_NAMES = { inn: '宿屋「満月亭」', shop: '売却専門ショップ', smith: '鍛冶屋「鉄の大地」', bank: '福音銀行', gacha: '福音のくじ', range: '演習場', premium: 'プレミアム売店' };
+  const FAC_NAMES = { inn: '宿屋「満月亭」', shop: 'よろず屋「トトの店」', smith: '鍛冶屋「鉄の大地」', bank: '福音銀行', gacha: '福音のくじ', range: '演習場', premium: 'プレミアム売店' };
   $('#view-town').innerHTML = `
     ${viewHero((fac === 'gacha' || fac === 'premium' || fac === 'range') ? 'town' : fac, { inn: '🏨', shop: '💰', smith: '🔨', bank: '🏦', gacha: '🔔', range: '🎯', premium: '💎' }[fac] || '', FAC_NAMES[fac] || '', '')}
     <div class="facility-back-bar">
