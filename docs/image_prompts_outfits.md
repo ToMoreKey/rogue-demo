@@ -8,7 +8,7 @@
 
 ## 命名（tools/make_outfit_assets.py 用）
 `<key>_<skin>.png` / `<key>_<skin>_atk.png`
-key: sailor（セーラー服, SR）/ blazer（ブレザー, SR）/ nurse（ナース, SR）/ swim（水着, SSR）/ towel（湯上がり, SSR）
+key: paleo（パレオ水着, SSR）/ yukata（和風水着, SSR）/ sailor（セーラー服, SR）/ blazer（ブレザー, SR）/ nurse（ナース, SR）/ swim（水着, SSR）/ towel（湯上がり, SSR）
 skin: ruby / stella / silia / chloe
 
 ## プロンプト雛形（{CHAR} と {OUTFIT} を差し替え）

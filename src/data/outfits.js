@@ -7,7 +7,9 @@ const OUTFIT_SPECIAL = [
   { key: 'blazer', name: 'ブレザー',     rar: 2 },
   { key: 'nurse',  name: 'ナース服',     rar: 2 },
   { key: 'swim',   name: '水着',         rar: 3 },
-  { key: 'towel',  name: '湯上がり',     rar: 3 }
+  { key: 'towel',  name: '湯上がり',     rar: 3 },
+  { key: 'paleo',  name: 'パレオ水着',   rar: 3 },
+  { key: 'yukata', name: '和風水着',     rar: 3 }
 ];
 const OUTFITS = [];
 for (const sk of CHAR_SKINS) {
