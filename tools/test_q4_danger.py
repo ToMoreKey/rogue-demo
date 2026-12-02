@@ -27,11 +27,14 @@ with sync_playwright() as pw:
     check('「やめる」で閉じて潜らない', ev("() => !G.run && document.getElementById('modal').hidden"))
     pg.locator('[data-act=go][data-d=A]').first.click(); pg.wait_for_timeout(300)
     pg.locator('[data-act=dangerGo]').click(); pg.wait_for_timeout(300)
+    pg.locator('[data-act=launchGo]').click(); pg.wait_for_timeout(300)   # 危険警告のあとに挑戦前の確認
     check('「それでも挑戦する」で潜る', ev("() => !!G.run && G.run.d.id === 'A' && G.run.df.id === 'mid'"))
     # 危険でなければ即潜る
     ev("() => { G.run = null; G.p.lv = 30; G.view = 'dungeon'; __rogue.renderAll(); }"); pg.wait_for_timeout(100)
     pg.locator('[data-act=go][data-d=A]').first.click(); pg.wait_for_timeout(300)
-    check('危険でないなら確認なしで潜る', ev("() => !!G.run"))
+    check('危険でないなら危険警告は出ない（挑戦前の確認だけ）', ev("() => !G.run && !document.querySelector('[data-act=dangerGo]') && !!document.querySelector('[data-act=launchGo]')"))
+    pg.locator('[data-act=launchGo]').click(); pg.wait_for_timeout(300)
+    check('危険でないなら警告なしで潜る', ev("() => !!G.run"))
     u = lambda cl, df: ev("([cl, df]) => { const p = __rogue.newPlayer(); p.cleared = cl; return __rogue.isDiffUnlocked(p, __rogue.DUNGEONS[0], __rogue.DIFFS.find(x => x.id === df)); }", [cl, df])
     check('初級→中級→上級の順に解放される', u({}, 'novice') and not u({}, 'mid') and not u({}, 'high') and u({'A': {'novice': True}}, 'mid') and not u({'A': {'novice': True}}, 'high') and u({'A': {'novice': True, 'mid': True}}, 'high'))
     check('以前のセーブ(上級だけクリア済み)は中級・上級が解放のまま', u({'A': {'high': True}}, 'mid') and u({'A': {'high': True}}, 'high'))

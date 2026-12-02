@@ -28,7 +28,7 @@ with sync_playwright() as pw:
         pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto('file://' + os.path.join(ROOT, 'index.html'))
         pg.wait_for_timeout(500)
-        pg.evaluate('() => { G.tutorial = { done: true }; const o = document.getElementById("tut-overlay"); if (o) o.hidden = true; document.getElementById("nav-dungeon").click(); }')
+        pg.evaluate('() => { G.tutorial = { done: true }; G.opts.skipLaunchConfirm = true; const o = document.getElementById("tut-overlay"); if (o) o.hidden = true; document.getElementById("nav-dungeon").click(); }')
         pg.evaluate('() => document.querySelector("[data-act=go][data-d=A]").click()')
         pg.wait_for_timeout(600)
         r = pg.evaluate(RECTS)

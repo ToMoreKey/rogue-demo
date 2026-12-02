@@ -1118,3 +1118,9 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .npc-bub{height:112px;box-sizing:border-box;padding:8px 12px}
 .npc-bub p{margin:2px 0 0;font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .npc-tap{position:absolute;top:9px;right:12px;margin:0}
+
+/* v274: 挑戦前の確認 */
+.lp-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lp-sub{display:block;font-size:11px}
+.lp-btn{width:128px;flex:none}
+#btn-autoskill{min-width:92px}

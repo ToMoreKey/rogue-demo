@@ -1132,6 +1132,12 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .npc-bub{height:112px;box-sizing:border-box;padding:8px 12px}
 .npc-bub p{margin:2px 0 0;font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .npc-tap{position:absolute;top:9px;right:12px;margin:0}
+
+/* v274: 挑戦前の確認 */
+.lp-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lp-sub{display:block;font-size:11px}
+.lp-btn{width:128px;flex:none}
+#btn-autoskill{min-width:92px}
 </style>
 
 <div id="app" class="wrap">
@@ -1248,7 +1254,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v273';
+const APP_VERSION = 'rogue-v274';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -3913,7 +3919,7 @@ function spriteSVG(shape, pal) {
 let _tutorialState = null;
 const G = {
   p: null, view: 'town', run: null, last: null, modalOpen: false, noTimer: false, headless: false,
-  opts: { speed: 1, autoSkill: true, autoEquip: false, auto: { healAt: 80, potHp: { on: false, at: 40 }, potMp: { on: false, at: 20 }, minHp: 50 } },
+  opts: { speed: 1, autoSkill: true, skillMode: 'on', skipLaunchConfirm: false, autoEquip: false, auto: { healAt: 80, potHp: { on: false, at: 40 }, potMp: { on: false, at: 20 }, minHp: 50 } },
   sel: Object.fromEntries(DUNGEONS.map(d => [d.id, DIFFS[0].id])),
   shopSel: [true, true, true, false],
   autoSellRarity: 2,   // -1=売却しない 0=コモン以下 1=アンコモン以下 2=レア以下 3=全て
@@ -4721,7 +4727,7 @@ function load() {
     G.p = p;
     if (migrated || !s.ach) checkAchievements(null, true);
     if (p.ending && p.pendingAchCoins > 0) flushPendingAchCoins(p, true);
-    if (d.opts) { G.opts.auto = autoSanitize(d.opts.auto); G.opts.speed = [1, 2, 4].includes(d.opts.speed) ? d.opts.speed : 1; G.opts.autoSkill = d.opts.autoSkill !== false; G.opts.autoEquipV2 = d.opts.autoEquipV2 === true; G.opts.autoEquip = d.opts.autoEquipV2 === true && d.opts.autoEquip === true; /* 旧版は既定ONだったため、V2以前の保存値は手動装備(OFF)に移行 */ if (typeof d.opts.fx === 'boolean') G.opts.fx = d.opts.fx; else delete G.opts.fx; if (typeof d.opts.se === 'boolean') G.opts.se = d.opts.se; else delete G.opts.se; if (typeof d.opts.bgm === 'boolean') G.opts.bgm = d.opts.bgm; else delete G.opts.bgm; for (const k of ['seVol', 'bgmVol']) { if ([0, 1, 2].includes(d.opts[k])) G.opts[k] = d.opts[k]; else delete G.opts[k]; } }
+    if (d.opts) { G.opts.auto = autoSanitize(d.opts.auto); G.opts.speed = [1, 2, 4].includes(d.opts.speed) ? d.opts.speed : 1; G.opts.skillMode = ['on', 'boss', 'off'].includes(d.opts.skillMode) ? d.opts.skillMode : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; G.opts.skipLaunchConfirm = d.opts.skipLaunchConfirm === true; /* 旧「スキル自動」のOFFは戦闘に効いていなかったため、旧値は引き継がない */ G.opts.autoEquipV2 = d.opts.autoEquipV2 === true; G.opts.autoEquip = d.opts.autoEquipV2 === true && d.opts.autoEquip === true; /* 旧版は既定ONだったため、V2以前の保存値は手動装備(OFF)に移行 */ if (typeof d.opts.fx === 'boolean') G.opts.fx = d.opts.fx; else delete G.opts.fx; if (typeof d.opts.se === 'boolean') G.opts.se = d.opts.se; else delete G.opts.se; if (typeof d.opts.bgm === 'boolean') G.opts.bgm = d.opts.bgm; else delete G.opts.bgm; for (const k of ['seVol', 'bgmVol']) { if ([0, 1, 2].includes(d.opts[k])) G.opts[k] = d.opts[k]; else delete G.opts[k]; } }
     if (d.sel) for (const dg of DUNGEONS) {
       const df = diffOf(d.sel[dg.id]);
       if (df && isDiffUnlocked(p, dg, df)) G.sel[dg.id] = df.id;
@@ -6052,6 +6058,10 @@ function canUse(id) {
 function sacrificeOk(id) { const s = SK[id]; return !(s && s.hpCost) || (G.p.hp / maxHp(G.p) * 100 >= autoCfg().minHp && G.p.hp > Math.ceil(maxHp(G.p) * s.hpCost)); }
 function chooseAction() {
   const p = G.p, run = G.run, en = run.enemy;
+  if (!G._arena && !(G.tutorial && !G.tutorial.done)) {   // スキルの自動発動: ON／ボスのみ（ボス・強敵）／OFF
+    const m = G.opts.skillMode;
+    if (m === 'off' || (m === 'boss' && !(en && (en.boss || en.miniboss)))) return 'attack';
+  }
   const slots = p.equippedSkills || [null, null, null];
   const hpRatio = p.hp / maxHp(p);
   // 優先度1: heal系 - HPが80%未満なら発動
@@ -7072,7 +7082,7 @@ const ACTS = {
   routeCompare(d) { openRouteCompare(d.tree); },
   closeRouteCompare() { closeModal(); },
   dangerCancel() { G._pendingRun = null; closeModal(); },
-  dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) startRun(r.d, r.df); },
+  dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) launchWith(runLabel(r.d, r.df), () => startRun(r.d, r.df)); },
   speed(d) { const v = Number(d.v); if (speedLocked(v)) { openMonetShop(); return; } G.opts.speed = v; save(); renderBattle(); ensureLoop(); },
   dgDrops(d) { openDgDrops(d.d); },
   gearInfo(d) { const inModal = !$('#modal').hidden; openGearInfo(d.slot, d.star, d.kind, d.back || (inModal ? 'modal' : null)); },
@@ -7099,7 +7109,13 @@ const ACTS = {
     try { save(); } catch (e) {} refreshAuto();
   },
   autoTog(d) { const a = autoCfg(); if (d.k === 'potHp' || d.k === 'potMp') { a[d.k].on = !a[d.k].on; try { save(); } catch (e) {} refreshAuto(); } },
-  autoSkill() { G.opts.autoSkill = !G.opts.autoSkill; save(); renderBattle(); },
+  autoSkill() { setSkillMode({ on: 'boss', boss: 'off', off: 'on' }[G.opts.skillMode] || 'on'); renderBattle(); },
+  launchSkill(d) { setSkillMode(d.m); refreshLaunchModal(); },
+  launchPot(d) { const a = G.opts.auto = autoSanitize(G.opts.auto); a[d.k === 'hp' ? 'potHp' : 'potMp'].on = !a[d.k === 'hp' ? 'potHp' : 'potMp'].on; save(); refreshLaunchModal(); },
+  launchSkip() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); refreshLaunchModal(); },
+  launchConfirmTog() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); renderStatus(); },
+  launchGo() { const fn = G._pendingLaunch; G._pendingLaunch = null; closeModal(); if (fn) fn(); },
+  launchCancel() { G._pendingLaunch = null; closeModal(); },
   skill(d) {
     const run = G.run; if (!run) return;
     run.queued = run.queued === d.id ? null : d.id; run.skKey = ''; renderBattle();
@@ -7523,17 +7539,17 @@ const ACTS = {
   },
   mRetry() {
     const l = G.last; closeModal();
-    if (l && l.daily) startDailyRun(l.daily.df);
-    else if (l && l.tower) startTowerRun();
-    else if (l && l.abyss) startAbyssRun(l.abyss.lv);
+    if (l && l.daily) launchWith('⏳ 日替わりダンジョン', () => startDailyRun(l.daily.df));
+    else if (l && l.tower) launchWith('🗼 回廊', () => startTowerRun());
+    else if (l && l.abyss) launchWith(`🌀 深淵　難度${l.abyss.lv}`, () => startAbyssRun(l.abyss.lv));
     else if (l) startRunGuarded(l.d.id, l.df.id);
   },
   abyssSel(d) { G.abyssLv = Number(d.lv) || 1; renderTown(); },
-  goAbyss() { startAbyssRun(G.abyssLv || 1); },
-  goTower() { startTowerRun(); },
-  goDaily() { startDailyRun(G.dailyDf); },
+  goAbyss() { const lv = G.abyssLv || 1; launchWith(`🌀 深淵　難度${lv}`, () => startAbyssRun(lv)); },
+  goTower() { launchWith('🗼 回廊', () => startTowerRun()); },
+  goDaily() { const df = G.dailyDf; launchWith('⏳ 日替わりダンジョン', () => startDailyRun(df)); },
   dgTab(d) { G.dgTab = ['daily', 'weekly', 'cycle', 'goal'].includes(d.tab) ? d.tab : 'normal'; renderDungeonSelect(); },
-  goWeekly() { startWeeklyRun(); },
+  goWeekly() { launchWith('📅 週課', () => startWeeklyRun(), 'weekly'); },
   cycleSel(d) { const c = ensureCycle(G.p), n = Number(d.n) || 0; if (n <= cycleOpen(G.p)) c.sel = n; save(); renderDungeonSelect(); },
   cycleShop() { openCycleShop(); },
   cycleBuy(d) { if (cycleBuy(d.id)) openCycleShop(); },
@@ -9114,7 +9130,7 @@ function renderBattle() {
     : stTxt;
   document.querySelectorAll('.speed .btn').forEach(b => { const v = Number(b.dataset.v), lk = speedLocked(v); b.classList.toggle('on', v === G.opts.speed); b.classList.toggle('locked', lk); b.textContent = (lk ? '🔒' : '') + '×' + v; });
   const pb = $('#btn-pause'); if (pb) { pb.innerHTML = G.paused ? PLAY_SVG : PAUSE_SVG; pb.classList.toggle('on', !!G.paused); pb.setAttribute('aria-pressed', String(!!G.paused)); pb.setAttribute('aria-label', G.paused ? '再開' : '一時停止'); }
-  const as = $('#btn-autoskill'); as.innerHTML = `スキル自動<small>${G.opts.autoSkill ? 'ON' : 'OFF'}</small>`; as.classList.toggle('on', G.opts.autoSkill);
+  const as = $('#btn-autoskill'); as.innerHTML = `スキル自動<small>${{ on: 'ON', boss: 'ボスのみ', off: 'OFF' }[G.opts.skillMode] || 'ON'}</small>`; as.classList.toggle('on', G.opts.skillMode !== 'off');
   const bh = $('#btn-pot-hp'), bm = $('#btn-pot-mp');
   bh.textContent = `生命の薬 ×${p.potions.hp}`; bh.disabled = p.potions.hp <= 0;
   bm.textContent = `魔力の薬 ×${p.potions.mp}`; bm.disabled = p.potions.mp <= 0;
@@ -9702,6 +9718,8 @@ function renderStatus() {
         ${soundPanelHtml()}
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
+        <h3 class="set-h">⚔ 挑戦前の確認</h3>
+        <div class="row" style="margin-bottom:12px"><button class="btn small ${!G.opts.skipLaunchConfirm ? 'on' : ''}" data-act="launchConfirmTog" aria-pressed="${!G.opts.skipLaunchConfirm}">挑戦前に設定を確認する：${!G.opts.skipLaunchConfirm ? 'ON' : 'OFF'}</button></div>
         <h3 class="set-h">🎬 表示</h3>
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
           <button class="btn small ${G.opts.fx !== false ? 'on' : ''}" data-act="fxToggle" aria-pressed="${G.opts.fx !== false}">戦闘エフェクト：${G.opts.fx !== false ? 'ON' : 'OFF'}</button>
@@ -10603,7 +10621,7 @@ function dangerOf(dId, dfId) {
 function startRunGuarded(dId, dfId) {
   if (G.run) return;
   const dg = (G.tutorial && !G.tutorial.done) ? null : dangerOf(dId, dfId);
-  if (!dg) { startRun(dId, dfId); return; }
+  if (!dg) { launchWith(runLabel(dId, dfId), () => startRun(dId, dfId)); return; }
   G._pendingRun = { d: dId, df: dfId };
   $('#m-sheet').innerHTML = `
     <h2 id="m-title" class="lose">⚠ 厳しい戦いになるかも…</h2>
@@ -10613,6 +10631,34 @@ function startRunGuarded(dId, dfId) {
   $('#modal').hidden = false; G.modalOpen = true;
   const b = $('#m-danger-cancel'); if (b) b.focus();
 }
+// ---- 挑戦前の確認（スキル・薬の自動使用をここで切り替えられる） ----
+function runLabel(dId, dfId) {
+  const d = DUNGEONS.find(x => x.id === dId), df = DIFFS.find(x => x.id === dfId);
+  return d ? `ダンジョン${d.id}「${d.name}」${df ? '　' + df.name + '・全' + df.floors + '階' : ''}` : 'ダンジョン';
+}
+function launchWith(label, fn, kind) {
+  if (G.run) return;
+  if ((G.tutorial && !G.tutorial.done) || G.opts.skipLaunchConfirm) { fn(); return; }
+  G._pendingLaunch = fn; G._launchInfo = { label, kind: kind || '' };
+  refreshLaunchModal();
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+function launchModalHtml() {
+  const p = G.p, a = autoCfg(), li = G._launchInfo || {}, m = G.opts.skillMode, nopot = li.kind === 'weekly' && (() => { const wm = weeklyMod(); return !!(wm && wm.id === 'nopot'); })();
+  const seg = [['on', 'ON', '常に使う'], ['boss', 'ボスのみ', 'ボス・強敵だけ'], ['off', 'OFF', '使わない']].map(([k, n, s]) => `<button class="seg-b ${m === k ? 'on' : ''}" aria-pressed="${m === k}" data-act="launchSkill" data-m="${k}">${n}<small>${s}</small></button>`).join('');
+  const pot = (k, name, cfg, lab) => `<div class="row lp-row"><span>${name} ×${p.potions[k] || 0} / ${POTION_CAP}<small class="sub lp-sub">${nopot ? 'この週課では薬が使えません' : `${lab} ${cfg.at}%以下で自動使用`}</small></span><button class="btn small lp-btn ${cfg.on ? 'on' : ''}" data-act="launchPot" data-k="${k}" aria-pressed="${cfg.on}" ${nopot || !(p.potions[k] > 0) ? 'disabled' : ''}>自動使用：${cfg.on ? 'ON' : 'OFF'}</button></div>`;
+  return `<h2 id="m-title">⚔ この設定で挑戦します</h2>
+    <p style="margin:2px 0 10px"><b>${esc(li.label || '')}</b></p>
+    <p class="slot-t" style="margin:0 0 6px">スキルの自動発動</p>
+    <div class="seg" style="grid-template-columns:repeat(3,1fr)">${seg}</div>
+    <p class="sub" style="margin:6px 0 12px;font-size:12px">「ボスのみ」だと、ザコ戦では MP を温存して、ボスでスキルを使えます。</p>
+    <p class="slot-t" style="margin:0 0 6px">持ち物</p>
+    <div style="display:grid;gap:8px;margin:0 0 12px">${pot('hp', '生命の薬', a.potHp, 'HP')}${pot('mp', '魔力の薬', a.potMp, 'MP')}</div>
+    <label class="sub" style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><input type="checkbox" data-act="launchSkip" ${G.opts.skipLaunchConfirm ? 'checked' : ''}> 次回から確認しない（「データ・設定」で戻せます）</label>
+    <div class="act"><button class="btn" data-act="launchCancel">やめる</button><button class="btn primary" data-act="launchGo" id="m-launch-go">挑戦する</button></div>`;
+}
+function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
+function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
 function closeModal() {
   if (G._charSelectOpen) return;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
@@ -13427,7 +13473,7 @@ window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
-  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,

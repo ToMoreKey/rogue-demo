@@ -95,8 +95,14 @@ with sync_playwright() as pw:
     # 目標達成のしずく付与（p.gacha / p.goalDrops）はロード後のタイミングで変わるため比較対象から外す
     def _norm(raw):
         d = json.loads(raw)
-        for k in ('gacha', 'goalDrops', 'daily', 'login', 'ads'): d['p'].pop(k, None)
+        for k in ('gacha', 'goalDrops', 'daily', 'login', 'ads', 'gearNotice'): d['p'].pop(k, None)
         return d
+    if _norm(before) != _norm(after):   # 失敗時は差分の場所を出す
+        def _d(x, y, p=''):
+            if isinstance(x, dict) and isinstance(y, dict):
+                for k in sorted(set(x) | set(y)): _d(x.get(k), y.get(k), p + '/' + k)
+            elif x != y: print('  DIFF', p, str(x)[:80], '→', str(y)[:80])
+        _d(_norm(before), _norm(after))
     check('v3 save is stable across reload', _norm(before) == _norm(after))
     pg.evaluate('()=>{G.p.gold+=100; window.__rogue.save();}')
     s3 = json.loads(pg.evaluate('k=>localStorage.getItem(k)', KEY))

@@ -86,7 +86,7 @@ const ACTS = {
   routeCompare(d) { openRouteCompare(d.tree); },
   closeRouteCompare() { closeModal(); },
   dangerCancel() { G._pendingRun = null; closeModal(); },
-  dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) startRun(r.d, r.df); },
+  dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) launchWith(runLabel(r.d, r.df), () => startRun(r.d, r.df)); },
   speed(d) { const v = Number(d.v); if (speedLocked(v)) { openMonetShop(); return; } G.opts.speed = v; save(); renderBattle(); ensureLoop(); },
   dgDrops(d) { openDgDrops(d.d); },
   gearInfo(d) { const inModal = !$('#modal').hidden; openGearInfo(d.slot, d.star, d.kind, d.back || (inModal ? 'modal' : null)); },
@@ -113,7 +113,13 @@ const ACTS = {
     try { save(); } catch (e) {} refreshAuto();
   },
   autoTog(d) { const a = autoCfg(); if (d.k === 'potHp' || d.k === 'potMp') { a[d.k].on = !a[d.k].on; try { save(); } catch (e) {} refreshAuto(); } },
-  autoSkill() { G.opts.autoSkill = !G.opts.autoSkill; save(); renderBattle(); },
+  autoSkill() { setSkillMode({ on: 'boss', boss: 'off', off: 'on' }[G.opts.skillMode] || 'on'); renderBattle(); },
+  launchSkill(d) { setSkillMode(d.m); refreshLaunchModal(); },
+  launchPot(d) { const a = G.opts.auto = autoSanitize(G.opts.auto); a[d.k === 'hp' ? 'potHp' : 'potMp'].on = !a[d.k === 'hp' ? 'potHp' : 'potMp'].on; save(); refreshLaunchModal(); },
+  launchSkip() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); refreshLaunchModal(); },
+  launchConfirmTog() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); renderStatus(); },
+  launchGo() { const fn = G._pendingLaunch; G._pendingLaunch = null; closeModal(); if (fn) fn(); },
+  launchCancel() { G._pendingLaunch = null; closeModal(); },
   skill(d) {
     const run = G.run; if (!run) return;
     run.queued = run.queued === d.id ? null : d.id; run.skKey = ''; renderBattle();
@@ -537,17 +543,17 @@ const ACTS = {
   },
   mRetry() {
     const l = G.last; closeModal();
-    if (l && l.daily) startDailyRun(l.daily.df);
-    else if (l && l.tower) startTowerRun();
-    else if (l && l.abyss) startAbyssRun(l.abyss.lv);
+    if (l && l.daily) launchWith('⏳ 日替わりダンジョン', () => startDailyRun(l.daily.df));
+    else if (l && l.tower) launchWith('🗼 回廊', () => startTowerRun());
+    else if (l && l.abyss) launchWith(`🌀 深淵　難度${l.abyss.lv}`, () => startAbyssRun(l.abyss.lv));
     else if (l) startRunGuarded(l.d.id, l.df.id);
   },
   abyssSel(d) { G.abyssLv = Number(d.lv) || 1; renderTown(); },
-  goAbyss() { startAbyssRun(G.abyssLv || 1); },
-  goTower() { startTowerRun(); },
-  goDaily() { startDailyRun(G.dailyDf); },
+  goAbyss() { const lv = G.abyssLv || 1; launchWith(`🌀 深淵　難度${lv}`, () => startAbyssRun(lv)); },
+  goTower() { launchWith('🗼 回廊', () => startTowerRun()); },
+  goDaily() { const df = G.dailyDf; launchWith('⏳ 日替わりダンジョン', () => startDailyRun(df)); },
   dgTab(d) { G.dgTab = ['daily', 'weekly', 'cycle', 'goal'].includes(d.tab) ? d.tab : 'normal'; renderDungeonSelect(); },
-  goWeekly() { startWeeklyRun(); },
+  goWeekly() { launchWith('📅 週課', () => startWeeklyRun(), 'weekly'); },
   cycleSel(d) { const c = ensureCycle(G.p), n = Number(d.n) || 0; if (n <= cycleOpen(G.p)) c.sel = n; save(); renderDungeonSelect(); },
   cycleShop() { openCycleShop(); },
   cycleBuy(d) { if (cycleBuy(d.id)) openCycleShop(); },
