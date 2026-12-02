@@ -1105,3 +1105,16 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .set-h{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:700}
 .pwp-more>summary{cursor:pointer;font-size:12px;color:var(--muted);margin:8px 0 4px;list-style:none}
 .pwp-more>summary::before{content:'▸ '}.pwp-more[open]>summary::before{content:'▾ '}
+
+/* v272: 街の広場（施設を上に・横並びの小さなボタン）、NPCのセリフ窓と立ち絵を固定サイズに */
+.plaza-fac{padding:8px}
+.plaza-grid{gap:8px}
+.plaza-btn{flex-direction:row;justify-content:flex-start;text-align:left;padding:8px 10px;gap:8px;min-height:44px}
+.plaza-btn .plaza-icon{font-size:24px}
+.plaza-btn .plaza-name{font-size:12px;line-height:1.3}
+.plaza-foot{text-align:center;opacity:.75;margin:4px 0 10px}
+.npc{align-items:stretch}
+.npc-pt{width:96px;height:112px}
+.npc-bub{height:112px;box-sizing:border-box;padding:8px 12px}
+.npc-bub p{margin:2px 0 0;font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.npc-tap{position:absolute;top:9px;right:12px;margin:0}

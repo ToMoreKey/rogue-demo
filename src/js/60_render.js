@@ -67,38 +67,33 @@ function renderPlaza() {
   const p = G.p;
   const hpFull = p.hp >= maxHp(p);
   const hpNote = hpFull
-    ? 'HPは満タンです。（ダンジョンから帰還すると全回復します）'
+    ? `HP ${fmt(p.hp)} / ${fmt(maxHp(p))}（満タン）`
     : `HP ${fmt(p.hp)} / ${fmt(maxHp(p))}　全快まであと約${Math.ceil((maxHp(p) - p.hp) / 2)}秒`;
 
   const FACILITIES = [
-    { v: 'inn',   icon: '🏨', name: '宿屋「満月亭」',       desc: 'アイテム購入・MP回復' },
-    { v: 'shop',  icon: '💰', name: '売却専門ショップ',       desc: 'アイテム売却・自動売却設定' },
-    { v: 'smith', icon: '🔨', name: '鍛冶屋「鉄の大地」',     desc: '武器・防具・アクセサリーの強化' },
-    { v: 'bank',  icon: '🏦', name: '福音銀行',               desc: 'ゴールドの預け入れ・引き出し' },
-    { v: 'gacha', icon: '🔔', name: '福音のくじ',             desc: '鐘のしずくで回す・着せ替え' },
-    { v: 'range', icon: '🎯', name: '演習場',                 desc: '木人で最大・平均火力を測る' },
+    { v: 'inn',   icon: '🏨', name: '宿屋「満月亭」',   desc: 'アイテム購入・MP回復' },
+    { v: 'smith', icon: '🔨', name: '鍛冶屋「鉄の大地」', desc: '武器・防具・アクセサリーの強化' },
+    { v: 'gacha', icon: '🔔', name: '福音のくじ',       desc: '鐘のしずくで回す・着せ替え' },
+    { v: 'shop',  icon: '💰', name: '売却専門ショップ', desc: 'アイテム売却・自動売却設定' },
+    { v: 'bank',  icon: '🏦', name: '福音銀行',         desc: 'ゴールドの預け入れ・引き出し' },
+    { v: 'range', icon: '🎯', name: '演習場',           desc: '木人で最大・平均火力を測る' },
   ];
   if (monetMode() !== 'free') FACILITIES.push({ v: 'premium', icon: '💎', name: 'プレミアム売店', desc: '4倍速・広告スキップ（買い切り）' });
 
   $('#view-town').innerHTML = `
-    ${viewHero('town', '🏘️', '福音の里　広場', 'ここにいる間、HPが1秒ごとに <b>+2</b> 回復します。')}
+    ${viewHero('town', '🏘️', '福音の里　広場', `ここにいる間、HPが1秒ごとに <b>+2</b> 回復します。<br><b>${esc(hpNote)}</b>`)}
+    <div class="panel plaza-fac"><div class="plaza-grid">
+        ${FACILITIES.map(f => `
+          <button class="plaza-btn" data-act="townEnter" data-v="${f.v}" aria-label="${esc(f.name)}　${esc(f.desc)}" title="${esc(f.desc)}">
+            <span class="plaza-icon">${f.icon}</span>
+            <span class="plaza-name">${f.name}</span>
+          </button>`).join('')}
+      </div></div>
     ${npcHtml('guide')}
     ${(() => { if (!goalsVisible(p)) return ''; const gs = goalState(p), done = gs.filter(x => x.ok).length;
       if (p.goalsHidden) return `<div class="panel goal-card mini"><span>🎯 はじめの目標 <small>${done}/${gs.length}</small></span><button class="btn small" data-act="showGoals" aria-label="はじめの目標を開く">開く ▼</button></div>`;
       return `<div class="panel goal-card"><h2 style="margin:0 0 6px">🎯 はじめの目標 <small>${done}/${gs.length}</small></h2>${gs.map(({ g, ok }) => `<div class="goal-row${ok ? ' ok' : ''}"><span class="goal-ck">${ok ? '✔' : '○'}</span><span class="goal-tx">${esc(g.text)}</span>${ok ? '' : `<button class="btn small" data-act="goalGo" data-g="${g.go}">行く</button>`}</div>`).join('')}<button class="btn small" style="margin-top:6px" data-act="hideGoals">最小化 ▲</button></div>`; })()}
-    <div class="panel"><p class="sub" style="margin:0">${esc(hpNote)}</p></div>
-    <div class="panel">
-      <h2 style="margin:0 0 12px">施設</h2>
-      <div class="plaza-grid">
-        ${FACILITIES.map(f => `
-          <button class="plaza-btn" data-act="townEnter" data-v="${f.v}">
-            <span class="plaza-icon">${f.icon}</span>
-            <span class="plaza-name">${f.name}</span>
-            <span class="plaza-desc">${f.desc}</span>
-          </button>`).join('')}
-      </div>
-    </div>
-    <div class="panel" style="text-align:center"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
+    <div class="plaza-foot"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
 }
 
 // 強化の注意書き（失敗時に★が下がる可能性）

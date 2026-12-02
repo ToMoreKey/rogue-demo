@@ -1119,6 +1119,19 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .set-h{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:700}
 .pwp-more>summary{cursor:pointer;font-size:12px;color:var(--muted);margin:8px 0 4px;list-style:none}
 .pwp-more>summary::before{content:'▸ '}.pwp-more[open]>summary::before{content:'▾ '}
+
+/* v272: 街の広場（施設を上に・横並びの小さなボタン）、NPCのセリフ窓と立ち絵を固定サイズに */
+.plaza-fac{padding:8px}
+.plaza-grid{gap:8px}
+.plaza-btn{flex-direction:row;justify-content:flex-start;text-align:left;padding:8px 10px;gap:8px;min-height:44px}
+.plaza-btn .plaza-icon{font-size:24px}
+.plaza-btn .plaza-name{font-size:12px;line-height:1.3}
+.plaza-foot{text-align:center;opacity:.75;margin:4px 0 10px}
+.npc{align-items:stretch}
+.npc-pt{width:96px;height:112px}
+.npc-bub{height:112px;box-sizing:border-box;padding:8px 12px}
+.npc-bub p{margin:2px 0 0;font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.npc-tap{position:absolute;top:9px;right:12px;margin:0}
 </style>
 
 <div id="app" class="wrap">
@@ -1235,7 +1248,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v271';
+const APP_VERSION = 'rogue-v272';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -7867,38 +7880,33 @@ function renderPlaza() {
   const p = G.p;
   const hpFull = p.hp >= maxHp(p);
   const hpNote = hpFull
-    ? 'HPは満タンです。（ダンジョンから帰還すると全回復します）'
+    ? `HP ${fmt(p.hp)} / ${fmt(maxHp(p))}（満タン）`
     : `HP ${fmt(p.hp)} / ${fmt(maxHp(p))}　全快まであと約${Math.ceil((maxHp(p) - p.hp) / 2)}秒`;
 
   const FACILITIES = [
-    { v: 'inn',   icon: '🏨', name: '宿屋「満月亭」',       desc: 'アイテム購入・MP回復' },
-    { v: 'shop',  icon: '💰', name: '売却専門ショップ',       desc: 'アイテム売却・自動売却設定' },
-    { v: 'smith', icon: '🔨', name: '鍛冶屋「鉄の大地」',     desc: '武器・防具・アクセサリーの強化' },
-    { v: 'bank',  icon: '🏦', name: '福音銀行',               desc: 'ゴールドの預け入れ・引き出し' },
-    { v: 'gacha', icon: '🔔', name: '福音のくじ',             desc: '鐘のしずくで回す・着せ替え' },
-    { v: 'range', icon: '🎯', name: '演習場',                 desc: '木人で最大・平均火力を測る' },
+    { v: 'inn',   icon: '🏨', name: '宿屋「満月亭」',   desc: 'アイテム購入・MP回復' },
+    { v: 'smith', icon: '🔨', name: '鍛冶屋「鉄の大地」', desc: '武器・防具・アクセサリーの強化' },
+    { v: 'gacha', icon: '🔔', name: '福音のくじ',       desc: '鐘のしずくで回す・着せ替え' },
+    { v: 'shop',  icon: '💰', name: '売却専門ショップ', desc: 'アイテム売却・自動売却設定' },
+    { v: 'bank',  icon: '🏦', name: '福音銀行',         desc: 'ゴールドの預け入れ・引き出し' },
+    { v: 'range', icon: '🎯', name: '演習場',           desc: '木人で最大・平均火力を測る' },
   ];
   if (monetMode() !== 'free') FACILITIES.push({ v: 'premium', icon: '💎', name: 'プレミアム売店', desc: '4倍速・広告スキップ（買い切り）' });
 
   $('#view-town').innerHTML = `
-    ${viewHero('town', '🏘️', '福音の里　広場', 'ここにいる間、HPが1秒ごとに <b>+2</b> 回復します。')}
+    ${viewHero('town', '🏘️', '福音の里　広場', `ここにいる間、HPが1秒ごとに <b>+2</b> 回復します。<br><b>${esc(hpNote)}</b>`)}
+    <div class="panel plaza-fac"><div class="plaza-grid">
+        ${FACILITIES.map(f => `
+          <button class="plaza-btn" data-act="townEnter" data-v="${f.v}" aria-label="${esc(f.name)}　${esc(f.desc)}" title="${esc(f.desc)}">
+            <span class="plaza-icon">${f.icon}</span>
+            <span class="plaza-name">${f.name}</span>
+          </button>`).join('')}
+      </div></div>
     ${npcHtml('guide')}
     ${(() => { if (!goalsVisible(p)) return ''; const gs = goalState(p), done = gs.filter(x => x.ok).length;
       if (p.goalsHidden) return `<div class="panel goal-card mini"><span>🎯 はじめの目標 <small>${done}/${gs.length}</small></span><button class="btn small" data-act="showGoals" aria-label="はじめの目標を開く">開く ▼</button></div>`;
       return `<div class="panel goal-card"><h2 style="margin:0 0 6px">🎯 はじめの目標 <small>${done}/${gs.length}</small></h2>${gs.map(({ g, ok }) => `<div class="goal-row${ok ? ' ok' : ''}"><span class="goal-ck">${ok ? '✔' : '○'}</span><span class="goal-tx">${esc(g.text)}</span>${ok ? '' : `<button class="btn small" data-act="goalGo" data-g="${g.go}">行く</button>`}</div>`).join('')}<button class="btn small" style="margin-top:6px" data-act="hideGoals">最小化 ▲</button></div>`; })()}
-    <div class="panel"><p class="sub" style="margin:0">${esc(hpNote)}</p></div>
-    <div class="panel">
-      <h2 style="margin:0 0 12px">施設</h2>
-      <div class="plaza-grid">
-        ${FACILITIES.map(f => `
-          <button class="plaza-btn" data-act="townEnter" data-v="${f.v}">
-            <span class="plaza-icon">${f.icon}</span>
-            <span class="plaza-name">${f.name}</span>
-            <span class="plaza-desc">${f.desc}</span>
-          </button>`).join('')}
-      </div>
-    </div>
-    <div class="panel" style="text-align:center"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
+    <div class="plaza-foot"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
 }
 
 // 強化の注意書き（失敗時に★が下がる可能性）
