@@ -323,10 +323,11 @@ const ACTS = {
     const id = d && d.id;
     if (!CHAR_SKINS.find(s => s.id === id)) return;
     G._skinPick = id === (G.p.skin || 'ruby') ? null : id;
-    renderStatus();
-    if (G._skinPick) { const g = document.querySelector('.skin-grid'); if (g) { g.style.scrollMarginTop = '64px'; g.scrollIntoView({ block: 'start' }); } }   // カードと説明が同時に見える位置へ
+    refreshCharModal();
   },
-  skinPickCancel() { G._skinPick = null; renderStatus(); },
+  skinPickCancel() { G._skinPick = null; refreshCharModal(); },
+  openCharModal() { openCharModal(); },
+  openTitleModal() { openTitleModal(); },
   changeSkin(d) {
     G._skinPick = null;
     if (G.run) { toast('ダンジョン攻略中はキャラを変更できません'); return; }
@@ -338,7 +339,7 @@ const ACTS = {
     G.p.mp = Math.min(maxMp(G.p), G.p.mp);
     const spEl = $('#spr-player');
     if (spEl) spEl.innerHTML = getPlayerSVG();
-    save(); renderHUD(); renderStatus();
+    save(); renderHUD(); closeModal(); renderStatus();
     const skin = CHAR_SKINS.find(s => s.id === id);
     toast(`キャラクターを「${skin.name}（${skin.job}）」に変更しました`);
   },
@@ -568,7 +569,7 @@ const ACTS = {
     p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
     if (!(p.tower.titles || []).includes(d.id)) return;
     p.tower.title = p.tower.title === d.id ? null : d.id;
-    save(); renderStatus();
+    save(); renderStatus(); refreshTitleModal();
   },
   dexEnemy(d) { openEnemyInfo(d.id); },
   enemyMotion(d) { enemyMotion(d.m); },

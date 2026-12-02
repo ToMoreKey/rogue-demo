@@ -1794,6 +1794,38 @@ function renderCharDescBox(charId) {
   </div>`;
 }
 
+// キャラ変更・称号変更（勇者タブのボタンから開く別ウィンドウ）
+function charModalHtml() {
+  const p = G.p, cur = p.skin || 'ruby', pk = G._skinPick && !G.run && G._skinPick !== cur ? CHAR_SKINS.find(x => x.id === G._skinPick) : null;
+  const cards = CHAR_SKINS.map(sk => `<button class="skin-card cmp ${cur === sk.id ? 'selected' : ''} ${G._skinPick === sk.id ? 'picked' : ''}" data-act="skinPick" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
+      <div class="sc-img">${skinArt(sk, 'width:52px;height:52px')}</div>
+      <div class="sc-txt"><div class="sc-name">${esc(sk.name)}</div><div class="sc-job">${esc(sk.job)}</div></div>
+    </button>`).join('');
+  return `<h2 class="win" id="m-title">キャラ変更</h2>
+    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、そのキャラのスキル・スロットに切り替わります。'}</p>
+    <div class="skin-grid">${cards}</div>
+    ${pk ? `<div class="skin-confirm"><div class="sc-q"><b>${esc(pk.name)}（${esc(pk.job)}）</b>に変更しますか？<small>装備はそのまま。SPは勇者ごとになります。</small></div><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>` : ''}
+    ${renderCharDescBox(pk ? pk.id : cur)}
+    <div class="act" style="grid-template-columns:1fr"><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
+}
+function openCharModal() {
+  G._skinPick = null; G._charModal = true; G._titleModal = false;
+  $('#m-sheet').innerHTML = charModalHtml(); $('#modal').hidden = false; G.modalOpen = true;
+}
+function refreshCharModal() { if (G._charModal) { const sh = $('#m-sheet'), top = sh.scrollTop; sh.innerHTML = charModalHtml(); sh.scrollTop = top; } }
+function titleModalHtml() {
+  const p = G.p, ts = (p.tower && p.tower.titles) || [], cur = p.tower && p.tower.title, ct = TOWER_TITLES.find(x => x.id === cur);
+  return `<h2 class="win" id="m-title">称号変更</h2>
+    <p class="sub" style="margin:0 0 8px">獲得済み ${ts.length} / ${TOWER_TITLES.length}（効果はなく、名前の横に表示されます）</p>
+    ${!ts.length ? '<p class="empty">まだ称号を獲得していません（回廊・図鑑・実績で獲得できます）。</p>'
+      : `<div style="display:flex;flex-wrap:wrap;gap:8px">${ts.map(tid => { const tt = TOWER_TITLES.find(x => x.id === tid); if (!tt) return ''; const eq = cur === tid;
+          return `<button class="pill ${eq ? 'on' : ''}" data-act="equipStatusTitle" data-id="${tid}">${eq ? '✓ ' : ''}${esc(tt.name)}</button>`; }).join('')}</div>`}
+    <p class="sub" style="margin:10px 0 0">${ct ? `装備中：${esc(ct.name)}<br>${esc(ct.desc || '')}` : '装備中：なし（もう一度押すと外せます）'}</p>
+    <div class="act" style="grid-template-columns:1fr"><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
+}
+function openTitleModal() { G._titleModal = true; G._charModal = false; $('#m-sheet').innerHTML = titleModalHtml(); $('#modal').hidden = false; G.modalOpen = true; }
+function refreshTitleModal() { if (G._titleModal) $('#m-sheet').innerHTML = titleModalHtml(); }
+
 function renderStatus() {
   const p = G.p;
   const tab = ['hero', 'gear', 'skill', 'mastery', 'data'].includes(G.statusTab) ? G.statusTab : 'hero';
@@ -1847,32 +1879,13 @@ function renderStatus() {
         <dt>スキルポイント</dt><dd>${p.sp}</dd>
         <dt>探索 / 踏破 / 撃破</dt><dd>${p.stats.runs} / ${p.stats.clears} / ${p.stats.kills}</dd>
       </dl>
-      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+      <div class="hero-btns">
         <button class="btn primary" data-act="openDex">📖 図鑑${dexNewCount(p) ? ` <span class="dex-new">NEW ${dexNewCount(p)}</span>` : ''}</button>
         <button class="btn" data-act="openAch">🏆 実績</button>
+        <button class="btn" data-act="openCharModal">🧑 キャラ変更</button>
+        <button class="btn" data-act="openTitleModal">🎖 称号変更</button>
       </div></div>
-    ${powerPanel}
-    <div class="panel"><h2>称号（獲得済: ${(p.tower && p.tower.titles ? p.tower.titles.length : 0)} / ${TOWER_TITLES.length}）</h2>
-      ${!(p.tower && p.tower.titles && p.tower.titles.length)
-        ? '<p class="empty">まだ称号を獲得していません（回廊・図鑑・実績で獲得できます）。</p>'
-        : `<div style="display:flex;flex-wrap:wrap;gap:6px">${p.tower.titles.map(tid => {
-            const tt = TOWER_TITLES.find(x => x.id === tid);
-            if (!tt) return '';
-            const eq = p.tower.title === tid;
-            return `<button class="pill ${eq ? 'on' : ''}" data-act="equipStatusTitle" data-id="${tid}" title="${esc(tt.desc)}">${eq ? '✓ ' : ''}${esc(tt.name)}</button>`;
-          }).join('')}</div>`}
-    </div>
-    <div class="panel"><h2>外見変更（キャラ変更）</h2>
-      <p class="sub" style="margin:0 0 12px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、<br>そのキャラのスキル・スロットに切り替わります。'}</p>
-      <div class="skin-grid">
-        ${CHAR_SKINS.map(sk => `<button class="skin-card cmp ${(p.skin || 'ruby') === sk.id ? 'selected' : ''} ${G._skinPick === sk.id ? 'picked' : ''}" data-act="skinPick" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
-          <div class="sc-img">${skinArt(sk, 'width:52px;height:52px')}</div>
-          <div class="sc-txt"><div class="sc-name">${sk.name}</div><div class="sc-job">${sk.job}</div></div>
-        </button>`).join('')}
-      </div>
-      ${G._skinPick && !G.run && G._skinPick !== (p.skin || 'ruby') ? (() => { const pk = CHAR_SKINS.find(x => x.id === G._skinPick); return `<div class="skin-confirm"><div class="sc-q"><b>${esc(pk.name)}（${esc(pk.job)}）</b>に変更しますか？<small>装備はそのまま。SPは勇者ごとになります。</small></div><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>`; })() : ''}
-      ${renderCharDescBox(G._skinPick && !G.run ? G._skinPick : (p.skin || 'ruby'))}
-    </div>`;
+    ${powerPanel}`;
   const gearPanels = gearSlotPanels(p) + `
     <div class="panel"><h2>薬</h2><p class="sub">ダンジョンの戦闘中にも使えます（探索画面のボタン）。</p>
       <div class="row">
@@ -2861,6 +2874,7 @@ function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
 function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
 function closeModal() {
   if (G._charSelectOpen) return;
+  G._charModal = false; G._titleModal = false; G._skinPick = null;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
   if ($('#fxp-arena')) fxPreviewStop();
   if ($('#fxd-arena')) {

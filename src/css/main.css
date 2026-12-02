@@ -1159,3 +1159,5 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .cw-ov.cw-atk{animation:chestAtk .42s ease-out}
 .fighter:not(.hit):not(.dead) .spr img.cw-ov.cw-atk{animation:bob 1.6s ease-in-out infinite,chestAtk .42s ease-out}
 @media (prefers-reduced-motion:reduce){.cw-ov.cw-atk{animation:none}}
+
+.hero-btns{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}

@@ -1173,6 +1173,8 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .cw-ov.cw-atk{animation:chestAtk .42s ease-out}
 .fighter:not(.hit):not(.dead) .spr img.cw-ov.cw-atk{animation:bob 1.6s ease-in-out infinite,chestAtk .42s ease-out}
 @media (prefers-reduced-motion:reduce){.cw-ov.cw-atk{animation:none}}
+
+.hero-btns{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 
 <div id="app" class="wrap">
@@ -1289,7 +1291,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v294';
+const APP_VERSION = 'rogue-v295';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -7447,10 +7449,11 @@ const ACTS = {
     const id = d && d.id;
     if (!CHAR_SKINS.find(s => s.id === id)) return;
     G._skinPick = id === (G.p.skin || 'ruby') ? null : id;
-    renderStatus();
-    if (G._skinPick) { const g = document.querySelector('.skin-grid'); if (g) { g.style.scrollMarginTop = '64px'; g.scrollIntoView({ block: 'start' }); } }   // カードと説明が同時に見える位置へ
+    refreshCharModal();
   },
-  skinPickCancel() { G._skinPick = null; renderStatus(); },
+  skinPickCancel() { G._skinPick = null; refreshCharModal(); },
+  openCharModal() { openCharModal(); },
+  openTitleModal() { openTitleModal(); },
   changeSkin(d) {
     G._skinPick = null;
     if (G.run) { toast('ダンジョン攻略中はキャラを変更できません'); return; }
@@ -7462,7 +7465,7 @@ const ACTS = {
     G.p.mp = Math.min(maxMp(G.p), G.p.mp);
     const spEl = $('#spr-player');
     if (spEl) spEl.innerHTML = getPlayerSVG();
-    save(); renderHUD(); renderStatus();
+    save(); renderHUD(); closeModal(); renderStatus();
     const skin = CHAR_SKINS.find(s => s.id === id);
     toast(`キャラクターを「${skin.name}（${skin.job}）」に変更しました`);
   },
@@ -7692,7 +7695,7 @@ const ACTS = {
     p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
     if (!(p.tower.titles || []).includes(d.id)) return;
     p.tower.title = p.tower.title === d.id ? null : d.id;
-    save(); renderStatus();
+    save(); renderStatus(); refreshTitleModal();
   },
   dexEnemy(d) { openEnemyInfo(d.id); },
   enemyMotion(d) { enemyMotion(d.m); },
@@ -9753,6 +9756,38 @@ function renderCharDescBox(charId) {
   </div>`;
 }
 
+// キャラ変更・称号変更（勇者タブのボタンから開く別ウィンドウ）
+function charModalHtml() {
+  const p = G.p, cur = p.skin || 'ruby', pk = G._skinPick && !G.run && G._skinPick !== cur ? CHAR_SKINS.find(x => x.id === G._skinPick) : null;
+  const cards = CHAR_SKINS.map(sk => `<button class="skin-card cmp ${cur === sk.id ? 'selected' : ''} ${G._skinPick === sk.id ? 'picked' : ''}" data-act="skinPick" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
+      <div class="sc-img">${skinArt(sk, 'width:52px;height:52px')}</div>
+      <div class="sc-txt"><div class="sc-name">${esc(sk.name)}</div><div class="sc-job">${esc(sk.job)}</div></div>
+    </button>`).join('');
+  return `<h2 class="win" id="m-title">キャラ変更</h2>
+    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、そのキャラのスキル・スロットに切り替わります。'}</p>
+    <div class="skin-grid">${cards}</div>
+    ${pk ? `<div class="skin-confirm"><div class="sc-q"><b>${esc(pk.name)}（${esc(pk.job)}）</b>に変更しますか？<small>装備はそのまま。SPは勇者ごとになります。</small></div><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>` : ''}
+    ${renderCharDescBox(pk ? pk.id : cur)}
+    <div class="act" style="grid-template-columns:1fr"><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
+}
+function openCharModal() {
+  G._skinPick = null; G._charModal = true; G._titleModal = false;
+  $('#m-sheet').innerHTML = charModalHtml(); $('#modal').hidden = false; G.modalOpen = true;
+}
+function refreshCharModal() { if (G._charModal) { const sh = $('#m-sheet'), top = sh.scrollTop; sh.innerHTML = charModalHtml(); sh.scrollTop = top; } }
+function titleModalHtml() {
+  const p = G.p, ts = (p.tower && p.tower.titles) || [], cur = p.tower && p.tower.title, ct = TOWER_TITLES.find(x => x.id === cur);
+  return `<h2 class="win" id="m-title">称号変更</h2>
+    <p class="sub" style="margin:0 0 8px">獲得済み ${ts.length} / ${TOWER_TITLES.length}（効果はなく、名前の横に表示されます）</p>
+    ${!ts.length ? '<p class="empty">まだ称号を獲得していません（回廊・図鑑・実績で獲得できます）。</p>'
+      : `<div style="display:flex;flex-wrap:wrap;gap:8px">${ts.map(tid => { const tt = TOWER_TITLES.find(x => x.id === tid); if (!tt) return ''; const eq = cur === tid;
+          return `<button class="pill ${eq ? 'on' : ''}" data-act="equipStatusTitle" data-id="${tid}">${eq ? '✓ ' : ''}${esc(tt.name)}</button>`; }).join('')}</div>`}
+    <p class="sub" style="margin:10px 0 0">${ct ? `装備中：${esc(ct.name)}<br>${esc(ct.desc || '')}` : '装備中：なし（もう一度押すと外せます）'}</p>
+    <div class="act" style="grid-template-columns:1fr"><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
+}
+function openTitleModal() { G._titleModal = true; G._charModal = false; $('#m-sheet').innerHTML = titleModalHtml(); $('#modal').hidden = false; G.modalOpen = true; }
+function refreshTitleModal() { if (G._titleModal) $('#m-sheet').innerHTML = titleModalHtml(); }
+
 function renderStatus() {
   const p = G.p;
   const tab = ['hero', 'gear', 'skill', 'mastery', 'data'].includes(G.statusTab) ? G.statusTab : 'hero';
@@ -9806,32 +9841,13 @@ function renderStatus() {
         <dt>スキルポイント</dt><dd>${p.sp}</dd>
         <dt>探索 / 踏破 / 撃破</dt><dd>${p.stats.runs} / ${p.stats.clears} / ${p.stats.kills}</dd>
       </dl>
-      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+      <div class="hero-btns">
         <button class="btn primary" data-act="openDex">📖 図鑑${dexNewCount(p) ? ` <span class="dex-new">NEW ${dexNewCount(p)}</span>` : ''}</button>
         <button class="btn" data-act="openAch">🏆 実績</button>
+        <button class="btn" data-act="openCharModal">🧑 キャラ変更</button>
+        <button class="btn" data-act="openTitleModal">🎖 称号変更</button>
       </div></div>
-    ${powerPanel}
-    <div class="panel"><h2>称号（獲得済: ${(p.tower && p.tower.titles ? p.tower.titles.length : 0)} / ${TOWER_TITLES.length}）</h2>
-      ${!(p.tower && p.tower.titles && p.tower.titles.length)
-        ? '<p class="empty">まだ称号を獲得していません（回廊・図鑑・実績で獲得できます）。</p>'
-        : `<div style="display:flex;flex-wrap:wrap;gap:6px">${p.tower.titles.map(tid => {
-            const tt = TOWER_TITLES.find(x => x.id === tid);
-            if (!tt) return '';
-            const eq = p.tower.title === tid;
-            return `<button class="pill ${eq ? 'on' : ''}" data-act="equipStatusTitle" data-id="${tid}" title="${esc(tt.desc)}">${eq ? '✓ ' : ''}${esc(tt.name)}</button>`;
-          }).join('')}</div>`}
-    </div>
-    <div class="panel"><h2>外見変更（キャラ変更）</h2>
-      <p class="sub" style="margin:0 0 12px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、<br>そのキャラのスキル・スロットに切り替わります。'}</p>
-      <div class="skin-grid">
-        ${CHAR_SKINS.map(sk => `<button class="skin-card cmp ${(p.skin || 'ruby') === sk.id ? 'selected' : ''} ${G._skinPick === sk.id ? 'picked' : ''}" data-act="skinPick" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
-          <div class="sc-img">${skinArt(sk, 'width:52px;height:52px')}</div>
-          <div class="sc-txt"><div class="sc-name">${sk.name}</div><div class="sc-job">${sk.job}</div></div>
-        </button>`).join('')}
-      </div>
-      ${G._skinPick && !G.run && G._skinPick !== (p.skin || 'ruby') ? (() => { const pk = CHAR_SKINS.find(x => x.id === G._skinPick); return `<div class="skin-confirm"><div class="sc-q"><b>${esc(pk.name)}（${esc(pk.job)}）</b>に変更しますか？<small>装備はそのまま。SPは勇者ごとになります。</small></div><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>`; })() : ''}
-      ${renderCharDescBox(G._skinPick && !G.run ? G._skinPick : (p.skin || 'ruby'))}
-    </div>`;
+    ${powerPanel}`;
   const gearPanels = gearSlotPanels(p) + `
     <div class="panel"><h2>薬</h2><p class="sub">ダンジョンの戦闘中にも使えます（探索画面のボタン）。</p>
       <div class="row">
@@ -10820,6 +10836,7 @@ function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
 function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
 function closeModal() {
   if (G._charSelectOpen) return;
+  G._charModal = false; G._titleModal = false; G._skinPick = null;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
   if ($('#fxp-arena')) fxPreviewStop();
   if ($('#fxd-arena')) {
@@ -13630,7 +13647,7 @@ function boot() {
 
 window.G = G;
 window.__rogue = {
-  skinFrames, CHAR_FRAMES, extraFrame, poseFlash, poseSync, poseIdle, playAttackMotion, hitFlash,
+  skinFrames, CHAR_FRAMES, charModalHtml, openCharModal, openTitleModal, extraFrame, poseFlash, poseSync, poseIdle, playAttackMotion, hitFlash,
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
   checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
