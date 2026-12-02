@@ -1300,7 +1300,7 @@ function renderBattle() {
     : stTxt;
   document.querySelectorAll('.speed .btn').forEach(b => { const v = Number(b.dataset.v), lk = speedLocked(v); b.classList.toggle('on', v === G.opts.speed); b.classList.toggle('locked', lk); b.textContent = (lk ? '🔒' : '') + '×' + v; });
   const pb = $('#btn-pause'); if (pb) { pb.innerHTML = G.paused ? PLAY_SVG : PAUSE_SVG; pb.classList.toggle('on', !!G.paused); pb.setAttribute('aria-pressed', String(!!G.paused)); pb.setAttribute('aria-label', G.paused ? '再開' : '一時停止'); }
-  const as = $('#btn-autoskill'); as.innerHTML = `スキル自動<small>${G.opts.autoSkill ? 'ON' : 'OFF'}</small>`; as.classList.toggle('on', G.opts.autoSkill);
+  const as = $('#btn-autoskill'); as.innerHTML = `スキル自動<small>${{ on: 'ON', boss: 'ボスのみ', off: 'OFF' }[G.opts.skillMode] || 'ON'}</small>`; as.classList.toggle('on', G.opts.skillMode !== 'off');
   const bh = $('#btn-pot-hp'), bm = $('#btn-pot-mp');
   bh.textContent = `生命の薬 ×${p.potions.hp}`; bh.disabled = p.potions.hp <= 0;
   bm.textContent = `魔力の薬 ×${p.potions.mp}`; bm.disabled = p.potions.mp <= 0;
@@ -1888,6 +1888,8 @@ function renderStatus() {
         ${soundPanelHtml()}
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
+        <h3 class="set-h">⚔ 挑戦前の確認</h3>
+        <div class="row" style="margin-bottom:12px"><button class="btn small ${!G.opts.skipLaunchConfirm ? 'on' : ''}" data-act="launchConfirmTog" aria-pressed="${!G.opts.skipLaunchConfirm}">挑戦前に設定を確認する：${!G.opts.skipLaunchConfirm ? 'ON' : 'OFF'}</button></div>
         <h3 class="set-h">🎬 表示</h3>
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
           <button class="btn small ${G.opts.fx !== false ? 'on' : ''}" data-act="fxToggle" aria-pressed="${G.opts.fx !== false}">戦闘エフェクト：${G.opts.fx !== false ? 'ON' : 'OFF'}</button>
@@ -2789,7 +2791,7 @@ function dangerOf(dId, dfId) {
 function startRunGuarded(dId, dfId) {
   if (G.run) return;
   const dg = (G.tutorial && !G.tutorial.done) ? null : dangerOf(dId, dfId);
-  if (!dg) { startRun(dId, dfId); return; }
+  if (!dg) { launchWith(runLabel(dId, dfId), () => startRun(dId, dfId)); return; }
   G._pendingRun = { d: dId, df: dfId };
   $('#m-sheet').innerHTML = `
     <h2 id="m-title" class="lose">⚠ 厳しい戦いになるかも…</h2>
@@ -2799,6 +2801,34 @@ function startRunGuarded(dId, dfId) {
   $('#modal').hidden = false; G.modalOpen = true;
   const b = $('#m-danger-cancel'); if (b) b.focus();
 }
+// ---- 挑戦前の確認（スキル・薬の自動使用をここで切り替えられる） ----
+function runLabel(dId, dfId) {
+  const d = DUNGEONS.find(x => x.id === dId), df = DIFFS.find(x => x.id === dfId);
+  return d ? `ダンジョン${d.id}「${d.name}」${df ? '　' + df.name + '・全' + df.floors + '階' : ''}` : 'ダンジョン';
+}
+function launchWith(label, fn, kind) {
+  if (G.run) return;
+  if ((G.tutorial && !G.tutorial.done) || G.opts.skipLaunchConfirm) { fn(); return; }
+  G._pendingLaunch = fn; G._launchInfo = { label, kind: kind || '' };
+  refreshLaunchModal();
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+function launchModalHtml() {
+  const p = G.p, a = autoCfg(), li = G._launchInfo || {}, m = G.opts.skillMode, nopot = li.kind === 'weekly' && (() => { const wm = weeklyMod(); return !!(wm && wm.id === 'nopot'); })();
+  const seg = [['on', 'ON', '常に使う'], ['boss', 'ボスのみ', 'ボス・強敵だけ'], ['off', 'OFF', '使わない']].map(([k, n, s]) => `<button class="seg-b ${m === k ? 'on' : ''}" aria-pressed="${m === k}" data-act="launchSkill" data-m="${k}">${n}<small>${s}</small></button>`).join('');
+  const pot = (k, name, cfg, lab) => `<div class="row lp-row"><span>${name} ×${p.potions[k] || 0} / ${POTION_CAP}<small class="sub lp-sub">${nopot ? 'この週課では薬が使えません' : `${lab} ${cfg.at}%以下で自動使用`}</small></span><button class="btn small lp-btn ${cfg.on ? 'on' : ''}" data-act="launchPot" data-k="${k}" aria-pressed="${cfg.on}" ${nopot || !(p.potions[k] > 0) ? 'disabled' : ''}>自動使用：${cfg.on ? 'ON' : 'OFF'}</button></div>`;
+  return `<h2 id="m-title">⚔ この設定で挑戦します</h2>
+    <p style="margin:2px 0 10px"><b>${esc(li.label || '')}</b></p>
+    <p class="slot-t" style="margin:0 0 6px">スキルの自動発動</p>
+    <div class="seg" style="grid-template-columns:repeat(3,1fr)">${seg}</div>
+    <p class="sub" style="margin:6px 0 12px;font-size:12px">「ボスのみ」だと、ザコ戦では MP を温存して、ボスでスキルを使えます。</p>
+    <p class="slot-t" style="margin:0 0 6px">持ち物</p>
+    <div style="display:grid;gap:8px;margin:0 0 12px">${pot('hp', '生命の薬', a.potHp, 'HP')}${pot('mp', '魔力の薬', a.potMp, 'MP')}</div>
+    <label class="sub" style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><input type="checkbox" data-act="launchSkip" ${G.opts.skipLaunchConfirm ? 'checked' : ''}> 次回から確認しない（「データ・設定」で戻せます）</label>
+    <div class="act"><button class="btn" data-act="launchCancel">やめる</button><button class="btn primary" data-act="launchGo" id="m-launch-go">挑戦する</button></div>`;
+}
+function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
+function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
 function closeModal() {
   if (G._charSelectOpen) return;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }

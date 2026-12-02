@@ -30,6 +30,7 @@ with sync_playwright() as pw:
     s = pg.evaluate("() => { const p = G.p; p.lv = 1; const a = __rogue.dailyScale(p); p.lv = 30; const b = __rogue.dailyScale(p); p.lv = 3; return [a, b]; }")
     check('敵の強さがLvに追従', s[0] < s[1], s)
     pg.locator('[data-act="goDaily"]').click(); pg.wait_for_timeout(300)
+    pg.locator('[data-act="launchGo"]').click(); pg.wait_for_timeout(300)   # 挑戦前の確認
     check('挑戦で戦闘開始・回数消費', pg.evaluate("() => !!G.run && !!G.run.daily && G.p.daily.used === 1"))
     pg.evaluate("() => { __rogue.setHeadless(true); __rogue.noTimer(true); G.p.lv = 40; G.p.hp = 99999; }")
     # 強化して踏破させる

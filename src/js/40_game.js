@@ -362,6 +362,10 @@ function canUse(id) {
 function sacrificeOk(id) { const s = SK[id]; return !(s && s.hpCost) || (G.p.hp / maxHp(G.p) * 100 >= autoCfg().minHp && G.p.hp > Math.ceil(maxHp(G.p) * s.hpCost)); }
 function chooseAction() {
   const p = G.p, run = G.run, en = run.enemy;
+  if (!G._arena && !(G.tutorial && !G.tutorial.done)) {   // スキルの自動発動: ON／ボスのみ（ボス・強敵）／OFF
+    const m = G.opts.skillMode;
+    if (m === 'off' || (m === 'boss' && !(en && (en.boss || en.miniboss)))) return 'attack';
+  }
   const slots = p.equippedSkills || [null, null, null];
   const hpRatio = p.hp / maxHp(p);
   // 優先度1: heal系 - HPが80%未満なら発動
