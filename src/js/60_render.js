@@ -1293,7 +1293,8 @@ function renderBattle() {
     $('#spr-enemy').innerHTML = ''; lastEnemyShape = '';
   }
   { const box = $('#spr-player'), k = ((G.p && G.p.skin) || 'ruby') + ':' + ((G.p && G.p.armor && G.p.armor.star) || 1) + ':' + cosKey(G.p);
-    if (!box.innerHTML || box.dataset.k !== k) { box.innerHTML = getPlayerSVG() + cosOverlayHtml(); box.dataset.k = k; } }
+    if (!box.innerHTML || box.dataset.k !== k) { box.innerHTML = getPlayerSVG() + cosOverlayHtml(); box.dataset.k = k; }
+    poseSync(); }
   const stTxt = run.guard > 0 ? `鉄壁 あと${run.guard}回` : (run.queued ? `予約：${SK[run.queued].name}` : '');
   $('#b-status').innerHTML = run.tower
     ? `${esc(stTxt)} <button class="btn small" data-act="towerBlessList">✨祝福(${run.tower.blessings.length})</button>`
@@ -1428,16 +1429,44 @@ function playAttackMotion() {
   const img = box.querySelector('img.sprite-img');
   const fr = skin && skinFrames(skin);
   if (fr && fr.atk && img && hairCached(fr.atk, skin.id, cosHair(G.p))) {
-    const hc = cosHair(G.p), a0 = hc ? hairSrc(fr.atk, skin.id, hc) : fr.atk, b0 = hc ? hairSrc(fr.img, skin.id, hc) : fr.img;
-    img.src = a0;
-    clearTimeout(img._atkT);
-    img._atkT = setTimeout(() => { img.src = b0; }, ms);
+    const hc = cosHair(G.p), a0 = hc ? hairSrc(fr.atk, skin.id, hc) : fr.atk, b0 = poseIdle(img, skin) || (hc ? hairSrc(fr.img, skin.id, hc) : fr.img);
+    const w0 = extraFrame(skin, 'wind'), f0 = extraFrame(skin, 'follow');   // 構え → 攻撃 → 余韻 → 立ち絵（絵が無ければ飛ばす）
+    clearTimeout(img._atkT); img._poseT = 1;
+    const seq = [];
+    if (w0) seq.push([w0, Math.round(ms * 0.35)]);
+    seq.push([a0, ms]);
+    if (f0) seq.push([f0, Math.round(ms * 0.6)]);
+    let i = 0;
+    const step = () => { if (i < seq.length) { img.src = seq[i][0]; img._atkT = setTimeout(step, seq[i++][1]); } else { img._poseT = 0; img.src = poseIdle(img, skin) || b0; } };
+    step();
   }
+}
+// 立ち絵（ピンチのときはピンチ絵）。差し替え後に戻す先を返す
+function poseIdle(img, skin) {
+  if (!img || !skin) return null;
+  if (!img.dataset.idle) img.dataset.idle = img.getAttribute('src');
+  const low = !!(G.run && G.p.hp > 0 && G.p.hp <= maxHp(G.p) * 0.3);
+  return (low && extraFrame(skin, 'pinch')) || img.dataset.idle;
+}
+// 被弾・勝利などの一時的な絵
+function poseFlash(name, ms) {
+  if (G.headless) return;
+  const box = $('#spr-player'), img = box && box.querySelector('img.sprite-img'), skin = CHAR_SKINS.find(s => s.id === ((G.p && G.p.skin) || 'ruby'));
+  const s = skin && extraFrame(skin, name); if (!img || !s || img._poseT) return;
+  poseIdle(img, skin); img.src = s; clearTimeout(img._atkT); img._until = ms ? Date.now() + ms : Infinity;
+  if (ms) img._atkT = setTimeout(() => { img.src = poseIdle(img, skin); }, ms);
+}
+// 探索中の毎回の描画で、ピンチ絵と立ち絵を切り替える
+function poseSync() {
+  const box = $('#spr-player'), img = box && box.querySelector('img.sprite-img'), skin = CHAR_SKINS.find(s => s.id === ((G.p && G.p.skin) || 'ruby'));
+  if (!img || !skin || img._poseT || Date.now() < (img._until || 0)) return;
+  const t = poseIdle(img, skin); if (t && img.getAttribute('src') !== t) img.src = t;
 }
 function hitFlash(who) {
   if (G.headless) return;
   const f = $(who === 'player' ? '#f-player' : '#f-enemy'); if (!f) return;
   f.classList.remove('hit'); void f.offsetWidth; f.classList.add('hit');
+  if (who === 'player') poseFlash('hit', 380);
 }
 
 /* ================= render: status ================= */

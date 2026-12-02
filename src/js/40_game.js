@@ -755,6 +755,7 @@ function gainExp(n) {
 function finishRun(result) {
   const run = G.run, p = G.p;
   if (!run || G._arena) return;   // 演習場の測定中は終了処理をしない
+  if (result === 'clear') { try { poseFlash('win', 0); } catch (e) {} }
   Sound.play(result === 'clear' ? 'win' : result === 'defeat' ? 'lose' : 'retreat'); Sound.setScene('town');
   let clearGold = 0, clearSp = 0, lost = 0, part1End = false, ending = false, towerRes = null, dailyRes = null, cycleRes = null;
   if (run.daily) {
