@@ -1161,3 +1161,18 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 @media (prefers-reduced-motion:reduce){.cw-ov.cw-atk{animation:none}}
 
 .hero-btns{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.sl-wrap{display:flex;align-items:center;gap:2px;min-width:0;max-width:100%}
+#m-sheet>.sl-wrap{width:100%}
+.sl-ar{flex:none;width:30px;align-self:stretch;background:none;border:0;color:var(--accent);font-size:28px;cursor:pointer}
+.sl-track{flex:1;min-width:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.sl-track::-webkit-scrollbar{display:none}
+.sl{flex:0 0 100%;scroll-snap-align:center;box-sizing:border-box;text-align:center}
+.sl-art{width:112px;height:112px;margin:0 auto}
+.sl .cd-box{margin-top:6px}
+.sl-dots{display:flex;justify-content:center;gap:4px;margin:6px 0 4px}
+.sl-dot{width:26px;height:26px;border:0;background:none;position:relative;cursor:pointer;padding:0}
+.sl-dot::after{content:"";position:absolute;left:9px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--line)}
+.sl-dot.on::after{background:var(--accent)}
+.hero-btns{grid-template-columns:repeat(3,1fr)}.hero-btns .btn{padding:8px 4px;font-size:13px;white-space:nowrap}
+@media (max-width:359px){.hero-btns{grid-template-columns:1fr 1fr}}

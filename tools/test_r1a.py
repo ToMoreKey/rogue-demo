@@ -202,7 +202,7 @@ with sync_playwright() as pw:
         const skinDuringRun = G.p.skin;
         G.view = 'status'; G.statusTab = 'hero'; R.renderAll();
         R.ACTS.openCharModal();
-        const heroCardsDisabled = [...document.querySelectorAll('[data-act="skinPick"]')].every(b => b.disabled);
+        const heroCardsDisabled = document.querySelector('#sl-go').disabled;
         R.finishRun('retreat');
         R.ACTS.closeTowerModal();
 

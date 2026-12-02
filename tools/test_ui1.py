@@ -127,9 +127,9 @@ with sync_playwright() as pw:
     # hero: 外見変更
     pg.click('[data-act="statusTab"][data-tab="hero"]')
     pg.click('[data-act="openCharModal"]')
-    pg.click(f'[data-act="skinPick"][data-id="{target_skin}"]')
+    pg.click('#m-sheet [data-act="charSlide"][data-d="1"]'); pg.wait_for_timeout(700)
     skin_before = pg.evaluate('() => G.p.skin')
-    pg.click(f'.skin-confirm [data-act="changeSkin"][data-id="{target_skin}"]')
+    pg.click('#sl-go')
     skin_now = pg.evaluate('() => G.p.skin')
     # gear: 自動装備トグル & 薬 & 図鑑モーダル開閉でタブ保持
     pg.click('[data-act="statusTab"][data-tab="gear"]')

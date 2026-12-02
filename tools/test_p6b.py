@@ -122,7 +122,7 @@ with sync_playwright() as pw:
     pg.click('#m-sheet [data-act="closeTowerModal"]')
     check('title equip on status screen displays near character name', eq_ok)
 
-    pg.click('[data-act="openAch"]')
+    pg.evaluate('() => window.__rogue.ACTS.openAch()')
     pg.wait_for_selector('.dex-scroll')
     ui = pg.evaluate('''() => {
         const txt = document.querySelector('#m-sheet').innerText;

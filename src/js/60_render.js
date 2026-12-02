@@ -1796,23 +1796,33 @@ function renderCharDescBox(charId) {
 
 // キャラ変更・称号変更（勇者タブのボタンから開く別ウィンドウ）
 function charModalHtml() {
-  const p = G.p, cur = p.skin || 'ruby', pk = G._skinPick && !G.run && G._skinPick !== cur ? CHAR_SKINS.find(x => x.id === G._skinPick) : null;
-  const cards = CHAR_SKINS.map(sk => `<button class="skin-card cmp ${cur === sk.id ? 'selected' : ''} ${G._skinPick === sk.id ? 'picked' : ''}" data-act="skinPick" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
-      <div class="sc-img">${skinArt(sk, 'width:52px;height:52px')}</div>
-      <div class="sc-txt"><div class="sc-name">${esc(sk.name)}</div><div class="sc-job">${esc(sk.job)}</div></div>
-    </button>`).join('');
+  const cur = G.p.skin || 'ruby', ci = Math.max(0, CHAR_SKINS.findIndex(s => s.id === cur));
+  G._slideIdx = G._slideIdx == null ? ci : G._slideIdx;
+  const slides = CHAR_SKINS.map(sk => `<div class="sl" data-id="${sk.id}"><div class="sl-art">${skinArt(sk, 'width:112px;height:112px')}</div>${renderCharDescBox(sk.id).replace(' id="char-desc-box"', '')}</div>`).join('');
+  const dots = CHAR_SKINS.map((sk, i) => `<button class="sl-dot${i === G._slideIdx ? ' on' : ''}" data-act="charSlide" data-i="${i}" aria-label="${esc(sk.name)}"></button>`).join('');
   return `<h2 class="win" id="m-title">キャラ変更</h2>
-    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、そのキャラのスキル・スロットに切り替わります。'}</p>
-    <div class="skin-grid">${cards}</div>
-    ${pk ? `<div class="skin-confirm"><div class="sc-q"><b>${esc(pk.name)}（${esc(pk.job)}）</b>に変更しますか？<small>装備はそのまま。SPは勇者ごとになります。</small></div><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>` : ''}
-    ${renderCharDescBox(pk ? pk.id : cur)}
-    <div class="act" style="grid-template-columns:1fr"><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
+    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : '左右にスライドして選び、「このキャラに変更」を押すと、そのキャラのスキル・スロットに切り替わります（装備はそのまま、SPは勇者ごと）。'}</p>
+    <div class="sl-wrap"><button class="sl-ar" data-act="charSlide" data-d="-1" aria-label="前のキャラ">‹</button><div class="sl-track" id="sl-track">${slides}</div><button class="sl-ar" data-act="charSlide" data-d="1" aria-label="次のキャラ">›</button></div>
+    <div class="sl-dots">${dots}</div>
+    <div class="act"><button class="btn primary" id="sl-go" data-act="changeSkin" data-id="${CHAR_SKINS[G._slideIdx].id}">このキャラに変更</button><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
+}
+function charSlideSync() {
+  const t = $('#sl-track'); if (!t || !t.clientWidth) return;
+  const i = clamp(Math.round(t.scrollLeft / t.clientWidth), 0, CHAR_SKINS.length - 1); G._slideIdx = i;
+  document.querySelectorAll('.sl-dot').forEach((d, k) => d.classList.toggle('on', k === i));
+  const go = $('#sl-go'), sk = CHAR_SKINS[i], same = sk.id === (G.p.skin || 'ruby');
+  if (go) { go.dataset.id = sk.id; go.disabled = !!G.run || same; go.textContent = same ? '現在のキャラ' : `${sk.name}に変更`; }
+}
+function charSlideTo(i, smooth) {
+  const t = $('#sl-track'); if (!t) return;
+  i = clamp(i, 0, CHAR_SKINS.length - 1); t.scrollTo({ left: i * t.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  if (!smooth) { G._slideIdx = i; charSlideSync(); }
 }
 function openCharModal() {
-  G._skinPick = null; G._charModal = true; G._titleModal = false;
+  G._slideIdx = null; G._charModal = true; G._titleModal = false;
   $('#m-sheet').innerHTML = charModalHtml(); $('#modal').hidden = false; G.modalOpen = true;
+  const t = $('#sl-track'); if (t) { t.addEventListener('scroll', () => { clearTimeout(t._st); t._st = setTimeout(charSlideSync, 60); }); charSlideTo(G._slideIdx, false); }
 }
-function refreshCharModal() { if (G._charModal) { const sh = $('#m-sheet'), top = sh.scrollTop; sh.innerHTML = charModalHtml(); sh.scrollTop = top; } }
 function titleModalHtml() {
   const p = G.p, ts = (p.tower && p.tower.titles) || [], cur = p.tower && p.tower.title, ct = TOWER_TITLES.find(x => x.id === cur);
   return `<h2 class="win" id="m-title">称号変更</h2>
@@ -1880,8 +1890,7 @@ function renderStatus() {
         <dt>探索 / 踏破 / 撃破</dt><dd>${p.stats.runs} / ${p.stats.clears} / ${p.stats.kills}</dd>
       </dl>
       <div class="hero-btns">
-        <button class="btn primary" data-act="openDex">📖 図鑑${dexNewCount(p) ? ` <span class="dex-new">NEW ${dexNewCount(p)}</span>` : ''}</button>
-        <button class="btn" data-act="openAch">🏆 実績</button>
+        <button class="btn primary" data-act="openDex">📖 図鑑・実績${dexNewCount(p) ? ` <span class="dex-new">NEW ${dexNewCount(p)}</span>` : ''}</button>
         <button class="btn" data-act="openCharModal">🧑 キャラ変更</button>
         <button class="btn" data-act="openTitleModal">🎖 称号変更</button>
       </div></div>
@@ -2874,7 +2883,7 @@ function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
 function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
 function closeModal() {
   if (G._charSelectOpen) return;
-  G._charModal = false; G._titleModal = false; G._skinPick = null;
+  G._charModal = false; G._titleModal = false; G._skinPick = null; G._slideIdx = null;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
   if ($('#fxp-arena')) fxPreviewStop();
   if ($('#fxd-arena')) {

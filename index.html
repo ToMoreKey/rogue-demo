@@ -1175,6 +1175,21 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 @media (prefers-reduced-motion:reduce){.cw-ov.cw-atk{animation:none}}
 
 .hero-btns{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.sl-wrap{display:flex;align-items:center;gap:2px;min-width:0;max-width:100%}
+#m-sheet>.sl-wrap{width:100%}
+.sl-ar{flex:none;width:30px;align-self:stretch;background:none;border:0;color:var(--accent);font-size:28px;cursor:pointer}
+.sl-track{flex:1;min-width:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.sl-track::-webkit-scrollbar{display:none}
+.sl{flex:0 0 100%;scroll-snap-align:center;box-sizing:border-box;text-align:center}
+.sl-art{width:112px;height:112px;margin:0 auto}
+.sl .cd-box{margin-top:6px}
+.sl-dots{display:flex;justify-content:center;gap:4px;margin:6px 0 4px}
+.sl-dot{width:26px;height:26px;border:0;background:none;position:relative;cursor:pointer;padding:0}
+.sl-dot::after{content:"";position:absolute;left:9px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--line)}
+.sl-dot.on::after{background:var(--accent)}
+.hero-btns{grid-template-columns:repeat(3,1fr)}.hero-btns .btn{padding:8px 4px;font-size:13px;white-space:nowrap}
+@media (max-width:359px){.hero-btns{grid-template-columns:1fr 1fr}}
 </style>
 
 <div id="app" class="wrap">
@@ -1291,7 +1306,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v295';
+const APP_VERSION = 'rogue-v296';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -7444,14 +7459,7 @@ const ACTS = {
     if (name) toast(`スロット${slot + 1}から「${name}」を外した`);
   },
   goLearnSkill() { G.view = 'status'; G.statusTab = 'skill'; renderAll(); },
-  skinPick(d) {   // キャラ候補を選ぶだけ（確認ボタンで確定）
-    if (G.run) { toast('ダンジョン攻略中はキャラを変更できません'); return; }
-    const id = d && d.id;
-    if (!CHAR_SKINS.find(s => s.id === id)) return;
-    G._skinPick = id === (G.p.skin || 'ruby') ? null : id;
-    refreshCharModal();
-  },
-  skinPickCancel() { G._skinPick = null; refreshCharModal(); },
+  charSlide(d) { const t = $('#sl-track'); if (!t) return; const cur = G._slideIdx || 0; charSlideTo(d && d.i !== undefined ? +d.i : cur + (+d.d || 0), true); },
   openCharModal() { openCharModal(); },
   openTitleModal() { openTitleModal(); },
   changeSkin(d) {
@@ -9758,23 +9766,33 @@ function renderCharDescBox(charId) {
 
 // キャラ変更・称号変更（勇者タブのボタンから開く別ウィンドウ）
 function charModalHtml() {
-  const p = G.p, cur = p.skin || 'ruby', pk = G._skinPick && !G.run && G._skinPick !== cur ? CHAR_SKINS.find(x => x.id === G._skinPick) : null;
-  const cards = CHAR_SKINS.map(sk => `<button class="skin-card cmp ${cur === sk.id ? 'selected' : ''} ${G._skinPick === sk.id ? 'picked' : ''}" data-act="skinPick" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
-      <div class="sc-img">${skinArt(sk, 'width:52px;height:52px')}</div>
-      <div class="sc-txt"><div class="sc-name">${esc(sk.name)}</div><div class="sc-job">${esc(sk.job)}</div></div>
-    </button>`).join('');
+  const cur = G.p.skin || 'ruby', ci = Math.max(0, CHAR_SKINS.findIndex(s => s.id === cur));
+  G._slideIdx = G._slideIdx == null ? ci : G._slideIdx;
+  const slides = CHAR_SKINS.map(sk => `<div class="sl" data-id="${sk.id}"><div class="sl-art">${skinArt(sk, 'width:112px;height:112px')}</div>${renderCharDescBox(sk.id).replace(' id="char-desc-box"', '')}</div>`).join('');
+  const dots = CHAR_SKINS.map((sk, i) => `<button class="sl-dot${i === G._slideIdx ? ' on' : ''}" data-act="charSlide" data-i="${i}" aria-label="${esc(sk.name)}"></button>`).join('');
   return `<h2 class="win" id="m-title">キャラ変更</h2>
-    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、そのキャラのスキル・スロットに切り替わります。'}</p>
-    <div class="skin-grid">${cards}</div>
-    ${pk ? `<div class="skin-confirm"><div class="sc-q"><b>${esc(pk.name)}（${esc(pk.job)}）</b>に変更しますか？<small>装備はそのまま。SPは勇者ごとになります。</small></div><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>` : ''}
-    ${renderCharDescBox(pk ? pk.id : cur)}
-    <div class="act" style="grid-template-columns:1fr"><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
+    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : '左右にスライドして選び、「このキャラに変更」を押すと、そのキャラのスキル・スロットに切り替わります（装備はそのまま、SPは勇者ごと）。'}</p>
+    <div class="sl-wrap"><button class="sl-ar" data-act="charSlide" data-d="-1" aria-label="前のキャラ">‹</button><div class="sl-track" id="sl-track">${slides}</div><button class="sl-ar" data-act="charSlide" data-d="1" aria-label="次のキャラ">›</button></div>
+    <div class="sl-dots">${dots}</div>
+    <div class="act"><button class="btn primary" id="sl-go" data-act="changeSkin" data-id="${CHAR_SKINS[G._slideIdx].id}">このキャラに変更</button><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
+}
+function charSlideSync() {
+  const t = $('#sl-track'); if (!t || !t.clientWidth) return;
+  const i = clamp(Math.round(t.scrollLeft / t.clientWidth), 0, CHAR_SKINS.length - 1); G._slideIdx = i;
+  document.querySelectorAll('.sl-dot').forEach((d, k) => d.classList.toggle('on', k === i));
+  const go = $('#sl-go'), sk = CHAR_SKINS[i], same = sk.id === (G.p.skin || 'ruby');
+  if (go) { go.dataset.id = sk.id; go.disabled = !!G.run || same; go.textContent = same ? '現在のキャラ' : `${sk.name}に変更`; }
+}
+function charSlideTo(i, smooth) {
+  const t = $('#sl-track'); if (!t) return;
+  i = clamp(i, 0, CHAR_SKINS.length - 1); t.scrollTo({ left: i * t.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  if (!smooth) { G._slideIdx = i; charSlideSync(); }
 }
 function openCharModal() {
-  G._skinPick = null; G._charModal = true; G._titleModal = false;
+  G._slideIdx = null; G._charModal = true; G._titleModal = false;
   $('#m-sheet').innerHTML = charModalHtml(); $('#modal').hidden = false; G.modalOpen = true;
+  const t = $('#sl-track'); if (t) { t.addEventListener('scroll', () => { clearTimeout(t._st); t._st = setTimeout(charSlideSync, 60); }); charSlideTo(G._slideIdx, false); }
 }
-function refreshCharModal() { if (G._charModal) { const sh = $('#m-sheet'), top = sh.scrollTop; sh.innerHTML = charModalHtml(); sh.scrollTop = top; } }
 function titleModalHtml() {
   const p = G.p, ts = (p.tower && p.tower.titles) || [], cur = p.tower && p.tower.title, ct = TOWER_TITLES.find(x => x.id === cur);
   return `<h2 class="win" id="m-title">称号変更</h2>
@@ -9842,8 +9860,7 @@ function renderStatus() {
         <dt>探索 / 踏破 / 撃破</dt><dd>${p.stats.runs} / ${p.stats.clears} / ${p.stats.kills}</dd>
       </dl>
       <div class="hero-btns">
-        <button class="btn primary" data-act="openDex">📖 図鑑${dexNewCount(p) ? ` <span class="dex-new">NEW ${dexNewCount(p)}</span>` : ''}</button>
-        <button class="btn" data-act="openAch">🏆 実績</button>
+        <button class="btn primary" data-act="openDex">📖 図鑑・実績${dexNewCount(p) ? ` <span class="dex-new">NEW ${dexNewCount(p)}</span>` : ''}</button>
         <button class="btn" data-act="openCharModal">🧑 キャラ変更</button>
         <button class="btn" data-act="openTitleModal">🎖 称号変更</button>
       </div></div>
@@ -10836,7 +10853,7 @@ function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
 function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
 function closeModal() {
   if (G._charSelectOpen) return;
-  G._charModal = false; G._titleModal = false; G._skinPick = null;
+  G._charModal = false; G._titleModal = false; G._skinPick = null; G._slideIdx = null;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
   if ($('#fxp-arena')) fxPreviewStop();
   if ($('#fxd-arena')) {
