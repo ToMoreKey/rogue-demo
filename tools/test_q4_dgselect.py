@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     def tab(k):
         pg.evaluate("(k) => { G.dgTab = k; window.__rogue.renderAll(); }", k); pg.wait_for_timeout(80)
     show({})
-    check('タブは5つ（通常・限定・週課・巡り・目標）で、開いたときは通常', pg.locator('.dg-tabs .seg-b').count() == 5 and pg.locator('.dg-tabs .seg-b.on').inner_text().strip() == '通常' and pg.locator('.dg-goal').count() == 0)
+    check('タブは5つ（通常・日替わり・週課・巡り・目標）で、開いたときは通常', pg.locator('.dg-tabs .seg-b').count() == 5 and pg.locator('.dg-tabs .seg-b.on').inner_text().strip().endswith('通常') and pg.locator('.dg-goal').count() == 0)
     tab('goal')
     t = pg.inner_text('#dg-list')
     check('新規: 目標タブの次の目標カードがA初級', '次の目標' in t and 'ダンジョンA' in t)

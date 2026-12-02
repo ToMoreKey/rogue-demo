@@ -84,7 +84,7 @@ function renderDailyCard(p) {
   const pips = Array.from({ length: DAILY_CFG.perDay }, (_, i) => `<i class="dl-pip${i < left ? ' on' : ''}"></i>`).join('');
   const seg = DAILY_DIFFS.map(x => `<button class="seg-b ${x.id === dfx.id ? 'on' : ''}" aria-pressed="${x.id === dfx.id}" data-act="dailyDf" data-df="${x.id}">${x.name}<small>${x.tag}</small></button>`).join('');
   return `<article class="panel dcard dc-card dl-card" style="--a1:#2a2410;--a2:#14110a;--ac:#ffd45a">
-    ${dgBanner(th.src, '鐘', `${th.icon} 限定ダンジョン`, `鐘の試練「${esc(th.name)}」`, '')}
+    ${dgBanner(th.src, '鐘', `⏳ 日替わりダンジョン`, `鐘の試練「${esc(th.name)}」`, '')}
     <div class="dc-body">
     <p class="dc-blurb">敵の強さは今の自分に合わせて自動で調整されます。難易度は好きに選べます。1日3回まで、日付が変わると回復。</p>
     <div class="seg dl-seg" role="group" aria-label="難易度">${seg}</div>
@@ -228,7 +228,7 @@ function cycleClear(p, run) {
     if (cycleDone(p, n) >= DUNGEONS.length) {
       const tid = CYCLE_CFG.titles[n];
       if (!p.tower.titles.includes(tid)) { p.tower.titles.push(tid); const t = TOWER_TITLES.find(x => x.id === tid); res.lines.push(`称号「${t ? t.name : ''}」を獲得！`); }
-      if (n < 5) res.lines.push(`🔔 巡り${n + 1}が開きました！`);
+      if (n < 5) res.lines.push(`🔁 巡り${n + 1}が開きました！`);
     }
   } else res.lines.push('この周回での初クリア報酬は受け取り済みです');
   return res;
@@ -247,13 +247,13 @@ function cycleBuy(id) {
 }
 function renderCycleCard(p) {
   const open = cycleOpen(p), c = ensureCycle(p);
-  if (!open) return `<article class="panel dcard is-locked"><div class="dc-body"><h3 style="margin:0 0 6px">🔔 鐘の巡り</h3><p class="dc-info">🔒 本編クリア（虚空の神殿・極級）で解放</p></div></article>`;
+  if (!open) return `<article class="panel dcard is-locked"><div class="dc-body"><h3 style="margin:0 0 6px">🔁 鐘の巡り</h3><p class="dc-info">🔒 本編クリア（虚空の神殿・極級）で解放</p></div></article>`;
   const sel = Math.min(c.sel, open);
   const segs = [0, 1, 2, 3, 4, 5].map(n => `<button class="seg-b ${n === sel ? 'on' : ''}" aria-pressed="${n === sel}" data-act="cycleSel" data-n="${n}" ${n > open ? 'disabled' : ''}>${n === 0 ? '通常' : n > open ? '🔒' + n : n}</button>`).join('');
   const cfg = sel ? CYCLE_CFG.rounds[sel] : null;
   const info = sel ? `<b>巡り${sel}</b>：極級の敵 ×${cfg.mul}・EXP/Gold ×${cfg.expM}・レア装備が出やすい。各ダンジョンの初クリアで<b>巡りの印${cfg.marks}</b>（${cycleDone(p, sel)}/${DUNGEONS.length}）` : '通常の進行です。巡りを選ぶと、極級に挑む時だけ強い敵と報酬アップになります。';
   return `<article class="panel dcard" style="--a1:#2a1a10;--a2:#140c08;--ac:#ffb070"><div class="dc-body">
-    <h3 style="margin:0 0 6px">🔔 鐘の巡り <small style="font-weight:400">（極級のみ）</small></h3>
+    <h3 style="margin:0 0 6px">🔁 鐘の巡り <small style="font-weight:400">（極級のみ）</small></h3>
     <div class="seg" style="grid-template-columns:repeat(6,1fr)" role="group" aria-label="周回">${segs}</div>
     <p class="dc-info">${info}</p>
     <div class="act" style="display:flex;gap:8px;flex-wrap:wrap"><span style="align-self:center">巡りの印 <b>${c.marks}</b></span><button class="btn" data-act="cycleShop">🎁 交換所</button></div>

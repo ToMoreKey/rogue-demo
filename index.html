@@ -1111,6 +1111,27 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .ei-spr.m-dead>.sprite-img,.ei-spr.m-dead>div{animation:eiDead .85s ease-in forwards}
 @keyframes eiAtk{0%{transform:none;filter:none}22%{transform:translateX(10px) scale(.96)}50%{transform:translateX(-34px) scale(1.14);filter:brightness(1.5)}72%{transform:translateX(-34px) scale(1.14);filter:brightness(1.2)}100%{transform:none;filter:none}}
 @keyframes eiDead{0%{transform:none;filter:none;opacity:1}30%{transform:translateX(8px) scale(.96);filter:brightness(2.4)}100%{transform:translateY(12px) scale(.9);filter:grayscale(1);opacity:.15}}
+
+/* v270: 装備説明のレア度名をレア度の色に */
+.gi-tbl .gi-rar{color:var(--rc)}
+
+/* v271: ステータス整理 */
+.set-h{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:700}
+.pwp-more>summary{cursor:pointer;font-size:12px;color:var(--muted);margin:8px 0 4px;list-style:none}
+.pwp-more>summary::before{content:'▸ '}.pwp-more[open]>summary::before{content:'▾ '}
+
+/* v272: 街の広場（施設を上に・横並びの小さなボタン）、NPCのセリフ窓と立ち絵を固定サイズに */
+.plaza-fac{padding:8px}
+.plaza-grid{gap:8px}
+.plaza-btn{flex-direction:row;justify-content:flex-start;text-align:left;padding:8px 10px;gap:8px;min-height:44px}
+.plaza-btn .plaza-icon{font-size:24px}
+.plaza-btn .plaza-name{font-size:12px;line-height:1.3}
+.plaza-foot{text-align:center;opacity:.75;margin:4px 0 10px}
+.npc{align-items:stretch}
+.npc-pt{width:96px;height:112px}
+.npc-bub{height:112px;box-sizing:border-box;padding:8px 12px}
+.npc-bub p{margin:2px 0 0;font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.npc-tap{position:absolute;top:9px;right:12px;margin:0}
 </style>
 
 <div id="app" class="wrap">
@@ -1227,7 +1248,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v269';
+const APP_VERSION = 'rogue-v273';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1336,6 +1357,7 @@ const SMITH_RULE = {
   charmMax: 99, charmDropChance: 0.10, charmDungeons: ['L', 'M', 'N', 'O']   // 守り札: 後半(L〜O)の極級クリアで10%
 };
 const MAX_RARITY = RARITY.length - 1;
+const POTION_CAP = 5;   // 生命の薬・魔力の薬を持てる数（薬ごと）。購入・ドロップともこの数まで
 const PREFIX = ['', '上質な', '名工の', '伝説の', '神話の'];
 // ショップ販売品（薬・強化石）
 const SHOP_ITEMS = [
@@ -6353,8 +6375,8 @@ function onKill() {
     else if (rnd() < 0.3 * (ae ? ae.dropMult : 1) * (1 + ab.drop)) drops.push(genItem(run.df, false, null, capStar));
     for (const it of drops) { const out = receiveItem(it); run.items.push(it); logDrop(it, out); }
     const r = rnd();
-    if (r < 0.05) { p.potions.hp = Math.min(99, p.potions.hp + 1); run.potions.hp++; recDungeonDrop('potion_hp'); addLog('生命の薬を手に入れた！', 'l-good'); }
-    else if (r < 0.10) { p.potions.mp = Math.min(99, p.potions.mp + 1); run.potions.mp++; recDungeonDrop('potion_mp'); addLog('魔力の薬を手に入れた！', 'l-good'); }
+    if (r < 0.05) { if (p.potions.hp >= POTION_CAP) addLog(`生命の薬が見つかったが、${POTION_CAP}個までしか持てない。`, 'l-sys'); else { p.potions.hp++; run.potions.hp++; recDungeonDrop('potion_hp'); addLog('生命の薬を手に入れた！', 'l-good'); } }
+    else if (r < 0.10) { if (p.potions.mp >= POTION_CAP) addLog(`魔力の薬が見つかったが、${POTION_CAP}個までしか持てない。`, 'l-sys'); else { p.potions.mp++; run.potions.mp++; recDungeonDrop('potion_mp'); addLog('魔力の薬を手に入れた！', 'l-good'); } }
     // 強化石ドロップ（ダンジョンA→初級、B→中級、C→上級 8% ／ D〜Fボス80%・強敵40%→時の欠片 ／ H〜Iボス80%・強敵40%→機神の核）
     if ((en.boss || en.miniboss) && ['D', 'E', 'F'].includes(run.d.id)) {
       if (rnd() < (en.boss ? 0.8 : 0.4)) {
@@ -6774,7 +6796,7 @@ function buyShopItem(id) {
   if (!item) return;
   if (p.gold < item.price) { toast(`所持金が足りません（${fmt(item.price)}G必要）`); return; }
   if (item.kind === 'potion') {
-    if ((p.potions[item.key] || 0) >= 99) { toast('これ以上持てません'); return; }
+    if ((p.potions[item.key] || 0) >= POTION_CAP) { toast(`薬は${POTION_CAP}個までしか持てません`); return; }
     p.gold -= item.price; p.potions[item.key] = (p.potions[item.key] || 0) + 1;
   } else if (item.kind === 'stone') {
     if ((p.stones[item.key] || 0) >= 999) { toast('これ以上持てません'); return; }
@@ -7859,38 +7881,33 @@ function renderPlaza() {
   const p = G.p;
   const hpFull = p.hp >= maxHp(p);
   const hpNote = hpFull
-    ? 'HPは満タンです。（ダンジョンから帰還すると全回復します）'
+    ? `HP ${fmt(p.hp)} / ${fmt(maxHp(p))}（満タン）`
     : `HP ${fmt(p.hp)} / ${fmt(maxHp(p))}　全快まであと約${Math.ceil((maxHp(p) - p.hp) / 2)}秒`;
 
   const FACILITIES = [
-    { v: 'inn',   icon: '🏨', name: '宿屋「満月亭」',       desc: 'アイテム購入・MP回復' },
-    { v: 'shop',  icon: '💰', name: '売却専門ショップ',       desc: 'アイテム売却・自動売却設定' },
-    { v: 'smith', icon: '🔨', name: '鍛冶屋「鉄の大地」',     desc: '武器・防具・アクセサリーの強化' },
-    { v: 'bank',  icon: '🏦', name: '福音銀行',               desc: 'ゴールドの預け入れ・引き出し' },
-    { v: 'gacha', icon: '🔔', name: '福音のくじ',             desc: '鐘のしずくで回す・着せ替え' },
-    { v: 'range', icon: '🎯', name: '演習場',                 desc: '木人で最大・平均火力を測る' },
+    { v: 'inn',   icon: '🏨', name: '宿屋「満月亭」',   desc: 'アイテム購入・MP回復' },
+    { v: 'smith', icon: '🔨', name: '鍛冶屋「鉄の大地」', desc: '武器・防具・アクセサリーの強化' },
+    { v: 'gacha', icon: '🔔', name: '福音のくじ',       desc: '鐘のしずくで回す・着せ替え' },
+    { v: 'shop',  icon: '💰', name: '売却専門ショップ', desc: 'アイテム売却・自動売却設定' },
+    { v: 'bank',  icon: '🏦', name: '福音銀行',         desc: 'ゴールドの預け入れ・引き出し' },
+    { v: 'range', icon: '🎯', name: '演習場',           desc: '木人で最大・平均火力を測る' },
   ];
   if (monetMode() !== 'free') FACILITIES.push({ v: 'premium', icon: '💎', name: 'プレミアム売店', desc: '4倍速・広告スキップ（買い切り）' });
 
   $('#view-town').innerHTML = `
-    ${viewHero('town', '🏘️', '福音の里　広場', 'ここにいる間、HPが1秒ごとに <b>+2</b> 回復します。')}
+    ${viewHero('town', '🏘️', '福音の里　広場', `ここにいる間、HPが1秒ごとに <b>+2</b> 回復します。<br><b>${esc(hpNote)}</b>`)}
+    <div class="panel plaza-fac"><div class="plaza-grid">
+        ${FACILITIES.map(f => `
+          <button class="plaza-btn" data-act="townEnter" data-v="${f.v}" aria-label="${esc(f.name)}　${esc(f.desc)}" title="${esc(f.desc)}">
+            <span class="plaza-icon">${f.icon}</span>
+            <span class="plaza-name">${f.name}</span>
+          </button>`).join('')}
+      </div></div>
     ${npcHtml('guide')}
     ${(() => { if (!goalsVisible(p)) return ''; const gs = goalState(p), done = gs.filter(x => x.ok).length;
       if (p.goalsHidden) return `<div class="panel goal-card mini"><span>🎯 はじめの目標 <small>${done}/${gs.length}</small></span><button class="btn small" data-act="showGoals" aria-label="はじめの目標を開く">開く ▼</button></div>`;
       return `<div class="panel goal-card"><h2 style="margin:0 0 6px">🎯 はじめの目標 <small>${done}/${gs.length}</small></h2>${gs.map(({ g, ok }) => `<div class="goal-row${ok ? ' ok' : ''}"><span class="goal-ck">${ok ? '✔' : '○'}</span><span class="goal-tx">${esc(g.text)}</span>${ok ? '' : `<button class="btn small" data-act="goalGo" data-g="${g.go}">行く</button>`}</div>`).join('')}<button class="btn small" style="margin-top:6px" data-act="hideGoals">最小化 ▲</button></div>`; })()}
-    <div class="panel"><p class="sub" style="margin:0">${esc(hpNote)}</p></div>
-    <div class="panel">
-      <h2 style="margin:0 0 12px">施設</h2>
-      <div class="plaza-grid">
-        ${FACILITIES.map(f => `
-          <button class="plaza-btn" data-act="townEnter" data-v="${f.v}">
-            <span class="plaza-icon">${f.icon}</span>
-            <span class="plaza-name">${f.name}</span>
-            <span class="plaza-desc">${f.desc}</span>
-          </button>`).join('')}
-      </div>
-    </div>
-    <div class="panel" style="text-align:center"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
+    <div class="plaza-foot"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
 }
 
 // 強化の注意書き（失敗時に★が下がる可能性）
@@ -7961,10 +7978,10 @@ function renderFacility(fac) {
       : `ダンジョンで入手した装備のうち、${autoLabels[G.autoSellRarity + 1]}を自動売却します。`;
     const shopBuyHtml = SHOP_ITEMS.map(it => {
       const owned = it.kind === 'potion' ? (p.potions[it.key] || 0) : (p.stones[it.key] || 0);
-      const maxOwned = it.kind === 'potion' ? 99 : 999;
+      const maxOwned = it.kind === 'potion' ? POTION_CAP : 999;
       const canBuy = p.gold >= it.price && owned < maxOwned;
       return `<div class="smith-item">
-        <div class="it-h"><span class="it-name">${esc(it.name)}</span><span class="sub" style="margin-left:auto">所持: <b>${owned}</b></span></div>
+        <div class="it-h"><span class="it-name">${esc(it.name)}</span><span class="sub" style="margin-left:auto">所持: <b>${owned}</b>${it.kind === 'potion' ? ` / ${POTION_CAP}` : ''}</span></div>
         <div class="it-meta"><span>${esc(it.desc)}</span><span>価格 <b>${fmt(it.price)}G</b></span></div>
         <button class="btn small${canBuy ? ' primary' : ''}" data-act="buyShop" data-id="${it.id}" ${canBuy ? '' : 'disabled'}>購入 (${fmt(it.price)}G)</button>
       </div>`;
@@ -8100,7 +8117,7 @@ function dgDropEntries(d) {
 function gearInfoHtml(slot, star, kind) {
   const p = G.p;
   let nm, flavor, ic, tbl = '', how = '', props = '';
-  const rows = fn => RARITY.map((r, i) => `<tr><td>${r.name}</td><td>${fn(i)}</td></tr>`).join('');
+  const rows = fn => RARITY.map((r, i) => `<tr><td class="r${i}"><b class="gi-rar">${r.name}</b></td><td>${fn(i)}</td></tr>`).join('');
   if (slot === 'weapon') {
     nm = gearBaseName('weapon', star, p.skin); flavor = gearDesc('weapon', star, p.skin); ic = itemIcon({ slot, star });
     tbl = rows(i => `攻撃力 +${Math.round(WEAPON_BASE[star] * RARITY[i].mult)}（品質100%）`);
@@ -8265,8 +8282,8 @@ function renderDungeonSelect() {
         : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}個）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
     </div></article>`;
   })();
-  // タブ: 通常／限定／週課／鐘の巡り／目標（開いたタブの中身だけを出す。直前に開いたタブを覚えている）
-  const DG_TABS = [['normal', '通常'], ['daily', '🔔限定'], ['weekly', '📅週課'], ['cycle', '🔔巡り'], ['goal', '🎯目標']];
+  // タブ: 通常／日替わり／週課／鐘の巡り／目標（開いたタブの中身だけを出す。直前に開いたタブを覚えている）
+  const DG_TABS = [['normal', '⚔️通常'], ['daily', '⏳日替わり'], ['weekly', '📅週課'], ['cycle', cycleOpen(p0) ? '🔁巡り' : '🔁巡り🔒'], ['goal', '🎯目標']];
   const dgTab = DG_TABS.some(t => t[0] === G.dgTab) ? G.dgTab : 'normal';
   const tabs = `<div class="seg dg-tabs" role="tablist" aria-label="ダンジョンの種類">${DG_TABS.map(([k, n]) => `<button class="seg-b ${dgTab === k ? 'on' : ''}" role="tab" aria-selected="${dgTab === k}" data-act="dgTab" data-tab="${k}">${n}${k === 'goal' && learnable.length ? '<i class="dg-dot" aria-label="スキルを習得できます"></i>' : ''}</button>`).join('')}</div>`;
   const goalHtml = (hint + goalCard) || '<div class="panel"><p class="sub" style="margin:0">いまの目標はありません。</p></div>';
@@ -9574,7 +9591,7 @@ function renderStatus() {
     { id: 'gear',    label: '装備',   dot: false },
     { id: 'skill',   label: 'スキル', dot: p.sp > 0 },
     { id: 'mastery', label: '極意',   dot: !!(p.ending && p.sp > 0) },
-    { id: 'data',    label: 'データ', dot: false }
+    { id: 'data',    label: 'データ・設定', dot: false }
   ];
   const tabBarHtml = renderSubTabs(tabs, tab, 'statusTab', 'ステータス項目');
   const powerPanel = (() => {
@@ -9586,14 +9603,14 @@ function renderStatus() {
     return `<div class="panel pwpanel" style="--rc:${rk.color}"><h2>戦闘力</h2>
       <div class="pwp-top"><div class="pwp-num" id="pwp-num">${fmt(pw)}</div><div class="pwp-rank"><span class="pwp-badge">${rk.name}</span><small>${rk.next ? `次のランク「${rk.next.name}」まで あと ${fmt(Math.max(0, rk.next.min - pw))}` : '最高ランクです'}</small></div></div>
       <div class="pwp-bar"><i style="width:${(rk.pct * 100).toFixed(1)}%"></i></div>
+      <details class="pwp-more"><summary>内訳と挑戦先の目安</summary>
       <div class="pwp-mix">${seg(at, '#ff8a6a', '攻撃力')}${seg(df, '#6aa6ff', '防御力')}${seg(hp, '#58c98a', 'HP/8')}${seg(mp, '#b48cff', 'MP/20')}</div>
       <div class="pwp-leg"><span><u style="background:#ff8a6a"></u>攻撃 ${fmt(at)}</span><span><u style="background:#6aa6ff"></u>防御 ${fmt(df)}</span><span><u style="background:#58c98a"></u>HP ${fmt(hp)}</span><span><u style="background:#b48cff"></u>MP ${fmt(mp)}</span></div>
       ${tv ? `<p class="pwp-tg v-${tv.k}">次の挑戦先「ダンジョン${tgt.d.id}・${DIFFS[tgt.i].name}」の目安は <b>${fmt(refPower(tgt.d, tgt.i))}</b>（推奨Lv${tgt.d.rec[tgt.i]}／あなた Lv${p.lv}）　→　<em>${tv.label}</em>${tv.lvLow ? '（Lv不足）' : ''}</p>` : ''}
-      <p class="sub" style="margin:6px 0 0;font-size:11px">戦闘力＝攻撃力＋防御力＋最大HP÷8＋最大MP÷20。Lv・装備・スキル・極意すべての強化が反映されます（目安は標準的な装備での値）。</p></div>`;
+      <p class="sub" style="margin:6px 0 0;font-size:11px">戦闘力＝攻撃力＋防御力＋最大HP÷8＋最大MP÷20。Lv・装備・スキル・極意すべての強化が反映されます（目安は標準的な装備での値）。</p></details></div>`;
   })();
   const heroPanels = `
     ${hintBox('status', '「戦闘力」は今の強さの目安です。装備タブで武器・防具を切り替えると、変化が▲▼で分かります。')}
-    ${powerPanel}
     <div class="panel"><h2>勇者</h2>
       <div class="portrait${tierChanged ? ' changed' : ''}" id="st-portrait">
         <div class="pt-img cos-stage">${skinArt(pSkin, 'width:96px;height:96px')}${cosOverlayHtml(p)}</div>
@@ -9616,6 +9633,7 @@ function renderStatus() {
         <button class="btn primary" data-act="openDex">📖 図鑑${dexNewCount(p) ? ` <span class="dex-new">NEW ${dexNewCount(p)}</span>` : ''}</button>
         <button class="btn" data-act="openAch">🏆 実績</button>
       </div></div>
+    ${powerPanel}
     <div class="panel"><h2>称号（獲得済: ${(p.tower && p.tower.titles ? p.tower.titles.length : 0)} / ${TOWER_TITLES.length}）</h2>
       ${!(p.tower && p.tower.titles && p.tower.titles.length)
         ? '<p class="empty">まだ称号を獲得していません（回廊・図鑑・実績で獲得できます）。</p>'
@@ -9663,9 +9681,9 @@ function renderStatus() {
           <div style="margin-top:8px"><button class="btn small danger" data-act="masteryReset">極意リセット (${fmt(skillResetCost(p))}G)</button></div>`}
     </div>`;
   const dataPanels = `
-    <div class="panel"><h2>データ</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
+    <div class="panel"><h2>データ・設定</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
+      <h3 class="set-h">💾 セーブ・バックアップ</h3>
       ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button>' : ''}
-      <button class="btn small danger" data-act="reset">${G.resetArm ? 'もう一度押すと初期化します' : 'セーブデータを初期化'}</button>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">
@@ -9680,23 +9698,30 @@ function renderStatus() {
         </div>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245" id="sound-panel">
+        <h3 class="set-h">🔊 サウンド</h3>
         ${soundPanelHtml()}
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
+        <h3 class="set-h">🎬 表示</h3>
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
           <button class="btn small ${G.opts.fx !== false ? 'on' : ''}" data-act="fxToggle" aria-pressed="${G.opts.fx !== false}">戦闘エフェクト：${G.opts.fx !== false ? 'ON' : 'OFF'}</button>
         </div>
         <p class="sub" style="margin:6px 0 0;font-size:11px">スキル発動時のエフェクトやボス激昂時の閃光・オーラ表示を切り替えます（ダメージ数字やログは常に表示されます）。</p>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
-        <b>⚙ 自動設定（回復・薬）</b>
+        <h3 class="set-h">⚙ 自動設定（回復・薬）</h3>
         <div class="auto-panel">${autoPanelHtml()}</div>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
+        <h3 class="set-h">📡 プライバシー</h3>
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
           <button class="btn small ${!isAnalyticsOptOut() ? 'on' : ''}" data-act="toggleAnalyticsOptOut" aria-pressed="${!isAnalyticsOptOut()}">匿名の利用状況を送信する：${!isAnalyticsOptOut() ? 'ON' : 'OFF'}</button>
         </div>
         <p class="sub" style="margin:6px 0 0;font-size:11px">進行状況（Lv・到達ダンジョン・プレイ時間など）を1日1回匿名で送信します。名前やセーブデータ等の個人情報は送信しません。</p>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
+        <h3 class="set-h">⚠️ 危険な操作</h3>
+        <button class="btn small danger" data-act="reset">${G.resetArm ? 'もう一度押すと初期化します' : 'セーブデータを初期化'}</button>
       </div></div>`;
   const bodyByTab = { hero: heroPanels, gear: gearPanels, skill: skillPanels, mastery: masteryPanels, data: dataPanels };
   const STH = { hero: ['⚔️', '勇者の状態', '能力・経験・称号'], gear: ['🛡️', '装備', '武器・防具・所持品'], skill: ['📜', 'スキル', '習得と装備の管理'], mastery: ['🏯', '極意', '達成で得られる恒久強化'], data: ['📊', 'データ', '記録・設定・セーブ'] };
@@ -10334,7 +10359,7 @@ function openModal() {
     <h2 class="${cls}" id="m-title">${title}</h2>
     <p class="sub" style="margin:0">${l.daily ? `鐘の試練「${esc(l.daily.theme.name)}」` : l.abyss ? `深淵（難度${l.abyss.lv}）` : `ダンジョン${l.d.id}「${esc(l.d.name)}」（${l.df.name}）`}　到達 ${l.floor} / ${l.floors}F　撃破 ${l.kills}体</p>
     ${l.abyss && l.abyss.mythicDrops && l.abyss.mythicDrops.length ? `<p class="l-r4" style="margin:6px 0;font-weight:700">★ 深淵の主から神話レア装備を獲得！（${l.abyss.mythicDrops.map(it => esc(itemName(it))).join(', ')}）</p>` : ''}
-    ${l.cycle ? l.cycle.lines.map(t => `<p class="l-good" style="margin:4px 0">🔔 巡り${l.cycle.n}：${esc(t)}</p>`).join('') : ''}
+    ${l.cycle ? l.cycle.lines.map(t => `<p class="l-good" style="margin:4px 0">🔁 巡り${l.cycle.n}：${esc(t)}</p>`).join('') : ''}
     ${l.daily && l.daily.weekly ? (l.daily.weeklyLines || []).map(t => `<p class="l-good" style="margin:4px 0">📅 ${esc(t)}</p>`).join('') : ''}
     ${l.tower && l.tower.weeklyLines ? l.tower.weeklyLines.map(t => `<p class="l-good" style="margin:4px 0">📅 週間到達報酬 ${esc(t)}</p>`).join('') : ''}
     ${l.daily && !l.daily.weekly && l.result === 'clear' ? `<p class="l-good" style="margin:4px 0">💧 鐘のしずく +${l.daily.drops}個 獲得！${l.daily.sp ? `　SP +${l.daily.sp}` : ''}${l.daily.chest ? `　宝箱：${esc(itemName(l.daily.chest))}` : ''}</p>` : ''}
@@ -10645,7 +10670,7 @@ function renderHelp() {
     <p class="sub" style="margin:0 0 8px">下のメニューの4つの画面で遊びます。</p>
     <div class="help-table">
       ${row('🏘️ 街', 'HP回復・ショップ・鍛冶屋・銀行・福音のくじ')}
-      ${row('⚔️ ダンジョン', '通常ダンジョン／限定ダンジョン、天蓋の塔、深淵')}
+      ${row('⚔️ ダンジョン', '通常ダンジョン／日替わりダンジョン、天蓋の塔、深淵')}
       ${row('📊 ステータス', 'キャラの強さ・装備・スキル・極意・データ管理')}
       ${row('📖 ヘルプ', 'いま見ているこの画面。いつでも読み返せる')}
     </div>
@@ -10697,8 +10722,8 @@ function renderHelp() {
     </div>
   </div>
   <div class="panel">
-    <h2>🔔 限定ダンジョン「鐘の試練」</h2>
-    <p class="sub" style="margin:0 0 8px">ダンジョンタブの「限定ダンジョン」から挑戦できる、1日限定のダンジョンです。</p>
+    <h2>⏳ 日替わりダンジョン「鐘の試練」</h2>
+    <p class="sub" style="margin:0 0 8px">ダンジョンタブの「日替わりダンジョン」から挑戦できる、1日限定のダンジョンです。</p>
     <div class="help-table">
       ${row('内容', '全10階。敵の強さは自分のレベルに合わせて決まる')}
       ${row('回数', '1日3回まで。日付が変わると回復')}
@@ -10796,7 +10821,7 @@ function renderHelp() {
     <h2>💧 鐘のしずくの集め方</h2>
     <div class="help-table">
       ${row('ログインボーナス', '毎日ログインして受け取る（7日周期）')}
-      ${row('限定ダンジョン', '「鐘の試練」のクリア報酬（1日3回）')}
+      ${row('日替わりダンジョン', '「鐘の試練」のクリア報酬（1日3回）')}
       ${row('初踏破', '各ダンジョンを初めてクリアした難易度（初級〜上級）ごと')}
       ${row('実績・目標', '実績の初達成、「はじめの目標」の達成')}
       ${monetAdsOn() ? row('広告（任意）', 'くじ画面で広告を見ると +1（1日3回まで）。「広告スキップ」を購入すると、広告を見ずに受け取れる') : ''}
@@ -12040,7 +12065,7 @@ function renderGachaFacility(p) {
     ${adButtonHtml('drops')}
     <button class="btn wide gc-coll" data-act="gachaCollection">📖 景品一覧・着せ替え<small>集めた景品 ${total} / ${all}</small></button>
     <details class="gc-det"><summary>${gr.name}くじの提供割合・天井</summary>${gachaRatesHtml(gk)}</details>
-    <p class="sub" style="margin:10px 0 0"><b>しずくの集め方</b>：ログインボーナス／実績の初達成／ダンジョンの初踏破／はじめの目標／限定ダンジョン</p>`;
+    <p class="sub" style="margin:10px 0 0"><b>しずくの集め方</b>：ログインボーナス／実績の初達成／ダンジョンの初踏破／はじめの目標／日替わりダンジョン</p>`;
 }
 
 // ---------- 景品一覧・着せ替え（試着つき） ----------
@@ -12174,7 +12199,7 @@ function loginBonusSkip() {
   try { if (navigator.webdriver) return true; } catch (e) {}
   return false;
 }
-// ルルの日替わりの一言（7日×3種）。累計ログイン日数のマイルストーンと、今日の限定ダンジョンの案内つき
+// ルルの日替わりの一言（7日×3種）。累計ログイン日数のマイルストーンと、今日の日替わりダンジョンの案内つき
 const LOGIN_LULU = [
   ['今日もよく来てくれました！', '1日目ですね。鐘の音も嬉しそうです。', '今日はどこへ潜りますか？'],
   ['2日目、いい調子ですね！', '昨日より少し強くなりましたか？', '無理せず、撤退も作戦のうちですよ。'],
@@ -12191,7 +12216,7 @@ function loginLuluLine(p, day) {
   if (n === 30 || (n > 30 && n % 30 === 0)) t = `${n}日目！ずっと来てくれて、ありがとうございます。記念のしずく+${LOGIN_MILESTONE_BONUS}です！`;
   else if (n % 10 === 0) t = `${n}日目の記念日です！これからもよろしくお願いします！`;
   let extra = '';
-  try { const th = dailyTheme(); if (th && th.name) extra = ` 今日の限定ダンジョンは「${th.name}」です。`; } catch (e) {}
+  try { const th = dailyTheme(); if (th && th.name) extra = ` 今日の日替わりダンジョンは「${th.name}」です。`; } catch (e) {}
   return `${t}（累計${n}日目）${extra}`;
 }
 const LOGIN_MILESTONE_BONUS = 10;
@@ -12301,7 +12326,7 @@ function renderDailyCard(p) {
   const pips = Array.from({ length: DAILY_CFG.perDay }, (_, i) => `<i class="dl-pip${i < left ? ' on' : ''}"></i>`).join('');
   const seg = DAILY_DIFFS.map(x => `<button class="seg-b ${x.id === dfx.id ? 'on' : ''}" aria-pressed="${x.id === dfx.id}" data-act="dailyDf" data-df="${x.id}">${x.name}<small>${x.tag}</small></button>`).join('');
   return `<article class="panel dcard dc-card dl-card" style="--a1:#2a2410;--a2:#14110a;--ac:#ffd45a">
-    ${dgBanner(th.src, '鐘', `${th.icon} 限定ダンジョン`, `鐘の試練「${esc(th.name)}」`, '')}
+    ${dgBanner(th.src, '鐘', `⏳ 日替わりダンジョン`, `鐘の試練「${esc(th.name)}」`, '')}
     <div class="dc-body">
     <p class="dc-blurb">敵の強さは今の自分に合わせて自動で調整されます。難易度は好きに選べます。1日3回まで、日付が変わると回復。</p>
     <div class="seg dl-seg" role="group" aria-label="難易度">${seg}</div>
@@ -12445,7 +12470,7 @@ function cycleClear(p, run) {
     if (cycleDone(p, n) >= DUNGEONS.length) {
       const tid = CYCLE_CFG.titles[n];
       if (!p.tower.titles.includes(tid)) { p.tower.titles.push(tid); const t = TOWER_TITLES.find(x => x.id === tid); res.lines.push(`称号「${t ? t.name : ''}」を獲得！`); }
-      if (n < 5) res.lines.push(`🔔 巡り${n + 1}が開きました！`);
+      if (n < 5) res.lines.push(`🔁 巡り${n + 1}が開きました！`);
     }
   } else res.lines.push('この周回での初クリア報酬は受け取り済みです');
   return res;
@@ -12464,13 +12489,13 @@ function cycleBuy(id) {
 }
 function renderCycleCard(p) {
   const open = cycleOpen(p), c = ensureCycle(p);
-  if (!open) return `<article class="panel dcard is-locked"><div class="dc-body"><h3 style="margin:0 0 6px">🔔 鐘の巡り</h3><p class="dc-info">🔒 本編クリア（虚空の神殿・極級）で解放</p></div></article>`;
+  if (!open) return `<article class="panel dcard is-locked"><div class="dc-body"><h3 style="margin:0 0 6px">🔁 鐘の巡り</h3><p class="dc-info">🔒 本編クリア（虚空の神殿・極級）で解放</p></div></article>`;
   const sel = Math.min(c.sel, open);
   const segs = [0, 1, 2, 3, 4, 5].map(n => `<button class="seg-b ${n === sel ? 'on' : ''}" aria-pressed="${n === sel}" data-act="cycleSel" data-n="${n}" ${n > open ? 'disabled' : ''}>${n === 0 ? '通常' : n > open ? '🔒' + n : n}</button>`).join('');
   const cfg = sel ? CYCLE_CFG.rounds[sel] : null;
   const info = sel ? `<b>巡り${sel}</b>：極級の敵 ×${cfg.mul}・EXP/Gold ×${cfg.expM}・レア装備が出やすい。各ダンジョンの初クリアで<b>巡りの印${cfg.marks}</b>（${cycleDone(p, sel)}/${DUNGEONS.length}）` : '通常の進行です。巡りを選ぶと、極級に挑む時だけ強い敵と報酬アップになります。';
   return `<article class="panel dcard" style="--a1:#2a1a10;--a2:#140c08;--ac:#ffb070"><div class="dc-body">
-    <h3 style="margin:0 0 6px">🔔 鐘の巡り <small style="font-weight:400">（極級のみ）</small></h3>
+    <h3 style="margin:0 0 6px">🔁 鐘の巡り <small style="font-weight:400">（極級のみ）</small></h3>
     <div class="seg" style="grid-template-columns:repeat(6,1fr)" role="group" aria-label="周回">${segs}</div>
     <p class="dc-info">${info}</p>
     <div class="act" style="display:flex;gap:8px;flex-wrap:wrap"><span style="align-self:center">巡りの印 <b>${c.marks}</b></span><button class="btn" data-act="cycleShop">🎁 交換所</button></div>
@@ -13402,7 +13427,7 @@ window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
-  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,

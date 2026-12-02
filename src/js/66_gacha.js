@@ -126,7 +126,7 @@ function renderGachaFacility(p) {
     ${adButtonHtml('drops')}
     <button class="btn wide gc-coll" data-act="gachaCollection">📖 景品一覧・着せ替え<small>集めた景品 ${total} / ${all}</small></button>
     <details class="gc-det"><summary>${gr.name}くじの提供割合・天井</summary>${gachaRatesHtml(gk)}</details>
-    <p class="sub" style="margin:10px 0 0"><b>しずくの集め方</b>：ログインボーナス／実績の初達成／ダンジョンの初踏破／はじめの目標／限定ダンジョン</p>`;
+    <p class="sub" style="margin:10px 0 0"><b>しずくの集め方</b>：ログインボーナス／実績の初達成／ダンジョンの初踏破／はじめの目標／日替わりダンジョン</p>`;
 }
 
 // ---------- 景品一覧・着せ替え（試着つき） ----------
@@ -260,7 +260,7 @@ function loginBonusSkip() {
   try { if (navigator.webdriver) return true; } catch (e) {}
   return false;
 }
-// ルルの日替わりの一言（7日×3種）。累計ログイン日数のマイルストーンと、今日の限定ダンジョンの案内つき
+// ルルの日替わりの一言（7日×3種）。累計ログイン日数のマイルストーンと、今日の日替わりダンジョンの案内つき
 const LOGIN_LULU = [
   ['今日もよく来てくれました！', '1日目ですね。鐘の音も嬉しそうです。', '今日はどこへ潜りますか？'],
   ['2日目、いい調子ですね！', '昨日より少し強くなりましたか？', '無理せず、撤退も作戦のうちですよ。'],
@@ -277,7 +277,7 @@ function loginLuluLine(p, day) {
   if (n === 30 || (n > 30 && n % 30 === 0)) t = `${n}日目！ずっと来てくれて、ありがとうございます。記念のしずく+${LOGIN_MILESTONE_BONUS}です！`;
   else if (n % 10 === 0) t = `${n}日目の記念日です！これからもよろしくお願いします！`;
   let extra = '';
-  try { const th = dailyTheme(); if (th && th.name) extra = ` 今日の限定ダンジョンは「${th.name}」です。`; } catch (e) {}
+  try { const th = dailyTheme(); if (th && th.name) extra = ` 今日の日替わりダンジョンは「${th.name}」です。`; } catch (e) {}
   return `${t}（累計${n}日目）${extra}`;
 }
 const LOGIN_MILESTONE_BONUS = 10;
