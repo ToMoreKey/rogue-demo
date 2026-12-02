@@ -74,7 +74,7 @@ with sync_playwright() as pw:
 
     pg.set_viewport_size({'width': 390, 'height': 844})
 
-    # 基準2: 各タブの見出し収集（全12パネルがちょうど1つのタブに入り、欠落・重複なし）& SP通知ドット & 極意未解放表示
+    # 基準2: 各タブの見出し収集（全10パネルがちょうど1つのタブに入り、欠落・重複なし）& SP通知ドット & 極意未解放表示
     tab_headings = {}
     for t in ('hero', 'gear', 'skill', 'mastery', 'data'):
         pg.click(f'[data-act="statusTab"][data-tab="{t}"]')
@@ -85,16 +85,16 @@ with sync_playwright() as pw:
 
     all_hs = [h for hs in tab_headings.values() for h in hs]
     expected_prefixes = [
-        ('hero', '戦闘力'), ('hero', '勇者'), ('hero', '称号'), ('hero', '外見変更'),
+        ('hero', '戦闘力'), ('hero', '勇者'),
         ('gear', '装備'), ('gear', 'バッグ'), ('gear', '薬'), ('gear', '強化石'),
         ('skill', 'スキルセット'), ('skill', 'スキル枠'),
         ('mastery', '極意（共通パッシブ）'),
         ('data', 'データ')
     ]
-    exact_match = (len(all_hs) == 12 and all(
+    exact_match = (len(all_hs) == 10 and all(
         any(pref in h for h in tab_headings[t]) for t, pref in expected_prefixes
     ))
-    check('基準2_全12パネルが欠落・重複なく5タブに割り当て', exact_match, tab_headings)
+    check('基準2_全10パネルが欠落・重複なく5タブに割り当て', exact_match, tab_headings)
 
     # 極意クリア前表示とSPドット確認
     dot_res = pg.evaluate('''() => {
@@ -126,9 +126,10 @@ with sync_playwright() as pw:
     }''')
     # hero: 外見変更
     pg.click('[data-act="statusTab"][data-tab="hero"]')
-    pg.click(f'[data-act="skinPick"][data-id="{target_skin}"]')
+    pg.click('[data-act="openCharModal"]')
+    pg.click('#m-sheet [data-act="charSlide"][data-d="1"]'); pg.wait_for_timeout(700)
     skin_before = pg.evaluate('() => G.p.skin')
-    pg.click(f'.skin-confirm [data-act="changeSkin"][data-id="{target_skin}"]')
+    pg.click('#sl-go')
     skin_now = pg.evaluate('() => G.p.skin')
     # gear: 自動装備トグル & 薬 & 図鑑モーダル開閉でタブ保持
     pg.click('[data-act="statusTab"][data-tab="gear"]')

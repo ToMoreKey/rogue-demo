@@ -113,14 +113,16 @@ with sync_playwright() as pw:
         R.renderAll();
     }''')
     pg.click('#nav-status')
+    pg.click('[data-act="openTitleModal"]')
     pg.click('[data-act="equipStatusTitle"][data-id="a_lv100"]')
     eq_ok = pg.evaluate('''() => {
         const pt = document.querySelector('#st-portrait').innerText;
         return G.p.tower.title === 'a_lv100' && pt.includes('百戦錬磨');
     }''')
+    pg.click('#m-sheet [data-act="closeTowerModal"]')
     check('title equip on status screen displays near character name', eq_ok)
 
-    pg.click('[data-act="openAch"]')
+    pg.evaluate('() => window.__rogue.ACTS.openAch()')
     pg.wait_for_selector('.dex-scroll')
     ui = pg.evaluate('''() => {
         const txt = document.querySelector('#m-sheet').innerText;
