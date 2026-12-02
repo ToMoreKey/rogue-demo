@@ -1150,8 +1150,8 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 /* v284 胸ゆれ: 胸の領域だけを複製して小さく上下に動かす（絵そのものは変えない） */
 .cw{display:block;position:relative}
 .cw-ov{display:block;position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none;image-rendering:auto;object-fit:contain;filter:var(--cos-tint,none);animation:chestSway 1.6s ease-in-out infinite;
-  -webkit-mask-image:radial-gradient(ellipse calc(var(--rx)*1%) calc(var(--ry)*1%) at calc(var(--cx)*1%) calc(var(--cy)*1%),#000 55%,transparent 100%);
-  mask-image:radial-gradient(ellipse calc(var(--rx)*1%) calc(var(--ry)*1%) at calc(var(--cx)*1%) calc(var(--cy)*1%),#000 55%,transparent 100%)}
+  -webkit-mask-image:radial-gradient(ellipse calc(var(--rx)*1%) calc(var(--ry)*1%) at calc(var(--cx)*1%) calc(var(--cy)*1%),#000 72%,transparent 100%);
+  mask-image:radial-gradient(ellipse calc(var(--rx)*1%) calc(var(--ry)*1%) at calc(var(--cx)*1%) calc(var(--cy)*1%),#000 72%,transparent 100%)}
 @keyframes chestSway{0%,100%{translate:0 0}38%{translate:0 calc(var(--cs,1)*1.3%)}68%{translate:0 calc(var(--cs,1)*-.6%)}}
 .fighter:not(.hit):not(.dead) .spr img.cw-ov{animation:bob 1.6s ease-in-out infinite,chestSway 1.6s ease-in-out .14s infinite}
 @media (prefers-reduced-motion:reduce){.fighter .spr img.cw-ov{animation:none!important}}
@@ -1281,7 +1281,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v287';
+const APP_VERSION = 'rogue-v288';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -3843,7 +3843,7 @@ const CHEST_SWAY = {
     nurse:  { s: 1,   i: [95, 102, 20, 11], a: [91, 103, 14, 10] },
     sailor: { s: 1,   i: [98, 110, 20, 11], a: [92, 109, 14, 10] },
     swim:   { s: 1,   i: [98, 110, 20, 11], a: [86, 101, 14, 10] },
-    towel:  { s: 1,   i: [96, 108, 20, 11], a: [86, 111, 17, 9] },
+    towel:  { s: 1,   i: [96, 108, 20, 11], a: [92.5, 109, 15, 9.5] },
   },
 };
 const ACC_EMOJI = { hp: '💍', mp: '📿', gold: '🪙', exp: '🧿', drop: '🍀' };
