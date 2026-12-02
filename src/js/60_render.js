@@ -1870,7 +1870,7 @@ function renderStatus() {
           <div class="sc-txt"><div class="sc-name">${sk.name}</div><div class="sc-job">${sk.job}</div></div>
         </button>`).join('')}
       </div>
-      ${G._skinPick && !G.run && G._skinPick !== (p.skin || 'ruby') ? (() => { const pk = CHAR_SKINS.find(x => x.id === G._skinPick); return `<div class="skin-confirm"><p>勇者を変更しますか？<br>装備はそのままですが、<br>SPは勇者ごとになります。</p><p class="sub" style="margin:0 0 8px">変更先：<b>${esc(pk.name)}（${esc(pk.job)}）</b></p><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>`; })() : ''}
+      ${G._skinPick && !G.run && G._skinPick !== (p.skin || 'ruby') ? (() => { const pk = CHAR_SKINS.find(x => x.id === G._skinPick); return `<div class="skin-confirm"><div class="sc-q"><b>${esc(pk.name)}（${esc(pk.job)}）</b>に変更しますか？<small>装備はそのまま。SPは勇者ごとになります。</small></div><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>`; })() : ''}
       ${renderCharDescBox(G._skinPick && !G.run ? G._skinPick : (p.skin || 'ruby'))}
     </div>`;
   const gearPanels = gearSlotPanels(p) + `

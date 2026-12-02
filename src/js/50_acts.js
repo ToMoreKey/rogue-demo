@@ -324,6 +324,7 @@ const ACTS = {
     if (!CHAR_SKINS.find(s => s.id === id)) return;
     G._skinPick = id === (G.p.skin || 'ruby') ? null : id;
     renderStatus();
+    if (G._skinPick) { const g = document.querySelector('.skin-grid'); if (g) { g.style.scrollMarginTop = '64px'; g.scrollIntoView({ block: 'start' }); } }   // カードと説明が同時に見える位置へ
   },
   skinPickCancel() { G._skinPick = null; renderStatus(); },
   changeSkin(d) {
