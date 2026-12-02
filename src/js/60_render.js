@@ -1810,7 +1810,7 @@ function charModalHtml() {
   }).join('');
   const dots = CHAR_SKINS.map((sk, i) => `<button class="sl-dot${i === G._slideIdx ? ' on' : ''}" data-act="charSlide" data-i="${i}" aria-label="${esc(sk.name)}"></button>`).join('');
   return `<h2 class="win" id="m-title">キャラ変更</h2>
-    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : '左右に切り替えて選びます。装備はそのまま、SPとスキルは勇者ごとです。'}</p>
+    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : '左右に切り替えて選びます。<br>装備はそのまま、<br>SPとスキルは勇者ごとです。'}</p>
     <div class="sl-wrap"><button class="sl-ar" data-act="charSlide" data-d="-1" aria-label="前のキャラ">‹</button><div class="sl-track" id="sl-track">${slides}</div><button class="sl-ar" data-act="charSlide" data-d="1" aria-label="次のキャラ">›</button></div>
     <div class="sl-dots">${dots}</div>
     <div class="act"><button class="btn primary" id="sl-go" data-act="changeSkin" data-id="${CHAR_SKINS[G._slideIdx].id}">このキャラに変更</button><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
