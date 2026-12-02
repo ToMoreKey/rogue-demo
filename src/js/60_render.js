@@ -1501,7 +1501,7 @@ function gearSlotPanels(p) {
   const other = p.bag.filter(it => it.slot !== slot).length, nm0 = isA ? 'アクセサリー' : isW ? '武器' : '防具';
   const eqPanel = `<div class="panel"><h2>${esc((CHAR_SKINS.find(x => x.id === p.skin) || {}).name || '勇者')}の装備</h2>
       <div class="gs-row" role="group" aria-label="装備の種類">${slotBtn('weapon', '⚔️', '武器')}${slotBtn('armor', '🛡️', '防具')}${slotBtn('acc', '💍', 'アクセ')}</div>
-      ${isA ? `<p class="slot-t" style="margin-top:12px">いま装備中のアクセサリー（${ACC_SLOTS}枠）</p><p class="sub" style="margin:0 0 6px">獲得EXP・ゴールド・ドロップ率は重複せず、効果の高い1個だけ有効（最大+20%）。EXP・ゴールドは極意との合計で最大1.5倍。</p>${(() => { const b = accBonus(p), t = ['hp:最大HP', 'mp:最大MP', 'gold:ゴールド', 'exp:EXP', 'drop:装備ドロップ率'].map(s => s.split(':')).filter(([k]) => b[k] > 0).map(([k, n]) => `${n} +${Math.round(b[k] * 1000) / 10}%`); return `<p class="sub" style="margin:0 0 6px">効果の合計：${t.length ? t.join('／') : 'なし'}</p>`; })()}${[0, 1].map(i => `<div class="cur-eq"><p class="sub" style="margin:6px 0 2px">枠${i + 1}</p>${p.accs[i] ? itemCard(p.accs[i], { showRec: false }) + `<div class="it-act"><button class="btn small" data-act="unequipAcc" data-si="${i}">はずす</button></div>` : '<p class="empty">装備なし</p>'}</div>`).join('')}`
+      ${isA ? `<p class="slot-t" style="margin-top:12px">いま装備中のアクセサリー（${ACC_SLOTS}枠）</p><p class="sub" style="margin:0 0 6px">獲得EXP・ゴールド・ドロップ率は重複せず、<br>効果の高い1個だけ有効（最大+20%）。<br>EXP・ゴールドは極意との合計で最大1.5倍。</p>${(() => { const b = accBonus(p), t = ['hp:最大HP', 'mp:最大MP', 'gold:ゴールド', 'exp:EXP', 'drop:装備ドロップ率'].map(s => s.split(':')).filter(([k]) => b[k] > 0).map(([k, n]) => `${n} +${Math.round(b[k] * 1000) / 10}%`); return `<p class="sub" style="margin:0 0 6px">効果の合計：${t.length ? t.join('／') : 'なし'}</p>`; })()}${[0, 1].map(i => `<div class="cur-eq"><p class="sub" style="margin:6px 0 2px">枠${i + 1}</p>${p.accs[i] ? itemCard(p.accs[i], { showRec: false }) + `<div class="it-act"><button class="btn small" data-act="unequipAcc" data-si="${i}">はずす</button></div>` : '<p class="empty">装備なし</p>'}</div>`).join('')}`
       : `<p class="slot-t" style="margin-top:12px">いま装備中の${isW ? '武器' : '防具'}</p>
       <div class="cur-eq${fx}">${cur ? itemCard(cur, { showRec: false }) : '<p class="empty">装備なし</p>'}</div>`}
       <div class="row" style="margin-top:10px">
@@ -1738,7 +1738,7 @@ function renderSkillSlots(p) {
 
   return `<div class="panel skill-slots-panel">
     <h2>スキルセット</h2>
-    <p class="sub">戦闘中は装備したスキルが自動発動します。クールタイム（CT）経過後に再発動します。</p>
+    <p class="sub">戦闘中は装備したスキルが自動発動します。<br>クールタイム（CT）経過後に再発動します。</p>
     <div class="slot-grid">${slotHtml}</div>
     <h3 style="font-size:13px;color:var(--muted);margin:8px 0 6px">習得済みスキル</h3>
     <div class="sk-list">${listHtml}</div>
