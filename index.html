@@ -1138,6 +1138,15 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .lp-sub{display:block;font-size:11px}
 .lp-btn{width:128px;flex:none}
 #btn-autoskill{min-width:92px}
+/* v282 キャラ説明の見やすさ */
+.cd-box{padding:12px 14px}
+.cd-head{font-weight:800;font-size:16px;color:var(--accent);display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px}
+.cd-head small{font-size:12px;font-weight:600;color:var(--muted)}
+.cd-role{margin-left:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--accent);color:var(--accent)}
+.cd-blurb{margin:8px 0 10px;line-height:1.65;font-size:13px}
+.cd-row{display:grid;grid-template-columns:5.4em 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.55}
+.cd-row b{color:var(--accent);font-weight:700;white-space:nowrap}
+.cd-row span,.cd-blurb{min-width:0;overflow-wrap:anywhere;text-wrap:balance}
 </style>
 
 <div id="app" class="wrap">
@@ -1254,7 +1263,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v281';
+const APP_VERSION = 'rogue-v282';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -1911,8 +1920,8 @@ const CHAR_CLASS_META = {
     job: '剣士',
     role: '物理アタッカー',
     blurb: '攻撃力が自慢の物理アタッカー。自己強化で一撃を重くしていく。初めてでも扱いやすい。回復は少ないので、HPの管理に注意。',
-    strengths: '自己強化バフ・高倍率の単発/多段剣技、攻撃力パッシブ',
-    weakness: '回復が最小限（応急手当・薬・撤退の判断が大事）',
+    strengths: '自己強化バフ、高倍率の単発/多段剣技、攻撃力パッシブ',
+    weakness: '回復が最小限（応急手当・薬、撤退の判断が大事）',
     tutHint: '強撃を習得。敵を早く倒せるよ'
   },
   ruby: {
@@ -1922,7 +1931,7 @@ const CHAR_CLASS_META = {
     role: '魔法アタッカー',
     blurb: '高威力の魔法で敵を一掃するアタッカー。MPを使い切る戦い方が得意。HPは低めなので、バリアや撤退の判断が大事。',
     strengths: '高倍率魔法・多段/凍結魔法、MP最大値＆MP消費軽減パッシブ',
-    weakness: 'HPが低め（マジックシールドや撤退の判断が大事）',
+    weakness: 'HPが低め（マジックシールドや、撤退の判断が大事）',
     tutHint: 'ファイアボールを習得。魔法で大ダメージ'
   },
   silia: {
@@ -9585,10 +9594,13 @@ function renderSubTabs(tabs, curTab, actName, ariaLabel) {
 function renderCharDescBox(charId) {
   const m = CHAR_CLASS_META[charId] || CHAR_CLASS_META.stella;
   const tutTgt = getCharTutorialTarget(m.id);
-  return `<div class="rk-box" id="char-desc-box" style="margin-top:10px;text-align:left">
-    <div style="font-weight:700;color:var(--accent)">${esc(m.name)}（${esc(m.job)}）― ${esc(m.role)}</div>
-    <p style="margin:2px 0 4px;line-height:1.5">${esc(m.blurb)}</p>
-    <div class="sub" style="margin:0;font-size:12px">・<b>得意</b>：${esc(m.strengths)}<br>・<b>弱み</b>：${esc(m.weakness)}<br>・<b>初期スキル（3SP）</b>：${esc(tutTgt.skillName)}</div>
+  const br = s => esc(s).replace(/。(?=.)/g, '。<br>').replace(/、/g, '、<br>').replace(/（/g, '<br>（');
+  const blurb = br(m.blurb).replace(/^<br>/, '');
+  const row = (k, v) => `<div class="cd-row"><b>${k}</b><span>${v}</span></div>`;
+  return `<div class="rk-box cd-box" id="char-desc-box" style="margin-top:10px;text-align:left">
+    <div class="cd-head">${esc(m.name)}<small>（${esc(m.job)}）</small><span class="cd-role">${esc(m.role)}</span></div>
+    <p class="cd-blurb">${blurb}</p>
+    ${row('得意', br(m.strengths))}${row('弱み', br(m.weakness))}${row('初期スキル', esc(tutTgt.skillName) + '（3SP）')}
   </div>`;
 }
 
@@ -9661,7 +9673,7 @@ function renderStatus() {
           }).join('')}</div>`}
     </div>
     <div class="panel"><h2>外見変更（キャラ変更）</h2>
-      <p class="sub" style="margin:0 0 12px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、そのキャラのスキル・スロットに切り替わります。'}</p>
+      <p class="sub" style="margin:0 0 12px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、<br>そのキャラのスキル・スロットに切り替わります。'}</p>
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
         ${CHAR_SKINS.map(sk => `<button class="skin-card ${(p.skin || 'ruby') === sk.id ? 'selected' : ''} ${G._skinPick === sk.id ? 'picked' : ''}" data-act="skinPick" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
           <div style="width:64px;height:64px;margin:0 auto 6px;overflow:hidden">${skinArt(sk, 'width:64px;height:64px')}</div>
