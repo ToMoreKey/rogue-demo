@@ -1755,10 +1755,13 @@ function renderSubTabs(tabs, curTab, actName, ariaLabel) {
 function renderCharDescBox(charId) {
   const m = CHAR_CLASS_META[charId] || CHAR_CLASS_META.stella;
   const tutTgt = getCharTutorialTarget(m.id);
-  return `<div class="rk-box" id="char-desc-box" style="margin-top:10px;text-align:left">
-    <div style="font-weight:700;color:var(--accent)">${esc(m.name)}（${esc(m.job)}）― ${esc(m.role)}</div>
-    <p style="margin:2px 0 4px;line-height:1.5">${esc(m.blurb)}</p>
-    <div class="sub" style="margin:0;font-size:12px">・<b>得意</b>：${esc(m.strengths)}<br>・<b>弱み</b>：${esc(m.weakness)}<br>・<b>初期スキル（3SP）</b>：${esc(tutTgt.skillName)}</div>
+  const br = s => esc(s).replace(/。(?=.)/g, '。<br>').replace(/、/g, '、<br>').replace(/（/g, '<br>（');
+  const blurb = br(m.blurb).replace(/^<br>/, '');
+  const row = (k, v) => `<div class="cd-row"><b>${k}</b><span>${v}</span></div>`;
+  return `<div class="rk-box cd-box" id="char-desc-box" style="margin-top:10px;text-align:left">
+    <div class="cd-head">${esc(m.name)}<small>（${esc(m.job)}）</small><span class="cd-role">${esc(m.role)}</span></div>
+    <p class="cd-blurb">${blurb}</p>
+    ${row('得意', esc(m.strengths).replace(/、/g, '<br>'))}${row('弱み', br(m.weakness))}${row('初期スキル', esc(tutTgt.skillName) + '（3SP）')}
   </div>`;
 }
 
@@ -1831,7 +1834,7 @@ function renderStatus() {
           }).join('')}</div>`}
     </div>
     <div class="panel"><h2>外見変更（キャラ変更）</h2>
-      <p class="sub" style="margin:0 0 12px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、そのキャラのスキル・スロットに切り替わります。'}</p>
+      <p class="sub" style="margin:0 0 12px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、<br>そのキャラのスキル・スロットに切り替わります。'}</p>
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
         ${CHAR_SKINS.map(sk => `<button class="skin-card ${(p.skin || 'ruby') === sk.id ? 'selected' : ''} ${G._skinPick === sk.id ? 'picked' : ''}" data-act="skinPick" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
           <div style="width:64px;height:64px;margin:0 auto 6px;overflow:hidden">${skinArt(sk, 'width:64px;height:64px')}</div>

@@ -1124,3 +1124,12 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .lp-sub{display:block;font-size:11px}
 .lp-btn{width:128px;flex:none}
 #btn-autoskill{min-width:92px}
+/* v282 キャラ説明の見やすさ */
+.cd-box{padding:12px 14px}
+.cd-head{font-weight:800;font-size:16px;color:var(--accent);display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px}
+.cd-head small{font-size:12px;font-weight:600;color:var(--muted)}
+.cd-role{margin-left:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--accent);color:var(--accent)}
+.cd-blurb{margin:8px 0 10px;line-height:1.65;font-size:13px}
+.cd-row{display:grid;grid-template-columns:5.4em 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.55}
+.cd-row b{color:var(--accent);font-weight:700;white-space:nowrap}
+.cd-row span,.cd-blurb{min-width:0;overflow-wrap:anywhere;text-wrap:balance}
