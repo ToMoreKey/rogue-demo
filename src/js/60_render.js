@@ -1796,7 +1796,7 @@ function renderStatus() {
       <p class="sub" style="margin:6px 0 0;font-size:11px">戦闘力＝攻撃力＋防御力＋最大HP÷8＋最大MP÷20。Lv・装備・スキル・極意すべての強化が反映されます（目安は標準的な装備での値）。</p></details></div>`;
   })();
   const heroPanels = `
-    ${hintBox('status', '「戦闘力」は今の強さの目安です。装備タブで武器・防具を切り替えると、変化が▲▼で分かります。')}
+    ${hintBox('status', '「戦闘力」は今の強さの目安です。<br>装備タブで武器・防具を切り替えると、<br>変化が▲▼で分かります。')}
     <div class="panel"><h2>勇者</h2>
       <div class="portrait${tierChanged ? ' changed' : ''}" id="st-portrait">
         <div class="pt-img cos-stage">${skinArt(pSkin, 'width:96px;height:96px')}${cosOverlayHtml(p)}</div>
@@ -1839,7 +1839,7 @@ function renderStatus() {
           <div style="font-size:11px;color:var(--muted)">${sk.job}</div>
         </button>`).join('')}
       </div>
-      ${G._skinPick && !G.run && G._skinPick !== (p.skin || 'ruby') ? (() => { const pk = CHAR_SKINS.find(x => x.id === G._skinPick); return `<div class="skin-confirm"><p>勇者を変更しますか？装備はそのままですがSPは勇者ごとになります。</p><p class="sub" style="margin:0 0 8px">変更先：<b>${esc(pk.name)}（${esc(pk.job)}）</b></p><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>`; })() : ''}
+      ${G._skinPick && !G.run && G._skinPick !== (p.skin || 'ruby') ? (() => { const pk = CHAR_SKINS.find(x => x.id === G._skinPick); return `<div class="skin-confirm"><p>勇者を変更しますか？<br>装備はそのままですが、<br>SPは勇者ごとになります。</p><p class="sub" style="margin:0 0 8px">変更先：<b>${esc(pk.name)}（${esc(pk.job)}）</b></p><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>`; })() : ''}
       ${renderCharDescBox(G._skinPick && !G.run ? G._skinPick : (p.skin || 'ruby'))}
     </div>`;
   const gearPanels = gearSlotPanels(p) + `
