@@ -54,6 +54,19 @@ function boot() {
   }, 1000);
   setInterval(() => { if (!document.hidden) flushAnalyticsPlayTime(); else _sessionLastTickAt = Date.now(); }, 30000);
   window.addEventListener('pagehide', () => { flushAnalyticsPlayTime(); save(); idbMirrorSave(true); });
+  // ホームボタン・アプリ切り替えで画面が隠れたら戦闘を自動で一時停止し、戻ったら自動で再開する（手動で止めていた場合は再開しない）
+  function autoPauseSync() {
+    try {
+      if (document.hidden) {
+        if (G.run && !G.paused) { G.paused = true; G._autoPaused = true; renderBattle(); ensureLoop(); }
+      } else if (G._autoPaused) {
+        G._autoPaused = false;
+        if (G.run && G.paused) { G.paused = false; renderBattle(); ensureLoop(); }
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', autoPauseSync);
+  window.__rogue_autoPauseSync = autoPauseSync;
   window.addEventListener('online', () => { flushBugQueue(); });
   flushBugQueue();
   recordAnalyticsLaunch();

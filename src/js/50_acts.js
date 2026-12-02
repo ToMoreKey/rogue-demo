@@ -98,7 +98,7 @@ const ACTS = {
     else closeModal();
   },
   dgDropsClose() { closeModal(); },
-  pause() { if (!G.run) return; G.paused = !G.paused; renderBattle(); ensureLoop(); toast(G.paused ? '⏸ 一時停止中（もう一度押すと再開）' : '▶ 再開しました'); },
+  pause() { if (!G.run) return; G.paused = !G.paused; G._autoPaused = false; renderBattle(); ensureLoop(); toast(G.paused ? '⏸ 一時停止中（もう一度押すと再開）' : '▶ 再開しました'); },
   monetShop() { openMonetShop(); },
   monetBuy(d) { monetBuy(d.id); },
   monetRestore() { monetRestore(); },
