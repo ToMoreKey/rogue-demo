@@ -46,6 +46,7 @@ JS_ORDER = [
     'data/skins.js',
     'data/outfits.js',
     'data/sprites.js',
+    'data/chest_sway.js',
     'js/10_art.js',
     'js/20_state.js',
     'js/30_save.js',

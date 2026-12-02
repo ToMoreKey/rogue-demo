@@ -1147,6 +1147,24 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .cd-row{display:grid;grid-template-columns:5.4em 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.55}
 .cd-row b{color:var(--accent);font-weight:700;white-space:nowrap}
 .cd-row span,.cd-blurb{min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+/* v284 胸ゆれ: 胸の領域だけを複製して小さく上下に動かす（絵そのものは変えない） */
+.cw{display:block;position:relative}
+.cw-ov{display:block;position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none;image-rendering:auto;object-fit:contain;filter:var(--cos-tint,none);animation:chestSway 1.6s ease-in-out infinite;
+  -webkit-mask-image:radial-gradient(ellipse calc(var(--rx)*1%) calc(var(--ry)*1%) at calc(var(--cx)*1%) calc(var(--cy)*1%),#000 72%,transparent 100%);
+  mask-image:radial-gradient(ellipse calc(var(--rx)*1%) calc(var(--ry)*1%) at calc(var(--cx)*1%) calc(var(--cy)*1%),#000 72%,transparent 100%)}
+@keyframes chestSway{0%,100%{translate:0 0}38%{translate:0 calc(var(--cs,1)*1.3%)}68%{translate:0 calc(var(--cs,1)*-.6%)}}
+.fighter:not(.hit):not(.dead) .spr img.cw-ov{animation:bob 1.6s ease-in-out infinite,chestSway 1.6s ease-in-out .14s infinite}
+@media (prefers-reduced-motion:reduce){.fighter .spr img.cw-ov{animation:none!important}}
+/* v285 胸ゆれ付きの立ち絵は、戦闘以外の画面でも全身が小さく上下に動く（戦闘中は従来の bob を使う） */
+@keyframes cwBob{0%,100%{translate:0 0}50%{translate:0 -2%}}
+.cw{animation:cwBob 1.6s ease-in-out infinite}
+.fighter .cw{animation:none}
+@media (prefers-reduced-motion:reduce){.cw{animation:none}}
+/* v286 攻撃絵に切り替わった瞬間、胸が右へ揺れる */
+@keyframes chestAtk{0%{translate:0 0}32%{translate:calc(var(--cs,1)*2.4%) calc(var(--cs,1)*.8%)}68%{translate:calc(var(--cs,1)*-.8%) 0}100%{translate:0 0}}
+.cw-ov.cw-atk{animation:chestAtk .42s ease-out}
+.fighter:not(.hit):not(.dead) .spr img.cw-ov.cw-atk{animation:bob 1.6s ease-in-out infinite,chestAtk .42s ease-out}
+@media (prefers-reduced-motion:reduce){.cw-ov.cw-atk{animation:none}}
 </style>
 
 <div id="app" class="wrap">
@@ -1263,7 +1281,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v283';
+const APP_VERSION = 'rogue-v290';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -3811,6 +3829,56 @@ const PAL = {
   N: { slime: { o: '#361c10', b: '#d66838', h: '#ffb87a', w: '#fff0d6', e: '#ffe64d' }, bat: { o: '#2e1a12', b: '#b84c2e', e: '#ffae42' }, skull: { o: '#2b221c', w: '#e8dcd0', r: '#e04f26' }, boss: { o: '#29140c', b: '#c44b28', r: '#ffcf4d', e: '#ff8833', w: '#fff2e0' } },
   O: { slime: { o: '#0e0c1a', b: '#6b42a8', h: '#c29eff', w: '#f2e8ff', e: '#ff3b7f' }, bat: { o: '#140e24', b: '#8b4bc9', e: '#70f8ff' }, skull: { o: '#181424', w: '#d6cce6', r: '#b83bff' }, boss: { o: '#090714', b: '#582e96', r: '#ff5992', e: '#80ffff', w: '#ffffff' } }
 };
+/* 胸ゆれ（立ち絵の胸の領域だけを小さく上下に動かす演出）。
+ * CHEST_SWAY[キャラID][衣装キー] = { i: 立ち絵, a: 攻撃絵 } 、各 [中心x, 中心y, 横半径, 縦半径]（絵は192x192の座標）
+ * 衣装キー: base / t3 / t4 / t5 / blazer / nurse / sailor / swim / towel。 s = ゆれの強さ（1=標準）。
+ * 座標は tools/chest_overlay.py（目視確認用）で重ねて調整する。 */
+const CHEST_SWAY = {
+  ruby: {
+    base:   { s: 0.6, i: [96, 138, 22, 12], a: [95, 138, 22, 12] },
+    t3:     { s: 0.6, i: [86, 106, 18, 10], a: [82, 104, 18, 10] },
+    t4:     { s: 0.6, i: [91, 104, 20, 11], a: [90, 114, 20, 11] },
+    t5:     { s: 0.6, i: [90, 104, 18, 10], a: [96, 106, 20, 11] },
+    blazer: { s: 1,   i: [99, 110, 20, 11], a: [93, 107, 14, 10] },
+    nurse:  { s: 1,   i: [95, 102, 20, 11], a: [91, 103, 14, 10] },
+    sailor: { s: 1,   i: [98, 110, 20, 11], a: [92, 109, 14, 10] },
+    swim:   { s: 1,   i: [98, 110, 20, 11], a: [86, 101, 14, 10] },
+    towel:  { s: 1,   i: [96, 108, 20, 11], a: [92.5, 109, 15, 9.5] },
+  },
+  stella: {   // 鎧（基本・★3〜5）は硬いので、ゆれは弱め。攻撃絵はゆらさない
+    base:   { s: 0.3, i: [88, 126, 20, 11] },
+    t3:     { s: 0.3, i: [89, 100, 17, 10] },
+    t4:     { s: 0.3, i: [81, 92, 17, 10] },
+    t5:     { s: 0.3, i: [95, 112, 18, 10] },
+    blazer: { s: 1,   i: [102, 106, 20, 11] },
+    nurse:  { s: 1,   i: [96, 104, 20, 11] },
+    sailor: { s: 1,   i: [104, 110, 20, 11] },
+    swim:   { s: 1,   i: [100, 112, 20, 11] },
+    towel:  { s: 1,   i: [95, 112, 20, 11] },
+  },
+  silia: {
+    base:   { s: 0.8, i: [97, 126, 20, 11],  a: [96, 126, 20, 11] },
+    t3:     { s: 0.8, i: [91, 106, 14, 9],   a: [95, 98, 16, 10] },
+    t4:     { s: 0.8, i: [93, 100, 14, 9],   a: [91, 100, 16, 10] },
+    t5:     { s: 0.8, i: [107, 100, 17, 10], a: [96, 100, 17, 10] },
+    blazer: { s: 1,   i: [97, 106, 20, 11],  a: [95, 106, 15, 10] },
+    nurse:  { s: 1,   i: [96, 108, 20, 11],  a: [92, 108, 17, 10] },
+    sailor: { s: 1,   i: [103, 110, 20, 11], a: [98, 110, 17, 10] },
+    swim:   { s: 1,   i: [94, 108, 18, 10],  a: [95, 103, 17, 10] },
+    towel:  { s: 1,   i: [97, 105, 20, 11],  a: [92, 102, 17, 10] },
+  },
+  chloe: {   // 攻撃絵はゆらさない
+    base:   { s: 0.6, i: [95, 128, 20, 11] },
+    t3:     { s: 0.5, i: [88, 122, 18, 10] },
+    t4:     { s: 0.4, i: [100, 108, 18, 10] },
+    t5:     { s: 0.4, i: [95, 128, 18, 10] },
+    blazer: { s: 1,   i: [101, 112, 20, 11] },
+    nurse:  { s: 1,   i: [98, 108, 20, 11] },
+    sailor: { s: 1,   i: [102, 120, 20, 11] },
+    swim:   { s: 1,   i: [96, 118, 20, 11] },
+    towel:  { s: 1,   i: [97, 110, 20, 11] },
+  },
+};
 const ACC_EMOJI = { hp: '💍', mp: '📿', gold: '🪙', exp: '🧿', drop: '🍀' };
 const itemIcon = it => {
   if (it.slot === 'acc') return `<span class="it-ico" style="font-size:22px">${ACC_EMOJI[it.kind] || '💍'}</span>`;
@@ -3879,6 +3947,32 @@ function skinFrames(sk) {
   if (!v) return { img: sk.img, atk: sk.atk };
   return typeof v === 'number' ? sk.tiers[v] : OUTFIT_IMG[v + '_' + sk.id];
 }
+// 胸ゆれ: 立ち絵(src)に対応する領域を探す（衣装ごとの立ち絵/攻撃絵 → CHEST_SWAY の座標）
+let _chestMap = null;
+function chestFor(src) {
+  if (!_chestMap) {
+    _chestMap = new Map();
+    const add = (s, c, key, frame) => { if (s && c && c[key]) _chestMap.set(s, { s: c.s || 1, r: c[key], atk: key === 'a' }); };
+    CHAR_SKINS.forEach(sk => {
+      const cs = CHEST_SWAY[sk.id]; if (!cs) return;
+      add(sk.img, cs.base, 'i'); add(sk.atk, cs.base, 'a');
+      [3, 4, 5].forEach(t => { if (sk.tiers && sk.tiers[t]) { add(sk.tiers[t].img, cs['t' + t], 'i'); add(sk.tiers[t].atk, cs['t' + t], 'a'); } });
+      Object.keys(cs).filter(k => !/^(base|t\d)$/.test(k)).forEach(k => { const o = OUTFIT_IMG[k + '_' + sk.id]; if (o) { add(o.img, cs[k], 'i'); add(o.atk, cs[k], 'a'); } });
+    });
+  }
+  return _chestMap.get(src) || null;
+}
+const chestVars = cs => `--cx:${(cs.r[0] / 1.92).toFixed(1)};--cy:${(cs.r[1] / 1.92).toFixed(1)};--rx:${(cs.r[2] / 1.92).toFixed(1)};--ry:${(cs.r[3] / 1.92).toFixed(1)};--cs:${cs.s}`;
+// 攻撃絵などで立ち絵の src が差し替わったら、重ね絵と領域も追従させる
+if (typeof MutationObserver !== 'undefined') new MutationObserver(ms => ms.forEach(m => {
+  const t = m.target; if (!t.classList || !t.classList.contains('cw-base')) return;
+  const ov = t.nextElementSibling; if (!ov || !ov.classList.contains('cw-ov')) return;
+  const cs = chestFor(t.getAttribute('src'));
+  if (!cs) { ov.style.visibility = 'hidden'; return; }
+  ov.style.visibility = ''; ov.setAttribute('src', t.getAttribute('src'));
+  ov.classList.remove('cw-atk'); if (cs.atk) { void ov.offsetWidth; ov.classList.add('cw-atk'); }   // 攻撃絵に切り替わった瞬間、胸が右へ揺れる
+  ov.style.cssText = ov.style.cssText.replace(/--(cx|cy|rx|ry|cs):[^;]+;?/g, '') + ';' + chestVars(cs);
+})).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['src'] });
 function auraClass(p) {
   const s = Math.max((p && p.weapon && p.weapon.star) || 0, (p && p.armor && p.armor.star) || 0);
   return s >= 9 ? ' aura-9' : s === 8 ? ' aura-8' : s === 7 ? ' aura-7' : s === 6 ? ' aura-6' : '';
@@ -3887,7 +3981,11 @@ function skinArt(sk, extraStyle) {
   // 画像(img)があれば高品質PNGを、なければ従来のSVGを使う
   const fr = skinFrames(sk), au = auraClass(G.p), hc = (typeof cosHair === 'function') ? cosHair(G.p) : null;
   if (hc && fr.atk) hairSrc(fr.atk, sk.id, hc);   // 攻撃の絵も先に染めておく（初回の攻撃で元の色が出ないように）
-  if (fr.img) return `<img class="sprite sprite-img${au}" src="${hc ? hairSrc(fr.img, sk.id, hc) : fr.img}" alt="${sk.name}" draggable="false" style="${extraStyle || ''}">`;
+  if (fr.img) {
+    const src = hc ? hairSrc(fr.img, sk.id, hc) : fr.img, cs = hc ? null : chestFor(src);
+    const base = `<img class="sprite sprite-img${au}${cs ? ' cw-base' : ''}" src="${src}" alt="${sk.name}" draggable="false" style="${extraStyle || ''}">`;
+    return cs ? `<span class="cw">${base}<img class="cw-ov${au}" src="${src}" alt="" aria-hidden="true" draggable="false" style="${(extraStyle || '') + ';' + chestVars(cs)}"></span>` : base;
+  }
   return sk.svg.replace('<svg class="sprite"', `<svg class="sprite${au}" style="width:100%;height:auto;${extraStyle || ''}"`);
 }
 // 選択中の衣装の「見た目の段階」(0=基本 / 3 / 4 / 5) と、その呼び名
@@ -13485,7 +13583,7 @@ window.G = G;
 window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
-  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,

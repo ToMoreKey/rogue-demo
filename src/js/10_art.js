@@ -66,6 +66,32 @@ function skinFrames(sk) {
   if (!v) return { img: sk.img, atk: sk.atk };
   return typeof v === 'number' ? sk.tiers[v] : OUTFIT_IMG[v + '_' + sk.id];
 }
+// 胸ゆれ: 立ち絵(src)に対応する領域を探す（衣装ごとの立ち絵/攻撃絵 → CHEST_SWAY の座標）
+let _chestMap = null;
+function chestFor(src) {
+  if (!_chestMap) {
+    _chestMap = new Map();
+    const add = (s, c, key, frame) => { if (s && c && c[key]) _chestMap.set(s, { s: c.s || 1, r: c[key], atk: key === 'a' }); };
+    CHAR_SKINS.forEach(sk => {
+      const cs = CHEST_SWAY[sk.id]; if (!cs) return;
+      add(sk.img, cs.base, 'i'); add(sk.atk, cs.base, 'a');
+      [3, 4, 5].forEach(t => { if (sk.tiers && sk.tiers[t]) { add(sk.tiers[t].img, cs['t' + t], 'i'); add(sk.tiers[t].atk, cs['t' + t], 'a'); } });
+      Object.keys(cs).filter(k => !/^(base|t\d)$/.test(k)).forEach(k => { const o = OUTFIT_IMG[k + '_' + sk.id]; if (o) { add(o.img, cs[k], 'i'); add(o.atk, cs[k], 'a'); } });
+    });
+  }
+  return _chestMap.get(src) || null;
+}
+const chestVars = cs => `--cx:${(cs.r[0] / 1.92).toFixed(1)};--cy:${(cs.r[1] / 1.92).toFixed(1)};--rx:${(cs.r[2] / 1.92).toFixed(1)};--ry:${(cs.r[3] / 1.92).toFixed(1)};--cs:${cs.s}`;
+// 攻撃絵などで立ち絵の src が差し替わったら、重ね絵と領域も追従させる
+if (typeof MutationObserver !== 'undefined') new MutationObserver(ms => ms.forEach(m => {
+  const t = m.target; if (!t.classList || !t.classList.contains('cw-base')) return;
+  const ov = t.nextElementSibling; if (!ov || !ov.classList.contains('cw-ov')) return;
+  const cs = chestFor(t.getAttribute('src'));
+  if (!cs) { ov.style.visibility = 'hidden'; return; }
+  ov.style.visibility = ''; ov.setAttribute('src', t.getAttribute('src'));
+  ov.classList.remove('cw-atk'); if (cs.atk) { void ov.offsetWidth; ov.classList.add('cw-atk'); }   // 攻撃絵に切り替わった瞬間、胸が右へ揺れる
+  ov.style.cssText = ov.style.cssText.replace(/--(cx|cy|rx|ry|cs):[^;]+;?/g, '') + ';' + chestVars(cs);
+})).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['src'] });
 function auraClass(p) {
   const s = Math.max((p && p.weapon && p.weapon.star) || 0, (p && p.armor && p.armor.star) || 0);
   return s >= 9 ? ' aura-9' : s === 8 ? ' aura-8' : s === 7 ? ' aura-7' : s === 6 ? ' aura-6' : '';
@@ -74,7 +100,11 @@ function skinArt(sk, extraStyle) {
   // 画像(img)があれば高品質PNGを、なければ従来のSVGを使う
   const fr = skinFrames(sk), au = auraClass(G.p), hc = (typeof cosHair === 'function') ? cosHair(G.p) : null;
   if (hc && fr.atk) hairSrc(fr.atk, sk.id, hc);   // 攻撃の絵も先に染めておく（初回の攻撃で元の色が出ないように）
-  if (fr.img) return `<img class="sprite sprite-img${au}" src="${hc ? hairSrc(fr.img, sk.id, hc) : fr.img}" alt="${sk.name}" draggable="false" style="${extraStyle || ''}">`;
+  if (fr.img) {
+    const src = hc ? hairSrc(fr.img, sk.id, hc) : fr.img, cs = hc ? null : chestFor(src);
+    const base = `<img class="sprite sprite-img${au}${cs ? ' cw-base' : ''}" src="${src}" alt="${sk.name}" draggable="false" style="${extraStyle || ''}">`;
+    return cs ? `<span class="cw">${base}<img class="cw-ov${au}" src="${src}" alt="" aria-hidden="true" draggable="false" style="${(extraStyle || '') + ';' + chestVars(cs)}"></span>` : base;
+  }
   return sk.svg.replace('<svg class="sprite"', `<svg class="sprite${au}" style="width:100%;height:auto;${extraStyle || ''}"`);
 }
 // 選択中の衣装の「見た目の段階」(0=基本 / 3 / 4 / 5) と、その呼び名
