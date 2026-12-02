@@ -1864,11 +1864,10 @@ function renderStatus() {
     </div>
     <div class="panel"><h2>外見変更（キャラ変更）</h2>
       <p class="sub" style="margin:0 0 12px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : 'キャラを選んで「変更する」を押すと、<br>そのキャラのスキル・スロットに切り替わります。'}</p>
-      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
-        ${CHAR_SKINS.map(sk => `<button class="skin-card ${(p.skin || 'ruby') === sk.id ? 'selected' : ''} ${G._skinPick === sk.id ? 'picked' : ''}" data-act="skinPick" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
-          <div style="width:64px;height:64px;margin:0 auto 6px;overflow:hidden">${skinArt(sk, 'width:64px;height:64px')}</div>
-          <div style="font-size:13px;font-weight:bold">${sk.name}</div>
-          <div style="font-size:11px;color:var(--muted)">${sk.job}</div>
+      <div class="skin-grid">
+        ${CHAR_SKINS.map(sk => `<button class="skin-card cmp ${(p.skin || 'ruby') === sk.id ? 'selected' : ''} ${G._skinPick === sk.id ? 'picked' : ''}" data-act="skinPick" data-id="${sk.id}" ${G.run ? 'disabled' : ''}>
+          <div class="sc-img">${skinArt(sk, 'width:52px;height:52px')}</div>
+          <div class="sc-txt"><div class="sc-name">${sk.name}</div><div class="sc-job">${sk.job}</div></div>
         </button>`).join('')}
       </div>
       ${G._skinPick && !G.run && G._skinPick !== (p.skin || 'ruby') ? (() => { const pk = CHAR_SKINS.find(x => x.id === G._skinPick); return `<div class="skin-confirm"><p>勇者を変更しますか？<br>装備はそのままですが、<br>SPは勇者ごとになります。</p><p class="sub" style="margin:0 0 8px">変更先：<b>${esc(pk.name)}（${esc(pk.job)}）</b></p><div class="row"><button class="btn primary" data-act="changeSkin" data-id="${pk.id}">変更する</button><button class="btn" data-act="skinPickCancel">やめる</button></div></div>`; })() : ''}
@@ -2784,10 +2783,9 @@ function openCharSelectModal(pickedId) {
   const cards = order.map(cid => {
     const sk = CHAR_SKINS.find(x => x.id === cid) || CHAR_SKINS[0];
     const sel = cur === cid;
-    return `<button class="skin-card ${sel ? 'selected' : ''}" data-act="selectStartChar" data-id="${sk.id}">
-      <div style="width:64px;height:64px;margin:0 auto 6px;overflow:hidden">${skinArt(sk, 'width:64px;height:64px')}</div>
-      <div style="font-size:13px;font-weight:bold">${esc(sk.name)}</div>
-      <div style="font-size:11px;color:var(--muted)">${esc(sk.job)}</div>
+    return `<button class="skin-card cmp ${sel ? 'selected' : ''}" data-act="selectStartChar" data-id="${sk.id}">
+      <div class="sc-img">${skinArt(sk, 'width:52px;height:52px')}</div>
+      <div class="sc-txt"><div class="sc-name">${esc(sk.name)}</div><div class="sc-job">${esc(sk.job)}</div></div>
     </button>`;
   }).join('');
   const descHtml = cur
@@ -2796,7 +2794,7 @@ function openCharSelectModal(pickedId) {
   $('#m-sheet').innerHTML = `
     <h2 class="win" id="m-title">キャラクターを選ぼう</h2>
     <p class="sub" style="margin:0">最初のキャラクターを選んでください。キャラは後から、ステータス画面でいつでも変えられます（ダンジョン攻略中を除く）。スキルはキャラごとに別々に育てます。</p>
-    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px" id="char-select-grid">${cards}</div>
+    <div class="skin-grid" id="char-select-grid">${cards}</div>
     ${descHtml}
     <div class="act" style="grid-template-columns:1fr">
       <button class="btn primary" id="btn-confirm-char" data-act="confirmStartChar" ${cur ? '' : 'disabled'}>このキャラで始める</button>

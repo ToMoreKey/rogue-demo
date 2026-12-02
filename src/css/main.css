@@ -1006,6 +1006,12 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .upd-banner{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:9000;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#1c2b44;border:1px solid #6fa8ff;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .upd-banner span{flex:1 1 160px;font-weight:700;font-size:.9em}
 
+.skin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.skin-card.cmp{display:flex;align-items:center;gap:6px;padding:6px 8px;text-align:left;min-width:0}
+.skin-card.cmp .sc-img{width:52px;height:52px;flex:none;overflow:hidden}
+.skin-card.cmp .sc-txt{min-width:0}
+.skin-card.cmp .sc-name{font-size:13px;font-weight:bold}
+.skin-card.cmp .sc-job{font-size:11px;color:var(--muted)}
 .skin-card.picked{outline:2px solid var(--accent,#6fa8ff);outline-offset:1px}
 .skin-confirm{margin:12px 0 4px;padding:10px;border:1px solid var(--accent,#6fa8ff);border-radius:10px;background:rgba(111,168,255,.08)}
 .skin-confirm p{margin:0 0 6px;font-weight:700}
