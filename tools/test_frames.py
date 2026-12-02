@@ -15,7 +15,7 @@ with sync_playwright() as pw:
       const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'), fr = R.skinFrames(sk);
       document.querySelectorAll('#spr-player,#f-player').forEach(e => e.remove()); const box = document.createElement('div'); box.id = 'spr-player'; box.innerHTML = '<img class="sprite sprite-img" src="' + fr.img + '">'; document.body.appendChild(box);
       const img = box.querySelector('img'), src = () => img.getAttribute('src');
-      o.none = R.extraFrame(sk, 'hit') === null; R.poseFlash('hit', 100); o.noneSame = src() === fr.img;
+      delete R.CHAR_FRAMES.ruby; o.none = R.extraFrame(sk, 'hit') === null; R.poseFlash('hit', 100); o.noneSame = src() === fr.img;
       R.CHAR_FRAMES.ruby = { wind: px('w'), follow: px('f'), hit: px('h'), win: px('v'), pinch: px('p') };
       o.has = R.extraFrame(sk, 'hit') === px('h');
       R.poseFlash('hit', 80); o.hit = src() === px('h');
