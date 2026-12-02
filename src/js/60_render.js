@@ -1798,10 +1798,19 @@ function renderCharDescBox(charId) {
 function charModalHtml() {
   const cur = G.p.skin || 'ruby', ci = Math.max(0, CHAR_SKINS.findIndex(s => s.id === cur));
   G._slideIdx = G._slideIdx == null ? ci : G._slideIdx;
-  const slides = CHAR_SKINS.map(sk => `<div class="sl" data-id="${sk.id}"><div class="sl-art">${skinArt(sk, 'width:112px;height:112px')}</div>${renderCharDescBox(sk.id).replace(' id="char-desc-box"', '')}</div>`).join('');
+  const slides = CHAR_SKINS.map(sk => {
+    const m = CHAR_CLASS_META[sk.id] || CHAR_CLASS_META.stella, tg = getCharTutorialTarget(m.id);
+    return `<div class="sl" data-id="${sk.id}">
+      <div class="sl-head"><div class="sl-art">${skinArt(sk, 'width:84px;height:84px')}</div>
+        <div class="sl-info"><div class="sl-name">${esc(m.name)}<small>（${esc(m.job)}）</small></div><span class="cd-role">${esc(m.role)}</span><div class="sl-sk">初期スキル：${esc(tg.skillName)}</div></div></div>
+      <p class="sl-blurb">${esc(m.blurb).replace(/。(?=.)/g, '。<br>')}</p>
+      <div class="sl-row"><b>得意</b><span>${esc(m.strengths).replace(/、/g, '・')}</span></div>
+      <div class="sl-row"><b>弱み</b><span>${esc(m.weakness).replace(/、/g, '')}</span></div>
+    </div>`;
+  }).join('');
   const dots = CHAR_SKINS.map((sk, i) => `<button class="sl-dot${i === G._slideIdx ? ' on' : ''}" data-act="charSlide" data-i="${i}" aria-label="${esc(sk.name)}"></button>`).join('');
   return `<h2 class="win" id="m-title">キャラ変更</h2>
-    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : '左右にスライドして選び、「このキャラに変更」を押すと、そのキャラのスキル・スロットに切り替わります（装備はそのまま、SPは勇者ごと）。'}</p>
+    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : '左右に切り替えて選びます。装備はそのまま、SPとスキルは勇者ごとです。'}</p>
     <div class="sl-wrap"><button class="sl-ar" data-act="charSlide" data-d="-1" aria-label="前のキャラ">‹</button><div class="sl-track" id="sl-track">${slides}</div><button class="sl-ar" data-act="charSlide" data-d="1" aria-label="次のキャラ">›</button></div>
     <div class="sl-dots">${dots}</div>
     <div class="act"><button class="btn primary" id="sl-go" data-act="changeSkin" data-id="${CHAR_SKINS[G._slideIdx].id}">このキャラに変更</button><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
@@ -1815,7 +1824,8 @@ function charSlideSync() {
 }
 function charSlideTo(i, smooth) {
   const t = $('#sl-track'); if (!t) return;
-  i = clamp(i, 0, CHAR_SKINS.length - 1); t.scrollTo({ left: i * t.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  const n = CHAR_SKINS.length; i = ((i % n) + n) % n;   // 端では反対側へ回り込む
+  t.scrollTo({ left: i * t.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
   if (!smooth) { G._slideIdx = i; charSlideSync(); }
 }
 function openCharModal() {

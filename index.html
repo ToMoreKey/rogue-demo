@@ -1190,6 +1190,15 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .sl-dot.on::after{background:var(--accent)}
 .hero-btns{grid-template-columns:repeat(3,1fr)}.hero-btns .btn{padding:8px 4px;font-size:13px;white-space:nowrap}
 @media (max-width:359px){.hero-btns{grid-template-columns:1fr 1fr}}
+
+.sl{text-align:left;background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0}
+.sl-head{display:flex;align-items:center;gap:10px}
+.sl-art{width:84px;height:84px;flex:none;margin:0}
+.sl-info{min-width:0}.sl-name{font-size:19px;font-weight:bold}.sl-name small{font-size:12px;color:var(--muted);font-weight:normal}
+.sl-sk{margin-top:6px;font-size:12px;color:var(--muted)}
+.sl-blurb{margin:8px 0;font-size:13px;line-height:1.55}
+.sl-row{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.5}
+.sl-row b{flex:none;width:2.6em;color:var(--accent)}
 </style>
 
 <div id="app" class="wrap">
@@ -1306,7 +1315,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v296';
+const APP_VERSION = 'rogue-v297';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -9768,10 +9777,19 @@ function renderCharDescBox(charId) {
 function charModalHtml() {
   const cur = G.p.skin || 'ruby', ci = Math.max(0, CHAR_SKINS.findIndex(s => s.id === cur));
   G._slideIdx = G._slideIdx == null ? ci : G._slideIdx;
-  const slides = CHAR_SKINS.map(sk => `<div class="sl" data-id="${sk.id}"><div class="sl-art">${skinArt(sk, 'width:112px;height:112px')}</div>${renderCharDescBox(sk.id).replace(' id="char-desc-box"', '')}</div>`).join('');
+  const slides = CHAR_SKINS.map(sk => {
+    const m = CHAR_CLASS_META[sk.id] || CHAR_CLASS_META.stella, tg = getCharTutorialTarget(m.id);
+    return `<div class="sl" data-id="${sk.id}">
+      <div class="sl-head"><div class="sl-art">${skinArt(sk, 'width:84px;height:84px')}</div>
+        <div class="sl-info"><div class="sl-name">${esc(m.name)}<small>（${esc(m.job)}）</small></div><span class="cd-role">${esc(m.role)}</span><div class="sl-sk">初期スキル：${esc(tg.skillName)}</div></div></div>
+      <p class="sl-blurb">${esc(m.blurb).replace(/。(?=.)/g, '。<br>')}</p>
+      <div class="sl-row"><b>得意</b><span>${esc(m.strengths).replace(/、/g, '・')}</span></div>
+      <div class="sl-row"><b>弱み</b><span>${esc(m.weakness).replace(/、/g, '')}</span></div>
+    </div>`;
+  }).join('');
   const dots = CHAR_SKINS.map((sk, i) => `<button class="sl-dot${i === G._slideIdx ? ' on' : ''}" data-act="charSlide" data-i="${i}" aria-label="${esc(sk.name)}"></button>`).join('');
   return `<h2 class="win" id="m-title">キャラ変更</h2>
-    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : '左右にスライドして選び、「このキャラに変更」を押すと、そのキャラのスキル・スロットに切り替わります（装備はそのまま、SPは勇者ごと）。'}</p>
+    <p class="sub" style="margin:0 0 8px">${G.run ? '⚠️ ダンジョン攻略中はキャラを変更できません。' : '左右に切り替えて選びます。装備はそのまま、SPとスキルは勇者ごとです。'}</p>
     <div class="sl-wrap"><button class="sl-ar" data-act="charSlide" data-d="-1" aria-label="前のキャラ">‹</button><div class="sl-track" id="sl-track">${slides}</div><button class="sl-ar" data-act="charSlide" data-d="1" aria-label="次のキャラ">›</button></div>
     <div class="sl-dots">${dots}</div>
     <div class="act"><button class="btn primary" id="sl-go" data-act="changeSkin" data-id="${CHAR_SKINS[G._slideIdx].id}">このキャラに変更</button><button class="btn" data-act="closeTowerModal">閉じる</button></div>`;
@@ -9785,7 +9803,8 @@ function charSlideSync() {
 }
 function charSlideTo(i, smooth) {
   const t = $('#sl-track'); if (!t) return;
-  i = clamp(i, 0, CHAR_SKINS.length - 1); t.scrollTo({ left: i * t.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  const n = CHAR_SKINS.length; i = ((i % n) + n) % n;   // 端では反対側へ回り込む
+  t.scrollTo({ left: i * t.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
   if (!smooth) { G._slideIdx = i; charSlideSync(); }
 }
 function openCharModal() {

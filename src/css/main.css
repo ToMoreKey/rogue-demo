@@ -1176,3 +1176,12 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .sl-dot.on::after{background:var(--accent)}
 .hero-btns{grid-template-columns:repeat(3,1fr)}.hero-btns .btn{padding:8px 4px;font-size:13px;white-space:nowrap}
 @media (max-width:359px){.hero-btns{grid-template-columns:1fr 1fr}}
+
+.sl{text-align:left;background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0}
+.sl-head{display:flex;align-items:center;gap:10px}
+.sl-art{width:84px;height:84px;flex:none;margin:0}
+.sl-info{min-width:0}.sl-name{font-size:19px;font-weight:bold}.sl-name small{font-size:12px;color:var(--muted);font-weight:normal}
+.sl-sk{margin-top:6px;font-size:12px;color:var(--muted)}
+.sl-blurb{margin:8px 0;font-size:13px;line-height:1.55}
+.sl-row{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.5}
+.sl-row b{flex:none;width:2.6em;color:var(--accent)}
