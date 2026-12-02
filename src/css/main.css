@@ -885,7 +885,7 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 @media (prefers-reduced-motion:reduce){.tut-bubble.lulu{animation:none}}
 /* ================= ガチャ「福音のくじ」・おまけ装備・ログインボーナス ================= */
 .cos-stage{position:relative}
-.cos-stage>.sprite-img,.cos-stage>svg,#spr-player>.sprite-img,#spr-player>svg{position:relative;z-index:1}
+.cos-stage>.sprite-img,.cos-stage>svg,.cos-stage>.cw,#spr-player>.sprite-img,#spr-player>svg,#spr-player>.cw{position:relative;z-index:1}
 #spr-player{position:relative;overflow:visible}
 .cos-ov{position:absolute;inset:0;pointer-events:none;z-index:0}
 .cos-ov>*{position:absolute}
