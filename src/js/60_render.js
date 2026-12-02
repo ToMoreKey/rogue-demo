@@ -1761,7 +1761,7 @@ function renderCharDescBox(charId) {
   return `<div class="rk-box cd-box" id="char-desc-box" style="margin-top:10px;text-align:left">
     <div class="cd-head">${esc(m.name)}<small>（${esc(m.job)}）</small><span class="cd-role">${esc(m.role)}</span></div>
     <p class="cd-blurb">${blurb}</p>
-    ${row('得意', br(m.strengths))}${row('弱み', br(m.weakness))}${row('初期スキル', esc(tutTgt.skillName) + '（3SP）')}
+    ${row('得意', esc(m.strengths).replace(/、/g, '<br>'))}${row('弱み', br(m.weakness))}${row('初期スキル', esc(tutTgt.skillName) + '（3SP）')}
   </div>`;
 }
 

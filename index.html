@@ -1263,7 +1263,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v282';
+const APP_VERSION = 'rogue-v283';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -9600,7 +9600,7 @@ function renderCharDescBox(charId) {
   return `<div class="rk-box cd-box" id="char-desc-box" style="margin-top:10px;text-align:left">
     <div class="cd-head">${esc(m.name)}<small>（${esc(m.job)}）</small><span class="cd-role">${esc(m.role)}</span></div>
     <p class="cd-blurb">${blurb}</p>
-    ${row('得意', br(m.strengths))}${row('弱み', br(m.weakness))}${row('初期スキル', esc(tutTgt.skillName) + '（3SP）')}
+    ${row('得意', esc(m.strengths).replace(/、/g, '<br>'))}${row('弱み', br(m.weakness))}${row('初期スキル', esc(tutTgt.skillName) + '（3SP）')}
   </div>`;
 }
 
