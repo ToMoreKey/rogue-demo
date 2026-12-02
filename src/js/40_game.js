@@ -685,8 +685,8 @@ function onKill() {
     else if (rnd() < 0.3 * (ae ? ae.dropMult : 1) * (1 + ab.drop)) drops.push(genItem(run.df, false, null, capStar));
     for (const it of drops) { const out = receiveItem(it); run.items.push(it); logDrop(it, out); }
     const r = rnd();
-    if (r < 0.05) { p.potions.hp = Math.min(99, p.potions.hp + 1); run.potions.hp++; recDungeonDrop('potion_hp'); addLog('生命の薬を手に入れた！', 'l-good'); }
-    else if (r < 0.10) { p.potions.mp = Math.min(99, p.potions.mp + 1); run.potions.mp++; recDungeonDrop('potion_mp'); addLog('魔力の薬を手に入れた！', 'l-good'); }
+    if (r < 0.05) { if (p.potions.hp >= POTION_CAP) addLog(`生命の薬が見つかったが、${POTION_CAP}個までしか持てない。`, 'l-sys'); else { p.potions.hp++; run.potions.hp++; recDungeonDrop('potion_hp'); addLog('生命の薬を手に入れた！', 'l-good'); } }
+    else if (r < 0.10) { if (p.potions.mp >= POTION_CAP) addLog(`魔力の薬が見つかったが、${POTION_CAP}個までしか持てない。`, 'l-sys'); else { p.potions.mp++; run.potions.mp++; recDungeonDrop('potion_mp'); addLog('魔力の薬を手に入れた！', 'l-good'); } }
     // 強化石ドロップ（ダンジョンA→初級、B→中級、C→上級 8% ／ D〜Fボス80%・強敵40%→時の欠片 ／ H〜Iボス80%・強敵40%→機神の核）
     if ((en.boss || en.miniboss) && ['D', 'E', 'F'].includes(run.d.id)) {
       if (rnd() < (en.boss ? 0.8 : 0.4)) {
@@ -1106,7 +1106,7 @@ function buyShopItem(id) {
   if (!item) return;
   if (p.gold < item.price) { toast(`所持金が足りません（${fmt(item.price)}G必要）`); return; }
   if (item.kind === 'potion') {
-    if ((p.potions[item.key] || 0) >= 99) { toast('これ以上持てません'); return; }
+    if ((p.potions[item.key] || 0) >= POTION_CAP) { toast(`薬は${POTION_CAP}個までしか持てません`); return; }
     p.gold -= item.price; p.potions[item.key] = (p.potions[item.key] || 0) + 1;
   } else if (item.kind === 'stone') {
     if ((p.stones[item.key] || 0) >= 999) { toast('これ以上持てません'); return; }

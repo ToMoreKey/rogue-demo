@@ -164,10 +164,10 @@ function renderFacility(fac) {
       : `ダンジョンで入手した装備のうち、${autoLabels[G.autoSellRarity + 1]}を自動売却します。`;
     const shopBuyHtml = SHOP_ITEMS.map(it => {
       const owned = it.kind === 'potion' ? (p.potions[it.key] || 0) : (p.stones[it.key] || 0);
-      const maxOwned = it.kind === 'potion' ? 99 : 999;
+      const maxOwned = it.kind === 'potion' ? POTION_CAP : 999;
       const canBuy = p.gold >= it.price && owned < maxOwned;
       return `<div class="smith-item">
-        <div class="it-h"><span class="it-name">${esc(it.name)}</span><span class="sub" style="margin-left:auto">所持: <b>${owned}</b></span></div>
+        <div class="it-h"><span class="it-name">${esc(it.name)}</span><span class="sub" style="margin-left:auto">所持: <b>${owned}</b>${it.kind === 'potion' ? ` / ${POTION_CAP}` : ''}</span></div>
         <div class="it-meta"><span>${esc(it.desc)}</span><span>価格 <b>${fmt(it.price)}G</b></span></div>
         <button class="btn small${canBuy ? ' primary' : ''}" data-act="buyShop" data-id="${it.id}" ${canBuy ? '' : 'disabled'}>購入 (${fmt(it.price)}G)</button>
       </div>`;

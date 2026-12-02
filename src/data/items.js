@@ -90,6 +90,7 @@ const SMITH_RULE = {
   charmMax: 99, charmDropChance: 0.10, charmDungeons: ['L', 'M', 'N', 'O']   // 守り札: 後半(L〜O)の極級クリアで10%
 };
 const MAX_RARITY = RARITY.length - 1;
+const POTION_CAP = 5;   // 生命の薬・魔力の薬を持てる数（薬ごと）。購入・ドロップともこの数まで
 const PREFIX = ['', '上質な', '名工の', '伝説の', '神話の'];
 // ショップ販売品（薬・強化石）
 const SHOP_ITEMS = [
