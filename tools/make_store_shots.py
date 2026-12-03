@@ -14,6 +14,7 @@ with sync_playwright() as pw:
     pg.evaluate("""() => { const R = __rogue; G._titleUp = false; const p = G.p; p.skin = 'stella'; p.lv = 42; p.sp = 60; p.gold = 18450; p.gacha.drops = 36;
       p.name = p.name || 'ステラ'; R.ACTS.spAlloc({ tree: 'sword', amount: 15 }); R.ACTS.spAlloc({ tree: 'sword_a', amount: 12 }); p.skills.heal = p.skills.heal; const sk = Object.keys(p.skills).filter(k => p.skills[k]); p.equippedSkills = [sk[0] || null, sk[1] || null, sk[2] || null]; p.sp = 9; p.hp = R.maxHp(p); }""")
     pg.add_style_tag(content='#toast{display:none!important}')
+    pg.evaluate("() => { G.opts.skipLaunchConfirm = true; }")   # 「この設定で挑戦します」の確認を出さない
     def shot(name, js, wait=500):
         pg.evaluate(js); pg.wait_for_timeout(wait); pg.screenshot(path=f'{OUT}/{name}.png'); print(name)
     shot('1_town', "() => { G.view='town'; __rogue.renderAll(); }")
