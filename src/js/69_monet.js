@@ -78,8 +78,9 @@ const MonetNative = {
       if (item && typeof item.amount === 'number') ok = true;
       await Promise.race([closed, new Promise(r => setTimeout(r, 15000))]);
       try { h && h.remove && h.remove(); hd && hd.remove && hd.remove(); } catch (e) {}
+      this.lastInfo = 'reward=' + ok + (item ? ' item=' + JSON.stringify(item) : ' item=none');
       return ok;
-    } catch (e) { return false; }
+    } catch (e) { this.lastInfo = 'error: ' + (e && (e.message || e.code) || e); return false; }
   }
 };
 const MONET_AD_TESTING = true;   // 公開直前に false にする（false で本番の広告ユニットを使う）。テスト中に本番IDで自分の広告を押すと規約違反になる
@@ -152,7 +153,7 @@ async function monetReward(kind) {
   try {
     const ok = skip ? true : await monetProvider().rewarded(kind);
     adLoading(false);   // 広告スキップ購入済みなら、見ずに受け取れる
-    if (!ok) { toast('広告を最後まで見られませんでした'); return; }
+    if (!ok) { toast('広告を最後まで見られませんでした' + (IS_DEV_BUILD && MonetNative.lastInfo ? '（' + MonetNative.lastInfo + '）' : '')); return; }
     const p = G.p, a = ensureIap(p).ads;
     if (kind === 'drops') { ensureGacha(p).drops += AD_CFG.dropsReward; a.drops++; luluSay(AD_CFG.dropsReward === 1 ? 'しずくがひとつ増えたよ♪' : `しずくが${AD_CFG.dropsReward}つ増えたよ♪`); }
     else if (kind === 'charm') { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 1); a.charm++; toast('🛡️ 鍛冶の守り札 +1'); }
