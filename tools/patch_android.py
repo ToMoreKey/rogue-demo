@@ -11,6 +11,13 @@ if 'com.google.android.gms.ads.APPLICATION_ID' not in s:
 if 'com.android.vending.BILLING' not in s:
     s = s.replace('</manifest>', '    <uses-permission android:name="com.android.vending.BILLING"/>\n</manifest>')
 open(man, 'w', encoding='utf-8').write(s)
+# minSdk を 24 に上げる（Google Play の自動保護は SDK 24 以上が必要。Capacitor の既定は 23）
+vg = os.path.join(d, 'variables.gradle')
+if os.path.isfile(vg):
+    v = open(vg, encoding='utf-8').read(); v2 = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 24', v)
+    open(vg, 'w', encoding='utf-8').write(v2); print('minSdkVersion ->', re.findall(r'minSdkVersion\s*=\s*\d+', v2))
+else:
+    print('WARN: variables.gradle not found')
 ks = os.environ.get('KS_B64')
 if ks:
     open(os.path.join(d, 'app/release.keystore'), 'wb').write(base64.b64decode(ks))
