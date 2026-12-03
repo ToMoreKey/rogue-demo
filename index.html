@@ -13448,7 +13448,8 @@ const MonetNative = {
       let ok = false; const h = await A.addListener('onRewardedVideoAdReward', () => { ok = true; });
       await A.prepareRewardVideoAd({ adId: MONET_AD_UNIT_REWARDED, isTesting: MONET_AD_TESTING });
       // 報酬の通知は広告が閉じる前に来ることがあるため、広告を閉じた通知まで待ってから戻る
-      let hd = null, closed = new Promise(r => { A.addListener('onRewardedVideoAdDismissed', () => r(true)).then(x => { hd = x; }).catch(() => r(true)); });
+      let hd = null, closedRes = null; const closed = new Promise(r => { closedRes = r; });
+      try { hd = await A.addListener('onRewardedVideoAdDismissed', () => closedRes(true)); } catch (e) { closedRes(true); }
       const item = await A.showRewardVideoAd();
       if (item && typeof item.amount === 'number') ok = true;
       await Promise.race([closed, new Promise(r => setTimeout(r, 15000))]);
