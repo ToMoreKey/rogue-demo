@@ -104,7 +104,7 @@ with sync_playwright() as pw:
         const results = [];
         for (const v of [1, 3, 5, 7, 8]) {
             const inner = { v, p: { lv: 20 + v, exp: 0, sp: 3, gold: 500 + v, bank: 0, hp: 100, mp: 20, weapon: p.weapon, armor: p.armor, bag: [], cleared: {}, skills: {}, skillPts: { sword: 0, magic: 0, life: 0 }, equippedSkills: [null, null, null], potions: { hp: 0, mp: 0 }, stones: {}, stats: { runs: 1, clears: 0, kills: 0 }, nextId: 5 } };
-            const wrap = { app: 'rogue-demo', kind: 'save', saveVersion: v, exportedAt: '2026-01-01T00:00:00Z', data: JSON.stringify(inner) };
+            const wrap = { app: 'rogue-demo', kind: 'save', saveVersion: v, exportedAt: '2026-01-01T00:00:00Z', data: JSON.stringify(inner) }; wrap.sig = R.saveSignature(wrap.exportedAt, wrap.data);
             const res = await R.decodeAndValidateSaveInput(JSON.stringify(wrap));
             const applied = res.ok && R.applyImportedSave(res.payload);
             results.push({ v, ok: res.ok, applied, curV: JSON.parse(localStorage.getItem(R.SAVE_KEY)).v, lv: G.p.lv });

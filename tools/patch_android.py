@@ -10,6 +10,10 @@ if 'com.google.android.gms.ads.APPLICATION_ID' not in s:
     s = s.replace('</application>', f'    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{admob}"/>\n    </application>')
 if 'com.android.vending.BILLING' not in s:
     s = s.replace('</manifest>', '    <uses-permission android:name="com.android.vending.BILLING"/>\n</manifest>')
+# Android の自動バックアップ（Googleアカウント経由）を明示的に有効にする。機種変更・再インストールでセーブが戻りやすくなる
+if 'android:allowBackup=' in s: s = re.sub(r'android:allowBackup="[^"]*"', 'android:allowBackup="true"', s)
+else: s = s.replace('<application', '<application android:allowBackup="true"', 1)
+print('allowBackup ->', re.findall(r'android:allowBackup="[^"]*"', s))
 open(man, 'w', encoding='utf-8').write(s)
 # minSdk を 24 に上げる（Google Play の自動保護は SDK 24 以上が必要。Capacitor の既定は 23）
 vg = os.path.join(d, 'variables.gradle')
