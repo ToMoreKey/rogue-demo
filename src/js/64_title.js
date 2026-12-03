@@ -65,13 +65,13 @@ function showTitle(force) {
     Sound.play('tollBell');   // ゴォーンと1回
     const btn2 = el.querySelector('#ttl-start'), hint = el.querySelector('.ttl-hint');
     if (btn2) btn2.disabled = true;
-    el.querySelectorAll('#ttl-credit, #ttl-privacy').forEach(x => { x.disabled = true; });
+    el.querySelectorAll('#ttl-credit, #ttl-privacy, #ttl-gear').forEach(x => { x.disabled = true; });
     if (hint) hint.textContent = '鐘の音が響いています…';
     el.classList.add('ringing');
     const w = wait();
     if (w > 0) setTimeout(go, w); else go();
   };
-  el.addEventListener('click', e => { if (ringing && e.target.closest('#ttl-credit, #ttl-privacy')) { e.stopPropagation(); return; }   // はじめる後（鐘が鳴っている間）は、クレジット・ポリシーを開かない
+  el.addEventListener('click', e => { if (ringing && e.target.closest('#ttl-credit, #ttl-privacy, #ttl-gear')) { e.stopPropagation(); return; }   // はじめる後（鐘が鳴っている間）は、クレジット・ポリシー・オプションを開かない
     if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } if (e.target.closest('#ttl-privacy')) { e.stopPropagation(); openPrivacyPolicy(); return; } if (e.target.closest('#ttl-gear')) { e.stopPropagation(); showOptions(); return; } close(); });
   el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit' || e.target.id === 'ttl-privacy' || e.target.id === 'ttl-gear') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });
   const btn = el.querySelector('#ttl-start'); if (btn) btn.focus();
