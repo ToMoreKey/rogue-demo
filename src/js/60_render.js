@@ -2914,18 +2914,18 @@ function launchModalHtml() {
   const p = G.p, a = autoCfg(), li = G._launchInfo || {}, m = G.opts.skillMode, isTower = li.kind === 'tower', nopot = li.kind === 'weekly' && (() => { const wm = weeklyMod(); return !!(wm && wm.id === 'nopot'); })();
   const seg = [['on', 'ON', '常に使う'], ['boss', 'ボスのみ', 'ボス・強敵だけ'], ['off', 'OFF', '使わない']].map(([k, n, s]) => `<button class="seg-b ${m === k ? 'on' : ''}" aria-pressed="${m === k}" data-act="launchSkill" data-m="${k}">${n}<small>${s}</small></button>`).join('');
   const pot = (k, name, cfg, lab) => `<div class="row lp-row"><span>${name} ×${p.potions[k] || 0} / ${POTION_CAP}<small class="sub lp-sub">${nopot ? 'この週課では薬が使えません' : `${lab} ${cfg.at}%以下で自動使用`}</small></span><button class="btn small lp-btn ${cfg.on ? 'on' : ''}" data-act="launchPot" data-k="${k}" aria-pressed="${cfg.on}" ${nopot ? 'disabled' : ''}>自動使用：${cfg.on ? 'ON' : 'OFF'}</button></div>`;
-  return `<h2 id="m-title">⚔ この設定で挑戦します</h2>
-    <p style="margin:2px 0 10px"><b>${esc(li.label || '')}</b></p>
+  return `<div class="lp-wrap"><h2 id="m-title">⚔ この設定で挑戦します</h2>
+    <p style="margin:0 0 4px"><b>${esc(li.label || '')}</b></p>
     <p class="slot-t" style="margin:0 0 6px">スキルの自動発動</p>
     <div class="seg" style="grid-template-columns:repeat(3,1fr)">${seg}</div>
-    <p class="sub" style="margin:6px 0 12px;font-size:12px">「ボスのみ」だと、ザコ戦では MP を温存して、ボスでスキルを使えます。</p>
+    <p class="sub" style="margin:4px 0 8px;font-size:12px">「ボスのみ」だと、ザコ戦では MP を温存します。</p>
     <p class="slot-t" style="margin:0 0 6px">戦闘の速さ</p>
     <div class="seg" style="grid-template-columns:repeat(3,1fr);margin:0 0 12px">${[1, 2, 4].map(v => `<button class="seg-b ${G.opts.speed === v ? 'on' : ''}" aria-pressed="${G.opts.speed === v}" data-act="launchSpeed" data-v="${v}">${speedLocked(v) ? '🔒' : ''}×${v}</button>`).join('')}</div>
     <p class="slot-t" style="margin:0 0 6px">持ち物</p>
     <div style="display:grid;gap:8px;margin:0 0 ${isTower ? 6 : 12}px">${pot('hp', '生命の薬', a.potHp, 'HP')}${pot('mp', '魔力の薬', a.potMp, 'MP')}</div>
     ${isTower ? `<p class="sub" style="margin:0 0 12px;font-size:12px">塔では、階を進むごとに生命の薬 +${TOWER_CFG.supplyHp}・魔力の薬 +${TOWER_CFG.supplyMp} が補給されます（塔の中だけ・上限なし）。補給ぶんから先に使います。序盤は自動使用を OFF にして、薬を貯めておくこともできます。</p>` : ''}
     <label class="sub" style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><input type="checkbox" data-act="launchSkip" ${G.opts.skipLaunchConfirm ? 'checked' : ''}> 次回から確認しない（「データ・設定」で戻せます）</label>
-    <div class="act"><button class="btn" data-act="launchCancel">やめる</button><button class="btn primary" data-act="launchGo" id="m-launch-go">挑戦する</button></div>`;
+    <div class="act"><button class="btn" data-act="launchCancel">やめる</button><button class="btn primary" data-act="launchGo" id="m-launch-go">挑戦する</button></div></div>`;
 }
 function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
 function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
