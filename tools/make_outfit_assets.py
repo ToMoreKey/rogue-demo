@@ -2,12 +2,12 @@
 """特別衣装の立ち絵を src/assets/outfit_images.js に埋め込む。
 使い方: python3 tools/make_outfit_assets.py <画像フォルダ>
   フォルダ内のPNGを「<衣装キー>_<キャラID>.png」（立ち絵）と「<衣装キー>_<キャラID>_atk.png」（攻撃ポーズ・任意）で置く。
-  衣装キー: sailor / blazer / nurse / swim / towel / paleo / yukata   キャラID: ruby / stella / silia / chloe
+  衣装キー: sailor / blazer / nurse / swim / towel / paleo / yukata / gakuran / jinbei   キャラID: ruby / stella / silia / chloe / dain / rio
   例: swim_ruby.png, swim_ruby_atk.png
 画像は192x192に縮小し、透過PNGとして軽量化（パレット化）して埋め込む。"""
 import sys, os, re, io, base64, json
 from PIL import Image
-KEYS = {'sailor', 'blazer', 'nurse', 'swim', 'towel', 'paleo', 'yukata'}; SKINS = {'ruby', 'stella', 'silia', 'chloe'}
+KEYS = {'sailor', 'blazer', 'nurse', 'swim', 'towel', 'paleo', 'yukata', 'gakuran', 'jinbei'}; SKINS = {'ruby', 'stella', 'silia', 'chloe', 'dain', 'rio'}
 def enc(path):
     im = Image.open(path).convert('RGBA')
     bbox = im.getbbox()
@@ -20,7 +20,7 @@ def main():
     src = sys.argv[1]
     out = {}
     for fn in sorted(os.listdir(src)):
-        m = re.fullmatch(r'(\w+?)_(ruby|stella|silia|chloe)(_atk)?\.png', fn)
+        m = re.fullmatch(r'(\w+?)_(ruby|stella|silia|chloe|dain|rio)(_atk)?\.png', fn)
         if not m or m.group(1) not in KEYS: print('skip', fn); continue
         k = m.group(1) + '_' + m.group(2)
         out.setdefault(k, {})['atk' if m.group(3) else 'img'] = enc(os.path.join(src, fn))
