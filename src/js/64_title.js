@@ -45,6 +45,7 @@ function showTitle(force) {
       <div class="ttl-hint">${hasSave ? `Lv${p.lv} ・ タップでもはじめられます` : 'タップでもはじめられます'}</div>
     </div>
     <button class="ttl-credit" id="ttl-credit" type="button">クレジット</button>
+    <button class="ttl-credit ttl-privacy" id="ttl-privacy" type="button">プライバシーポリシー</button>
     <button class="ttl-gear" id="ttl-gear" type="button" aria-label="オプション（音量・クレジット）"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.2.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
     <div class="ttl-ver">ver ${typeof APP_VERSION === 'string' ? APP_VERSION.replace(/^rogue-/, '') : ''}</div>`;
   document.body.appendChild(el);
@@ -69,8 +70,8 @@ function showTitle(force) {
     const w = wait();
     if (w > 0) setTimeout(go, w); else go();
   };
-  el.addEventListener('click', e => { if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } if (e.target.closest('#ttl-gear')) { e.stopPropagation(); showOptions(); return; } close(); });
-  el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit' || e.target.id === 'ttl-gear') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });
+  el.addEventListener('click', e => { if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } if (e.target.closest('#ttl-privacy')) { e.stopPropagation(); openPrivacyPolicy(); return; } if (e.target.closest('#ttl-gear')) { e.stopPropagation(); showOptions(); return; } close(); });
+  el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit' || e.target.id === 'ttl-privacy' || e.target.id === 'ttl-gear') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });
   const btn = el.querySelector('#ttl-start'); if (btn) btn.focus();
 }
 
@@ -105,7 +106,7 @@ function showOptions() {
   el.innerHTML = `<div class="cr-box"><div class="cr-scroll" style="text-align:left"><div class="cr-title" style="text-align:center">⚙ オプション</div>
     <section class="cr-g"><h3>音量</h3><div id="opt-sound">${soundPanelHtml()}</div></section>
     <section class="cr-g"><h3>自動設定（回復・薬）</h3><div class="auto-panel">${autoPanelHtml()}</div></section>
-    <section class="cr-g"><h3>このゲームについて</h3><button type="button" class="btn" id="opt-credit">クレジットを見る</button></section></div>
+    <section class="cr-g"><h3>このゲームについて</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="opt-credit">クレジットを見る</button><button type="button" class="btn" id="opt-privacy">プライバシーポリシー</button></div></section></div>
     <button type="button" class="cr-close" id="opt-close">閉じる</button></div>`;
   const prev = document.activeElement;
   const close = () => { document.removeEventListener('keydown', onKey, true); el.remove(); try { if (prev && prev.focus) prev.focus(); } catch (e) {} };
@@ -113,10 +114,18 @@ function showOptions() {
   el.addEventListener('click', e => {
     if (e.target === el || e.target.id === 'opt-close') { e.stopPropagation(); close(); }
     else if (e.target.id === 'opt-credit') { e.stopPropagation(); showCredits(); }
+    else if (e.target.id === 'opt-privacy') { e.stopPropagation(); openPrivacyPolicy(); }
   });
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(el);
   const b = el.querySelector('#opt-close'); if (b) b.focus();
+}
+/* プライバシーポリシー（公開ページ。アプリ版は外部ブラウザで開く） */
+const PRIVACY_URL = 'https://tomorekey.github.io/rogue-demo/privacy.html';
+function openPrivacyPolicy() {
+  let w = null;
+  try { w = window.open(PRIVACY_URL, isNativeApp() ? '_system' : '_blank'); } catch (e) {}
+  if (!w && isNativeApp()) { try { location.href = PRIVACY_URL; } catch (e) {} }   // アプリ版で開けなかったときだけ、この画面で開く
 }
 function showCredits() {
   if (document.getElementById('credits-screen')) return;

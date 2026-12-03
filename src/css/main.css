@@ -824,6 +824,7 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 @media (prefers-reduced-motion:reduce){#title-screen,.ttl-bg,.ttl-bell,.ttl-motes i,.ttl-heroes img,.ttl-start,#title-screen.ringing::after{animation:none!important}#title-screen.ringing::after{opacity:.6}.ttl-motes{display:none}}
 .ttl-credit{position:absolute;z-index:2;left:max(12px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));padding:8px 10px;font:12px var(--font-body);color:#cdbf9a;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ttl-credit:focus-visible{outline:2px solid #fff;border-radius:4px}
+.ttl-privacy{left:calc(max(12px,env(safe-area-inset-left)) + 82px)}
 .ttl-gear{position:absolute;z-index:2;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#e6d9b0;background:rgba(10,12,20,.55);border:1px solid rgba(230,217,176,.35);border-radius:50%;cursor:pointer}
 .ttl-gear:focus-visible{outline:2px solid #fff}
 #options-screen{z-index:10001}

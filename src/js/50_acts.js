@@ -483,6 +483,7 @@ const ACTS = {
   buyBuildBook() { buyBuildBook(); },
   npcTalk(d) { npcTalk(d.f); },
   openCredits() { showCredits(); },
+  openPrivacy() { openPrivacyPolicy(); },
   toTitle() { if (G.run) { toast('探索中はタイトルに戻れません'); return; } try { closeModal(); } catch (e) {} showTitle(true); },
   gachaGenre(d) { if (GACHA_GENRES.some(x => x.k === d.g)) { G.gcGenre = d.g; renderTown(); } },
   gachaPull(d) { const res = gachaPull(Number(d.n) === 10 ? 10 : 1, G.gcGenre); if (res) { renderTown(); renderHUD && renderHUD(); openGachaResult(res); } },

@@ -838,6 +838,7 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 @media (prefers-reduced-motion:reduce){#title-screen,.ttl-bg,.ttl-bell,.ttl-motes i,.ttl-heroes img,.ttl-start,#title-screen.ringing::after{animation:none!important}#title-screen.ringing::after{opacity:.6}.ttl-motes{display:none}}
 .ttl-credit{position:absolute;z-index:2;left:max(12px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));padding:8px 10px;font:12px var(--font-body);color:#cdbf9a;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ttl-credit:focus-visible{outline:2px solid #fff;border-radius:4px}
+.ttl-privacy{left:calc(max(12px,env(safe-area-inset-left)) + 82px)}
 .ttl-gear{position:absolute;z-index:2;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#e6d9b0;background:rgba(10,12,20,.55);border:1px solid rgba(230,217,176,.35);border-radius:50%;cursor:pointer}
 .ttl-gear:focus-visible{outline:2px solid #fff}
 #options-screen{z-index:10001}
@@ -7723,6 +7724,7 @@ const ACTS = {
   buyBuildBook() { buyBuildBook(); },
   npcTalk(d) { npcTalk(d.f); },
   openCredits() { showCredits(); },
+  openPrivacy() { openPrivacyPolicy(); },
   toTitle() { if (G.run) { toast('探索中はタイトルに戻れません'); return; } try { closeModal(); } catch (e) {} showTitle(true); },
   gachaGenre(d) { if (GACHA_GENRES.some(x => x.k === d.g)) { G.gcGenre = d.g; renderTown(); } },
   gachaPull(d) { const res = gachaPull(Number(d.n) === 10 ? 10 : 1, G.gcGenre); if (res) { renderTown(); renderHUD && renderHUD(); openGachaResult(res); } },
@@ -10030,6 +10032,7 @@ function renderStatus() {
           ${isNativeApp() ? '<button class="btn small" data-act="shellDialog">📲 アプリ本体を更新する</button>' : ''}
           <button class="btn small" data-act="openStoryList">物語を見返す</button>
           <button class="btn small" data-act="openCredits">クレジット</button>
+          <button class="btn small" data-act="openPrivacy">プライバシーポリシー</button>
         </div>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245" id="sound-panel">
@@ -12078,6 +12081,7 @@ function showTitle(force) {
       <div class="ttl-hint">${hasSave ? `Lv${p.lv} ・ タップでもはじめられます` : 'タップでもはじめられます'}</div>
     </div>
     <button class="ttl-credit" id="ttl-credit" type="button">クレジット</button>
+    <button class="ttl-credit ttl-privacy" id="ttl-privacy" type="button">プライバシーポリシー</button>
     <button class="ttl-gear" id="ttl-gear" type="button" aria-label="オプション（音量・クレジット）"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.2.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
     <div class="ttl-ver">ver ${typeof APP_VERSION === 'string' ? APP_VERSION.replace(/^rogue-/, '') : ''}</div>`;
   document.body.appendChild(el);
@@ -12102,8 +12106,8 @@ function showTitle(force) {
     const w = wait();
     if (w > 0) setTimeout(go, w); else go();
   };
-  el.addEventListener('click', e => { if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } if (e.target.closest('#ttl-gear')) { e.stopPropagation(); showOptions(); return; } close(); });
-  el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit' || e.target.id === 'ttl-gear') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });
+  el.addEventListener('click', e => { if (e.target.closest('#ttl-credit')) { e.stopPropagation(); showCredits(); return; } if (e.target.closest('#ttl-privacy')) { e.stopPropagation(); openPrivacyPolicy(); return; } if (e.target.closest('#ttl-gear')) { e.stopPropagation(); showOptions(); return; } close(); });
+  el.addEventListener('keydown', e => { if (e.target.id === 'ttl-credit' || e.target.id === 'ttl-privacy' || e.target.id === 'ttl-gear') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });
   const btn = el.querySelector('#ttl-start'); if (btn) btn.focus();
 }
 
@@ -12138,7 +12142,7 @@ function showOptions() {
   el.innerHTML = `<div class="cr-box"><div class="cr-scroll" style="text-align:left"><div class="cr-title" style="text-align:center">⚙ オプション</div>
     <section class="cr-g"><h3>音量</h3><div id="opt-sound">${soundPanelHtml()}</div></section>
     <section class="cr-g"><h3>自動設定（回復・薬）</h3><div class="auto-panel">${autoPanelHtml()}</div></section>
-    <section class="cr-g"><h3>このゲームについて</h3><button type="button" class="btn" id="opt-credit">クレジットを見る</button></section></div>
+    <section class="cr-g"><h3>このゲームについて</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="opt-credit">クレジットを見る</button><button type="button" class="btn" id="opt-privacy">プライバシーポリシー</button></div></section></div>
     <button type="button" class="cr-close" id="opt-close">閉じる</button></div>`;
   const prev = document.activeElement;
   const close = () => { document.removeEventListener('keydown', onKey, true); el.remove(); try { if (prev && prev.focus) prev.focus(); } catch (e) {} };
@@ -12146,10 +12150,18 @@ function showOptions() {
   el.addEventListener('click', e => {
     if (e.target === el || e.target.id === 'opt-close') { e.stopPropagation(); close(); }
     else if (e.target.id === 'opt-credit') { e.stopPropagation(); showCredits(); }
+    else if (e.target.id === 'opt-privacy') { e.stopPropagation(); openPrivacyPolicy(); }
   });
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(el);
   const b = el.querySelector('#opt-close'); if (b) b.focus();
+}
+/* プライバシーポリシー（公開ページ。アプリ版は外部ブラウザで開く） */
+const PRIVACY_URL = 'https://tomorekey.github.io/rogue-demo/privacy.html';
+function openPrivacyPolicy() {
+  let w = null;
+  try { w = window.open(PRIVACY_URL, isNativeApp() ? '_system' : '_blank'); } catch (e) {}
+  if (!w && isNativeApp()) { try { location.href = PRIVACY_URL; } catch (e) {} }   // アプリ版で開けなかったときだけ、この画面で開く
 }
 function showCredits() {
   if (document.getElementById('credits-screen')) return;

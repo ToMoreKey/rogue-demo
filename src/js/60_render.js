@@ -1944,6 +1944,7 @@ function renderStatus() {
           ${isNativeApp() ? '<button class="btn small" data-act="shellDialog">📲 アプリ本体を更新する</button>' : ''}
           <button class="btn small" data-act="openStoryList">物語を見返す</button>
           <button class="btn small" data-act="openCredits">クレジット</button>
+          <button class="btn small" data-act="openPrivacy">プライバシーポリシー</button>
         </div>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245" id="sound-panel">
