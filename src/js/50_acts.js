@@ -449,6 +449,15 @@ const ACTS = {
     renderFxDebugArena();
     renderFxDebugControls();
   },
+  fxDbgPoseChar(d) {
+    if (!IS_DEV_BUILD) return;
+    fxDbgPoseStop(); _fxDbgState.pchar = d.id; renderFxDebugArena(); renderFxDebugControls();
+  },
+  fxDbgPose(d) {
+    if (!IS_DEV_BUILD) return;
+    if (d.v === 'seq') { fxDbgPoseSeq(); return; }
+    fxDbgPoseStop(); fxDbgPoseSet(d.v); renderFxDebugControls(); const lb = $('#fxd-pose-label'); if (lb) { const sk = fxDbgPoseSkin(), a = fxDbgPoseArt(sk, d.v); lb.textContent = `${sk.name}：${(FXD_POSES.find(x => x[0] === d.v) || [])[1] || ''}${a.has ? '' : '（この絵はまだ無いので、通常の絵のまま）'}`; }
+  },
   fxDbgStop() {
     if (!IS_DEV_BUILD) return;
     _fxDbgState.raged = false;
