@@ -17,4 +17,4 @@ with sync_playwright() as pw:
         if not r['ok']: ng += 1
         pg.close()
     b.close()
-print('NG' if ng else 'OK'); sys.exit(1 if ng else 0)
+print('ALL PASS' if not ng else 'NG'); sys.exit(1 if ng else 0)

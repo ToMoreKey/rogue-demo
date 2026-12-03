@@ -20,4 +20,4 @@ with sync_playwright() as pw:
     r = pg.evaluate("() => ({ view: G.view, nav: document.getElementById('nav-dungeon').classList.contains('on'), tab: G.dgTab })")
     check('チュートリアルが終わったらダンジョンタブへ', r['view'] == 'dungeon' and r['nav'], r)
     b.close()
-sys.exit(1 if F else 0)
+print('ALL PASS' if not F else 'FAILED'); sys.exit(1 if F else 0)

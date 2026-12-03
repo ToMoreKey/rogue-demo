@@ -25,4 +25,4 @@ with sync_playwright() as pw:
     pg.click('[data-act="launchSpeed"][data-v="4"]'); pg.wait_for_timeout(100)
     check('購入済みなら×4にできる', pg.evaluate("() => G.opts.speed === 4"))
     b.close()
-sys.exit(1 if F else 0)
+print('ALL PASS' if not F else 'FAILED'); sys.exit(1 if F else 0)

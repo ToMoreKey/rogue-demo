@@ -56,4 +56,4 @@ with sync_playwright() as pw:
     pg.evaluate("() => document.querySelector('[data-act=\"openPrivacy\"]').click()")
     check('アプリ版: 外部ブラウザ（_system）で開く', pg.evaluate("() => window.__opens") == [[URL, '_system']])
     b.close()
-sys.exit(1 if F else 0)
+print('ALL PASS' if not F else 'FAILED'); sys.exit(1 if F else 0)

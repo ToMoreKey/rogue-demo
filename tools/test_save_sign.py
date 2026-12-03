@@ -31,4 +31,4 @@ with sync_playwright() as pw:
     subprocess.run([sys.executable, ROOT + '/tools/build.py', out, '--variant', 'dev'], check=False, capture_output=True)
     if os.path.isfile(out): run(pw, 'file://' + out, True)
     else: print('SKIP TEST版ビルドの出力先を指定できないため、TEST版の確認は別テストで行う')
-sys.exit(1 if F else 0)
+print('ALL PASS' if not F else 'FAILED'); sys.exit(1 if F else 0)

@@ -114,6 +114,15 @@ function openMonetShop() { $('#m-sheet').innerHTML = '<h2 id="m-title">💎 シ�
 
 // ---------- リワード広告 ----------
 function adLeft(kind) { const a = ensureIap(G.p).ads; return Math.max(0, (kind === 'drops' ? AD_CFG.dropsPerDay : kind === 'charm' ? AD_CFG.charmPerDay : AD_CFG.dailyPerDay) - (a[kind] || 0)); }
+// 画面下にルルのひとこと吹き出しを出す（タップか数秒で消える。モーダルは奪わない）
+function luluSay(text, ex = 'joy') {
+  const old = document.getElementById('lulu-say'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'lulu-say'; el.className = 'lulu-say';
+  el.innerHTML = `<img class="tut-lulu-img" src="${NPC_PNG.guide[ex] || NPC_PNG.guide.normal}" alt="" draggable="false"><div class="tut-say"><span class="tut-name">ルル</span><div class="tut-text">${esc(text)}</div></div>`;
+  const off = () => { clearTimeout(t); el.remove(); };
+  const t = setTimeout(off, 3200); el.addEventListener('click', off);
+  document.body.appendChild(el);
+}
 async function monetReward(kind) {
   if (!monetAdsOn() || adLeft(kind) <= 0) return;
   if (G._adBusy) return; G._adBusy = true;
@@ -121,7 +130,7 @@ async function monetReward(kind) {
     const ok = ownsIap('adfree') ? true : await monetProvider().rewarded(kind);   // 広告スキップ購入済みなら、見ずに受け取れる
     if (!ok) { toast('広告を最後まで見られませんでした'); return; }
     const p = G.p, a = ensureIap(p).ads;
-    if (kind === 'drops') { ensureGacha(p).drops += AD_CFG.dropsReward; a.drops++; toast(`💧 鐘のしずく +${AD_CFG.dropsReward}`); }
+    if (kind === 'drops') { ensureGacha(p).drops += AD_CFG.dropsReward; a.drops++; luluSay(AD_CFG.dropsReward === 1 ? 'しずくがひとつ増えたよ♪' : `しずくが${AD_CFG.dropsReward}つ増えたよ♪`); }
     else if (kind === 'charm') { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 1); a.charm++; toast('🛡️ 鍛冶の守り札 +1'); }
     else if (kind === 'daily') { const d = ensureDaily(p); d.used = Math.max(0, d.used - 1); a.daily++; toast('限定ダンジョンの挑戦回数 +1'); }
     save(); renderAll();
