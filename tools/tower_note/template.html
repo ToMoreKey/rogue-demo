@@ -71,6 +71,10 @@ details[open] summary::after{content:"－"}
 details .in{padding:0 14px 10px}
 .formula{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:var(--panel2);border-radius:7px;padding:8px 10px;overflow-x:auto;white-space:pre;margin:6px 0}
 .rolebox p{margin:3px 0}
+.rolehead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.rolehead img{width:96px;height:96px;flex:none;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.rolehead h3{margin:0 0 2px;font-size:17px}
+.chip img{width:26px;height:26px;vertical-align:middle;margin:-4px 4px -4px -4px;border-radius:50%;background:var(--panel2)}
 @media (max-width:420px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:no-preference){section.tab.on{animation:fade .18s ease-out}@keyframes fade{from{opacity:.4}to{opacity:1}}}
 </style>
@@ -262,7 +266,7 @@ function skillStat(s) {
   return a.join('　');
 }
 function charBody(cid) {
-  const m = DATA.meta[cid]; let h = `<div class="card rolebox"><h3>${esc(m.name)}　<span class="note">${esc(m.job)}・${esc(m.role)}</span></h3><p>${esc(m.blurb)}</p><p><b class="good">得意</b>　${esc(m.strengths)}</p><p><b class="warn">苦手</b>　${esc(m.weakness)}</p></div>`;
+  const m = DATA.meta[cid]; let h = `<div class="card rolebox"><div class="rolehead"><img src="${DATA.imgs[cid]}" alt="${esc(m.name)}"><div><h3>${esc(m.name)}</h3><span class="note">${esc(m.job)}・${esc(m.role)}</span></div></div><p>${esc(m.blurb)}</p><p><b class="good">得意</b>　${esc(m.strengths)}</p><p><b class="warn">苦手</b>　${esc(m.weakness)}</p></div>`;
   const routes = DATA.trees[cid];
   h += `<p class="note">スキルツリーは、枠ごとにSPを振って解放します。ルートの枠は、基本の枠のSPが規定値に達したあと、3つから1つを選びます。</p>`;
   for (const tr of routes) {
@@ -275,7 +279,7 @@ function charBody(cid) {
 }
 function buildChars() {
   const chips = $('#char-chips'); const cur = store.get('char', DATA.ids[0]);
-  DATA.ids.forEach(id => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = DATA.meta[id].name + '（' + DATA.meta[id].job + '）'; b.setAttribute('aria-pressed', id === cur); b.onclick = () => { store.set('char', id); [...chips.children].forEach(c => c.setAttribute('aria-pressed', c === b)); $('#char-body').innerHTML = charBody(id); }; chips.appendChild(b); });
+  DATA.ids.forEach(id => { const b = document.createElement('button'); b.className = 'chip'; b.innerHTML = `<img src="${DATA.imgs[id]}" alt="">${esc(DATA.meta[id].name)}（${esc(DATA.meta[id].job)}）`; b.setAttribute('aria-pressed', id === cur); b.onclick = () => { store.set('char', id); [...chips.children].forEach(c => c.setAttribute('aria-pressed', c === b)); $('#char-body').innerHTML = charBody(id); }; chips.appendChild(b); });
   $('#char-body').innerHTML = charBody(cur);
 }
 
