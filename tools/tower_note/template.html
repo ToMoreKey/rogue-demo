@@ -144,7 +144,7 @@ details .in{padding:0 14px 10px}
   <div class="card">
     <label class="f">キャラ<select id="sim-char"></select></label>
     <div id="sim-slots" class="grid3" style="margin-top:10px"></div>
-    <p class="note" style="margin:6px 0 0">枠は3つです。同じ種類のスキルは、枠の左から順に使います。SPの条件は見ていません。</p>
+    <p class="note" style="margin:6px 0 0">枠は3つです。同じスキルは2つの枠に入れられません。ルートの枠は、同じ系統から1つのルートしか選べません。習得に必要なSPは下に表示します。</p>
   </div>
 
   <h2>敵</h2>
@@ -169,6 +169,7 @@ details .in{padding:0 14px 10px}
       <label class="f">魔力の薬を使うMP（%未満）<input id="sim-potmp" type="number" inputmode="numeric" min="1" max="99" value="20"></label>
       <label class="f">魔力の薬の所持数<input id="sim-mpn" type="number" inputmode="numeric" min="0" value="5"></label>
       <label class="f">生命の薬の所持数<input id="sim-hpn" type="number" inputmode="numeric" min="0" value="0"></label>
+      <label class="f">使えるSP（空欄＝確認しない）<input id="sim-sptot" type="number" inputmode="numeric" min="0" placeholder="例 120"></label>
     </div>
     <details style="margin:10px 0 0"><summary>祝福（塔の中だけ有効）</summary><div class="in"><div class="chips" id="sim-bless"></div><p class="note" style="margin:4px 0 0">10階ごとに増える祝福は、選んだ階で計算します。</p></div></details>
   </div>
@@ -413,9 +414,29 @@ function minHpPotions(c) {
 
 
 /* ---------- 戦闘タブの画面 ---------- */
-const simIds = ['mp', 'hp0', 'mp0', 'crit', 'ct', 'heal', 'mpc', 'healat', 'minhp', 'pothp', 'potmp', 'mpn', 'hpn'];
+const simIds = ['mp', 'hp0', 'mp0', 'crit', 'ct', 'heal', 'mpc', 'healat', 'minhp', 'pothp', 'potmp', 'mpn', 'hpn', 'sptot'];
 let simBless = (store.get('bless', '') || '').split(',').filter(Boolean);
 function charSkillIds(cid) { const ids = []; for (const tr of DATA.trees[cid]) for (const m of tr.milestones) if (m.id && SK[m.id] && !ids.includes(m.id)) ids.push(m.id); return ids; }
+function skillMeta(cid) {
+  const m = {};
+  for (const tr of DATA.trees[cid]) for (const ms of tr.milestones) if (ms.id && SK[ms.id] && !m[ms.id]) m[ms.id] = { tree: tr.id, base: tr.base || null, at: tr.at || 0, sp: ms.sp };
+  return m;
+}
+// 必要SP：共通枠は最大のSP、ルート枠は「共通枠 at」+「ルート内のSP」。ルートは同じ系統で1つだけ
+function spNeed(cid, slots) {
+  const meta = skillMeta(cid), base = {}, route = {}; const routes = {}; let conflict = false;
+  for (const id of slots.filter(Boolean)) { const m = meta[id]; if (!m) continue;
+    if (m.base) { base[m.base] = Math.max(base[m.base] || 0, m.at); route[m.tree] = Math.max(route[m.tree] || 0, m.sp); if (routes[m.base] && routes[m.base] !== m.tree) conflict = true; routes[m.base] = routes[m.base] || m.tree; }
+    else base[m.tree] = Math.max(base[m.tree] || 0, m.sp); }
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  return { total: sum(base) + sum(route), conflict };
+}
+function refreshSlotOptions() {
+  const cid = $('#sim-char').value, meta = skillMeta(cid), vals = [0, 1, 2].map(i => ($('#sim-slot' + i) || {}).value || '');
+  [0, 1, 2].forEach(i => { const se = $('#sim-slot' + i); if (!se) return;
+    const routes = {}; vals.forEach((v, j) => { const m = meta[v]; if (j !== i && m && m.base) routes[m.base] = m.tree; });
+    [...se.options].forEach(o => { if (!o.value) return; const m = meta[o.value]; o.disabled = vals.some((v, j) => j !== i && v === o.value) || !!(m && m.base && routes[m.base] && routes[m.base] !== m.tree); }); });
+}
 function defaultSlots(cid) {
   const ids = charSkillIds(cid), by = t => ids.filter(i => SK[i].type === t);
   const tot = i => (SK[i].mult || 0) * (SK[i].hits || 1);
@@ -432,8 +453,11 @@ function buildSim() {
     const def = defaultSlots(cid); box.innerHTML = '';
     for (let i = 0; i < 3; i++) { const lab = document.createElement('label'); lab.className = 'f'; lab.textContent = '枠' + (i + 1);
       const se = document.createElement('select'); se.id = 'sim-slot' + i; se.innerHTML = '<option value="">なし</option>' + ids.map(k => `<option value="${k}">${esc(SK[k].name)}（${{ atk: '攻', buff: '強', heal: '癒' }[SK[k].type] || ''}・MP${SK[k].mp}）</option>`).join('');
-      se.value = keep && keep.length === 3 ? (ids.includes(keep[i]) ? keep[i] : '') : def[i]; se.addEventListener('change', () => { store.set('slots_' + cid, [0, 1, 2].map(j => $('#sim-slot' + j).value).join(',')); simRender(); });
+      se.value = keep && keep.length === 3 ? (ids.includes(keep[i]) ? keep[i] : '') : def[i]; se.addEventListener('change', () => { refreshSlotOptions(); store.set('slots_' + cid, [0, 1, 2].map(j => $('#sim-slot' + j).value).join(',')); simRender(); });
       lab.appendChild(se); box.appendChild(lab); }
+    // 保存値や初期値が重複・ルート競合する場合は外す
+    const meta = skillMeta(cid), seen = {}, rt = {}; for (let i = 0; i < 3; i++) { const se = $('#sim-slot' + i), v = se.value, m = meta[v]; if (v && (seen[v] || (m && m.base && rt[m.base] && rt[m.base] !== m.tree))) se.value = ''; else if (v) { seen[v] = 1; if (m && m.base) rt[m.base] = m.tree; } }
+    refreshSlotOptions();
   };
   cs.addEventListener('change', () => { store.set('simchar', cs.value); fillSlots(false); simRender(); });
   fillSlots(false);
@@ -464,6 +488,7 @@ function simRender() {
   const p = P(), inp = simInput(), c = inp.c;
   $('#sim-floor-out').textContent = inp.f + 'F'; $('#sim-stats').textContent = `攻 ${fmtFull(p.atk)} / 防 ${fmtFull(p.def)} / HP ${fmtFull(p.hp)}`;
   const r = simulate(c), need = minHpPotions(c);
+  const spn = spNeed($('#sim-char').value, c.slots), spLim = parseFloat($('#sim-sptot').value), spOver = Number.isFinite(spLim) && spn.total > spLim;
   const cls = r.result === 'win' ? 'good' : r.result === 'lose' ? 'bad' : 'warn';
   const head = r.result === 'win' ? '勝てる' : r.result === 'lose' ? '負ける' : '決着がつかない（3000ターンを超える）';
   let needTxt;
@@ -472,6 +497,8 @@ function simRender() {
   else needTxt = `<b class="warn">生命の薬が ${need.n}個 あれば勝てます</b>`;
   const rows = r.log.slice(0, 60).map(e => `<tr><td>${e.t}</td><td style="text-align:left">${esc(e.act)}${e.note ? ' <span class="note">' + esc(e.note) + '</span>' : ''}</td><td>${e.dealt ? fmtFull(e.dealt) : '-'}</td><td>${e.taken ? fmtFull(e.taken) : '-'}</td><td>${fmtFull(e.hp)}</td></tr>`).join('');
   $('#sim-res').innerHTML = `<div class="card"><div class="tags"><span class="pill ${cls}">${head}</span></div>
+    ${stat('この編成に必要なSP', spn.total + 'SP' + (Number.isFinite(spLim) ? `（使える ${spLim}SP）` : ''), spOver ? 'bad' : '')}
+    ${spOver ? '<p class="note"><b class="bad">SPが足りないため、この編成は組めません。</b>下の結果は参考値です。</p>' : ''}
     ${stat('決着までのターン数', r.turns >= 3000 ? '3000以上' : r.turns + 'ターン')}
     ${stat('終了時のHP', `${fmtFull(r.hp)} / ${fmtFull(r.maxHp)}`)}
     ${stat('敵の残りHP', fmtFull(r.enemyHp), r.result === 'win' ? 'good' : '')}
