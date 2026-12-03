@@ -13486,11 +13486,20 @@ function openMonetShop() { $('#m-sheet').innerHTML = '<h2 id="m-title">💎 シ�
 function adLeft(kind) { const a = ensureIap(G.p).ads; return Math.max(0, (kind === 'drops' ? AD_CFG.dropsPerDay : kind === 'charm' ? AD_CFG.charmPerDay : AD_CFG.dailyPerDay) - (a[kind] || 0)); }
 // 画面下にルルのひとこと吹き出しを出す（タップか数秒で消える。モーダルは奪わない）
 function luluSay(text, ex = 'joy') {
+  // 広告が全画面で出ている間（アプリが裏にいる間）は出さず、ゲーム画面に戻ってから見せる
+  if (document.hidden && !ex.startsWith('!')) {
+    let done = false;
+    const again = () => { if (done || document.hidden) return; done = true; document.removeEventListener('visibilitychange', again); setTimeout(() => luluSay(text, '!' + ex), 500); };
+    document.addEventListener('visibilitychange', again);
+    setTimeout(() => { if (!done) { done = true; document.removeEventListener('visibilitychange', again); luluSay(text, '!' + ex); } }, 20000);
+    return;
+  }
+  ex = ex.replace(/^!/, '');
   const old = document.getElementById('lulu-say'); if (old) old.remove();
   const el = document.createElement('div'); el.id = 'lulu-say'; el.className = 'lulu-say';
   el.innerHTML = `<img class="tut-lulu-img" src="${NPC_PNG.guide[ex] || NPC_PNG.guide.normal}" alt="" draggable="false"><div class="tut-say"><span class="tut-name">ルル</span><div class="tut-text">${esc(text)}</div></div>`;
   const off = () => { clearTimeout(t); el.remove(); };
-  const t = setTimeout(off, 3200); el.addEventListener('click', off);
+  const t = setTimeout(off, 4500); el.addEventListener('click', off);
   document.body.appendChild(el);
 }
 async function monetReward(kind) {
