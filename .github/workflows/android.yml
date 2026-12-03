@@ -65,9 +65,13 @@ jobs:
           python3 - <<'PY'
           import json, os, urllib.parse
           u = os.environ.get('REMOTE_URL', '').strip()
+          p = 'native/capacitor.config.json'
+          c = json.load(open(p, encoding='utf-8'))
+          # デバッグ用APKはストア版と別アプリ扱い（同じ端末に併存でき、セーブも別）
+          c['appId'] = c['appId'] + '.test'; c['appName'] = '鐘鳴り TEST'
+          json.dump(c, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          print('test app id/name:', c['appId'], c['appName'])
           if u:
-              p = 'native/capacitor.config.json'
-              c = json.load(open(p, encoding='utf-8'))
               c['server'] = {'url': u, 'androidScheme': 'https', 'allowNavigation': [urllib.parse.urlparse(u).netloc]}
               json.dump(c, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
               print('remote url:', u)
