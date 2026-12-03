@@ -50,8 +50,9 @@ jobs:
           p = 'native/www/index.html'
           h = open(p, encoding='utf-8').read()
           assert h.count('__UNLOCK_CODE_SECRET__') == 1, 'placeholder not found'
-          open(p, 'w', encoding='utf-8').write(h.replace('__UNLOCK_CODE_SECRET__', os.environ['UNLOCK_CODE_SECRET']))
-          print('unlock secret injected')
+          sec = os.environ['UNLOCK_CODE_SECRET'].strip()   # 登録時に混ざった前後の空白・改行を除く（make_codes.py と同じ扱い）
+          open(p, 'w', encoding='utf-8').write(h.replace('__UNLOCK_CODE_SECRET__', sec))
+          print('unlock secret injected, length =', len(sec))
           PY
           else
             echo 'UNLOCK_CODE_SECRET is empty: redeem codes stay disabled'
