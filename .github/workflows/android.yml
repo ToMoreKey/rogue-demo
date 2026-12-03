@@ -2,6 +2,7 @@
 # APK（動作確認）: ブランチ apk-test に push、または Run workflow で build=apk。シークレット不要。
 # AAB（Play用）: build=aab。事前に GitHub の Settings → Secrets and variables → Actions に次を登録する（docs/native_release_guide.md 参照）:
 #   ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD / ADMOB_APP_ID
+#   UNLOCK_CODE_SECRET（任意・テスターの4倍速解除コード用。未登録ならコードは無効）
 # 注意: 作成者の環境では未検証。初回は失敗する可能性があるので、ログを見て直す。
 name: Build Android
 on:
@@ -37,9 +38,24 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: 'temurin', java-version: '21' }
       - name: Production build + www
+        env:
+          UNLOCK_CODE_SECRET: ${{ secrets.UNLOCK_CODE_SECRET }}
         run: |
           python3 tools/build.py
           python3 tools/make_native_www.py
+          # 解除コードの秘密を、アプリ内蔵版の index.html にだけ埋め込む（リポジトリには入れない）。未登録なら、コードは無効のまま
+          if [ -n "$UNLOCK_CODE_SECRET" ]; then
+            python3 - <<'PY'
+          import os
+          p = 'native/www/index.html'
+          h = open(p, encoding='utf-8').read()
+          assert h.count('__UNLOCK_CODE_SECRET__') == 1, 'placeholder not found'
+          open(p, 'w', encoding='utf-8').write(h.replace('__UNLOCK_CODE_SECRET__', os.environ['UNLOCK_CODE_SECRET']))
+          print('unlock secret injected')
+          PY
+          else
+            echo 'UNLOCK_CODE_SECRET is empty: redeem codes stay disabled'
+          fi
       - name: Tester APK loads the hosted web build (auto-updates with dev)
         if: ${{ (inputs.build || 'apk') == 'apk' }}
         env:

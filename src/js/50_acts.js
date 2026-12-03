@@ -807,6 +807,14 @@ const ACTS = {
   openBugReport() {
     openBugReportModal('', false);
   },
+  redeemSubmit() {
+    const el = document.getElementById('redeem-input'), r = redeemTry(el ? el.value : '');
+    if (r === 'ok') { toast('4倍速を解除しました！ありがとうございます'); renderAll(); }
+    else if (r === 'owned') toast('4倍速は、すでに解除されています');
+    else if (r === 'locked') toast(`入力を間違えすぎました。${redeemLockLeft()}秒あとにもう一度お試しください`);
+    else if (r === 'bad') toast('コードが正しくありません。もう一度確認してください');
+    else toast('この環境ではコードは使えません');
+  },
   toggleAnalyticsOptOut() {
     const next = !isAnalyticsOptOut();
     setAnalyticsOptOut(next);

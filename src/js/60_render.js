@@ -1963,6 +1963,7 @@ function renderStatus() {
         <h3 class="set-h">⚙ 自動設定（回復・薬）</h3>
         <div class="auto-panel">${autoPanelHtml()}</div>
       </div>
+      ${redeemPanelHtml()}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <h3 class="set-h">📡 プライバシー</h3>
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">

@@ -70,6 +70,7 @@ JS_ORDER = [
     'js/68_hair.js',
     'js/68_range.js',
     'js/69_monet.js',
+    'js/69_redeem.js',
     'js/70_tutorial.js',
     'js/80_boot.js',
 ]
