@@ -11,6 +11,10 @@ const TOWER_CFG = {
   // 基礎倍率と指数成長率（1階ごとに growth 倍）
   basePow: 3.10,
   growth: 1.072,
+  growth2: 1.055,      // growth2From階より先の成長率
+  growth2From: 100,
+  supplyHp: 2,         // 1階進むごとに補給される生命の薬の数（塔の中だけ・上限なし。塔を出たら消える）
+  supplyMp: 1,         // 同・魔力の薬（小数を指定しても端数をためて整数ぶんずつ補給）
   // 獲得コイン計算: 到達階 + 10階ごとのボーナス（50階以降は2倍）
   coinsForFloor(floor) {
     if (floor <= 0) return 0;

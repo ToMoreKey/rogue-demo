@@ -2,12 +2,12 @@
 """特別衣装の立ち絵を src/assets/outfit_images.js に埋め込む。
 使い方: python3 tools/make_outfit_assets.py <画像フォルダ>
   フォルダ内のPNGを「<衣装キー>_<キャラID>.png」（立ち絵）と「<衣装キー>_<キャラID>_atk.png」（攻撃ポーズ・任意）で置く。
-  衣装キー: sailor / blazer / nurse / swim / towel   キャラID: ruby / stella / silia / chloe
+  衣装キー: sailor / blazer / nurse / swim / towel / paleo / yukata   キャラID: ruby / stella / silia / chloe
   例: swim_ruby.png, swim_ruby_atk.png
 画像は192x192に縮小し、透過PNGとして軽量化（パレット化）して埋め込む。"""
 import sys, os, re, io, base64, json
 from PIL import Image
-KEYS = {'sailor', 'blazer', 'nurse', 'swim', 'towel'}; SKINS = {'ruby', 'stella', 'silia', 'chloe'}
+KEYS = {'sailor', 'blazer', 'nurse', 'swim', 'towel', 'paleo', 'yukata'}; SKINS = {'ruby', 'stella', 'silia', 'chloe'}
 def enc(path):
     im = Image.open(path).convert('RGBA')
     bbox = im.getbbox()

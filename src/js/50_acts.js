@@ -539,13 +539,13 @@ const ACTS = {
   mRetry() {
     const l = G.last; closeModal();
     if (l && l.daily) launchWith('⏳ 日替わりダンジョン', () => startDailyRun(l.daily.df));
-    else if (l && l.tower) launchWith('🗼 回廊', () => startTowerRun());
+    else if (l && l.tower) launchWith('🗼 回廊', () => startTowerRun(), 'tower');
     else if (l && l.abyss) launchWith(`🌀 深淵　難度${l.abyss.lv}`, () => startAbyssRun(l.abyss.lv));
     else if (l) startRunGuarded(l.d.id, l.df.id);
   },
   abyssSel(d) { G.abyssLv = Number(d.lv) || 1; renderTown(); },
   goAbyss() { const lv = G.abyssLv || 1; launchWith(`🌀 深淵　難度${lv}`, () => startAbyssRun(lv)); },
-  goTower() { launchWith('🗼 回廊', () => startTowerRun()); },
+  goTower() { launchWith('🗼 回廊', () => startTowerRun(), 'tower'); },
   goDaily() { const df = G.dailyDf; launchWith('⏳ 日替わりダンジョン', () => startDailyRun(df)); },
   dgTab(d) { G.dgTab = ['daily', 'weekly', 'cycle', 'goal'].includes(d.tab) ? d.tab : 'normal'; renderDungeonSelect(); },
   goWeekly() { launchWith('📅 週課', () => startWeeklyRun(), 'weekly'); },
