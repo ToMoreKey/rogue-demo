@@ -20,7 +20,7 @@ with sync_playwright() as pw:
       const T=R.TOWER_CFG; o.g=[T.growth,T.growth2,T.growth2From];
       return o; }""")
     chk('補給の初期値は0',r['init']=='{"hp":0,"mp":0,"mpAcc":0}',r['init'])
-    chk('10階で生命+20・魔力+4',r['s10'].startswith('{"hp":20,"mp":4'),r['s10'])
+    chk('10階で生命+20・魔力+10',r['s10'].startswith('{"hp":20,"mp":10'),r['s10'])
     chk('所持数は補給＋持ち込み',r['cnt']==25,r['cnt'])
     chk('補給ぶんから先に使う',r['afterUse']==[19,5],r['afterUse'])
     chk('補給が無ければ持ち込みぶんを使う',r['afterUse2']==[0,4],r['afterUse2'])

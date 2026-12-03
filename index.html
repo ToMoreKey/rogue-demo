@@ -1319,7 +1319,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v307';
+const APP_VERSION = 'rogue-v308';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -2672,7 +2672,7 @@ const TOWER_CFG = {
   growth2: 1.055,      // growth2From階より先の成長率
   growth2From: 100,
   supplyHp: 2,         // 1階進むごとに補給される生命の薬の数（塔の中だけ・上限なし。塔を出たら消える）
-  supplyMp: 0.4,       // 同・魔力の薬（小数は端数をためて整数ぶんずつ補給）
+  supplyMp: 1,         // 同・魔力の薬（小数を指定しても端数をためて整数ぶんずつ補給）
   // 獲得コイン計算: 到達階 + 10階ごとのボーナス（50階以降は2倍）
   coinsForFloor(floor) {
     if (floor <= 0) return 0;
