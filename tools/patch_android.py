@@ -15,7 +15,7 @@ open(man, 'w', encoding='utf-8').write(s)
 vg = os.path.join(d, 'variables.gradle')
 if os.path.isfile(vg):
     v = open(vg, encoding='utf-8').read(); v2 = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 24', v)
-    open(vg, 'w', encoding='utf-8').write(v2); print('minSdkVersion ->', re.findall(r'minSdkVersion\s*=\s*\d+', v2))
+    open(vg, 'w', encoding='utf-8').write(v2); print('minSdkVersion ->', re.findall(r'minSdkVersion\s*=\s*\d+', v2), re.findall(r'(?:compile|target)SdkVersion\s*=\s*\d+', v2))
 else:
     print('WARN: variables.gradle not found')
 ks = os.environ.get('KS_B64')
