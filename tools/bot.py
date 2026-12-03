@@ -257,8 +257,8 @@ BOT = r"""
      }
      if(supply&&G.run.floor!==lastFl){ if(G.run.floor>lastFl){ acc+=supply*(G.run.floor-lastFl); const k=Math.floor(acc); acc-=k; G.p.potions.hp+=k; accM+=supply*0.2*(G.run.floor-lastFl); const km=Math.floor(accM); accM-=km; G.p.potions.mp+=km; } lastFl=G.run.floor; }
      const hpR=G.p.hp/R.maxHp(G.p);
-     if(hpR<0.35&&G.p.potions.hp>0){ R.usePotion('hp'); potUsed.hp++; }
-     else if(G.p.mp<30&&G.p.potions.mp>0){ R.usePotion('mp'); potUsed.mp++; }
+     if(hpR<0.35&&R.potCount('hp')>0){ R.usePotion('hp'); potUsed.hp++; }
+     else if(G.p.mp<30&&R.potCount('mp')>0){ R.usePotion('mp'); potUsed.mp++; }
      R.tick(); ticks++;
    }
    const tw=G.last && G.last.tower;
@@ -315,7 +315,7 @@ ap.add_argument('--slots', choices=['heal', 'buff', 'barrier'], default='heal', 
 ap.add_argument('--seeds', type=int, default=3, help='loop/tower/abyss のシード数（1..N）')
 ap.add_argument('--potcap', type=int, default=None, help='tower: 開始時の薬の数（既定25=従来BOT）')
 ap.add_argument('--growth2', type=float, default=None, help='tower: 100階以降の成長率')
-ap.add_argument('--supply', type=float, default=None, help='tower: 1階進むごとに補給される生命の薬の数（魔力は2割）')
+ap.add_argument('--supply', type=float, default=None, help='tower: 補給のBOT側の上乗せ（既定なし。ゲーム本体の補給とは別。通常は指定しない）')
 ap.add_argument('--from2', type=int, default=None, help='tower: growth2 を使い始める階（既定100）')
 ap.add_argument('--build', choices=['std','enh'], default='std', help='tower: 装備・SPの育成度')
 ap.add_argument('--mults', default='', help='cycle: 倍率をカンマ区切りで指定')

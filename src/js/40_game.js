@@ -191,7 +191,7 @@ function startTowerRun() {
     df: DIFFS[4], floors: 0, floor: 0, cleared: 0, phase: 'next', enemy: null, queued: null, guard: 0,
     gold: 0, sp: 0, items: [], potions: { hp: 0, mp: 0 }, kills: 0, startLv: G.p.lv, skKey: '',
     skillCt: {},
-    tower: { blessings: [], reviveUsed: false, pendingChoice: null }
+    tower: { blessings: [], reviveUsed: false, pendingChoice: null, supply: { hp: 0, mp: 0, mpAcc: 0 } }
   };
   G.run.snap = statSnap(G.p);
   G.view = 'dungeon';
@@ -220,9 +220,21 @@ function startAbyssRun(lv) {
   renderAll(); ensureLoop();
 }
 
+// 塔の補給: 1階進むごとに薬が増える（塔の中だけ・上限なし）
+function towerSupplyTick(run) {
+  const sp = run.tower && run.tower.supply; if (!sp) return;
+  sp.hp += TOWER_CFG.supplyHp;
+  sp.mpAcc = (sp.mpAcc || 0) + TOWER_CFG.supplyMp;
+  const k = Math.floor(sp.mpAcc + 1e-9); if (k > 0) { sp.mp += k; sp.mpAcc -= k; }
+  if (run.floor % 5 === 0) addLog(`補給：生命の薬 ×${sp.hp}／魔力の薬 ×${sp.mp}（塔の中だけ使える）`, 'l-sys');
+}
+// 薬の所持数（塔の補給ぶん＋持ち込みぶん）と、使うときの減らし方（補給ぶんから先に使う）
+function potCount(k) { const sp = G.run && G.run.tower && G.run.tower.supply; return (G.p.potions[k] || 0) + (sp ? (sp[k] || 0) : 0); }
+function spendPotion(k) { const sp = G.run && G.run.tower && G.run.tower.supply; if (sp && sp[k] > 0) sp[k]--; else G.p.potions[k]--; }
 function nextFloor() {
   const run = G.run;
   run.floor++;
+  if (run.tower) towerSupplyTick(run);
   { const wm = weeklyMod(); if (wm && wm.floorHeal && run.floor >= 2) { const p = G.p, h = Math.round(maxHp(p) * wm.floorHeal), b = p.hp; p.hp = Math.min(maxHp(p), p.hp + h); if (p.hp > b) addLog(`鐘の加護でHPが${p.hp - b}回復した。`, 'l-good'); } }
   if (run.tower) {
     const boss = run.floor % 10 === 0;
@@ -466,8 +478,8 @@ function useSkillEffect(id) {
 function autoPotions() {
   const p = G.p, a = autoCfg();
   if (!G.run || (G.tutorial && !G.tutorial.done)) return;
-  if (a.potHp.on && p.potions.hp > 0 && p.hp < maxHp(p) && p.hp / maxHp(p) * 100 < a.potHp.at) usePotion('hp', true);
-  if (a.potMp.on && p.potions.mp > 0 && p.mp < maxMp(p) && p.mp / maxMp(p) * 100 < a.potMp.at) usePotion('mp', true);
+  if (a.potHp.on && potCount('hp') > 0 && p.hp < maxHp(p) && p.hp / maxHp(p) * 100 < a.potHp.at) usePotion('hp', true);
+  if (a.potMp.on && potCount('mp') > 0 && p.mp < maxMp(p) && p.mp / maxMp(p) * 100 < a.potMp.at) usePotion('mp', true);
 }
 function playerAct() {
   const p = G.p, run = G.run, en = run.enemy;
@@ -899,15 +911,15 @@ function ensureLoop() {
 function usePotion(k, auto) {
   const p = G.p;
   { const wm = weeklyMod(); if (wm && wm.id === 'nopot') { if (!auto) toast('この週課では薬が使えません'); return; } }
-  if (p.potions[k] <= 0) { toast('薬がありません'); return; }
+  if (potCount(k) <= 0) { toast('薬がありません'); return; }
   if (k === 'hp') {
     if (p.hp >= maxHp(p)) { toast('HPはすでに満タンです'); return; }
     const ae = G.run && G.run.abyss ? abyssEff(G.run) : null;
-    const b = p.hp; p.hp = Math.min(maxHp(p), p.hp + Math.round(maxHp(p) * 0.3 * (ae ? ae.healMult : 1))); p.potions.hp--;
+    const b = p.hp; p.hp = Math.min(maxHp(p), p.hp + Math.round(maxHp(p) * 0.3 * (ae ? ae.healMult : 1))); spendPotion('hp');
     if (G.run) { addLog(`${auto ? '自動で' : ''}生命の薬を使った。HP+${p.hp - b}`, 'l-good'); popDamage('player', `+${p.hp - b}`, 'heal'); } else toast(`HPが${p.hp - b}回復しました`);
   } else {
     if (p.mp >= maxMp(p)) { toast('MPはすでに満タンです'); return; }
-    const b = p.mp; p.mp = Math.min(maxMp(p), p.mp + Math.round(maxMp(p) * 0.5)); p.potions.mp--;
+    const b = p.mp; p.mp = Math.min(maxMp(p), p.mp + Math.round(maxMp(p) * 0.5)); spendPotion('mp');
     if (G.run) addLog(`${auto ? '自動で' : ''}魔力の薬を使った。MP+${p.mp - b}`, 'l-good'); else toast(`MPが${p.mp - b}回復しました`);
   }
   if (!G.run) save();
