@@ -26,7 +26,7 @@ with sync_playwright() as pw:
       R.ACTS.fxDbgPose({ v: 'win' }); o.win = img().getAttribute('src') === R.CHAR_FRAMES.ruby.win;
       R.ACTS.fxDbgPose({ v: 'idle' }); o.idle = img().getAttribute('src') !== R.CHAR_FRAMES.ruby.win;
       R.ACTS.fxDbgPoseChar({ id: 'chloe' }); R.ACTS.fxDbgPose({ v: 'pinch' }); o.chloe = img().getAttribute('src') === R.CHAR_FRAMES.chloe.pinch;
-      R.ACTS.fxDbgPoseChar({ id: 'rio' }); R.ACTS.fxDbgPose({ v: 'hit' }); o.noart = /まだ無い/.test(document.querySelector('#fxd-pose-label').textContent);
+      delete R.CHAR_FRAMES.rio; R.ACTS.fxDbgPoseChar({ id: 'rio' }); R.ACTS.fxDbgPose({ v: 'hit' }); o.noart = /まだ無い/.test(document.querySelector('#fxd-pose-label').textContent);
       return o; }""")
     for k, n in [('hasRow', 'ポーズのボタンがある'), ('hit', 'ルビィの被弾の絵に切り替わる'), ('win', '勝利の絵に切り替わる'), ('idle', '通常に戻る'), ('chloe', 'キャラを変えて、そのキャラの絵が出る'), ('noart', '絵がまだ無いキャラは、その旨を表示')]:
         check(n, r[k], r)
