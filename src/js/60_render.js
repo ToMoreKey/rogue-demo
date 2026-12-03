@@ -439,7 +439,7 @@ function renderDungeonSelect() {
       <div class="dc-body">
       <p class="dc-blurb">階層は無限。10階ごとのボスを倒して祝福を選び、限界に挑むエンドレス回廊。階を進むごとに生命の薬が補給される（塔の中だけ）。</p>
       <p class="dc-info">${twUnlocked
-        ? `最高到達階 <b>${tw.best || 0}F</b>　所持コイン <b>🪙 ${fmt(tw.coins || 0)}枚</b>`
+        ? `最高到達階 <b>${tw.best || 0}F</b>　所持コイン <b>🪙 ${fmt(tw.coins || 0)}枚</b>${(() => { const g = towerNextGoal(tw.best); return `<br><span class="tw-goal">🎯 ${g.label}：<b>${g.floor}F</b>${g.reward ? `（${esc(g.reward)}）` : ''}</span>`; })()}`
         : '解放条件：魔王城以降の最終ボス（虚空の神殿・極級）をクリア'}</p>
       <div class="act" style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn primary" style="flex:1;min-width:120px" data-act="goTower" ${twUnlocked ? '' : 'disabled'}>${twUnlocked ? '挑戦する' : '🔒 未解放'}</button>

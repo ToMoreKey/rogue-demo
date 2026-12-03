@@ -70,6 +70,28 @@ const TOWER_SHOP = [
   { id: 'mythic_a8', kind: 'mythic', slot: 'armor',  star: 8, name: '神話の機神の鎧',       desc: '★8 神話レア防具（基礎DEF95 × 6.0）',  price: 600 }
 ];
 
+// 塔カードの「次の目標」に出す節目の階（200F以降は50階刻みで「次の節目」だけ出す）
+const TOWER_GOAL_FLOORS = [10, 20, 30, 50, 75, 100, 150, 200];
+function towerNextGoal(best) {
+  best = best || 0;
+  const f = TOWER_GOAL_FLOORS.find(x => x > best);
+  if (f) {
+    const parts = [];
+    const t = TOWER_TITLES.find(x => x.floor === f); if (t) parts.push(`称号「${t.name}」`);
+    const a = ACHIEVEMENTS.find(x => x.id === 'tw_' + f); if (a && a.coins) parts.push(`実績コイン${a.coins}枚`);
+    return { floor: f, label: '次の目標', reward: parts.join('＋') };
+  }
+  return { floor: Math.floor(best / 50) * 50 + 50, label: '次の節目', reward: '' };
+}
+// 塔の節目のボスを初めて倒したときの、ルルのひと言（初回のみ）
+const TOWER_LULU = {
+  10:  'やったね！\nここが塔の入口なんだって。\nまだまだ続くよ♪',
+  50:  '50階だよ！\nここまで来た人、\nそんなにいないんじゃないかな…！',
+  100: '100階…！\n鐘の音が、\nずっと遠くまで届いてる気がするよ',
+  150: '150階。\nもう、雲の上のそのまた上だね…',
+  200: '200階！\nあなたは本当に、天蓋の果てまで来たんだね。\nおめでとう！'
+};
+
 // 称号（到達階自動取得 + コイン交換）
 const TOWER_TITLES = [
   { id: 't_f10',  name: '塔の挑戦者',     desc: '天蓋の塔 10階到達で獲得',  floor: 10 },
@@ -78,6 +100,7 @@ const TOWER_TITLES = [
   { id: 't_f50',  name: '天蓋の覇者',     desc: '天蓋の塔 50階到達で獲得',  floor: 50 },
   { id: 't_f75',  name: '星界の征服者',   desc: '天蓋の塔 75階到達で獲得',  floor: 75 },
   { id: 't_f100', name: '天を衝く者',     desc: '天蓋の塔 100階到達で獲得', floor: 100 },
+  { id: 't_f150', name: '雲を裂く者',     desc: '天蓋の塔 150階到達で獲得', floor: 150 },
   { id: 't_c1',   name: '黄金の収集家',   desc: '交換所で獲得',             price: 200 },
   { id: 't_c2',   name: '神話の担い手',   desc: '交換所で獲得',             price: 400 },
   { id: 't_c3',   name: '祝福を纏う者',   desc: '交換所で獲得',             price: 700 },

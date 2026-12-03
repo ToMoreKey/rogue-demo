@@ -208,7 +208,8 @@ function load() {
         titles: ts,
         nick: typeof s.tower.nick === 'string' ? s.tower.nick.slice(0, RANKING_CFG.nameMax) : '',
         rankOptIn: !!s.tower.rankOptIn,
-        sentBest: num(s.tower.sentBest, 0)
+        sentBest: num(s.tower.sentBest, 0),
+        lulu: (s.tower.lulu && typeof s.tower.lulu === 'object') ? Object.fromEntries(Object.keys(TOWER_LULU).filter(k => s.tower.lulu[k]).map(k => [k, true])) : {}
       };
     }
     p.mastery = {};

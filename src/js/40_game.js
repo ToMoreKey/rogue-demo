@@ -735,6 +735,11 @@ function onKill() {
     p.hp = Math.min(maxHp(p), p.hp + h);
     if (p.hp > b) addLog(`小休止でHPが${p.hp - b}回復した。`, 'l-sys');
   }
+  if (run.tower && en.boss && TOWER_LULU[run.floor]) {
+    const tw = p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    tw.lulu = tw.lulu || {};
+    if (!tw.lulu[run.floor]) { tw.lulu[run.floor] = true; save(); if (!G.headless) setTimeout(() => luluSay(TOWER_LULU[run.floor], 'joy'), 600); }
+  }
   if (run.tower && (en.boss || (run.floor % 10 === 5))) {
     const choices = rollTowerBlessings(run.tower.blessings, en.boss ? 3 : 2);
     if (choices.length) {

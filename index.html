@@ -1211,6 +1211,7 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 
 .lulu-say{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9000;display:flex;gap:10px;align-items:center;width:min(92vw,380px);padding:8px 12px;border-radius:14px;background:rgba(20,24,38,.96);border:1px solid #e9b43c;box-shadow:0 6px 20px rgba(0,0,0,.5);animation:luluIn .25s ease-out}
 .lulu-say .tut-lulu-img{width:60px;height:80px}
+.lulu-say .tut-text{white-space:pre-line}
 @keyframes luluIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 </style>
 
@@ -2737,6 +2738,28 @@ const TOWER_SHOP = [
   { id: 'mythic_a8', kind: 'mythic', slot: 'armor',  star: 8, name: '神話の機神の鎧',       desc: '★8 神話レア防具（基礎DEF95 × 6.0）',  price: 600 }
 ];
 
+// 塔カードの「次の目標」に出す節目の階（200F以降は50階刻みで「次の節目」だけ出す）
+const TOWER_GOAL_FLOORS = [10, 20, 30, 50, 75, 100, 150, 200];
+function towerNextGoal(best) {
+  best = best || 0;
+  const f = TOWER_GOAL_FLOORS.find(x => x > best);
+  if (f) {
+    const parts = [];
+    const t = TOWER_TITLES.find(x => x.floor === f); if (t) parts.push(`称号「${t.name}」`);
+    const a = ACHIEVEMENTS.find(x => x.id === 'tw_' + f); if (a && a.coins) parts.push(`実績コイン${a.coins}枚`);
+    return { floor: f, label: '次の目標', reward: parts.join('＋') };
+  }
+  return { floor: Math.floor(best / 50) * 50 + 50, label: '次の節目', reward: '' };
+}
+// 塔の節目のボスを初めて倒したときの、ルルのひと言（初回のみ）
+const TOWER_LULU = {
+  10:  'やったね！\nここが塔の入口なんだって。\nまだまだ続くよ♪',
+  50:  '50階だよ！\nここまで来た人、\nそんなにいないんじゃないかな…！',
+  100: '100階…！\n鐘の音が、\nずっと遠くまで届いてる気がするよ',
+  150: '150階。\nもう、雲の上のそのまた上だね…',
+  200: '200階！\nあなたは本当に、天蓋の果てまで来たんだね。\nおめでとう！'
+};
+
 // 称号（到達階自動取得 + コイン交換）
 const TOWER_TITLES = [
   { id: 't_f10',  name: '塔の挑戦者',     desc: '天蓋の塔 10階到達で獲得',  floor: 10 },
@@ -2745,6 +2768,7 @@ const TOWER_TITLES = [
   { id: 't_f50',  name: '天蓋の覇者',     desc: '天蓋の塔 50階到達で獲得',  floor: 50 },
   { id: 't_f75',  name: '星界の征服者',   desc: '天蓋の塔 75階到達で獲得',  floor: 75 },
   { id: 't_f100', name: '天を衝く者',     desc: '天蓋の塔 100階到達で獲得', floor: 100 },
+  { id: 't_f150', name: '雲を裂く者',     desc: '天蓋の塔 150階到達で獲得', floor: 150 },
   { id: 't_c1',   name: '黄金の収集家',   desc: '交換所で獲得',             price: 200 },
   { id: 't_c2',   name: '神話の担い手',   desc: '交換所で獲得',             price: 400 },
   { id: 't_c3',   name: '祝福を纏う者',   desc: '交換所で獲得',             price: 700 },
@@ -3513,6 +3537,12 @@ const ACHIEVEMENTS = [
   { id: 'tw_100', cat: '回廊', name: '天蓋の頂', desc: '天蓋の塔 100階に到達', coins: 100, titleId: 'a_tw100', ev: 'run',
     cond: p => !!(p.tower && p.tower.best >= 100),
     prog: p => `最高 ${(p.tower && p.tower.best) || 0} / 100階` },
+  { id: 'tw_150', cat: '回廊', name: '雲を裂いて', desc: '天蓋の塔 150階に到達', coins: 150, ev: 'run',
+    cond: p => !!(p.tower && p.tower.best >= 150),
+    prog: p => `最高 ${(p.tower && p.tower.best) || 0} / 150階` },
+  { id: 'tw_200', cat: '回廊', name: '天蓋の果てへ', desc: '天蓋の塔 200階に到達', coins: 250, ev: 'run',
+    cond: p => !!(p.tower && p.tower.best >= 200),
+    prog: p => `最高 ${(p.tower && p.tower.best) || 0} / 200階` },
   { id: 'tw_bless50', cat: '回廊', name: '祝福されし者', desc: '天蓋の塔で祝福を累計50個取得', coins: 25, titleId: 'a_bless', ev: 'bless',
     cond: p => !!(p.achStats && (p.achStats.blessings || 0) >= 50),
     prog: p => `${(p.achStats && p.achStats.blessings) || 0} / 50個` },
@@ -4785,7 +4815,8 @@ function load() {
         titles: ts,
         nick: typeof s.tower.nick === 'string' ? s.tower.nick.slice(0, RANKING_CFG.nameMax) : '',
         rankOptIn: !!s.tower.rankOptIn,
-        sentBest: num(s.tower.sentBest, 0)
+        sentBest: num(s.tower.sentBest, 0),
+        lulu: (s.tower.lulu && typeof s.tower.lulu === 'object') ? Object.fromEntries(Object.keys(TOWER_LULU).filter(k => s.tower.lulu[k]).map(k => [k, true])) : {}
       };
     }
     p.mastery = {};
@@ -6669,6 +6700,11 @@ function onKill() {
     p.hp = Math.min(maxHp(p), p.hp + h);
     if (p.hp > b) addLog(`小休止でHPが${p.hp - b}回復した。`, 'l-sys');
   }
+  if (run.tower && en.boss && TOWER_LULU[run.floor]) {
+    const tw = p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    tw.lulu = tw.lulu || {};
+    if (!tw.lulu[run.floor]) { tw.lulu[run.floor] = true; save(); if (!G.headless) setTimeout(() => luluSay(TOWER_LULU[run.floor], 'joy'), 600); }
+  }
   if (run.tower && (en.boss || (run.floor % 10 === 5))) {
     const choices = rollTowerBlessings(run.tower.blessings, en.boss ? 3 : 2);
     if (choices.length) {
@@ -8542,7 +8578,7 @@ function renderDungeonSelect() {
       <div class="dc-body">
       <p class="dc-blurb">階層は無限。10階ごとのボスを倒して祝福を選び、限界に挑むエンドレス回廊。階を進むごとに生命の薬が補給される（塔の中だけ）。</p>
       <p class="dc-info">${twUnlocked
-        ? `最高到達階 <b>${tw.best || 0}F</b>　所持コイン <b>🪙 ${fmt(tw.coins || 0)}枚</b>`
+        ? `最高到達階 <b>${tw.best || 0}F</b>　所持コイン <b>🪙 ${fmt(tw.coins || 0)}枚</b>${(() => { const g = towerNextGoal(tw.best); return `<br><span class="tw-goal">🎯 ${g.label}：<b>${g.floor}F</b>${g.reward ? `（${esc(g.reward)}）` : ''}</span>`; })()}`
         : '解放条件：魔王城以降の最終ボス（虚空の神殿・極級）をクリア'}</p>
       <div class="act" style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn primary" style="flex:1;min-width:120px" data-act="goTower" ${twUnlocked ? '' : 'disabled'}>${twUnlocked ? '挑戦する' : '🔒 未解放'}</button>
@@ -13981,7 +14017,7 @@ window.__rogue = {
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
   checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, potCount, spendPotion, towerSupplyTick, redeemTry, redeemVerify, redeemTag, redeemEnabled, redeemLockLeft, REDEEM_CFG, sha256Bytes, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
-  rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
+  rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_TITLES, TOWER_LULU, TOWER_GOAL_FLOORS, towerNextGoal, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   saveSignature,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,

@@ -1197,4 +1197,5 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 
 .lulu-say{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9000;display:flex;gap:10px;align-items:center;width:min(92vw,380px);padding:8px 12px;border-radius:14px;background:rgba(20,24,38,.96);border:1px solid #e9b43c;box-shadow:0 6px 20px rgba(0,0,0,.5);animation:luluIn .25s ease-out}
 .lulu-say .tut-lulu-img{width:60px;height:80px}
+.lulu-say .tut-text{white-space:pre-line}
 @keyframes luluIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
