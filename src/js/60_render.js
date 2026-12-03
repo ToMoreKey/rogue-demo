@@ -649,7 +649,7 @@ const SKILL_FX_MAP = {
 };
 const FX_MAX_NODES = 12;
 const _battleFxCtx = { cleanupTimer: null, rageBurstTimer: null };
-const _fxDbgState = { speed: 1, raged: false, buff: 'none', enemy: 'mob', cleanupTimer: null, rageBurstTimer: null };
+const _fxDbgState = { speed: 1, raged: false, buff: 'none', enemy: 'mob', cleanupTimer: null, rageBurstTimer: null, pchar: null, pose: 'idle', poseTimers: [] };
 
 function isFxEnabled() {
   return !(G && G.opts && G.opts.fx === false);
@@ -2724,12 +2724,34 @@ function renderFxDebugArena() {
     bossFilter: raged ? 'hue-rotate(140deg) saturate(1.6)' : ''
   };
   sprE.innerHTML = enemyArt(fakeEn, dId);
-  sprP.innerHTML = getPlayerSVG();
+  { const sk = fxDbgPoseSkin(); sprP.innerHTML = sk ? skinArt(sk) : getPlayerSVG(); _fxDbgState.pose = 'idle'; }
   nm.textContent = fakeEn.name;
   arena.classList.toggle('rage-active', raged);
   fe.classList.toggle('rage-aura', raged);
   nm.classList.toggle('rage-name', raged);
   syncBuffAura(fxDebugTarget());
+}
+// ---- エフェクト確認：戦闘ポーズ（基本衣装の追加フレーム）を見る ----
+const FXD_POSES = [['idle', '通常'], ['wind', '構え'], ['atk', '攻撃'], ['follow', '余韻'], ['hit', '被弾'], ['win', '勝利'], ['pinch', 'ピンチ']];
+function fxDbgPoseSkin() { return CHAR_SKINS.find(x => x.id === (_fxDbgState.pchar || (G.p && G.p.skin) || 'ruby')) || CHAR_SKINS[0]; }
+function fxDbgPoseArt(sk, name) {
+  const fr = skinFrames(sk) || {};
+  if (name === 'idle') return { src: fr.img, has: true };
+  if (name === 'atk') return { src: fr.atk || fr.img, has: !!fr.atk };
+  const s = typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id] && CHAR_FRAMES[sk.id][name];
+  return { src: s || fr.img, has: !!s };
+}
+function fxDbgPoseSet(name) {
+  const sk = fxDbgPoseSkin(), im = $('#fxd-spr-player img.sprite-img') || $('#fxd-spr-player img'); if (!im) return;
+  const a = fxDbgPoseArt(sk, name); if (a.src) im.src = a.src;
+  _fxDbgState.pose = name;
+  const lb = $('#fxd-pose-label'); if (lb) lb.textContent = `${sk.name}：${(FXD_POSES.find(x => x[0] === name) || [])[1] || ''}${a.has ? '' : '（この絵はまだ無いので、通常の絵のまま）'}`;
+}
+function fxDbgPoseStop() { (_fxDbgState.poseTimers || []).forEach(clearTimeout); _fxDbgState.poseTimers = []; }
+function fxDbgPoseSeq() {
+  fxDbgPoseStop();
+  const steps = [['wind', 350], ['atk', 500], ['follow', 450], ['idle', 0]]; let t = 0;
+  steps.forEach(([n, ms]) => { _fxDbgState.poseTimers.push(setTimeout(() => { if ($('#fxd-arena')) fxDbgPoseSet(n); }, t)); t += ms; });
 }
 function renderFxDebugControls() {
   if (!IS_DEV_BUILD) return;
@@ -2756,7 +2778,18 @@ function renderFxDebugControls() {
     <div class="fxd-row">
       <span class="fxd-lbl">バフ</span>
       ${[['none', 'なし'], ['atk', '攻撃'], ['def', '防御'], ['all', '全能力']].map(([k, lbl]) => `<button class="btn small ${buff === k ? 'on' : ''}" data-act="fxDbgBuff" data-v="${k}">${lbl}</button>`).join('')}
-    </div>`;
+    </
+    </div>
+    <div class="fxd-row">
+      <span class="fxd-lbl">キャラ</span>
+      ${['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'].map(id => { const sk = CHAR_SKINS.find(x => x.id === id); const has = !!(typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[id]); return sk ? `<button class="btn small ${fxDbgPoseSkin().id === id ? 'on' : ''}" data-act="fxDbgPoseChar" data-id="${id}">${esc(sk.name)}${has ? '' : '△'}</button>` : ''; }).join('')}
+    </div>
+    <div class="fxd-row">
+      <span class="fxd-lbl">ポーズ</span>
+      ${FXD_POSES.map(([k, lbl]) => `<button class="btn small ${_fxDbgState.pose === k ? 'on' : ''}" data-act="fxDbgPose" data-v="${k}">${lbl}</button>`).join('')}
+      <button class="btn small" data-act="fxDbgPose" data-v="seq">▶ 構え→攻撃→余韻</button>
+    </div>
+    <p class="sub" id="fxd-pose-label" style="margin:2px 0 0;font-size:11px">基本の衣装の絵です。△は追加ポーズがまだ無いキャラ。</p>`;
 }
 function openFxDebugModal() {
   if (!IS_DEV_BUILD) return;
