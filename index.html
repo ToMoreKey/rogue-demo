@@ -13584,6 +13584,8 @@ function tutDone() {
   try { localStorage.setItem(TUT_SAVE_KEY, '1'); } catch (e) {}
   if (G._charSelectOpen) { G._charSelectOpen = false; closeModal(); }
   tutHide();
+  // チュートリアルの終わりはスキル画面（ステータス）のまま取り残されるので、次の行き先のダンジョンタブへ移す
+  if (!G.run && G.view !== 'dungeon') { G.view = 'dungeon'; G.dgTab = 'normal'; renderAll(); }
   setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 1500);
 }
 
