@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 import argparse, json, os
 
 BOT = r"""
-({seed, mode, blessMode, charId, route, slotMode, mults, potCap, growth2, growth2From, build})=>{
+({seed, mode, blessMode, charId, route, slotMode, mults, potCap, growth2, growth2From, build, supply})=>{
  const R=window.__rogue; R.SMITH_RULE.on=false; let s=seed; R.setRng(()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296});
  R.setHeadless(true); R.noTimer(true);
  const G=window.G; G.tutorial=null; G.opts.autoEquip=true; /* BOTは常に最強装備に切替える理想的プレイヤーとして動かす */ G._charSelectOpen=false; G.p=R.newPlayer();
@@ -245,7 +245,7 @@ BOT = r"""
      if(e.killHeal) sc+=55;
      return sc;
    };
-   R.startTowerRun();
+   const potUsed={hp:0,mp:0}; let lastFl=0, acc=0, accM=0; R.startTowerRun();
    while(G.run && ticks<200000){
      if(G.run.phase==='bless' && G.run.tower && G.run.tower.pendingChoice){
        const ch=G.run.tower.pendingChoice;
@@ -255,13 +255,14 @@ BOT = r"""
        R.pickBlessing(pick.id);
        continue;
      }
+     if(supply&&G.run.floor!==lastFl){ if(G.run.floor>lastFl){ acc+=supply*(G.run.floor-lastFl); const k=Math.floor(acc); acc-=k; G.p.potions.hp+=k; accM+=supply*0.2*(G.run.floor-lastFl); const km=Math.floor(accM); accM-=km; G.p.potions.mp+=km; } lastFl=G.run.floor; }
      const hpR=G.p.hp/R.maxHp(G.p);
-     if(hpR<0.35&&G.p.potions.hp>0) R.usePotion('hp');
-     else if(G.p.mp<30&&G.p.potions.mp>0) R.usePotion('mp');
+     if(hpR<0.35&&G.p.potions.hp>0){ R.usePotion('hp'); potUsed.hp++; }
+     else if(G.p.mp<30&&G.p.potions.mp>0){ R.usePotion('mp'); potUsed.mp++; }
      R.tick(); ticks++;
    }
    const tw=G.last && G.last.tower;
-   return {mode:'tower', blessMode:blessMode||'opt', seed, reached:tw?tw.reached:0, coins:tw?tw.coins:0, ticks, ticksPerFloor:Math.round(ticks/Math.max(1,(tw?tw.reached:1))*100)/100, blessings:tw?tw.blessings.length:0};
+   return {mode:'tower', blessMode:blessMode||'opt', seed, reached:tw?tw.reached:0, coins:tw?tw.coins:0, ticks, ticksPerFloor:Math.round(ticks/Math.max(1,(tw?tw.reached:1))*100)/100, blessings:tw?tw.blessings.length:0, potHp:potUsed.hp, potMp:potUsed.mp};
  }
 
  if(mode==='linear'){
@@ -314,6 +315,7 @@ ap.add_argument('--slots', choices=['heal', 'buff', 'barrier'], default='heal', 
 ap.add_argument('--seeds', type=int, default=3, help='loop/tower/abyss のシード数（1..N）')
 ap.add_argument('--potcap', type=int, default=None, help='tower: 開始時の薬の数（既定25=従来BOT）')
 ap.add_argument('--growth2', type=float, default=None, help='tower: 100階以降の成長率')
+ap.add_argument('--supply', type=float, default=None, help='tower: 1階進むごとに補給される生命の薬の数（魔力は2割）')
 ap.add_argument('--from2', type=int, default=None, help='tower: growth2 を使い始める階（既定100）')
 ap.add_argument('--build', choices=['std','enh'], default='std', help='tower: 装備・SPの育成度')
 ap.add_argument('--mults', default='', help='cycle: 倍率をカンマ区切りで指定')
@@ -327,7 +329,7 @@ with sync_playwright() as p:
     pg.goto('file://' + HTML); pg.wait_for_timeout(400)
     seeds = (1,) if args.mode == 'linear' else tuple(range(1, args.seeds + 1))
     for seed in seeds:
-        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char, 'route': args.route, 'slotMode': args.slots, 'potCap': args.potcap, 'growth2': args.growth2, 'growth2From': args.from2, 'build': args.build, 'mults': [float(x) for x in args.mults.split(',') if x]})
+        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char, 'route': args.route, 'slotMode': args.slots, 'potCap': args.potcap, 'growth2': args.growth2, 'growth2From': args.from2, 'build': args.build, 'supply': args.supply, 'mults': [float(x) for x in args.mults.split(',') if x]})
         print(json.dumps(r, ensure_ascii=False))
     print(errs)
     b.close()
