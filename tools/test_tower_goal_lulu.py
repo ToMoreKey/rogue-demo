@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     g = lambda best: ev(f"() => __rogue.towerNextGoal({best})")
     check('0F→10F', g(0)['floor'] == 10 and g(0)['label'] == '次の目標')
     check('100F→150F 称号+コイン', g(100)['floor'] == 150 and '雲を裂く者' in g(100)['reward'] and '150枚' in g(100)['reward'], str(g(100)))
-    check('150F→200F コインのみ', g(150)['floor'] == 200 and '称号' not in g(150)['reward'] and '250枚' in g(150)['reward'], str(g(150)))
+    check('150F→200F 称号+コイン', g(150)['floor'] == 200 and '天蓋の果てを見た者' in g(150)['reward'] and '250枚' in g(150)['reward'], str(g(150)))
     check('200F以降は50F刻みの次の節目', g(200) == {'floor': 250, 'label': '次の節目', 'reward': ''} or (g(200)['floor'] == 250 and g(200)['label'] == '次の節目'), str(g(200)))
     check('172F→200F', g(172)['floor'] == 200)
     check('225F→250F', g(225)['floor'] == 250 and g(250)['floor'] == 300)
@@ -29,8 +29,12 @@ with sync_playwright() as pw:
     check('150F実績でコイン150（200Fはまだ）', r['ach150'] and not r['ach200'] and r['coins'] >= 150, str(r))
     ev("() => { G.p.tower.best = 200; }"); c0 = ev("() => G.p.tower.coins")
     ev("() => __rogue.checkAchievements('run', true)")
-    r = ev("() => ({ d: G.p.tower.coins, t: G.p.tower.titles.filter(x => /^a_tw2|t_f2/.test(x)) })")
-    check('200F実績でコイン250・称号は付かない', r['d'] - c0 == 250 and r['t'] == [], str(r) + ' c0=' + str(c0))
+    r = ev("() => ({ d: G.p.tower.coins, t: G.p.tower.titles.filter(x => /t_f200/.test(x)) })")
+    check('200F実績でコイン250', r['d'] - c0 == 250, str(r) + ' c0=' + str(c0))
+    ev("() => { G.p.tower.titles = G.p.tower.titles.filter(x => x !== 't_f200'); G.p.tower.best = 199; }")
+    ev("() => { G.run = null; __rogue.startTowerRun(); G.run.floor = 200; __rogue.finishRun('clear'); }")
+    check('200F到達で称号「天蓋の果てを見た者」を獲得', ev("() => G.p.tower.titles.includes('t_f200')"))
+    ev("() => { G.run = null; closeModal && 0; }") if False else None
     # ルルのひと言
     ev("() => { G.p.ending = true; G.p.tower.lulu = {}; __rogue.startTowerRun(); }"); pg.wait_for_timeout(200)
     def kill(floor):
