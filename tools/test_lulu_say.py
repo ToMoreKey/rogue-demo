@@ -20,5 +20,7 @@ with sync_playwright() as pw:
     check('ルルの吹き出しが出る', 'ルル' in t and 'しずく' in t and '増えた' in t, t)
     pg.click('#lulu-say'); pg.wait_for_timeout(100)
     check('タップで消える', pg.locator('#lulu-say').count() == 0)
+    pg.evaluate("() => { G.p.ads.drops = 2; __rogue.ACTS.debugAdReset(); }")
+    check('TEST版は広告回数をリセットできる', pg.evaluate("() => __rogue.adLeft('drops')") == 2)
     b.close()
 print('ALL PASS' if not F else 'FAILED'); sys.exit(1 if F else 0)

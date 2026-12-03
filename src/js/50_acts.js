@@ -382,6 +382,10 @@ const ACTS = {
     // 初期化したらタイトルへ戻る（起動直後と同じ。裏でキャラ選択が待っていて、「はじめる」でプロローグ→キャラ選択へ進む）
     try { showTitle(true); } catch (e) {}
   },
+  debugAdReset() {
+    if (!IS_DEV_BUILD) return;
+    const a = ensureIap(G.p).ads; a.drops = 0; a.charm = 0; a.daily = 0; save(); renderAll(); toast('広告の回数をリセットしました');
+  },
   // テスト用: 全種類の武器・防具（★1〜5 × レア度4種）とアクセサリー（5種 × ★1〜5）をバッグに追加
   debugAllGear() {
     if (!IS_DEV_BUILD) return;
