@@ -85,6 +85,7 @@ details .in{padding:0 14px 10px}
 </header>
 <nav role="tablist" aria-label="ページ切り替え">
   <button role="tab" aria-selected="true" data-tab="calc">計算</button>
+  <button role="tab" aria-selected="false" data-tab="sim">戦闘</button>
   <button role="tab" aria-selected="false" data-tab="chars">キャラ</button>
   <button role="tab" aria-selected="false" data-tab="spec">仕様</button>
 </nav>
@@ -131,6 +132,49 @@ details .in{padding:0 14px 10px}
   <h2>10階ごとの敵ステータス</h2>
   <p class="note">雑魚は、その階帯に出る敵の最大値。ボスは10階ごと（50階ごとは終焉神ニヒル）。</p>
   <div class="tablewrap"><table id="tbl"></table></div>
+</section>
+
+<section class="tab" id="tab-sim">
+  <h2>擬似戦闘</h2>
+  <p class="note">1体の敵と、1回だけ戦った結果を出します。スキルは、ゲームの自動発動と同じ順序（回復→バフ→攻撃）で使います。ダメージの揺れと会心は、平均で計算します。</p>
+  <div class="card"><div class="kv"><span>あなたの数値</span><b id="sim-stats"></b></div>
+    <p class="note" style="margin:4px 0 0">攻撃力・防御力・最大HP・補正は、「計算」タブの入力を使います。</p></div>
+
+  <h2>編成</h2>
+  <div class="card">
+    <label class="f">キャラ<select id="sim-char"></select></label>
+    <div id="sim-slots" class="grid3" style="margin-top:10px"></div>
+    <p class="note" style="margin:6px 0 0">枠は3つです。同じ種類のスキルは、枠の左から順に使います。SPの条件は見ていません。</p>
+  </div>
+
+  <h2>敵</h2>
+  <div class="card">
+    <div class="floorbar"><input id="sim-floor" type="range" min="1" max="250" value="100" aria-label="階層"><output id="sim-floor-out">100F</output></div>
+    <label class="f" style="margin-top:8px">敵の種類<select id="sim-enemy"></select></label>
+  </div>
+
+  <h2>条件</h2>
+  <div class="card">
+    <div class="grid3">
+      <label class="f">最大MP<input id="sim-mp" type="number" inputmode="numeric" min="0" value="300"></label>
+      <label class="f">開始時のHP（%）<input id="sim-hp0" type="number" inputmode="numeric" min="1" max="100" value="100"></label>
+      <label class="f">開始時のMP（%）<input id="sim-mp0" type="number" inputmode="numeric" min="0" max="100" value="100"></label>
+      <label class="f">会心率（%）<input id="sim-crit" type="number" inputmode="numeric" min="0" max="100" value="10"></label>
+      <label class="f">CT短縮（ターン）<input id="sim-ct" type="number" inputmode="numeric" min="0" value="0"></label>
+      <label class="f">回復効果（+%）<input id="sim-heal" type="number" inputmode="numeric" value="0"></label>
+      <label class="f">MP消費（%）<input id="sim-mpc" type="number" inputmode="numeric" min="10" value="100"></label>
+      <label class="f">回復スキルを使うHP（%未満）<input id="sim-healat" type="number" inputmode="numeric" min="0" max="100" value="80"></label>
+      <label class="f">犠牲スキルを使える最低HP（%）<input id="sim-minhp" type="number" inputmode="numeric" min="0" max="100" value="50"></label>
+      <label class="f">生命の薬を使うHP（%未満）<input id="sim-pothp" type="number" inputmode="numeric" min="1" max="99" value="40"></label>
+      <label class="f">魔力の薬を使うMP（%未満）<input id="sim-potmp" type="number" inputmode="numeric" min="1" max="99" value="20"></label>
+      <label class="f">魔力の薬の所持数<input id="sim-mpn" type="number" inputmode="numeric" min="0" value="5"></label>
+      <label class="f">生命の薬の所持数<input id="sim-hpn" type="number" inputmode="numeric" min="0" value="0"></label>
+    </div>
+    <details style="margin:10px 0 0"><summary>祝福（塔の中だけ有効）</summary><div class="in"><div class="chips" id="sim-bless"></div><p class="note" style="margin:4px 0 0">10階ごとに増える祝福は、選んだ階で計算します。</p></div></details>
+  </div>
+
+  <h2 id="sim-h">結果</h2>
+  <div id="sim-res"></div>
 </section>
 
 <section class="tab" id="tab-chars">
@@ -257,6 +301,186 @@ function buildTable() {
   $('#tbl').innerHTML = rows.join('');
 }
 
+
+/* ---------- 擬似戦闘（ゲームの playerAct / enemyAct / battleRound を、期待値で移植） ---------- */
+const SK = DATA.sk;
+function towerEffOf(ids, floor) {   // 20_state.js towerEff の移植
+  const r = { atkP: 0, defP: 0, hpP: 0, mpP: 0, dmgP: 0, takenP: 0, ctRed: 0, healP: 0, lifeSteal: 0, thorns: 0, bossDmg: 0, firstCrit: false, revive: false };
+  const tens = Math.floor(floor / 10);
+  for (const id of ids) { const b = T.bless.find(x => x.id === id); if (!b || !b.eff) continue; const e = b.eff;
+    r.atkP += (e.atkPct || 0) + (e.floorAtk10 || 0) * tens; r.defP += (e.defPct || 0) + (e.floorDef10 || 0) * tens; r.hpP += (e.hpPct || 0) + (e.floorHp10 || 0) * tens;
+    r.mpP += e.mpPct || 0; r.dmgP += (e.dmgPct || 0) + (e.floorDmg10 || 0) * tens; r.takenP += e.takenPct || 0; r.ctRed += e.ctRed || 0; r.healP += e.healPct || 0;
+    r.lifeSteal += e.lifeSteal || 0; r.thorns += e.thorns || 0; r.bossDmg += e.bossDmg || 0; if (e.firstCrit) r.firstCrit = true; if (e.reviveOnce) r.revive = true; }
+  return { atk: Math.max(0.2, 1 + r.atkP), def: Math.max(0.2, 1 + r.defP), hp: Math.max(0.2, 1 + r.hpP), mp: Math.max(0.2, 1 + r.mpP), dmg: Math.max(0.2, 1 + r.dmgP), taken: Math.max(0.2, 1 + r.takenP), ctRed: r.ctRed, heal: 1 + r.healP, lifeSteal: r.lifeSteal, thorns: r.thorns, bossDmg: r.bossDmg, firstCrit: r.firstCrit, revive: r.revive };
+}
+function simulate(c) {
+  // c: atk, def, maxHp, maxMp (祝福反映後), slots, enemy{hp,atk,def,boss}, crit, ctRed, heal(倍), dmg(倍), taken(倍), bossDmg, thorns, lifeSteal, firstCrit, revive, mpCost(倍),
+  //    healAt, minHp, potHpAt, potMpAt, potHp, potMp, hp0, mp0
+  const maxHp = c.maxHp, maxMp = c.maxMp, en = { hp: c.enemy.hp, maxHp: c.enemy.hp, atk: c.enemy.atk, def: c.enemy.def, boss: !!c.enemy.boss, first: true };
+  let hp = Math.max(1, Math.round(maxHp * c.hp0)), mp = Math.round(maxMp * c.mp0), potHp = c.potHp, potMp = c.potMp, usedHp = 0, usedMp = 0, reviveUsed = false;
+  const ct = {}, r = { guard: 0, defBuff: 0, defBuffMult: 1, berserk: 0, magicShield: 0, heroDef: 0, awaken: 0, advent: 0, warGod: 0, shura: 0, kishin: 0, barrier: 0, regenTurns: 0, regenPct: 0, frozen: 0, gen: null };
+  const slots = c.slots.filter(id => id && SK[id]);
+  const cost = s => (!s || !s.mp) ? 0 : Math.max(1, Math.round(s.mp * c.mpCost));
+  const canUse = id => mp >= cost(SK[id]) && !((ct[id] || 0) > 0);
+  const sacOk = id => { const s = SK[id]; return !(s && s.hpCost) || (hp / maxHp * 100 >= c.minHp * 1 && hp > Math.ceil(maxHp * s.hpCost)); };
+  const gb = kind => { const g = r.gen; if (!g || !(g.turns > 0)) return 1; if (kind === 'atk') return (g.atkMult || 1) * (g.allMult || 1) * (g.stackAtk ? 1 + g.stackAtk.per * (g.stk || 0) : 1); if (kind === 'def') return (g.defMult || 1) * (g.allMult || 1); return g.takenMult || 1; };
+  const genDefAdd = () => { const g = r.gen; return g && g.turns > 0 && g.defToAtk ? g.defToAtk * c.def * gb('def') : 0; };
+  const payHp = s => { if (!s || !s.hpCost) return; const co = Math.min(Math.ceil(maxHp * s.hpCost), Math.max(0, hp - 1)); if (co > 0) hp -= co; };
+  const setCt = (id, s) => { if (s.ct) ct[id] = Math.max(1, s.ct - c.ctRed); };
+  const log = []; let turns = 0;
+  const choose = () => {
+    for (const id of slots) if (canUse(id) && SK[id].type === 'heal' && hp / maxHp < c.healAt / 100) return id;
+    for (const id of slots) if (canUse(id) && sacOk(id) && SK[id].type === 'buff') return id;
+    for (const id of slots) if (canUse(id) && sacOk(id) && SK[id].type === 'atk') return id;
+    return 'attack';
+  };
+  const calc = (a, d) => Math.max(1, Math.round(a * 40 / (40 + Math.max(0, d))));
+  const MAXT = 3000; let result = 'draw';
+  for (turns = 1; turns <= MAXT; turns++) {
+    const ev = { t: turns, act: '', dealt: 0, taken: 0, note: '' };
+    // --- プレイヤー ---
+    for (const k of Object.keys(ct)) ct[k] = Math.max(0, ct[k] - 1);
+    if (potHp > 0 && hp < maxHp && hp / maxHp * 100 < c.potHpAt) { potHp--; usedHp++; hp = Math.min(maxHp, hp + Math.round(maxHp * 0.3)); ev.note += '生命の薬 '; }
+    if (potMp > 0 && mp < maxMp && mp / maxMp * 100 < c.potMpAt) { potMp--; usedMp++; mp = Math.min(maxMp, mp + Math.round(maxMp * 0.5)); ev.note += '魔力の薬 '; }
+    if (r.gen && r.gen.turns > 0 && r.gen.mpRegen) mp = Math.min(maxMp, mp + Math.ceil(maxMp * r.gen.mpRegen));
+    const id = choose(); const s = id === 'attack' ? null : SK[id]; ev.act = id === 'attack' ? '通常攻撃' : s.name;
+    if (s && s.type !== 'atk') {
+      mp -= cost(s); payHp(s); setCt(id, s);
+      if (s.type === 'heal') {
+        const h = Math.max(1, Math.round(maxHp * s.pct * c.heal)); hp = Math.min(maxHp, hp + h);
+        if (r.gen && r.gen.stackAtk && r.gen.stackAtk.on === 'heal' && r.gen.turns > 0) r.gen.stk = Math.min(r.gen.stackAtk.max, (r.gen.stk || 0) + 1);
+        if (s.mpFull) mp = maxMp;
+        if (s.defTurns) { r.defBuff = s.defTurns; r.defBuffMult = s.defMult || 1.5; }
+        if (s.regen) { r.regenTurns = s.regen; r.regenPct = s.regenPct || s.pct; }
+        if (s.barrier) r.barrier += s.barrier;
+      } else if (s.gen) { r.gen = Object.assign({}, s.gen); if (r.gen.stackAtk) r.gen.stk = 0; if (s.barrier) r.barrier = s.barrier; }
+      else if (id === 'guard') r.guard = s.turns; else if (id === 'magicshield') r.magicShield = s.turns; else if (id === 'berserk') r.berserk = s.turns; else if (id === 'warGod') r.warGod = s.turns;
+      else if (s.shura) r.shura = s.turns; else if (s.kishin) r.kishin = s.turns; else if (s.awaken) r.awaken = s.turns; else if (s.advent) r.advent = s.turns; else if (s.barrier) r.barrier = s.barrier;
+    } else {
+      const sk = s || { hits: 1, mult: 1 };
+      const mpR0 = Math.max(0, Math.min(1, mp / Math.max(1, maxMp)));
+      if (s) { mp -= cost(s); setCt(id, s); }
+      let mult = sk.mult;
+      if (sk.lowHp) mult = sk.lowHp.base + (sk.lowHp.max - sk.lowHp.base) * (1 - Math.max(0, Math.min(1, hp / maxHp)));
+      if (sk.stackMult) { const stk = r.gen && r.gen.stackAtk ? (r.gen.stk || 0) : 0; mult = sk.stackMult.base + sk.stackMult.per * stk; if (stk && r.gen) r.gen.stk = 0; }
+      if (sk.mpScale) mult = sk.mpScale.base + (sk.mpScale.max - sk.mpScale.base) * mpR0;
+      if (sk.opener) mult = en.hp >= en.maxHp * (sk.opener.thr || 0.9) ? sk.opener.full : sk.opener.other;
+      if (s) payHp(s);
+      const pa = (c.atk + genDefAdd()) * (r.warGod > 0 ? 1.8 : 1) * (r.berserk > 0 ? 3 : 1) * (r.shura > 0 ? 4 : 1) * (r.kishin > 0 ? 5 : 1) * (r.awaken > 0 ? 2.5 : 1) * (r.advent > 0 ? 3.5 : 1) * (sk.allMult || 1) * gb('atk');
+      if (r.warGod > 0) r.warGod--; if (r.awaken > 0) r.awaken--; if (r.advent > 0) r.advent--;
+      if (sk.allMult) r.heroDef = 1;
+      let dealt = 0; const bm = en.boss ? 1 + c.bossDmg : 1;
+      for (let i = 0; i < (sk.hits || 1); i++) {
+        if (en.hp <= 0) break;
+        const cf = (c.firstCrit && en.first) ? 1.5 : 1 + 0.5 * c.crit; en.first = false;
+        const d = Math.max(1, Math.round(pa * mult * cf * c.dmg * bm * 40 / (40 + Math.max(0, en.def)))); en.hp = Math.max(0, en.hp - d); dealt += d;
+        if (r.gen && r.gen.stackAtk && r.gen.stackAtk.on === 'hit' && !sk.stackMult && r.gen.turns > 0) r.gen.stk = Math.min(r.gen.stackAtk.max, (r.gen.stk || 0) + 1);
+      }
+      ev.dealt = dealt;
+      if (sk.freeze && en.hp > 0) r.frozen = typeof sk.freeze === 'number' ? sk.freeze : 1;
+      if (c.lifeSteal > 0 && dealt > 0) hp = Math.min(maxHp, hp + Math.max(1, Math.round(dealt * c.lifeSteal)));
+    }
+    if (en.hp <= 0) { result = 'win'; log.push(Object.assign(ev, { hp })); break; }
+    // --- 敵 ---
+    if (r.frozen > 0) { r.frozen--; ev.note += '凍結 '; }
+    else if (r.barrier > 0) { r.barrier--; ev.note += 'バリア '; }
+    else {
+      const def = c.def * (r.guard > 0 ? 2 : 1) * (r.defBuff > 0 ? (r.defBuffMult || 1.5) : 1) * (r.berserk > 0 ? 0.5 : 1) * (r.magicShield > 0 ? 1.5 : 1) * (r.heroDef > 0 ? 2 : 1) * (r.awaken > 0 ? 2.5 : 1) * (r.advent > 0 ? 3.5 : 1) * gb('def');
+      const dmg = Math.max(1, Math.round(calc(en.atk, def) * (r.shura > 0 ? 1.2 : 1) * (r.kishin > 0 ? 1.1 : 1) * gb('taken') * c.taken));
+      if (r.berserk > 0) r.berserk--; if (r.magicShield > 0) r.magicShield--; if (r.heroDef > 0) r.heroDef--; if (r.shura > 0) r.shura--; if (r.kishin > 0) r.kishin--;
+      if (r.gen && r.gen.turns > 0) { r.gen.turns--; if (r.gen.turns === 0) r.gen = null; }
+      if (r.defBuff > 0) r.defBuff--;
+      hp = Math.max(0, hp - dmg); ev.taken = dmg;
+      if (r.gen && r.gen.stackAtk && (r.gen.stackAtk.on || 'taken') === 'taken' && dmg > 0 && r.gen.turns > 0) r.gen.stk = Math.min(r.gen.stackAtk.max, (r.gen.stk || 0) + 1);
+      if (r.guard > 0) r.guard--;
+      if (c.thorns > 0 && en.hp > 0 && hp > 0) { const refl = Math.max(1, Math.round(c.def * c.thorns)); en.hp = Math.max(0, en.hp - refl); ev.note += `反射${fmt(refl)} `; }
+    }
+    if (en.hp <= 0) { result = 'win'; log.push(Object.assign(ev, { hp })); break; }
+    if (hp <= 0 && c.revive && !reviveUsed) { reviveUsed = true; hp = Math.max(1, Math.round(maxHp * 0.5)); ev.note += '不死鳥 '; }
+    if (hp <= 0) { result = 'lose'; log.push(Object.assign(ev, { hp })); break; }
+    if (r.regenTurns > 0) { r.regenTurns--; hp = Math.min(maxHp, hp + Math.max(1, Math.round(maxHp * (r.regenPct || 0.15)))); }
+    log.push(Object.assign(ev, { hp }));
+  }
+  return { result, turns: Math.min(turns, MAXT), hp, maxHp, usedHp, usedMp, enemyHp: en.hp, log };
+}
+function minHpPotions(c) {
+  const CAP = 400, base = Object.assign({}, c);
+  const t = n => simulate(Object.assign({}, base, { potHp: n }));
+  if (t(CAP).result !== 'win') return { n: null, never: true };
+  let lo = 0, hi = CAP; while (lo < hi) { const m = (lo + hi) >> 1; if (t(m).result === 'win') hi = m; else lo = m + 1; }
+  return { n: lo, never: false };
+}
+
+
+/* ---------- 戦闘タブの画面 ---------- */
+const simIds = ['mp', 'hp0', 'mp0', 'crit', 'ct', 'heal', 'mpc', 'healat', 'minhp', 'pothp', 'potmp', 'mpn', 'hpn'];
+let simBless = (store.get('bless', '') || '').split(',').filter(Boolean);
+function charSkillIds(cid) { const ids = []; for (const tr of DATA.trees[cid]) for (const m of tr.milestones) if (m.id && SK[m.id] && !ids.includes(m.id)) ids.push(m.id); return ids; }
+function defaultSlots(cid) {
+  const ids = charSkillIds(cid), by = t => ids.filter(i => SK[i].type === t);
+  const tot = i => (SK[i].mult || 0) * (SK[i].hits || 1);
+  const buff = by('buff').sort((a, b) => (SK[b].gen && SK[b].gen.atkMult || 0) - (SK[a].gen && SK[a].gen.atkMult || 0) || SK[a].mp - SK[b].mp)[0];
+  const atk = by('atk').sort((a, b) => tot(b) / SK[b].ct - tot(a) / SK[a].ct)[0];
+  const heal = by('heal')[0];
+  return [heal || atk, buff, atk].map(x => x || '');
+}
+function buildSim() {
+  const cs = $('#sim-char'); DATA.ids.forEach(id => { const o = document.createElement('option'); o.value = id; o.textContent = DATA.meta[id].name + '（' + DATA.meta[id].job + '）'; cs.appendChild(o); });
+  cs.value = store.get('simchar', DATA.ids[4]) || DATA.ids[4];
+  const fillSlots = (reset) => {
+    const cid = cs.value, ids = charSkillIds(cid), box = $('#sim-slots'), keep = reset ? null : (store.get('slots_' + cid, null) || '').split(',');
+    const def = defaultSlots(cid); box.innerHTML = '';
+    for (let i = 0; i < 3; i++) { const lab = document.createElement('label'); lab.className = 'f'; lab.textContent = '枠' + (i + 1);
+      const se = document.createElement('select'); se.id = 'sim-slot' + i; se.innerHTML = '<option value="">なし</option>' + ids.map(k => `<option value="${k}">${esc(SK[k].name)}（${{ atk: '攻', buff: '強', heal: '癒' }[SK[k].type] || ''}・MP${SK[k].mp}）</option>`).join('');
+      se.value = keep && keep.length === 3 ? (ids.includes(keep[i]) ? keep[i] : '') : def[i]; se.addEventListener('change', () => { store.set('slots_' + cid, [0, 1, 2].map(j => $('#sim-slot' + j).value).join(',')); simRender(); });
+      lab.appendChild(se); box.appendChild(lab); }
+  };
+  cs.addEventListener('change', () => { store.set('simchar', cs.value); fillSlots(false); simRender(); });
+  fillSlots(false);
+  const sf = $('#sim-floor'); sf.value = $('#in-floor').value;
+  sf.addEventListener('input', () => { $('#in-floor').value = sf.value; store.set('floor', sf.value); render(); simRender(); });
+  $('#in-floor').addEventListener('input', () => { sf.value = $('#in-floor').value; simRender(); });
+  for (const k of simIds) { const el = $('#sim-' + k), v = store.get('sim_' + k, null); if (v !== null) el.value = v; el.addEventListener('input', () => { store.set('sim_' + k, el.value); simRender(); }); }
+  $('#sim-enemy').addEventListener('change', simRender);
+  for (const k of ['atk', 'def', 'hp', 'dmg', 'taken', 'boss', 'skill']) { const el = $('#in-' + k); if (el) el.addEventListener('input', simRender); }
+  for (const k of ['thorns', 'boss']) $('#in-' + k).addEventListener('click', () => setTimeout(simRender, 0));
+  const cats = {}; T.bless.forEach(b => (cats[b.cat] = cats[b.cat] || []).push(b));
+  $('#sim-bless').innerHTML = Object.entries(cats).map(([c, arr]) => arr.map(b => `<button class="chip" data-b="${b.id}" aria-pressed="${simBless.includes(b.id)}" title="${esc(b.desc)}">${esc(b.name)}</button>`).join('')).join('');
+  $('#sim-bless').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; const id = b.dataset.b, on = !simBless.includes(id); simBless = on ? simBless.concat(id) : simBless.filter(x => x !== id); b.setAttribute('aria-pressed', on); store.set('bless', simBless.join(',')); simRender(); });
+}
+function simInput() {
+  const p = P(); const n = (id, d) => { const v = parseFloat($('#sim-' + id).value); return Number.isFinite(v) ? v : d; };
+  const f = parseInt($('#sim-floor').value, 10) || p.floor, e = enemiesAt(f), be = towerEffOf(simBless, f);
+  const sel = $('#sim-enemy');
+  const cur = sel.dataset.f; if (cur !== String(f)) { sel.dataset.f = f; const sorted = e.list.slice().sort((a, b) => b.atk - a.atk); sel.innerHTML = sorted.map((m, i) => `<option value="${i}">${esc(m.name)}（HP ${fmt(m.hp)}・攻撃 ${fmt(m.atk)}・防御 ${fmt(m.def)}）${i === 0 ? '　← 攻撃が最大' : ''}</option>`).join(''); sel._sorted = sorted; sel.value = 0; }
+  const enemy = Object.assign({ boss: e.kind === 'boss' }, (sel._sorted || e.list)[+sel.value] || e.list[0]);
+  const slots = [0, 1, 2].map(i => ($('#sim-slot' + i) || {}).value || '');
+  return { f, kind: e.kind, enemy, c: { atk: p.atk * be.atk, def: p.def * be.def, maxHp: Math.round(p.hp * be.hp), maxMp: Math.round(n('mp', 0) * be.mp), slots, enemy,
+    crit: Math.min(1, Math.max(0, n('crit', 10) / 100)), ctRed: n('ct', 0) + be.ctRed, heal: (1 + n('heal', 0) / 100) * be.heal, dmg: p.dmg * be.dmg, taken: p.taken * be.taken,
+    bossDmg: be.bossDmg + (p.bossDmg ? 0.5 : 0), thorns: be.thorns + (p.thorns ? 0.8 : 0), lifeSteal: be.lifeSteal, firstCrit: be.firstCrit, revive: be.revive, mpCost: n('mpc', 100) / 100,
+    healAt: n('healat', 80), minHp: n('minhp', 50), potHpAt: n('pothp', 40), potMpAt: n('potmp', 20), potHp: Math.max(0, Math.round(n('hpn', 0))), potMp: Math.max(0, Math.round(n('mpn', 0))), hp0: Math.min(1, Math.max(0.01, n('hp0', 100) / 100)), mp0: Math.min(1, Math.max(0, n('mp0', 100) / 100)) } };
+}
+function simRender() {
+  const p = P(), inp = simInput(), c = inp.c;
+  $('#sim-floor-out').textContent = inp.f + 'F'; $('#sim-stats').textContent = `攻 ${fmtFull(p.atk)} / 防 ${fmtFull(p.def)} / HP ${fmtFull(p.hp)}`;
+  const r = simulate(c), need = minHpPotions(c);
+  const cls = r.result === 'win' ? 'good' : r.result === 'lose' ? 'bad' : 'warn';
+  const head = r.result === 'win' ? '勝てる' : r.result === 'lose' ? '負ける' : '決着がつかない（3000ターンを超える）';
+  let needTxt;
+  if (need.never) needTxt = '<b class="bad">生命の薬をいくつ使っても勝てません</b>';
+  else if (need.n === 0) needTxt = '<b class="good">生命の薬なしで勝てます</b>';
+  else needTxt = `<b class="warn">生命の薬が ${need.n}個 あれば勝てます</b>`;
+  const rows = r.log.slice(0, 60).map(e => `<tr><td>${e.t}</td><td style="text-align:left">${esc(e.act)}${e.note ? ' <span class="note">' + esc(e.note) + '</span>' : ''}</td><td>${e.dealt ? fmtFull(e.dealt) : '-'}</td><td>${e.taken ? fmtFull(e.taken) : '-'}</td><td>${fmtFull(e.hp)}</td></tr>`).join('');
+  $('#sim-res').innerHTML = `<div class="card"><div class="tags"><span class="pill ${cls}">${head}</span></div>
+    ${stat('決着までのターン数', r.turns >= 3000 ? '3000以上' : r.turns + 'ターン')}
+    ${stat('終了時のHP', `${fmtFull(r.hp)} / ${fmtFull(r.maxHp)}`)}
+    ${stat('敵の残りHP', fmtFull(r.enemyHp), r.result === 'win' ? 'good' : '')}
+    ${stat('使った生命の薬 / 魔力の薬', `${r.usedHp}個 / ${r.usedMp}個`)}
+    <p style="margin:8px 0 2px">${needTxt}</p>
+    <p class="note" style="margin:0">魔力の薬は ${c.potMp}個 持っている前提です。薬は、設定したHP・MPの割合を下回ると、1ターンに1個ずつ自動で使います。</p></div>
+    <details><summary>ターンごとの経過（最初の60ターン）</summary><div class="in"><div class="tablewrap"><table><tr><th>T</th><th>行動</th><th>与ダメ</th><th>被ダメ</th><th>HP</th></tr>${rows}</table></div></div></details>`;
+}
+
 /* ---------- キャラ ---------- */
 function skillStat(s) {
   if (!s) return '';
@@ -325,6 +549,6 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
   document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + b.dataset.tab));
   store.set('tab', b.dataset.tab); window.scrollTo(0, 0);
 }));
-buildChars(); buildSpec(); buildTable(); render();
+buildChars(); buildSpec(); buildTable(); render(); buildSim(); simRender();
 const t0 = store.get('tab', 'calc'); const tb = document.querySelector(`nav button[data-tab="${t0}"]`); if (tb) tb.click();
 </script>
