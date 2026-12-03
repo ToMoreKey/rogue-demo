@@ -1319,7 +1319,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v305';
+const APP_VERSION = 'rogue-v306';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -2669,6 +2669,8 @@ const TOWER_CFG = {
   // 基礎倍率と指数成長率（1階ごとに growth 倍）
   basePow: 3.10,
   growth: 1.072,
+  growth2: 1.072,      // growth2From階より先の成長率（既定は growth と同じ）
+  growth2From: 100,
   // 獲得コイン計算: 到達階 + 10階ごとのボーナス（50階以降は2倍）
   coinsForFloor(floor) {
     if (floor <= 0) return 0;
@@ -6111,7 +6113,11 @@ function nextFloor() {
 
 const cellPow = run => run.d.pow[DIFFS.indexOf(run.df)];
 function scaleOf(run, floor) {
-  if (run.tower) return TOWER_CFG.basePow * Math.pow(TOWER_CFG.growth, Math.max(0, floor - 1));
+  if (run.tower) {
+    // 100階（growth2From）より先は growth2 で伸ばす。既定は growth と同じ（＝従来どおり）
+    const f = Math.max(0, floor - 1), from = (TOWER_CFG.growth2From || 100) - 1, g2 = TOWER_CFG.growth2 || TOWER_CFG.growth;
+    return TOWER_CFG.basePow * Math.pow(TOWER_CFG.growth, Math.min(f, from)) * Math.pow(g2, Math.max(0, f - from));
+  }
   if (run.daily) return run.daily.S0 * (1 + DAILY_CFG.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
   if (run.abyss) return run.abyss.dfA.pow * (1 + TUNE.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
   return cellPow(run) * (run.cycle ? CYCLE_CFG.rounds[run.cycle].mul : (G.cycleMul || 1)) * (1 + TUNE.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));

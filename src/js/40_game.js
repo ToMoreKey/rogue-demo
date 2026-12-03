@@ -241,7 +241,11 @@ function nextFloor() {
 
 const cellPow = run => run.d.pow[DIFFS.indexOf(run.df)];
 function scaleOf(run, floor) {
-  if (run.tower) return TOWER_CFG.basePow * Math.pow(TOWER_CFG.growth, Math.max(0, floor - 1));
+  if (run.tower) {
+    // 100階（growth2From）より先は growth2 で伸ばす。既定は growth と同じ（＝従来どおり）
+    const f = Math.max(0, floor - 1), from = (TOWER_CFG.growth2From || 100) - 1, g2 = TOWER_CFG.growth2 || TOWER_CFG.growth;
+    return TOWER_CFG.basePow * Math.pow(TOWER_CFG.growth, Math.min(f, from)) * Math.pow(g2, Math.max(0, f - from));
+  }
   if (run.daily) return run.daily.S0 * (1 + DAILY_CFG.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
   if (run.abyss) return run.abyss.dfA.pow * (1 + TUNE.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));
   return cellPow(run) * (run.cycle ? CYCLE_CFG.rounds[run.cycle].mul : (G.cycleMul || 1)) * (1 + TUNE.floorSpan * (floor - 1) / Math.max(1, run.floors - 1));

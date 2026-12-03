@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 import argparse, json, os
 
 BOT = r"""
-({seed, mode, blessMode, charId, route, slotMode, mults})=>{
+({seed, mode, blessMode, charId, route, slotMode, mults, potCap, growth2, growth2From, build})=>{
  const R=window.__rogue; R.SMITH_RULE.on=false; let s=seed; R.setRng(()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296});
  R.setHeadless(true); R.noTimer(true);
  const G=window.G; G.tutorial=null; G.opts.autoEquip=true; /* BOTは常に最強装備に切替える理想的プレイヤーとして動かす */ G._charSelectOpen=false; G.p=R.newPlayer();
@@ -218,10 +218,13 @@ BOT = r"""
 
  if(mode==='tower'){
    const p=G.p;
-   p.lv=126; p.sp=200; p.ending=true; p.gold=100000;
-   p.potions={hp:25,mp:25};
-   p.weapon=R.genItem(R.DIFFS[4],false,'weapon',8,8); p.weapon.rarity=3; p.weapon.roll=0.9; p.weapon.prop='flame'; p.weapon.props=['flame'];
-   p.armor=R.genItem(R.DIFFS[4],false,'armor',8,8); p.armor.rarity=3; p.armor.roll=0.9;
+   if(growth2) R.TOWER_CFG.growth2=growth2; if(growth2From) R.TOWER_CFG.growth2From=growth2From;
+   const hi=build==='enh';
+   p.lv=hi?132:126; p.sp=hi?320:200; p.ending=true; p.gold=100000;
+   const pc=(potCap===undefined||potCap===null)?25:potCap; p.potions={hp:pc,mp:pc};
+   p.weapon=R.genItem(R.DIFFS[4],false,'weapon',8,8); p.weapon.rarity=hi?4:3; p.weapon.roll=hi?1.0:0.9; p.weapon.prop='flame'; p.weapon.props=['flame'];
+   p.armor=R.genItem(R.DIFFS[4],false,'armor',8,8); p.armor.rarity=hi?4:3; p.armor.roll=hi?1.0:0.9;
+   if(hi){ const trees=R.getCharTrees?R.getCharTrees(p.skin):[]; for(let rr=0;rr<4;rr++) for(const t of trees){ if(!t.unlockWhen||t.unlockWhen(p)) R.ACTS.spAlloc({tree:t.id,amount:t.maxSp-(p.skillPts[t.id]||0)}); } for(const mm of R.MASTERY_LIST) for(let k=0;k<8;k++) R.ACTS.masteryUp({id:mm.id}); }
    spPlan(); p.hp=R.maxHp(p); p.mp=R.maxMp(p);
    const scoreBless=(b)=>{
      const e=b.eff||{}; let sc=0;
@@ -309,6 +312,10 @@ ap.add_argument('--char', choices=['stella', 'ruby', 'silia', 'chloe', 'dain', '
 ap.add_argument('--route', choices=['a', 'b', 'c'], default='a')
 ap.add_argument('--slots', choices=['heal', 'buff', 'barrier'], default='heal', help='1枠目: heal=回復優先(従来) / buff=ルートのバフ優先')
 ap.add_argument('--seeds', type=int, default=3, help='loop/tower/abyss のシード数（1..N）')
+ap.add_argument('--potcap', type=int, default=None, help='tower: 開始時の薬の数（既定25=従来BOT）')
+ap.add_argument('--growth2', type=float, default=None, help='tower: 100階以降の成長率')
+ap.add_argument('--from2', type=int, default=None, help='tower: growth2 を使い始める階（既定100）')
+ap.add_argument('--build', choices=['std','enh'], default='std', help='tower: 装備・SPの育成度')
 ap.add_argument('--mults', default='', help='cycle: 倍率をカンマ区切りで指定')
 ap.add_argument('html', nargs='?', default=os.path.join(os.path.dirname(__file__), '..', 'index.html'))
 args = ap.parse_args()
@@ -320,7 +327,7 @@ with sync_playwright() as p:
     pg.goto('file://' + HTML); pg.wait_for_timeout(400)
     seeds = (1,) if args.mode == 'linear' else tuple(range(1, args.seeds + 1))
     for seed in seeds:
-        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char, 'route': args.route, 'slotMode': args.slots, 'mults': [float(x) for x in args.mults.split(',') if x]})
+        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char, 'route': args.route, 'slotMode': args.slots, 'potCap': args.potcap, 'growth2': args.growth2, 'growth2From': args.from2, 'build': args.build, 'mults': [float(x) for x in args.mults.split(',') if x]})
         print(json.dumps(r, ensure_ascii=False))
     print(errs)
     b.close()

@@ -11,6 +11,8 @@ const TOWER_CFG = {
   // 基礎倍率と指数成長率（1階ごとに growth 倍）
   basePow: 3.10,
   growth: 1.072,
+  growth2: 1.072,      // growth2From階より先の成長率（既定は growth と同じ）
+  growth2From: 100,
   // 獲得コイン計算: 到達階 + 10階ごとのボーナス（50階以降は2倍）
   coinsForFloor(floor) {
     if (floor <= 0) return 0;
