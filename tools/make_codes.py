@@ -20,13 +20,14 @@ def make(secret, n):
     return out
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--count', type=int, default=30); ap.add_argument('--dev', action='store_true'); ap.add_argument('--secret-file')
+    ap.add_argument('--count', type=int, default=30); ap.add_argument('--dev', action='store_true'); ap.add_argument('--secret-file'); ap.add_argument('--out', help='CSVの出力先（Excelで文字化けしないBOM付きUTF-8。省略すると標準出力）')
     a = ap.parse_args()
     if a.dev: sec = DEV_SECRET
     elif a.secret_file: sec = open(os.path.expanduser(a.secret_file), encoding='utf-8').read().strip()
     else: sec = os.environ.get('UNLOCK_CODE_SECRET', '').strip()
     if not sec: sys.exit('秘密の文字列がありません（--secret-file か 環境変数 UNLOCK_CODE_SECRET、またはテスト用 --dev）')
     if not a.dev and len(sec) < 16: sys.exit('秘密の文字列は16文字以上にしてください（推測されにくい長いランダム文字列）')
-    print('番号,コード,送付先メモ')
-    for k, c in enumerate(make(sec, a.count), 1): print(f'{k},{c},')
+    lines = ['番号,コード,送付先メモ'] + [f'{k},{c},' for k, c in enumerate(make(sec, a.count), 1)]
+    if a.out: open(os.path.expanduser(a.out), 'w', encoding='utf-8-sig', newline='').write('\r\n'.join(lines) + '\r\n')
+    else: print('\n'.join(lines))
 if __name__ == '__main__': main()
