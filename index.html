@@ -1384,7 +1384,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v319';
+const APP_VERSION = 'rogue-v320';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -10040,7 +10040,7 @@ function routeCompareHtml(baseId) {
   }).join('');
   const pickedNote = picked ? `現在は「${esc(picked.name.split('：')[1] || picked.name)}」を選択中です。` : `${base.maxSp}SPまで進めたあと、どれか1つに振ると確定します。`;
   return `<h2 class="win" id="m-title">🧭 ルート比較：${esc(base.name)}</h2>
-    <p class="sub" style="margin:0">${esc(pickedNote)}別のルートに変えるには、ルートのリセット（${fmt(skillResetCost(p))}G）でSPを戻して選び直します。ここでは何も消費しません。</p>
+    <p class="sub" style="margin:0">${esc(pickedNote)}ルートのリセットはゴールドを消費して選び直します。ここでは何も消費しません。</p>
     <div class="rc-grid">${cards}</div>
     <div class="act" style="grid-template-columns:1fr"><button class="btn primary" data-act="closeRouteCompare">閉じる</button></div>`;
 }
