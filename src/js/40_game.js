@@ -456,6 +456,7 @@ function useSkillEffect(id) {
       if (g.stackAtk) parts.push(`${g.stackAtk.on === 'hit' ? (SK[id] && SK[id].arrow ? '矢が当たる' : '攻撃が当たる') : g.stackAtk.on === 'heal' ? '回復する' : '攻撃を受ける'}たび攻撃力+${Math.round(g.stackAtk.per * 100)}%（最大${g.stackAtk.max}回）`);
       if (g.mpRegen) parts.push(`毎ターンMPが最大の${Math.round(g.mpRegen * 100)}%回復`);
       if (g.critAdd) parts.push(`会心率+${Math.round(g.critAdd * 100)}%`);
+      if (g.counterDef) parts.push(`被弾のたび防御力の${Math.round(g.counterDef * 100)}%の反撃`);
       if (g.defToAtk) parts.push(`防御力の${Math.round(g.defToAtk * 100)}%を攻撃に加算`);
       addLog(`${s.name}！ ${parts.join('・')}になった！`, 'l-good');
       if (s.barrier) { run.barrier = s.barrier; addLog(`ダメージを${s.barrier}回無効化する。`, 'l-good'); }
@@ -515,7 +516,7 @@ function playerAct() {
     p.hp = Math.max(1, p.hp - loss);
     if (before - p.hp > 0) { addLog(`狂気の代償でHPが${before - p.hp}減った。`, 'l-dmg'); popDamage('player', `-${before - p.hp}`, 'bad'); }
   }
-  const pa = (playerAtk(p) + genDefAdd(run, p)) * (run.warGod > 0 ? 1.8 : 1) * (run.berserk > 0 ? 3 : 1) * (run.shura > 0 ? 4 : 1) * (run.kishin > 0 ? 5 : 1) * (run.awaken > 0 ? 2.5 : 1) * (run.advent > 0 ? 3.5 : 1) * (s.allMult || 1) * genBuffMult(run, 'atk');
+  const pa = (playerAtk(p) + genDefAdd(run, p) + (s.defAdd ? s.defAdd * playerDef(p) * genBuffMult(run, 'def') : 0)) * (run.warGod > 0 ? 1.8 : 1) * (run.berserk > 0 ? 3 : 1) * (run.shura > 0 ? 4 : 1) * (run.kishin > 0 ? 5 : 1) * (run.awaken > 0 ? 2.5 : 1) * (run.advent > 0 ? 3.5 : 1) * (s.allMult || 1) * genBuffMult(run, 'atk');
   const pb = masteryBonus(p);
   if (run.warGod > 0) run.warGod--;
   if (run.awaken > 0) run.awaken--;
@@ -586,6 +587,7 @@ function enemyAct() {
   if (run.heroDef > 0) run.heroDef--;
   if (run.shura > 0) run.shura--;
   if (run.kishin > 0) run.kishin--;
+  const genNow = run.gen && run.gen.turns > 0 ? run.gen : null;   // 反撃用（ターン消費の前に控える）
   if (run.gen && run.gen.turns > 0) { run.gen.turns--; if (run.gen.turns === 0) run.gen = null; }
   if (run.defBuff > 0) run.defBuff--;
   p.hp = Math.max(0, p.hp - dmg);
@@ -594,6 +596,10 @@ function enemyAct() {
   if (run.enemy && run.enemy.boss && dmg > 0) run.bossHitTaken = true;
   addLog(`${en.name}の${en.raged ? '終焉の一撃' : '攻撃'}！ ${dmg}ダメージを受けた。`, 'l-dmg');
   popDamage('player', String(dmg), 'bad'); hitFlash('player');
+  if (genNow && genNow.counterDef && dmg > 0 && p.hp > 0 && en.hp > 0) {   // 反撃（被弾のたび、防御×係数のダメージを返す。防御無視と同じくボスにも通る）
+    const cd = Math.max(1, Math.round(playerDef(p) * genNow.counterDef * genBuffMult(run, 'def') * (0.9 + rnd() * 0.2)));
+    en.hp = Math.max(0, en.hp - cd); popDamage('enemy', String(cd), 'dmg'); addLog(`反撃！ ${cd}ダメージを返した。`, 'l-good');
+  }
   if (run.guard > 0) { run.guard--; if (run.guard === 0) addLog('鉄壁の効果が切れた。', 'l-sys'); }
   if (hasProp(p.armor, 'thorns') && en.hp > 0 && p.hp > 0) {
     const ar = Math.max(1, Math.round(dmg * 0.15));

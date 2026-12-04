@@ -490,14 +490,14 @@ ROUTE_DEFS.dain = {
     c: { name: '不屈ルート', icon: '🔥', color: '#d8a04a', desc: '受けるほど強くなる、耐え抜いて返す道', ms: [[5, 'counterStance'], [10, 'steelSpirit'], [15, 'unyieldingHammer']] },
     d: { name: '砕甲ルート', icon: '⛏️', color: '#c98a4a', desc: '敵の防御を砕いて叩き込む道', ms: [[5, 'armorBreakStance'], [10, 'crushArmor'], [15, 'castleSmasher']] },
     e: { name: '鉄誓ルート', icon: '🔰', color: '#8fb0d8', desc: '鉄の誓いで固め、盾打ちと大槌で返す道', ms: [[5, 'ironPledge'], [10, 'shieldRipple'], [15, 'bastionBreaker']] },
-    f: { name: '再生ルート', icon: '💚', color: '#6fc08a', desc: '再生しながら殴り続ける、粘りの道', ms: [[5, 'vitalShield'], [10, 'regenCry'], [15, 'everlastingHammer']] } },
+    f: { name: '反撃ルート', icon: '⚔️', color: '#d0884a', desc: '受けるたび反撃し、防御を力に変える道', ms: [[5, 'counterShield'], [10, 'riposteFlurry'], [15, 'retaliationHammer']] } },
   warrior: { at: 10,
     a: { name: '不落ルート', icon: '🏯', color: '#6f8fa8', desc: '鉄壁の守りと再生で立ち続ける道', ms: [[5, 'titanGuard'], [10, 'bastion'], [15, 'unbreakable']] },
     b: { name: '殉教ルート', icon: '🩸', color: '#c9484a', desc: '血を捧げて超火力を得る道', ms: [[5, 'bloodArmor'], [12, 'martyrBlow'], [20, 'martyrGod']] },
     c: { name: '巨人ルート', icon: '🗿', color: '#b87a5a', desc: '防御を力に変え、受けるほど膨れ上がる道', ms: [[5, 'unyieldingWill'], [12, 'steelGiant'], [20, 'unyieldingGiant']] },
     d: { name: '破城ルート', icon: '🏰', color: '#b8683a', desc: '防御を貫く城壊しの一撃で決める道', ms: [[5, 'siegeStance'], [12, 'siegeHammer'], [20, 'skyCollapse']] },
     e: { name: '反転ルート', icon: '♻️', color: '#7a98c8', desc: '鋼の覚悟から、反転の連撃と絶対防壁へ', ms: [[5, 'steelResolve'], [12, 'reverseHammer'], [20, 'absoluteRampart']] },
-    f: { name: '不朽ルート', icon: '♾️', color: '#58b07a', desc: '不死の鼓動で立ち上がる、不朽の戦鬼の道', ms: [[5, 'undyingPulse'], [12, 'immortalWarlord'], [20, 'eternalGuardian']] } },
+    f: { name: '不壊ルート', icon: '🏯', color: '#8a9ab8', desc: '不壊の守りで反撃し続ける、守護巨神の道', ms: [[5, 'indestructibleVow'], [12, 'fortressRetort'], [20, 'eternalGuardian']] } },
 };
 ROUTE_DEFS.rio = {
   sword: { at: 15,
