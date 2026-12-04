@@ -491,7 +491,7 @@ const ROUTE_DEFS = {
   },
   chloe: {
     sword: { at: 15,
-      a: { name: '連撃ルート', icon: '🌀', color: '#e88b5a', desc: '手数と素早さで攻める道', ms: [[5, 'bladeDance'], [8, 'phantomSlash'], [11, 'swiftStance']] },
+      a: { name: '連撃ルート', icon: '🌀', color: '#e88b5a', desc: '手数と素早さで攻める道', ms: [[5, 'bladeDance'], [10, 'phantomSlash'], [15, 'swiftStance']] },
       b: { name: '暗殺ルート', icon: '🗡️', color: '#8a7ad8', desc: '急所を狙う一撃必殺の道', ms: [[5, 'shadowPierce'], [10, 'assassinate'], [15, 'nightFall']] },
       c: { name: '奇襲ルート', icon: '🌑', color: '#6a5ac0', desc: '先手を取って仕留める、短期決戦の道', ms: [[5, 'creepingShadow'], [10, 'sneakAttack'], [15, 'assassinFlash']] },
       d: { name: '会心連鎖ルート', icon: '⛓️', color: '#b898f0', desc: '会心を重ねて会心率を伸ばし、連撃で畳みかける道', ms: [[5, 'sharpenFocus'], [10, 'chainBlade'], [15, 'critStorm']] },

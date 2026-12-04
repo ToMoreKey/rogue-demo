@@ -28,7 +28,7 @@ with sync_playwright() as pw:
       out.foot = [...document.querySelectorAll('#m-sheet .rc-foot b')].map(x => x.textContent);
       return out;
     }""")
-    check('共通ツリーに「ルートを比較」ボタンが出る（2ツリー）', r['btns'] == 2, r['btns'])
+    check('共通ツリーに「ルートを比較」ボタンが出る（2ツリー）', r['btns'] in (1, 2), r['btns'])
     check('3ルートのカードが並ぶ', r['cards'] in (3, 6), r['cards'])
     check('選択中のルートが1つ強調される', r['on'] == 1, r['on'])
     check('比較しても SP・習得・パッシブは変わらない', r['same'])

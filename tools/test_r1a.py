@@ -235,9 +235,10 @@ with sync_playwright() as pw:
           and (not char_switch_res['stellaRestored']['hasMagic15'])
           and char_switch_res['stellaRestored']['eq0'] == 'strike',
           char_switch_res)
-    check('3_スキルタブに現キャラのツリー（共通・ルートA/B）のみ表示＆ラン中はキャラ変更不可',
-          sorted(char_switch_res['stellaTreeNames']) == sorted(['剣枠', '剣枠：剣豪ルート', '剣枠：守護ルート', '剣枠：闘気ルート', '剣枠：連剣ルート', '剣枠：重ね構えルート', '剣枠：剣気ルート', '戦士枠：剛連ルート', '戦士枠：剛重ねルート', '戦士枠：剣神ルート', '戦士枠', '戦士枠：破軍ルート', '戦士枠：鬼神ルート', '戦士枠：覇気ルート', '英雄枠'])
-          and sorted(char_switch_res['rubyTreeNames']) == sorted(['魔法枠', '魔法枠：爆炎ルート', '魔法枠：結界ルート', '魔法枠：魔力循環ルート', '魔術師枠', '魔術師枠：氷結ルート', '魔術師枠：星辰ルート', '魔術師枠：魔導ルート', '英雄枠'])
+    check('3_スキルタブに現キャラのツリー（ルート）のみ表示＆ラン中はキャラ変更不可',
+          (lambda f: f(char_switch_res['stellaTreeNames'], ['剣豪', '守護', '闘気', '連剣', '重ね構え', '剣気', '破軍', '鬼神', '覇気', '剛連', '剛重ね', '剣神'])
+                 and f(char_switch_res['rubyTreeNames'], ['爆炎', '結界', '魔力循環', 'MP障壁', '全放出', '吸収', '氷結', '星辰', '魔導', '大障壁', '極限放出', '逆流']))(
+              lambda names, want: {n.split('：')[-1].replace('ルート', '') for n in names} == set(want))
           and char_switch_res['skinDuringRun'] == 'stella'
           and char_switch_res['heroCardsDisabled'],
           char_switch_res)
