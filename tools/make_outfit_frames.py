@@ -126,7 +126,7 @@ def build(manifest, preview=None):
             mb = fy1 if (n == 'pinch' or n in own) else ref_bottom
             s_n = s
             if fx0 is not None:
-                lim = [188.0 / max(fx1 + 1 - fx0, 1), (idle_bottom + 1 - 2) / max(mb + 1 - fy0, 1)]
+                lim = [188.0 / max(fx1 + 1 - fx0, 1), (idle_bottom + 1 - 5) / max(mb + 1 - fy0, 1)]
                 s_n = min(s, *lim)
             sf = s_n
             size = int(round(1024 * sf))
