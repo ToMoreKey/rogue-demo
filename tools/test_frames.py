@@ -26,7 +26,7 @@ with sync_playwright() as pw:
         const f = document.createElement('div'); f.id = 'f-player'; box.parentNode.insertBefore(f, box); f.appendChild(box);
         R.playAttackMotion();
         setTimeout(() => { mo.disconnect(); o.seq = seen.join('|') === [px('w'), fr.atk, px('f'), fr.img].join('|'); o.seqRaw = seen.map(x => x.slice(-3));
-          G.p.gacha = { outfit: { ruby: 'swim' } }; o.outfit = R.extraFrame(sk, 'hit') === null;
+          G.p.gacha = { outfit: { ruby: 'paleo' } }; o.outfit = R.extraFrame(sk, 'hit') === null;
           done(o); }, 1500);
       }, 150); })""")
     check('絵が無いときは null・見た目は現行のまま', r['none'] and r['noneSame'], r)
