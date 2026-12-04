@@ -90,6 +90,8 @@ def build(manifest, preview=None):
         idle = np.asarray(load_idle(key))[:, :, 3] > 40
         ix0, ix1, iy0, iy1 = bbox(idle)
         idle_h, idle_bottom = iy1 - iy0 + 1, iy1
+        own = frames.get('_own', []) if isinstance(frames.get('_own'), list) else []
+        frames = {n: p for n, p in frames.items() if n in NAMES}
         data = {n: matte(p, key) for n, p in frames.items()}
         std = [bbox(m) for n, (_, m) in data.items() if n != 'pinch']
         hs = sorted(b[3] - b[2] + 1 for b in std)
@@ -103,7 +105,7 @@ def build(manifest, preview=None):
             rgb, fg = data[n]
             # 枠に収まらないコマは、まず横にずらし、それでも幅/高さが入らないときだけ、そのコマの倍率を下げる
             fx0, fx1, fy0, fy1 = bbox(fg)
-            mb = fy1 if n == 'pinch' else ref_bottom
+            mb = fy1 if (n == 'pinch' or n in own) else ref_bottom
             s_n = s
             if fx0 is not None:
                 lim = [188.0 / max(fx1 + 1 - fx0, 1), (idle_bottom + 1 - 2) / max(mb + 1 - fy0, 1)]
@@ -115,7 +117,7 @@ def build(manifest, preview=None):
             im = im.convert('RGBA'); im.putalpha(al)
             canvas = Image.new('RGBA', (192, 192), (0, 0, 0, 0))
             # 足元: pinch は自分の足元を idle の足元に（膝をついた姿勢が浮かないように）。ほかは中央値で揃える
-            my_bottom = bbox(fg)[3] if n == 'pinch' else ref_bottom
+            my_bottom = bbox(fg)[3] if (n == 'pinch' or n in own) else ref_bottom
             ox = int(round(96 - 512 * sf)); ox += max(0, 2 - int(round(ox + fx0 * sf))) - max(0, int(round(ox + (fx1 + 1) * sf)) - 190); oy = int(round(idle_bottom + 1 - (my_bottom + 1) * sf))
             canvas.alpha_composite(im, (ox, oy)) if (ox >= 0 and oy >= 0) else canvas.paste(im, (ox, oy), im)
             a = np.asarray(canvas)[:, :, 3]

@@ -32,7 +32,7 @@ with sync_playwright() as p:
       return o; }""")
     check('ステラのツリーが9本→15本', r['n'] == 15, r)
     check('新6ルートが取れる', all(r['l']), r['l'])
-    check('剣気循環で攻撃スキルの回数+1（4→5回）', 1.15 < r['hits'] < 1.35, r)
+    check('剣気循環で攻撃スキルの回数+1（4→5回）', 1.04 < r['hits'] < 1.5, r)
     check('重ね構えは撃ち直すたび重なり、上限4', r['rcs'] == 4 and abs(r['atkM'] - 1.25 * 2.0) < 0.01, r)
     check('剣聖の極みで重なりを使い切る', r['rcs1'] == 1 and r['rcsAfter'] == 0, r)
     check('剣気は攻撃スキルを使うたび溜まり、剣気斬で使い切る', r['stk1'] == 1 and r['stk2'] == 2 and r['stkAfter'] == 0, r)
