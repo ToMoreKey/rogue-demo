@@ -10115,13 +10115,26 @@ function renderSkillTrees(p) {
 
     if (g.routes.length) {
       const rn = g.routes.length;
-      const spread = tab === 'all' ? (rn === 3 ? [-42, 0, 42] : [-28, 28]) : (rn === 3 ? [-110, 0, 110] : [-72, 72]);
-      const lblY = splitY + (tab === 'all' ? 28 : 34);
-      const rY0 = splitY + (tab === 'all' ? 54 : 66);
+      const colsPerRow = rn <= 3 ? rn : 3;
+      const getSpread = (cnt) => tab === 'all'
+        ? (cnt === 3 ? [-40, 0, 40] : (cnt === 2 ? [-28, 28] : [0]))
+        : (cnt === 3 ? [-110, 0, 110] : (cnt === 2 ? [-72, 72] : [0]));
+      const lblDy = tab === 'all' ? 28 : 34;
+      const rYGap = tab === 'all' ? 54 : 66;
       const rDy = tab === 'all' ? 38 : 48;
+      const maxRouteMs = Math.max(...g.routes.map(rt => rt.milestones.length), 1);
+      const rowStride = (maxRouteMs - 1) * rDy + (tab === 'all' ? 76 : 94);
 
       g.routes.forEach((rt, ri) => {
-        const rx = cx + (spread[ri] ?? 0);
+        const tier = Math.floor(ri / colsPerRow);
+        const colInRow = ri % colsPerRow;
+        const rowCnt = Math.min(colsPerRow, rn - tier * colsPerRow);
+        const spread = getSpread(rowCnt);
+        const rx = cx + (spread[colInRow] ?? 0);
+        const baseY = splitY + tier * rowStride;
+        const lblY = baseY + lblDy;
+        const rY0 = baseY + rYGap;
+
         const rCur = pts[rt.id] || 0;
         const rOpen = rt.unlockWhen(p);
         const rExcl = isRouteExcl(rt);
