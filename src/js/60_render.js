@@ -1597,131 +1597,275 @@ function openRouteCompare(baseId) {
   $('#m-sheet').innerHTML = h; $('#modal').hidden = false; G.modalOpen = true;
 }
 
+function ngNodeIcon(ms) {
+  if (!ms || !ms.id || !SK[ms.id]) return '💡';
+  const sk = SK[ms.id], nm = sk.name || '', id = ms.id;
+  if (sk.type === 'heal') return '💚';
+  if (sk.type === 'buff') return /盾|壁|要塞|守り|結界|不滅|不動/.test(nm) ? '🛡️' : '✨';
+  if (/炎|火|ブレイズ|メテオ|バーン|爆/.test(nm)) return '🔥';
+  if (/雷|サンダー|電/.test(nm)) return '⚡';
+  if (/氷|ブリザード|零度|凍/.test(nm)) return '❄️';
+  if (/矢|射|弓|スナイプ|rain|Arrow|Shot|Volley/i.test(nm + id)) return '🏹';
+  if (/星|ノヴァ|流星|宇宙|終焉/.test(nm)) return '🌠';
+  if (/槌|砕|スマッシュ|クラッシュ/.test(nm)) return '🔨';
+  if (/闇|影|暗殺|奇襲/.test(nm)) return '🗡️';
+  return '⚔️';
+}
+
 function renderSkillTrees(p) {
   const pts = p.skillPts || {};
   const passives = p.passiveSkills || {};
-
-  const treeCard = (tree) => {
-    const cur = pts[tree.id] || 0;
-    const isUnlocked = tree.unlockWhen(p);
-    let cap = tree.maxSp;
-    if (tree.stage2When && !tree.stage2When(p)) cap = Math.min(cap, 10);
-    else if (tree.stage3When && !tree.stage3When(p)) cap = Math.min(cap, 20);
-    const isFull = cur >= cap;
-    const resetKey = 'resetTree_' + tree.id;
-    const resetArming = !!G[resetKey];
-
-    if (!isUnlocked) {
-      return `<div class="skill-tree locked-tree">
-        <div class="st-header">
-          <span class="st-icon">${tree.icon}</span>
-          <div class="st-info">
-            <span class="st-name">${tree.name}</span>
-            <span class="st-lock-note">🔒 ${esc(typeof tree.lockNote === 'function' ? tree.lockNote(p) : tree.desc)}</span>${tree.route ? `<span class="sub">${esc(tree.desc)}</span>` : ''}
-          </div>
-        </div>
-      </div>`;
-    }
-
-    // プログレスバー
-    const pct = Math.min(100, Math.round(cur / tree.maxSp * 100));
-    const spLeft = p.sp;
-
-    // マイルストーン表示（横ロードマップ＋選んだスキルの詳細）
-    const msN = tree.milestones.length;
-    const msState = ms => (cur >= ms.sp ? 'done' : 'lock');
-    const nextIdx = tree.milestones.findIndex(m => cur < m.sp);
-    const defIdx = nextIdx >= 0 ? nextIdx : msN - 1;
-    const selIdx = (G._stSel && Number.isInteger(G._stSel[tree.id]) && G._stSel[tree.id] >= 0 && G._stSel[tree.id] < msN) ? G._stSel[tree.id] : defIdx;
-    const typeOf = ms => ms.id && SK[ms.id] ? SK[ms.id].type : 'pas';
-    const TY = { atk: ['攻撃', '⚔️', 't-atk'], buff: ['強化', '🛡️', 't-buf'], heal: ['回復', '💚', 't-heal'], pas: ['パッシブ', '💡', 't-pas'] };
-    const reachedLast = tree.milestones.reduce((a, m, i) => (cur >= m.sp ? i : a), -1);
-    const nodes = tree.milestones.map((ms, i) => {
-      const ty = TY[typeOf(ms)] || TY.pas;
-      const cls = ['st-nd', msState(ms) === 'done' ? 'done' : '', i === nextIdx ? 'next' : '', i === selIdx ? 'sel' : ''].filter(Boolean).join(' ');
-      return `<div class="st-col"><button class="${cls}" data-act="stSel" data-tree="${tree.id}" data-i="${i}" aria-pressed="${i === selIdx}" aria-label="SP${ms.sp} ${esc(ms.name)}"><span>${msState(ms) === 'done' ? '✓' : ty[1]}</span></button><small class="st-sp${i === nextIdx ? ' nx' : ''}">SP${ms.sp}</small></div>`;
-    }).join('');
-    const road = `<div class="st-road" style="--n:${msN}"><i class="st-fill" style="width:${reachedLast < 0 ? 0 : Math.round(reachedLast * 1000 / msN) / 10}%"></i>${nodes}</div>`;
-    const dm = tree.milestones[selIdx], dty = TY[typeOf(dm)] || TY.pas, dSk = dm.id && SK[dm.id];
-    const dLearned = dm.id ? !!p.skills[dm.id] : (dm.passive ? !!passives[dm.passive] : false);
-    const dStat = cur >= dm.sp ? (dLearned ? '<span class="st-ok">✓ 習得済み</span>' : '<span class="st-ok">習得可能</span>')
-      : (dm.sp > cap ? '<span class="st-lk">🔒 上限の解放が必要</span>' : `<span class="st-goal">${selIdx === nextIdx ? '次の目標・' : ''}あと${dm.sp - cur}SP</span>`);
-    const msHtml = `${road}<div class="st-detail" style="--sel:${nextIdx === selIdx ? 'var(--accent)' : 'var(--tc)'}">
-      <div class="st-dn"><b>${esc(dm.name)}</b><span class="tag ${dty[2]}">${dty[0]}</span></div>
-      <div class="st-dd">${dm.desc}${dSk ? ` <small>MP${skillMpCost(p, dSk)} CT${dSk.ct}T</small>` : ''}</div>
-      <div class="st-dr">${dStat}${dSk ? `<button class="btn small st-pv" data-act="skillPreview" data-id="${dm.id}" aria-label="${esc(dm.name)}の効果を見る">▶ 効果を見る</button>` : ''}</div>
-    </div>`;
-
-    // SP割り振りボタン
-    const canAdd1 = !isFull && spLeft >= 1;
-    const canAdd5 = !isFull && spLeft >= 5 && cur + 5 <= cap;
-    const canAddAll = !isFull && spLeft >= 1;
-    const remaining = Math.min(spLeft, cap - cur);
-
-    const nextMs = tree.milestones.find(m => cur < m.sp);
-    let nextHtml = '';
-    if (nextMs && nextMs.sp <= cap) {
-      const base = playerPower(p), keep = pts[tree.id];
-      let dp = 0;
-      const o = { sk: p.skills, ps: p.passiveSkills, eq: p.equippedSkills.slice() };
-      try { pts[tree.id] = nextMs.sp; syncActiveCharState(p); dp = playerPower(p) - base; }
-      finally { pts[tree.id] = keep; p.skills = o.sk; p.passiveSkills = o.ps; for (let i = 0; i < 3; i++) p.equippedSkills[i] = o.eq[i]; }
-      nextHtml = `<div class="st-next">次の習得：<b>SP${nextMs.sp}</b>「${esc(nextMs.name)}」（あと${nextMs.sp - cur}SP）${dp > 0 ? `<span class="pw-up-chip">戦闘力 ▲+${fmt(dp)}</span>` : ''}</div>`;
-    } else if (nextMs) {
-      nextHtml = `<div class="st-next">次の習得：「${esc(nextMs.name)}」は上限の解放が必要です</div>`;
-    } else nextHtml = '<div class="st-next done">✔ このツリーは全て習得済み</div>';
-
-    return `<div class="skill-tree" style="--tc:${tree.color}">
-      <div class="st-header">
-        <span class="st-icon">${tree.icon}</span>
-        <div class="st-info">
-          <span class="st-name">${tree.name}</span>
-          <span class="st-desc">${tree.desc}${tree.stage2When && !tree.stage2When(p) ? `<br><span class="sub">🔒 ${tree.stage2Desc}</span>` : (tree.stage3When && !tree.stage3When(p) ? `<br><span class="sub">🔒 ${tree.stage3Desc}</span>` : '')}</span>
-        </div>
-        <div class="st-pts">${cur}<span>/${tree.maxSp}</span></div>
-      </div>
-      ${nextHtml}
-      ${msHtml}
-      <div class="st-actions">
-        ${getCharTrees(p.skin).some(t => t.base === tree.id && t.route) ? `<button class="btn small" data-act="routeCompare" data-tree="${tree.id}">🧭 ルートを比較</button>` : ''}
-        ${(G.tutorial && !G.tutorial.done && G.tutorial.step === 41 && tree.id === getCharTutorialTarget(p.skin).treeId) ? `<button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="${getCharTutorialTarget(p.skin).spReq}" data-tut="1">まとめて振る (+${getCharTutorialTarget(p.skin).spReq})</button>` : ''}
-        <button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="1" ${canAdd1 ? '' : 'disabled'}>+1 SP</button>
-        <button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="5" ${canAdd5 ? '' : 'disabled'}>+5 SP</button>
-        <button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="${remaining}" ${canAddAll && remaining > 1 ? '' : 'disabled'}>全て割り振る (+${remaining})</button>
-        ${cur > 0 ? `<button class="btn small danger" data-act="spAllocReset" data-tree="${tree.id}">${resetArming ? `⚠️ もう一度押すとリセット (${fmt(skillResetCost(p))}G)` : `リセット (${fmt(skillResetCost(p))}G)`}</button>` : ''}
-      </div>
-    </div>`;
-  };
-
   const charTrees = getCharTrees(p && p.skin);
   const cMeta = CHAR_CLASS_META[(p && p.skin) || 'ruby'] || CHAR_CLASS_META.stella;
-  const baseTrees = [charTrees[0]];
-  const evoTrees = charTrees.slice(1);
-  const unlockedEvo = evoTrees.filter(t => t.unlockWhen(p));
-  const lockedEvo = evoTrees.filter(t => !t.unlockWhen(p));
+  const skinObj = CHAR_SKINS.find(s => s.id === ((p && p.skin) || 'ruby')) || CHAR_SKINS[0];
+  const skinImg = skinObj ? skinFrames(skinObj).img : '';
 
-  const cc = p.chars[p.skin], nb = buildCount(p), maxB = BUILD_MAX;
-  const inRun = !!G.run;
+  const baseList = charTrees.filter(t => !t.route);
+  const groups = baseList.map(b => ({
+    base: b,
+    routes: charTrees.filter(t => t.base === b.id && t.route)
+  }));
+
+  const tab = (G._ngTab && (G._ngTab === 'all' || baseList.some(b => b.id === G._ngTab))) ? G._ngTab : 'all';
+  const showNames = typeof G._ngNames === 'boolean' ? G._ngNames : (tab !== 'all');
+  const treeCap = (tr) => {
+    let cap = tr.maxSp;
+    if (tr.stage2When && !tr.stage2When(p)) cap = Math.min(cap, 10);
+    else if (tr.stage3When && !tr.stage3When(p)) cap = Math.min(cap, 20);
+    return cap;
+  };
+  const isRouteExcl = (tr) => !!(tr.route && charTrees.some(o => o.base === tr.base && o.route && o.id !== tr.id && (pts[o.id] || 0) > 0));
+
+  // Build graph nodes & edges dynamically from charTrees
+  const W = 352;
+  const nodes = [];
+  const edges = [];
+  const labels = [];
+  const laneFooters = [];
+  const activeGroups = tab === 'all' ? groups : groups.filter(g => g.base.id === tab);
+  const colXs = tab === 'all' ? [62, 194, 308] : [176];
+  const rootPos = { x: W / 2, y: 30 };
+  let maxY = 120;
+
+  activeGroups.forEach((g, gi) => {
+    const cx = colXs[gi] ?? 176;
+    const b = g.base;
+    const bCur = pts[b.id] || 0;
+    const bOpen = b.unlockWhen(p);
+    const bCap = treeCap(b);
+    const y0 = 78;
+    const dy = tab === 'all' ? 36 : 48;
+    let prevId = 'root';
+    let bNextFound = false;
+
+    b.milestones.forEach((ms, mi) => {
+      const nid = `${b.id}:${mi}`;
+      const y = y0 + mi * dy;
+      const done = bCur >= ms.sp;
+      let state = 'lock';
+      if (done) state = 'done';
+      else if (bOpen && ms.sp <= bCap && !bNextFound) { state = 'next'; bNextFound = true; }
+      nodes.push({ nid, tree: b, ms, mi, x: cx, y, state, icon: ngNodeIcon(ms), big: ms.sp >= 15 || !ms.id });
+      edges.push({ from: prevId, to: nid, state });
+      prevId = nid;
+      if (y > maxY) maxY = y;
+    });
+
+    const splitY = y0 + Math.max(0, b.milestones.length - 1) * dy;
+    const splitId = b.milestones.length ? `${b.id}:${b.milestones.length - 1}` : 'root';
+
+    if (g.routes.length) {
+      const rn = g.routes.length;
+      const spread = tab === 'all' ? (rn === 3 ? [-42, 0, 42] : [-28, 28]) : (rn === 3 ? [-110, 0, 110] : [-72, 72]);
+      const lblY = splitY + (tab === 'all' ? 28 : 34);
+      const rY0 = splitY + (tab === 'all' ? 54 : 66);
+      const rDy = tab === 'all' ? 38 : 48;
+
+      g.routes.forEach((rt, ri) => {
+        const rx = cx + (spread[ri] ?? 0);
+        const rCur = pts[rt.id] || 0;
+        const rOpen = rt.unlockWhen(p);
+        const rExcl = isRouteExcl(rt);
+        const rCap = treeCap(rt);
+        const shortName = rt.name.replace(/^[^：]+：/, '').replace(/ルート$/, '');
+        const lState = rCur > 0 ? 'on' : (rExcl ? 'off' : (rOpen ? 'pick' : 'lock'));
+        labels.push({ x: rx, y: lblY, text: shortName, state: lState, fullName: rt.name });
+
+        let rPrev = splitId;
+        let rNextFound = false;
+        rt.milestones.forEach((ms, mi) => {
+          const nid = `${rt.id}:${mi}`;
+          const y = rY0 + mi * rDy;
+          const done = rCur >= ms.sp;
+          let state = 'lock';
+          if (done) state = 'done';
+          else if (rExcl) state = 'excl';
+          else if (rOpen && ms.sp <= rCap && !rNextFound) { state = 'next'; rNextFound = true; }
+          nodes.push({ nid, tree: rt, ms, mi, x: rx, y, state, icon: ngNodeIcon(ms), big: mi === rt.milestones.length - 1 });
+          edges.push({ from: rPrev, to: nid, state });
+          rPrev = nid;
+          if (y > maxY) maxY = y;
+        });
+      });
+    }
+
+    const totalCur = g.routes.length ? treeTotal(p, p.skin, b.id) : bCur;
+    const activeRt = g.routes.find(rt => (pts[rt.id] || 0) > 0);
+    const subTxt = !bOpen ? '条件未達' : (activeRt ? `${activeRt.name.replace(/^[^：]+：/, '')} ${totalCur}/30` : `${totalCur}/30 SP`);
+    laneFooters.push({ x: cx, icon: b.icon, name: b.name, sub: subTxt, open: bOpen });
+  });
+
+  const canvasH = maxY + (tab === 'all' ? 54 : 36);
+  const posOf = id => id === 'root' ? rootPos : (nodes.find(n => n.nid === id) || rootPos);
+
+  // Determine selected node
+  const tutOn = !!(G.tutorial && !G.tutorial.done && G.tutorial.step === 41);
+  const tutTgt = tutOn ? getCharTutorialTarget(p.skin) : null;
+  let selNode = null;
+  if (G._ngSel) selNode = nodes.find(n => n.tree.id === G._ngSel.tree && n.mi === G._ngSel.i) || null;
+  if (!selNode && tutTgt) selNode = nodes.find(n => n.tree.id === tutTgt.treeId && n.ms.id === tutTgt.skillId) || null;
+  if (!selNode) selNode = nodes.find(n => n.state === 'next') || nodes[0];
+
+  const edgeColor = st => st === 'done' ? '#d9f036' : (st === 'next' ? '#78b7ff' : (st === 'excl' ? '#543d44' : '#465066'));
+  const svgPaths = edges.map(e => {
+    const p1 = posOf(e.from), p2 = posOf(e.to);
+    const dash = e.state === 'next' ? ' stroke-dasharray="4 3"' : '';
+    const w = e.state === 'done' ? 2.6 : (e.state === 'next' ? 2.1 : 1.5);
+    return `<path d="M${p1.x},${p1.y} L${p2.x},${p2.y}" stroke="${edgeColor(e.state)}" stroke-width="${w}" fill="none"${dash}/>`;
+  }).join('');
+
+  const nodeHtml = nodes.map(n => {
+    const isSel = selNode && selNode.nid === n.nid;
+    const sz = tab === 'all' ? (n.big ? 'xs' : 'xxs') : (n.big ? 'lg' : 'sm');
+    const cls = ['ng-nd', sz, n.state, isSel ? 'sel' : ''].filter(Boolean).join(' ');
+    const lx = (n.x / W * 100).toFixed(2);
+    const lbl = showNames ? `<span class="ng-nl">${esc(n.ms.name)}<small>(${n.ms.sp})</small></span>` : '';
+    return `<button class="${cls}" style="left:${lx}%;top:${n.y}px" data-act="stSel" data-tree="${n.tree.id}" data-i="${n.mi}" aria-label="${esc(n.tree.name)} SP${n.ms.sp} ${esc(n.ms.name)}"><span>${n.icon}</span>${lbl}</button>`;
+  }).join('');
+
+  const lblHtml = labels.map(l => `<span class="ng-rtag ${l.state}" style="left:${(l.x / W * 100).toFixed(2)}%;top:${l.y}px">${esc(l.text)}</span>`).join('');
+  const footerHtml = tab === 'all' ? laneFooters.map((lf, idx) => `<div class="ng-lf" style="left:${(colXs[idx] / W * 100).toFixed(2)}%"><b>${lf.icon} ${esc(lf.name)}</b><small>${esc(lf.sub)}</small></div>`).join('') : '';
+
+  // Top mode tabs
+  const modeTabs = `<div class="ng-tabs" role="tablist">
+    <button class="ng-tab${tab === 'all' ? ' on' : ''}" data-act="ngTab" data-tab="all">🌐 全体</button>
+    ${groups.map(g => {
+      const b = g.base, cur = g.routes.length ? treeTotal(p, p.skin, b.id) : (pts[b.id] || 0);
+      const open = b.unlockWhen(p);
+      return `<button class="ng-tab${tab === b.id ? ' on' : ''}" data-act="ngTab" data-tab="${b.id}">${b.icon} ${esc(b.name.replace(/枠$/, ''))} ${open ? cur : '🔒'}</button>`;
+    }).join('')}
+  </div>`;
+
+  // Detail card for selected node
+  let detailHtml = '';
+  if (selNode) {
+    const tr = selNode.tree, dm = selNode.ms, cur = pts[tr.id] || 0, cap = treeCap(tr);
+    const open = tr.unlockWhen(p), excl = isRouteExcl(tr);
+    const dSk = dm.id && SK[dm.id];
+    const TY = { atk: ['攻撃', 't-atk'], buff: ['強化', 't-buf'], heal: ['回復', 't-heal'], pas: ['パッシブ', 't-pas'] };
+    const dty = TY[dSk ? dSk.type : 'pas'] || TY.pas;
+    const dLearned = dm.id ? !!p.skills[dm.id] : (dm.passive ? !!passives[dm.passive] : false);
+    const need = Math.max(0, dm.sp - cur);
+
+    // Combat power delta preview (without mutating saved state)
+    let dpHtml = '';
+    if (open && !excl && cur < dm.sp && dm.sp <= cap) {
+      const basePw = playerPower(p), keep = pts[tr.id];
+      const o = { sk: p.skills, ps: p.passiveSkills, eq: p.equippedSkills.slice() };
+      try { pts[tr.id] = dm.sp; syncActiveCharState(p); const dp = playerPower(p) - basePw; if (dp > 0) dpHtml = `<span class="pw-up-chip">戦闘力 ▲+${fmt(dp)}</span>`; }
+      finally { pts[tr.id] = keep; p.skills = o.sk; p.passiveSkills = o.ps; for (let i = 0; i < 3; i++) p.equippedSkills[i] = o.eq[i]; }
+    }
+
+    let statusHtml = '';
+    if (dLearned || cur >= dm.sp) {
+      statusHtml = '<span class="st-ok">✓ 習得済み</span>';
+    } else if (!open) {
+      const lkMsg = typeof tr.lockNote === 'function' ? tr.lockNote(p) : tr.desc;
+      statusHtml = `<span class="st-lock-note">🔒 ${esc(lkMsg)}</span>`;
+    } else if (dm.sp > cap) {
+      const stgMsg = (cap === 10 && tr.stage2Desc) || (cap === 20 && tr.stage3Desc) || '上限の解放が必要';
+      statusHtml = `<span class="st-lock-note">🔒 ${esc(stgMsg)}</span>`;
+    } else {
+      statusHtml = `<span class="st-goal">あと ${need} SP（${cur}/${dm.sp}）</span>`;
+    }
+
+    const can1 = open && !excl && cur < cap && p.sp >= 1;
+    const canNeed = open && !excl && need > 0 && dm.sp <= cap && p.sp >= need;
+    const isTutBtn = tutOn && tutTgt && tr.id === tutTgt.treeId;
+    const eqIdx = dm.id ? (p.equippedSkills || []).indexOf(dm.id) : -1;
+    const eqBtns = (dLearned && dSk) ? `<div class="ng-eq">セット: ${[0, 1, 2].map(s => `<button class="btn small${eqIdx === s ? ' on' : ''}" data-act="equipSkill" data-id="${dm.id}" data-slot="${s}">S${s + 1}</button>`).join('')}</div>` : '';
+
+    detailHtml = `<div class="st-detail ng-detail">
+      <div class="ng-dh">
+        <div class="ng-dt"><span class="ng-di">${selNode.icon}</span><b>${esc(dm.name)}</b><span class="tag ${dty[1]}">${dty[0]}</span></div>
+        <span class="st-name ng-trname">${esc(tr.name)}</span>
+      </div>
+      <div class="st-next">${dLearned ? '✓ 習得済み' : `次の習得：<b>SP${dm.sp}</b>「${esc(dm.name)}」`} ${dpHtml}</div>
+      <div class="st-dd">${esc(dm.desc)}${dSk ? ` <small>MP${skillMpCost(p, dSk)} / CT${dSk.ct}T</small>` : ''}</div>
+      <div class="ng-ds">${statusHtml}${dSk ? `<button class="btn small st-pv" data-act="skillPreview" data-id="${dm.id}" aria-label="${esc(dm.name)}の効果を見る">▶ 効果を見る</button>` : ''}</div>
+      <div class="ng-da">
+        <button class="btn small" data-act="spAlloc" data-tree="${tr.id}" data-amount="1" ${can1 ? '' : 'disabled'}>+1 SP</button>
+        ${need > 1 ? `<button class="btn small primary" data-act="spAlloc" data-tree="${tr.id}" data-amount="${need}" ${canNeed ? '' : 'disabled'}${isTutBtn ? ' data-tut="1"' : ''}>習得まで振る (+${need})</button>` : (isTutBtn ? `<button class="btn small primary" data-act="spAlloc" data-tree="${tr.id}" data-amount="${tutTgt.spReq}" data-tut="1">まとめて振る (+${tutTgt.spReq})</button>` : '')}
+        ${groups.some(g => g.base.id === (tr.base || tr.id) && g.routes.length) ? `<button class="btn small" data-act="routeCompare" data-tree="${tr.base || tr.id}">🧭 比較</button>` : ''}
+      </div>
+      ${eqBtns}
+    </div>`;
+  }
+
+  // Build switcher & reset drawer
+  const cc = p.chars[p.skin], nb = buildCount(p), maxB = BUILD_MAX, inRun = !!G.run;
   const buildTabs = Array.from({ length: maxB }, (_, i) => {
     if (i >= nb) return `<button class="bd-tab locked" disabled>🔒<small>未購入</small></button>`;
     const on = i === cc.activeBuild;
     return `<button class="bd-tab${on ? ' on' : ''}" aria-pressed="${on}" data-act="switchBuild" data-i="${i}" ${on || inRun ? 'disabled' : ''}>${esc(cc.builds[i].name)}<small>SP ${spentSp(cc.builds[i].skillPts)}使用</small></button>`;
   }).join('');
-  const ai = allResetInfo(p), arm = !!G.resetAllArm;
   const buildPanel = `<div class="bd-wrap">
     <div class="bd-tabs" role="group" aria-label="ビルド">${buildTabs}</div>
     <div class="bd-edit"><input id="build-name" maxlength="8" value="${esc(cc.builds[cc.activeBuild].name)}" aria-label="ビルド名"><button class="btn small" data-act="renameBuild">名前変更</button></div>
-    <p class="sub" style="margin:4px 0 0">${nb < maxB ? 'ビルド枠はショップの「ビルドの書」で増やせます。' : ''}ビルドの切り替えは街でのみ可能で無料です。SPは全ビルド共通のプールを使い、切り替え時に差分が増減します。${inRun ? '<b>（攻略中は切り替え不可）</b>' : ''}</p>
-    <button class="btn small danger" style="margin-top:8px" data-act="resetAllTrees" ${ai.trees ? '' : 'disabled'}>${arm ? `⚠️ もう一度押すと全ツリーをリセット（${fmt(ai.cost)}G／SP+${ai.sp}）` : `全ツリーをリセット（${fmt(ai.cost)}G／SP+${ai.sp}）`}</button>
+    <p class="sub" style="margin:4px 0 0">${nb < maxB ? 'ビルド枠はショップの「ビルドの書」で増やせます。' : ''}ビルドの切り替えは街でのみ可能で無料です。SPは全ビルド共通プールを使用。${inRun ? '<b>（攻略中は切り替え不可）</b>' : ''}</p>
   </div>`;
+
+  const selTree = selNode ? selNode.tree : charTrees[0];
+  const selCur = pts[selTree.id] || 0;
+  const ai = allResetInfo(p), armAll = !!G.resetAllArm, armOne = !!G['resetTree_' + selTree.id];
+  const resetDrawer = G._ngResetOpen ? `<div class="ng-rbox">
+    <div class="ng-rrow">
+      ${selCur > 0 ? `<button class="btn small danger" data-act="spAllocReset" data-tree="${selTree.id}">${armOne ? `⚠️ もう一度押すと「${esc(selTree.name)}」リセット (${fmt(skillResetCost(p))}G)` : `「${esc(selTree.name)}」のみリセット (${fmt(skillResetCost(p))}G)`}</button>` : `<span class="sub">選択中の枠に振られたSPはありません</span>`}
+      <button class="btn small danger" data-act="resetAllTrees" ${ai.trees ? '' : 'disabled'}>${armAll ? `⚠️ もう一度押すと全初期化（${fmt(ai.cost)}G／SP+${ai.sp}）` : `全スキルを初期化（${fmt(ai.cost)}G／SP+${ai.sp}）`}</button>
+    </div>
+  </div>` : '';
+
+  // Route metadata summary for accessibility & route comparison
+  const routeNoteHtml = charTrees.filter(t => t.route).map(rt => {
+    const excl = isRouteExcl(rt);
+    return `<span class="st-name" style="display:none">${esc(rt.name)}</span>${excl ? '<span class="st-lock-note" style="display:none">別のルートを選んでいるため、このルートは取れません</span>' : ''}`;
+  }).join('');
+
   return `<div class="panel" id="skill-trees-panel">
     <h2>スキル枠（${esc(cMeta.name)}・${esc(cMeta.job)}）</h2>
     ${buildPanel}
-    <p class="sub">SP（全キャラ共通プール）を現在のキャラの枠に割り振ると自動でスキルを習得します。<br>各ツリーは途中から<b>2〜3つのルートに分かれ、1つしか進められません</b>（リセットで選び直せます）。<br>残りSP: <b style="color:var(--accent)">${p.sp}</b></p>
-    ${IS_DEV_BUILD ? '<p style="margin:4px 0"><button class="btn small" data-act="debugSp">テスト用：SPを+100</button></p>' : ''}
-    <div class="st-grid">${baseTrees.map(treeCard).join('')}</div>
-    ${unlockedEvo.length ? `<div style="margin-top:12px"><p class="sub" style="margin:0 0 8px">── 進化枠（解放済み）──</p><div class="st-grid">${unlockedEvo.map(treeCard).join('')}</div></div>` : ''}
-    ${lockedEvo.length ? `<div style="margin-top:12px"><p class="sub" style="margin:0 0 8px">── 進化枠（未解放）──</p><div class="st-grid locked-trees">${lockedEvo.map(treeCard).join('')}</div></div>` : ''}
+    <div class="ng-bar">
+      <div class="ng-sp">▲ 残りSP: <b>${p.sp}</b></div>
+      <div class="ng-ctrls">
+        ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugSp">SP+100</button>' : ''}
+        <button class="btn small${showNames ? ' on' : ''}" data-act="ngNames">名前表示</button>
+        <button class="btn small${G._ngResetOpen ? ' on' : ''}" data-act="ngResetToggle">リセット</button>
+      </div>
+    </div>
+    ${resetDrawer}
+    ${modeTabs}
+    <div class="ng-canvas${tab === 'all' ? ' all' : ' focus'}">
+      <div class="ng-scroll" style="height:${canvasH}px">
+        ${tab === 'all' ? '<div class="ng-lanes"><div></div><div></div><div></div></div>' : ''}
+        <svg class="ng-svg" viewBox="0 0 ${W} ${canvasH}" preserveAspectRatio="none">${svgPaths}</svg>
+        <div class="ng-crest" style="left:50%;top:${rootPos.y}px">${skinImg ? `<img src="${skinImg}" alt="${esc(cMeta.name)}">` : cMeta.name}</div>
+        ${lblHtml}
+        ${nodeHtml}
+        ${footerHtml}
+      </div>
+    </div>
+    ${detailHtml}
+    <p class="sub" style="margin:6px 0 0;font-size:10px">各ツリーは途中から<b>2〜3つのルートに分かれ、1つしか進められません</b>（リセットで選び直せます）。${routeNoteHtml}</p>
   </div>`;
 }
 

@@ -174,10 +174,13 @@ const ACTS = {
   learn(d) {
     // 旧互換: data-act="learn" は廃止、spAlloc経由に統合
   },
-  stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; renderAll(); },
+  stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; G._ngSel = { tree: d.tree, i }; renderAll(); },
+  ngTab(d) { G._ngTab = (d && d.tab) || 'all'; G._ngSel = null; G._ngResetOpen = false; renderStatus(); },
+  ngNames() { const cur = typeof G._ngNames === 'boolean' ? G._ngNames : (G._ngTab && G._ngTab !== 'all'); G._ngNames = !cur; renderStatus(); },
+  ngResetToggle() { G._ngResetOpen = !G._ngResetOpen; renderStatus(); },
   spAlloc(d) {
     if (G._stSel && d) delete G._stSel[d.tree];
-    // d.tree: ツリーID, d.amount: 割り振るSP数
+    G._ngSel = null;
     const p = G.p;
     const trees = getCharTrees(p && p.skin);
     const tree = trees.find(t => t.id === d.tree) || SKILL_TREES.find(t => t.id === d.tree);
@@ -224,6 +227,7 @@ const ACTS = {
   },
   spAllocReset(d) {
     if (G._stSel && d) delete G._stSel[d.tree];
+    G._ngSel = null;
     // ツリーリセット（確認フラグ）
     const p = G.p;
     const key = 'resetTree_' + d.tree;
