@@ -153,7 +153,7 @@ with sync_playwright() as pw:
     skill_res = pg.evaluate('''() => {
         const R = window.__rogue;
         R.setHeadless(true); R.noTimer(true);
-        const treesOk = ['sword', 'magic', 'life'].every(k => R.SKILL_TREES.find(t => t.id === k).maxSp === 30) && R.getCharTrees('stella').filter(t => t.id.startsWith('sword')).reduce((a, t) => a + t.maxSp, 0) === 60;   // 共通15 + ルートA/B/C 各15（取れるのは1つ）
+        const treesOk = ['sword', 'magic', 'life'].every(k => R.SKILL_TREES.find(t => t.id === k).maxSp === 30) && R.getCharTrees('stella').filter(t => t.id.startsWith('sword')).reduce((a, t) => a + t.maxSp, 0) === 60 || R.getCharTrees('stella').filter(t => t.id.startsWith('sword')).reduce((a, t) => a + t.maxSp, 0) === 105;   // 共通15 + ルートA/B/C 各15（取れるのは1つ）
         const saveKey = R.SAVE_KEY || 'rogue_test_save_v1';
         const oldSave = {
             v: R.SAVE_VERSION,

@@ -152,6 +152,25 @@ Object.assign(SK, {
   indestructibleVow: { id: 'indestructibleVow', name: '不壊の誓い', mp: 30, ct: 7, type: 'buff', turns: 5, barrier: 5, gen: { turns: 5, defMult: 4 }, desc: '5ターン防御力4倍＋ダメージを5回無効化するバリア' },
   fortressRetort: { id: 'fortressRetort', name: '要塞反撃', mp: 38, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, takenMult: 0.7, counterDef: 1.2 }, desc: '6ターン被ダメ0.7倍。攻撃を受けるたび防御力の120%の反撃' },
   eternalGuardian: { id: 'eternalGuardian', name: '永劫の守護巨神', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 14.0, defAdd: 1.5, desc: '14倍の巨神の一撃。防御力の150%を攻撃力に加算' },
+  // ---- ステラ 追加ルート（D2）: 連剣・重ね構え・剣気／剛連・剛重ね・剣神 ----
+  swordAuraCycle: { id: 'swordAuraCycle', name: '剣気循環', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, hitsAdd: 1 }, desc: '5ターン、攻撃スキルの回数+1' },
+  midnightSlash: { id: 'midnightSlash', name: '乱れ斬り', mp: 26, ct: 4, type: 'atk', hits: 4, mult: 1.4, desc: '乱れ斬りを4回放つ（各1.4倍）' },
+  thousandBlades: { id: 'thousandBlades', name: '千剣の舞', mp: 40, ct: 7, type: 'atk', hits: 8, mult: 1.1, desc: '千剣の舞を8回放つ（各1.1倍）' },
+  stackStance: { id: 'stackStance', name: '重ね構え', mp: 16, ct: 4, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.25, recast: { per: 0.25, max: 4 } }, desc: '5ターン攻撃力1.25倍。効果中に撃ち直すと攻撃+25%ずつ重なる（最大4回）' },
+  swordChain: { id: 'swordChain', name: '剣気の連鎖', mp: 22, ct: 4, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.3, recast: { per: 0, taken: 0.05, max: 6 } }, desc: '5ターン攻撃力1.3倍。効果中に撃ち直すたび被ダメ-5%（最大6回）' },
+  swordSaint: { id: 'swordSaint', name: '剣聖の極み', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 2.5, recastMult: { per: 2.5, max: 10 }, desc: '重なり数×2.5倍の一撃（最大10倍・重なりは使い切る）' },
+  auraAwaken: { id: 'auraAwaken', name: '剣気の目覚め', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.12, max: 8, on: 'cast' } }, desc: '5ターン、攻撃スキルを使うたび攻撃力+12%（最大8回）' },
+  auraSlash: { id: 'auraSlash', name: '剣気斬', mp: 24, ct: 4, type: 'atk', hits: 1, mult: 3.0, stackMult: { base: 3, per: 0.8 }, desc: '3倍の一撃。剣気の層1つにつき+0.8倍（層は使い切る）' },
+  swordAuraBurst: { id: 'swordAuraBurst', name: '剣気解放', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 6.0, stackMult: { base: 6, per: 1.0 }, desc: '6倍の一撃。剣気の層1つにつき+1倍（層は使い切る）' },
+  assaultStance: { id: 'assaultStance', name: '連撃の構え', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, hitsAdd: 2 }, desc: '5ターン攻撃力1.8倍・攻撃スキルの回数+2' },
+  shuraFlurry: { id: 'shuraFlurry', name: '修羅連斬', mp: 40, ct: 6, type: 'atk', hits: 5, mult: 2.2, desc: '修羅連斬を5回放つ（各2.2倍）' },
+  manySwords: { id: 'manySwords', name: '万剣修羅', mp: 64, ct: 9, type: 'atk', hits: 10, mult: 1.6, desc: '万剣修羅を10回放つ（各1.6倍）' },
+  mightStance: { id: 'mightStance', name: '剛力の構え', mp: 24, ct: 5, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.4, recast: { per: 0.4, max: 3 } }, desc: '5ターン攻撃力1.4倍。効果中に撃ち直すと攻撃+40%ずつ重なる（最大3回）' },
+  mightRoar: { id: 'mightRoar', name: '剛重ねの咆哮', mp: 38, ct: 5, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 2.5, recast: { per: 0, hits: 1, max: 4 } }, desc: '6ターン攻撃力2.5倍。効果中に撃ち直すたび攻撃スキルの回数+1（最大4回）' },
+  warGodPeak: { id: 'warGodPeak', name: '戦神の極み', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 4.0, recastMult: { per: 4, max: 16 }, desc: '重なり数×4倍の一撃（最大16倍・重なりは使い切る）' },
+  swordGodAura: { id: 'swordGodAura', name: '剣神の気', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.18, max: 10, on: 'cast' } }, desc: '5ターン、攻撃スキルを使うたび攻撃力+18%（最大10回）' },
+  swordGodSlash: { id: 'swordGodSlash', name: '剣神斬', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 5.0, stackMult: { base: 5, per: 1.2 }, desc: '5倍の一撃。剣気の層1つにつき+1.2倍（層は使い切る）' },
+  heavenSwordBurst: { id: 'heavenSwordBurst', name: '天剣解放', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 9.0, stackMult: { base: 9, per: 1.1 }, desc: '9倍の一撃。剣気の層1つにつき+1.1倍（層は使い切る）' },
   siegeStance: { id: 'siegeStance', name: '城壊しの構え', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.5, ignoreDef: 0.4 }, desc: '5ターン攻撃力2.5倍・敵の防御を40%無視' },
   siegeHammer: { id: 'siegeHammer', name: '破城槌', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 10.0, ignoreDef: 0.6, desc: '敵の防御を60%無視する10倍の一撃' },
   skyCollapse: { id: 'skyCollapse', name: '天崩し', mp: 62, ct: 8, type: 'atk', hits: 1, mult: 14.0, ignoreDef: 0.8, desc: '敵の防御を80%無視する14倍の一撃' },
@@ -211,7 +230,9 @@ const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 
   'shieldBash', 'ironSmash', 'ironWall', 'counterSmash', 'bulwark', 'crushBlow', 'earthBreaker', 'fortress', 'titanGuard', 'bastion', 'unbreakable', 'giantCrush', 'guardianAdvent', 'guardianMiracle', 'shieldStorm', 'titanFall', 'guardianGod', 'aimShot', 'windVeil', 'tripleShot', 'rapidFire', 'rainArrows', 'hawkEye', 'piercingShot', 'sniperShot', 'windArrow', 'huntersMark', 'predatorStance', 'barrage', 'stormOfArrows', 'phantomVolley', 'archerAdvent', 'arrowMiracle', 'meteorArrow', 'starShower', 'skyArrow',
   'spiritStance', 'auraRelease', 'fightSlash', 'relentless', 'conquerorStance', 'conquerorSlash', 'manaSpring', 'manaResonance', 'overflowMana', 'manaCritical', 'manaRunaway', 'mageSummit', 'prayerGrace', 'graceRing', 'graceJudgment', 'loveOath', 'sanctuaryPrayer', 'heavenFavor', 'creepingShadow', 'sneakAttack', 'assassinFlash', 'shadowWalk', 'ambushStance', 'absoluteShade', 'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant',
   // D1 ダイン追加ルート
-  'armorBreakStance', 'crushArmor', 'castleSmasher', 'ironPledge', 'shieldRipple', 'bastionBreaker', 'counterShield', 'riposteFlurry', 'retaliationHammer', 'siegeStance', 'siegeHammer', 'skyCollapse', 'steelResolve', 'reverseHammer', 'absoluteRampart', 'indestructibleVow', 'fortressRetort', 'eternalGuardian'
+  'armorBreakStance', 'crushArmor', 'castleSmasher', 'ironPledge', 'shieldRipple', 'bastionBreaker', 'counterShield', 'riposteFlurry', 'retaliationHammer', 'siegeStance', 'siegeHammer', 'skyCollapse', 'steelResolve', 'reverseHammer', 'absoluteRampart', 'indestructibleVow', 'fortressRetort', 'eternalGuardian',
+  // D2 ステラ追加ルート
+  'swordAuraCycle', 'midnightSlash', 'thousandBlades', 'stackStance', 'swordChain', 'swordSaint', 'auraAwaken', 'auraSlash', 'swordAuraBurst', 'assaultStance', 'shuraFlurry', 'manySwords', 'mightStance', 'mightRoar', 'warGodPeak', 'swordGodAura', 'swordGodSlash', 'heavenSwordBurst'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============

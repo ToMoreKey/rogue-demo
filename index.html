@@ -1769,6 +1769,25 @@ Object.assign(SK, {
   indestructibleVow: { id: 'indestructibleVow', name: '不壊の誓い', mp: 30, ct: 7, type: 'buff', turns: 5, barrier: 5, gen: { turns: 5, defMult: 4 }, desc: '5ターン防御力4倍＋ダメージを5回無効化するバリア' },
   fortressRetort: { id: 'fortressRetort', name: '要塞反撃', mp: 38, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, takenMult: 0.7, counterDef: 1.2 }, desc: '6ターン被ダメ0.7倍。攻撃を受けるたび防御力の120%の反撃' },
   eternalGuardian: { id: 'eternalGuardian', name: '永劫の守護巨神', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 14.0, defAdd: 1.5, desc: '14倍の巨神の一撃。防御力の150%を攻撃力に加算' },
+  // ---- ステラ 追加ルート（D2）: 連剣・重ね構え・剣気／剛連・剛重ね・剣神 ----
+  swordAuraCycle: { id: 'swordAuraCycle', name: '剣気循環', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, hitsAdd: 1 }, desc: '5ターン、攻撃スキルの回数+1' },
+  midnightSlash: { id: 'midnightSlash', name: '乱れ斬り', mp: 26, ct: 4, type: 'atk', hits: 4, mult: 1.4, desc: '乱れ斬りを4回放つ（各1.4倍）' },
+  thousandBlades: { id: 'thousandBlades', name: '千剣の舞', mp: 40, ct: 7, type: 'atk', hits: 8, mult: 1.1, desc: '千剣の舞を8回放つ（各1.1倍）' },
+  stackStance: { id: 'stackStance', name: '重ね構え', mp: 16, ct: 4, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.25, recast: { per: 0.25, max: 4 } }, desc: '5ターン攻撃力1.25倍。効果中に撃ち直すと攻撃+25%ずつ重なる（最大4回）' },
+  swordChain: { id: 'swordChain', name: '剣気の連鎖', mp: 22, ct: 4, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.3, recast: { per: 0, taken: 0.05, max: 6 } }, desc: '5ターン攻撃力1.3倍。効果中に撃ち直すたび被ダメ-5%（最大6回）' },
+  swordSaint: { id: 'swordSaint', name: '剣聖の極み', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 2.5, recastMult: { per: 2.5, max: 10 }, desc: '重なり数×2.5倍の一撃（最大10倍・重なりは使い切る）' },
+  auraAwaken: { id: 'auraAwaken', name: '剣気の目覚め', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.12, max: 8, on: 'cast' } }, desc: '5ターン、攻撃スキルを使うたび攻撃力+12%（最大8回）' },
+  auraSlash: { id: 'auraSlash', name: '剣気斬', mp: 24, ct: 4, type: 'atk', hits: 1, mult: 3.0, stackMult: { base: 3, per: 0.8 }, desc: '3倍の一撃。剣気の層1つにつき+0.8倍（層は使い切る）' },
+  swordAuraBurst: { id: 'swordAuraBurst', name: '剣気解放', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 6.0, stackMult: { base: 6, per: 1.0 }, desc: '6倍の一撃。剣気の層1つにつき+1倍（層は使い切る）' },
+  assaultStance: { id: 'assaultStance', name: '連撃の構え', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, hitsAdd: 2 }, desc: '5ターン攻撃力1.8倍・攻撃スキルの回数+2' },
+  shuraFlurry: { id: 'shuraFlurry', name: '修羅連斬', mp: 40, ct: 6, type: 'atk', hits: 5, mult: 2.2, desc: '修羅連斬を5回放つ（各2.2倍）' },
+  manySwords: { id: 'manySwords', name: '万剣修羅', mp: 64, ct: 9, type: 'atk', hits: 10, mult: 1.6, desc: '万剣修羅を10回放つ（各1.6倍）' },
+  mightStance: { id: 'mightStance', name: '剛力の構え', mp: 24, ct: 5, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.4, recast: { per: 0.4, max: 3 } }, desc: '5ターン攻撃力1.4倍。効果中に撃ち直すと攻撃+40%ずつ重なる（最大3回）' },
+  mightRoar: { id: 'mightRoar', name: '剛重ねの咆哮', mp: 38, ct: 5, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 2.5, recast: { per: 0, hits: 1, max: 4 } }, desc: '6ターン攻撃力2.5倍。効果中に撃ち直すたび攻撃スキルの回数+1（最大4回）' },
+  warGodPeak: { id: 'warGodPeak', name: '戦神の極み', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 4.0, recastMult: { per: 4, max: 16 }, desc: '重なり数×4倍の一撃（最大16倍・重なりは使い切る）' },
+  swordGodAura: { id: 'swordGodAura', name: '剣神の気', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.18, max: 10, on: 'cast' } }, desc: '5ターン、攻撃スキルを使うたび攻撃力+18%（最大10回）' },
+  swordGodSlash: { id: 'swordGodSlash', name: '剣神斬', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 5.0, stackMult: { base: 5, per: 1.2 }, desc: '5倍の一撃。剣気の層1つにつき+1.2倍（層は使い切る）' },
+  heavenSwordBurst: { id: 'heavenSwordBurst', name: '天剣解放', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 9.0, stackMult: { base: 9, per: 1.1 }, desc: '9倍の一撃。剣気の層1つにつき+1.1倍（層は使い切る）' },
   siegeStance: { id: 'siegeStance', name: '城壊しの構え', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.5, ignoreDef: 0.4 }, desc: '5ターン攻撃力2.5倍・敵の防御を40%無視' },
   siegeHammer: { id: 'siegeHammer', name: '破城槌', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 10.0, ignoreDef: 0.6, desc: '敵の防御を60%無視する10倍の一撃' },
   skyCollapse: { id: 'skyCollapse', name: '天崩し', mp: 62, ct: 8, type: 'atk', hits: 1, mult: 14.0, ignoreDef: 0.8, desc: '敵の防御を80%無視する14倍の一撃' },
@@ -1828,7 +1847,9 @@ const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 
   'shieldBash', 'ironSmash', 'ironWall', 'counterSmash', 'bulwark', 'crushBlow', 'earthBreaker', 'fortress', 'titanGuard', 'bastion', 'unbreakable', 'giantCrush', 'guardianAdvent', 'guardianMiracle', 'shieldStorm', 'titanFall', 'guardianGod', 'aimShot', 'windVeil', 'tripleShot', 'rapidFire', 'rainArrows', 'hawkEye', 'piercingShot', 'sniperShot', 'windArrow', 'huntersMark', 'predatorStance', 'barrage', 'stormOfArrows', 'phantomVolley', 'archerAdvent', 'arrowMiracle', 'meteorArrow', 'starShower', 'skyArrow',
   'spiritStance', 'auraRelease', 'fightSlash', 'relentless', 'conquerorStance', 'conquerorSlash', 'manaSpring', 'manaResonance', 'overflowMana', 'manaCritical', 'manaRunaway', 'mageSummit', 'prayerGrace', 'graceRing', 'graceJudgment', 'loveOath', 'sanctuaryPrayer', 'heavenFavor', 'creepingShadow', 'sneakAttack', 'assassinFlash', 'shadowWalk', 'ambushStance', 'absoluteShade', 'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant',
   // D1 ダイン追加ルート
-  'armorBreakStance', 'crushArmor', 'castleSmasher', 'ironPledge', 'shieldRipple', 'bastionBreaker', 'counterShield', 'riposteFlurry', 'retaliationHammer', 'siegeStance', 'siegeHammer', 'skyCollapse', 'steelResolve', 'reverseHammer', 'absoluteRampart', 'indestructibleVow', 'fortressRetort', 'eternalGuardian'
+  'armorBreakStance', 'crushArmor', 'castleSmasher', 'ironPledge', 'shieldRipple', 'bastionBreaker', 'counterShield', 'riposteFlurry', 'retaliationHammer', 'siegeStance', 'siegeHammer', 'skyCollapse', 'steelResolve', 'reverseHammer', 'absoluteRampart', 'indestructibleVow', 'fortressRetort', 'eternalGuardian',
+  // D2 ステラ追加ルート
+  'swordAuraCycle', 'midnightSlash', 'thousandBlades', 'stackStance', 'swordChain', 'swordSaint', 'auraAwaken', 'auraSlash', 'swordAuraBurst', 'assaultStance', 'shuraFlurry', 'manySwords', 'mightStance', 'mightRoar', 'warGodPeak', 'swordGodAura', 'swordGodSlash', 'heavenSwordBurst'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============
@@ -2441,11 +2462,17 @@ const ROUTE_DEFS = {
     sword: { at: 15,
       a: { name: '剣豪ルート', icon: '⚔️', color: '#e88b5a', desc: '一撃の火力を磨く剣の道', ms: [[5, 'ult'], [8, 'flameSlash'], [15, 'skySlash']] },
       b: { name: '守護ルート', icon: '🛡️', color: '#7aa8e8', desc: '構えと結界で耐えて、返し刃で反撃する守りの道', ms: [[5, 'warGod'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'counterBlade']] },
-      c: { name: '闘気ルート', icon: '🔥', color: '#e8a24a', desc: '攻撃を当てるほど闘気が積み上がり、大技で解き放つ道', ms: [[5, 'spiritStance'], [10, 'auraRelease'], [15, 'fightSlash']] } },
+      c: { name: '闘気ルート', icon: '🔥', color: '#e8a24a', desc: '攻撃を当てるほど闘気が積み上がり、大技で解き放つ道', ms: [[5, 'spiritStance'], [10, 'auraRelease'], [15, 'fightSlash']] },
+      d: { name: '連剣ルート', icon: '🌀', color: '#f0a050', desc: '剣気で攻撃回数を増やし、連撃で押し切る道', ms: [[5, 'swordAuraCycle'], [10, 'midnightSlash'], [15, 'thousandBlades']] },
+      e: { name: '重ね構えルート', icon: '📚', color: '#e8c870', desc: '同じ構えを撃ち直して効果を重ね、極みで放つ道', ms: [[5, 'stackStance'], [10, 'swordChain'], [15, 'swordSaint']] },
+      f: { name: '剣気ルート', icon: '✨', color: '#f0b860', desc: '攻撃スキルのたび剣気が溜まり、解放で斬り伏せる道', ms: [[5, 'auraAwaken'], [10, 'auraSlash'], [15, 'swordAuraBurst']] } },
     warrior: { at: 10,
       a: { name: '破軍ルート', icon: '💥', color: '#e85a5a', desc: '超高威力の一撃で決める道', ms: [[5, 'shura'], [10, 'hagun'], [15, 'tenma']] },
       b: { name: '鬼神ルート', icon: '👹', color: '#c9487a', desc: '連斬と鬼神の構えで押し切る道', ms: [[5, 'shura'], [12, 'shuraSlash'], [20, 'kishin']] },
-      c: { name: '覇気ルート', icon: '👑', color: '#d8863a', desc: '当てるほど膨れ上がる闘気で押し切る道', ms: [[5, 'relentless'], [12, 'conquerorStance'], [20, 'conquerorSlash']] } }
+      c: { name: '覇気ルート', icon: '👑', color: '#d8863a', desc: '当てるほど膨れ上がる闘気で押し切る道', ms: [[5, 'relentless'], [12, 'conquerorStance'], [20, 'conquerorSlash']] },
+      d: { name: '剛連ルート', icon: '💫', color: '#e8603a', desc: '連撃の構えで回数を増やし、万剣で圧倒する道', ms: [[5, 'assaultStance'], [12, 'shuraFlurry'], [20, 'manySwords']] },
+      e: { name: '剛重ねルート', icon: '🏔️', color: '#d8784a', desc: '剛力を重ねがけし、戦神の極みで決める道', ms: [[5, 'mightStance'], [12, 'mightRoar'], [20, 'warGodPeak']] },
+      f: { name: '剣神ルート', icon: '🗡️', color: '#f0d060', desc: '剣神の気を溜めて、天剣として解放する道', ms: [[5, 'swordGodAura'], [12, 'swordGodSlash'], [20, 'heavenSwordBurst']] } }
   },
   ruby: {
     magic: { at: 15,
@@ -6414,9 +6441,9 @@ function tickSkillCt() {
 function genBuffMult(run, kind) {
   const g = run && run.gen;
   if (!g || !(g.turns > 0)) return 1;
-  if (kind === 'atk') return (g.atkMult || 1) * (g.allMult || 1) * (g.stackAtk ? 1 + g.stackAtk.per * (g.stk || 0) : 1);   // stackAtk=被弾の層（1回受けるごとに攻撃が増える）
+  if (kind === 'atk') return (g.atkMult || 1) * (g.allMult || 1) * (g.stackAtk ? 1 + g.stackAtk.per * (g.stk || 0) : 1) * (g.recast && g.recast.per ? 1 + g.recast.per * (g.rcs || 0) : 1);   // stackAtk=被弾の層（1回受けるごとに攻撃が増える）
   if (kind === 'def') return (g.defMult || 1) * (g.allMult || 1);
-  return g.takenMult || 1;
+  return (g.takenMult || 1) * (g.recast && g.recast.taken ? 1 - g.recast.taken * (g.rcs || 0) : 1);
 }
 // 防御→攻撃: バフ中、防御力の○%を攻撃力に加算（gen.defToAtk）
 function genDefAdd(run, p) { const g = run && run.gen; return g && g.turns > 0 && g.defToAtk ? g.defToAtk * playerDef(p) * genBuffMult(run, 'def') : 0; }
@@ -6447,7 +6474,9 @@ function useSkillEffect(id) {
   if (s.type === 'buff') {
     Sound.play('buff');
     if (s.gen) {
+      const prevG = run.gen && run.gen.turns > 0 ? run.gen : null;
       run.gen = Object.assign({}, s.gen); if (run.gen.stackAtk) run.gen.stk = 0;
+      if (run.gen.recast) run.gen.rcs = prevG && prevG.recast ? Math.min(run.gen.recast.max, (prevG.rcs || 0) + 1) : 0;   // 重ねがけ（効果中に重ね構えを撃ち直すと重なる）
       const parts = [];
       const g = s.gen;
       if (g.atkMult) parts.push(`攻撃力が${g.atkMult}倍`);
@@ -6457,6 +6486,8 @@ function useSkillEffect(id) {
       if (g.stackAtk) parts.push(`${g.stackAtk.on === 'hit' ? (SK[id] && SK[id].arrow ? '矢が当たる' : '攻撃が当たる') : g.stackAtk.on === 'heal' ? '回復する' : '攻撃を受ける'}たび攻撃力+${Math.round(g.stackAtk.per * 100)}%（最大${g.stackAtk.max}回）`);
       if (g.mpRegen) parts.push(`毎ターンMPが最大の${Math.round(g.mpRegen * 100)}%回復`);
       if (g.critAdd) parts.push(`会心率+${Math.round(g.critAdd * 100)}%`);
+      if (g.hitsAdd) parts.push(`攻撃スキルの回数+${g.hitsAdd}`);
+      if (g.recast) parts.push('撃ち直すたび重なる');
       if (g.counterDef) parts.push(`被弾のたび防御力の${Math.round(g.counterDef * 100)}%の反撃`);
       if (g.defToAtk) parts.push(`防御力の${Math.round(g.defToAtk * 100)}%を攻撃に加算`);
       addLog(`${s.name}！ ${parts.join('・')}になった！`, 'l-good');
@@ -6509,6 +6540,7 @@ function playerAct() {
   let skMult = s.mult;
   if (s.lowHp) skMult = s.lowHp.base + (s.lowHp.max - s.lowHp.base) * (1 - Math.max(0, Math.min(1, p.hp / maxHp(p))));
   if (s.stackMult) { const stk = run.gen && run.gen.stackAtk ? (run.gen.stk || 0) : 0; skMult = s.stackMult.base + s.stackMult.per * stk; if (stk && run.gen) run.gen.stk = 0; }
+  if (s.recastMult) { const rg = run.gen && run.gen.turns > 0 && run.gen.recast ? run.gen : null; skMult = Math.min(s.recastMult.max, s.recastMult.per * ((rg ? rg.rcs || 0 : 0) + 1)); if (rg) rg.rcs = 0; }   // 重ねの極み（重なり数で倍率・全消費）
   if (s.mpScale) skMult = s.mpScale.base + (s.mpScale.max - s.mpScale.base) * mpR0;   // 魔力循環（MPが多いほど強い）
   if (s.opener) skMult = en.hp >= en.maxHp * (s.opener.thr || 0.9) ? s.opener.full : s.opener.other;   // 奇襲（敵が無傷に近いほど強い）
   if (id !== 'attack') payHpCost(s);
@@ -6525,7 +6557,9 @@ function playerAct() {
   if (s.allMult) { run.heroDef = 1; addLog(`${s.name}！ 全ステータスが${s.allMult}倍になった！`, 'l-good'); }
   let dealt = 0, crits = 0, hits = 0;
   const bossMult = en.boss ? (1 + te.bossDmg) : 1;
-  for (let i = 0; i < s.hits; i++) {
+  const gA = run.gen && run.gen.turns > 0 ? run.gen : null;
+  const hitsN = s.hits + (id !== 'attack' && gA ? (gA.hitsAdd || 0) + (gA.recast && gA.recast.hits ? gA.recast.hits * (gA.rcs || 0) : 0) : 0);   // 連剣（攻撃スキルの回数を増やす）
+  for (let i = 0; i < hitsN; i++) {
     if (en.hp <= 0) break;
     const crit = (te.firstCrit && en.firstHit) ? true : (rnd() < (0.1 + pb.critAdd + (pcb.critAdd || 0) + (run.gen && run.gen.turns > 0 ? run.gen.critAdd || 0 : 0)));
     en.firstHit = false;
@@ -6536,6 +6570,7 @@ function playerAct() {
     if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'hit' && !s.stackMult && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 狩りの印（当てるたび層が増える）
   }
   run.lastDealt = dealt; run.lastCrits = crits;
+  if (id !== 'attack' && !s.stackMult && run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'cast' && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 剣気（攻撃スキルを使うたび層）
   hitFlash('enemy'); playAttackMotion();
   if (id !== 'attack' && typeof playSkillFx === 'function') playSkillFx(id, Math.max(1, hits || s.hits || 1));
   addLog(`${id === 'attack' ? '' : s.name + '！ '}${en.name}に${hits > 1 ? hits + '回で合計' : ''}${dealt}ダメージ${crits ? '（会心！）' : ''}`, 'l-hit');
@@ -8836,6 +8871,25 @@ const SKILL_FX_MAP = {
   indestructibleVow: { cat: 'buff', tone: 'def' },
   fortressRetort: { cat: 'buff', tone: 'def' },
   eternalGuardian: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_eternalGuardian', color: 'gold' },
+  // D2 ステラ追加ルート
+  swordAuraCycle: { cat: 'buff', tone: 'atk' },
+  stackStance: { cat: 'buff', tone: 'atk' },
+  swordChain: { cat: 'buff', tone: 'atk' },
+  auraAwaken: { cat: 'buff', tone: 'atk' },
+  assaultStance: { cat: 'buff', tone: 'atk' },
+  mightStance: { cat: 'buff', tone: 'atk' },
+  mightRoar: { cat: 'buff', tone: 'atk' },
+  swordGodAura: { cat: 'buff', tone: 'atk' },
+  midnightSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_midnightSlash', color: 'gold' },
+  thousandBlades: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_thousandBlades', color: 'gold' },
+  swordSaint: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_swordSaint', color: 'gold' },
+  auraSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_auraSlash', color: 'gold' },
+  swordAuraBurst: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_swordAuraBurst', color: 'gold' },
+  shuraFlurry: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_shuraFlurry', color: 'gold' },
+  manySwords: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_manySwords', color: 'gold' },
+  warGodPeak: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_warGodPeak', color: 'gold' },
+  swordGodSlash: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_swordGodSlash', color: 'gold' },
+  heavenSwordBurst: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_heavenSwordBurst', color: 'gold' },
   siegeStance: { cat: 'buff', tone: 'atk' },
   siegeHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_siegeHammer', color: 'gold' },
   skyCollapse: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_skyCollapse', color: 'gold' },
@@ -11921,6 +11975,15 @@ const FX_BUFF = (() => {
     counterShield: (c) => { pop(c, shield('rgba(255,190,110,.6)', '#ffc880'), 50, 60, -10, 0, 0, 0.03); pop(c, sword, 36, 52, 18, 4, 0, 0.1); ring(c, 96, '#ffc880', 0.2, 3); },
     indestructibleVow: (c) => { pop(c, shield('rgba(190,205,235,.7)', '#dbe6ff'), 58, 68, 0, 0, 0, 0.03); ring(c, 108, '#dbe6ff', 0.14, 3); ring(c, 78, '#a8c0ff', 0.26, 2); pillar(c, 36, 96, grad('rgba(180,200,240,', 'rgba(210,225,255,.7)'), '#dbe6ff', 0.08); },
     fortressRetort: (c) => { pop(c, shield('rgba(170,200,235,.65)', '#bcd6ff'), 54, 64, 0, 0, 0, 0.03); rise(c, sword, 20, 56, -26, 26, -26, -10, 0.1); rise(c, sword, 20, 56, 26, 26, 26, -10, 0.16); ring(c, 100, '#ffc880', 0.2, 3); },
+    // D2 ステラ追加ルート
+    swordAuraCycle: (c) => { pop(c, sword, 40, 56, 0, 4, 0, 0.04); rise(c, sword, 18, 50, -26, 26, -26, -14, 0.1); rise(c, sword, 18, 50, 26, 26, 26, -14, 0.16); ring(c, 92, '#ffcf80', 0.2, 3); },
+    stackStance: (c) => { pop(c, sword, 40, 56, 0, 4, 0, 0.04); ring(c, 84, '#ffd890', 0.12, 3); ring(c, 108, '#ffb860', 0.24, 2); orb(c, '#ffd890', 36, -26); },
+    swordChain: (c) => { pop(c, sword, 40, 56, -14, 4, 0, 0.04); pop(c, sword, 40, 56, 14, 4, 0, 0.1); ring(c, 100, '#ffe0a0', 0.2, 3); for (let i = 0; i < 3; i++) orb(c, '#ffe0a0', 30, -30 + i * 30); },
+    auraAwaken: (c) => { pop(c, star('#ffc070'), 38, 38, 0, -6, 0, 0.04); rise(c, flame('#ff9a50', '#ffe8c0'), 22, 36, -22, 28, -22, -30, 0.1); rise(c, flame('#ff9a50', '#ffe8c0'), 22, 36, 22, 28, 22, -30, 0.16); ring(c, 88, '#ffc070', 0.22, 3); },
+    assaultStance: (c) => { pop(c, sword, 44, 60, -18, 2, 0, 0.04); pop(c, sword, 44, 60, 0, 2, 0, 0.1); pop(c, sword, 44, 60, 18, 2, 0, 0.16); ring(c, 104, '#ff8a50', 0.22, 3); },
+    mightStance: (c) => { pillar(c, 44, 100, grad('rgba(255,150,80,', 'rgba(255,190,120,.8)'), '#ff9a58', 0.03); pop(c, sword, 40, 56, 0, 4, 0, 0.1); ring(c, 96, '#ff9a58', 0.2, 3); },
+    mightRoar: (c) => { pillar(c, 52, 112, grad('rgba(255,120,70,', 'rgba(255,170,110,.85)'), '#ff7a48', 0.03); ring(c, 112, '#ff7a48', 0.14, 3); ring(c, 80, '#ffd0a0', 0.26, 2); for (let i = 0; i < 3; i++) rise(c, star('#ffe0b0'), 16, 16, -24 + i * 24, 30, -24 + i * 24, -36, 0.08 * i); },
+    swordGodAura: (c) => { pop(c, sword, 48, 66, 0, 2, 0, 0.04); pillar(c, 40, 104, grad('rgba(255,220,120,', 'rgba(255,240,170,.8)'), '#ffe070', 0.08); ring(c, 108, '#ffe070', 0.2, 3); for (let i = 0; i < 4; i++) rise(c, star('#fff0c0'), 14, 14, -30 + i * 20, 30, -30 + i * 20, -40, 0.07 * i); },
     counterStance: (c) => { pop(c, shield('rgba(255,190,110,.6)', '#ffc880'), 54, 64, -20, 2, 0, 0.04); rise(c, sword, 20, 60, 22, 26, 22, -14, 0.1); ring(c, 96, '#ffc880', 0.2, 3); orb(c, '#ffc880', 40, -24); },
     steelSpirit: (c) => { pop(c, shield('rgba(170,200,235,.6)', '#bcd6ff'), 52, 62, 0, 0, 0, 0.03); rise(c, flame('#9cc0ff', '#eaf2ff'), 24, 38, -26, 26, -26, -30, 0.1); rise(c, flame('#9cc0ff', '#eaf2ff'), 24, 38, 26, 26, 26, -30, 0.14); ring(c, 100, '#bcd6ff', 0.2, 3); },
     unyieldingWill: (c) => { pop(c, shield('rgba(255,210,120,.55)', '#ffd890'), 50, 60, 0, 0, 0, 0.03); for (let i = 0; i < 3; i++) rise(c, star('#fff0c0'), 16, 16, -26 + i * 26, 30, -26 + i * 26, -36, 0.08 * i); ring(c, 100, '#ffd890', 0.2, 3); },

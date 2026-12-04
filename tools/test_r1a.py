@@ -111,7 +111,7 @@ with sync_playwright() as pw:
             const first3 = trees[0].milestones.find(m => m.sp === 3);
             summary[cid] = {
                 treeCount: trees.length,
-                all30: trees.length === 9 && trees.every(t => t.maxSp <= 30) && trees[trees.length - 1].maxSp === 30,
+                all30: (trees.length === 9 || trees.length === 15) && trees.every(t => t.maxSp <= 30) && trees[trees.length - 1].maxSp === 30,
                 first3Id: first3 ? first3.id : null,
                 hasFirstAidInMain: mainSkillIds.includes('firstAid'),
                 hasStrongHeal: allSkillIds.some(id => ['heal', 'regen', 'fullheal'].includes(id))
@@ -125,7 +125,7 @@ with sync_playwright() as pw:
     }''')
     s_map = tree_def_res['summary']
     check('2_4キャラすべて7ツリー（共通・ルートA/B×2と英雄枠）構成・クロエ初期3SPがダブルスタブ(2回×1.1倍,MP7,CT2)',
-          all(s_map[c]['treeCount'] == 9 and s_map[c]['all30'] for c in ('stella', 'ruby', 'silia', 'chloe'))
+          all(s_map[c]['treeCount'] in (9, 15) and s_map[c]['all30'] for c in ('stella', 'ruby', 'silia', 'chloe'))
           and s_map['stella']['first3Id'] == 'strike'
           and s_map['ruby']['first3Id'] == 'fireball'
           and s_map['silia']['first3Id'] == 'heal'
@@ -236,7 +236,7 @@ with sync_playwright() as pw:
           and char_switch_res['stellaRestored']['eq0'] == 'strike',
           char_switch_res)
     check('3_スキルタブに現キャラのツリー（共通・ルートA/B）のみ表示＆ラン中はキャラ変更不可',
-          sorted(char_switch_res['stellaTreeNames']) == sorted(['剣枠', '剣枠：剣豪ルート', '剣枠：守護ルート', '剣枠：闘気ルート', '戦士枠', '戦士枠：破軍ルート', '戦士枠：鬼神ルート', '戦士枠：覇気ルート', '英雄枠'])
+          sorted(char_switch_res['stellaTreeNames']) == sorted(['剣枠', '剣枠：剣豪ルート', '剣枠：守護ルート', '剣枠：闘気ルート', '剣枠：連剣ルート', '剣枠：重ね構えルート', '剣枠：剣気ルート', '戦士枠：剛連ルート', '戦士枠：剛重ねルート', '戦士枠：剣神ルート', '戦士枠', '戦士枠：破軍ルート', '戦士枠：鬼神ルート', '戦士枠：覇気ルート', '英雄枠'])
           and sorted(char_switch_res['rubyTreeNames']) == sorted(['魔法枠', '魔法枠：爆炎ルート', '魔法枠：結界ルート', '魔法枠：魔力循環ルート', '魔術師枠', '魔術師枠：氷結ルート', '魔術師枠：星辰ルート', '魔術師枠：魔導ルート', '英雄枠'])
           and char_switch_res['skinDuringRun'] == 'stella'
           and char_switch_res['heroCardsDisabled'],

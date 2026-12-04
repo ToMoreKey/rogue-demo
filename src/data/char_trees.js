@@ -445,11 +445,17 @@ const ROUTE_DEFS = {
     sword: { at: 15,
       a: { name: '剣豪ルート', icon: '⚔️', color: '#e88b5a', desc: '一撃の火力を磨く剣の道', ms: [[5, 'ult'], [8, 'flameSlash'], [15, 'skySlash']] },
       b: { name: '守護ルート', icon: '🛡️', color: '#7aa8e8', desc: '構えと結界で耐えて、返し刃で反撃する守りの道', ms: [[5, 'warGod'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'counterBlade']] },
-      c: { name: '闘気ルート', icon: '🔥', color: '#e8a24a', desc: '攻撃を当てるほど闘気が積み上がり、大技で解き放つ道', ms: [[5, 'spiritStance'], [10, 'auraRelease'], [15, 'fightSlash']] } },
+      c: { name: '闘気ルート', icon: '🔥', color: '#e8a24a', desc: '攻撃を当てるほど闘気が積み上がり、大技で解き放つ道', ms: [[5, 'spiritStance'], [10, 'auraRelease'], [15, 'fightSlash']] },
+      d: { name: '連剣ルート', icon: '🌀', color: '#f0a050', desc: '剣気で攻撃回数を増やし、連撃で押し切る道', ms: [[5, 'swordAuraCycle'], [10, 'midnightSlash'], [15, 'thousandBlades']] },
+      e: { name: '重ね構えルート', icon: '📚', color: '#e8c870', desc: '同じ構えを撃ち直して効果を重ね、極みで放つ道', ms: [[5, 'stackStance'], [10, 'swordChain'], [15, 'swordSaint']] },
+      f: { name: '剣気ルート', icon: '✨', color: '#f0b860', desc: '攻撃スキルのたび剣気が溜まり、解放で斬り伏せる道', ms: [[5, 'auraAwaken'], [10, 'auraSlash'], [15, 'swordAuraBurst']] } },
     warrior: { at: 10,
       a: { name: '破軍ルート', icon: '💥', color: '#e85a5a', desc: '超高威力の一撃で決める道', ms: [[5, 'shura'], [10, 'hagun'], [15, 'tenma']] },
       b: { name: '鬼神ルート', icon: '👹', color: '#c9487a', desc: '連斬と鬼神の構えで押し切る道', ms: [[5, 'shura'], [12, 'shuraSlash'], [20, 'kishin']] },
-      c: { name: '覇気ルート', icon: '👑', color: '#d8863a', desc: '当てるほど膨れ上がる闘気で押し切る道', ms: [[5, 'relentless'], [12, 'conquerorStance'], [20, 'conquerorSlash']] } }
+      c: { name: '覇気ルート', icon: '👑', color: '#d8863a', desc: '当てるほど膨れ上がる闘気で押し切る道', ms: [[5, 'relentless'], [12, 'conquerorStance'], [20, 'conquerorSlash']] },
+      d: { name: '剛連ルート', icon: '💫', color: '#e8603a', desc: '連撃の構えで回数を増やし、万剣で圧倒する道', ms: [[5, 'assaultStance'], [12, 'shuraFlurry'], [20, 'manySwords']] },
+      e: { name: '剛重ねルート', icon: '🏔️', color: '#d8784a', desc: '剛力を重ねがけし、戦神の極みで決める道', ms: [[5, 'mightStance'], [12, 'mightRoar'], [20, 'warGodPeak']] },
+      f: { name: '剣神ルート', icon: '🗡️', color: '#f0d060', desc: '剣神の気を溜めて、天剣として解放する道', ms: [[5, 'swordGodAura'], [12, 'swordGodSlash'], [20, 'heavenSwordBurst']] } }
   },
   ruby: {
     magic: { at: 15,
