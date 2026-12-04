@@ -7752,7 +7752,13 @@ const ACTS = {
   },
   fxDbgPoseChar(d) {
     if (!IS_DEV_BUILD) return;
-    fxDbgPoseStop(); _fxDbgState.pchar = d.id; renderFxDebugArena(); renderFxDebugControls();
+    fxDbgPoseStop(); _fxDbgState.pchar = d.id; _fxDbgState.pout = null; renderFxDebugArena(); renderFxDebugControls();
+  },
+  fxDbgPoseOutfit(d) {
+    if (!IS_DEV_BUILD) return;
+    const sk = fxDbgPoseSkin(); let v = d.v === 'cur' ? null : (/^\d+$/.test(d.v) ? parseInt(d.v, 10) : d.v);
+    if (v !== null && !fxDbgOutfitList(sk).some(x => x[0] === v)) return;
+    fxDbgPoseStop(); _fxDbgState.pout = v; renderFxDebugArena(); renderFxDebugControls();
   },
   fxDbgPose(d) {
     if (!IS_DEV_BUILD) return;
@@ -8797,7 +8803,7 @@ const SKILL_FX_MAP = {
 };
 const FX_MAX_NODES = 12;
 const _battleFxCtx = { cleanupTimer: null, rageBurstTimer: null };
-const _fxDbgState = { speed: 1, raged: false, buff: 'none', enemy: 'mob', cleanupTimer: null, rageBurstTimer: null, pchar: null, pose: 'idle', poseTimers: [] };
+const _fxDbgState = { speed: 1, raged: false, buff: 'none', enemy: 'mob', cleanupTimer: null, rageBurstTimer: null, pchar: null, pout: null, pose: 'idle', poseTimers: [] };
 
 function isFxEnabled() {
   return !(G && G.opts && G.opts.fx === false);
@@ -10874,7 +10880,7 @@ function renderFxDebugArena() {
     bossFilter: raged ? 'hue-rotate(140deg) saturate(1.6)' : ''
   };
   sprE.innerHTML = enemyArt(fakeEn, dId);
-  { const sk = fxDbgPoseSkin(); sprP.innerHTML = sk ? skinArt(sk) : getPlayerSVG(); _fxDbgState.pose = 'idle'; }
+  { const sk = fxDbgPoseSkin(); sprP.innerHTML = sk ? fxDbgWithOutfit(sk, () => skinArt(sk)) : getPlayerSVG(); _fxDbgState.pose = 'idle'; }
   nm.textContent = fakeEn.name;
   arena.classList.toggle('rage-active', raged);
   fe.classList.toggle('rage-aura', raged);
@@ -10884,12 +10890,33 @@ function renderFxDebugArena() {
 // ---- エフェクト確認：戦闘ポーズ（基本衣装の追加フレーム）を見る ----
 const FXD_POSES = [['idle', '通常'], ['wind', '構え'], ['atk', '攻撃'], ['follow', '余韻'], ['hit', '被弾'], ['win', '勝利'], ['pinch', 'ピンチ']];
 function fxDbgPoseSkin() { return CHAR_SKINS.find(x => x.id === (_fxDbgState.pchar || (G.p && G.p.skin) || 'ruby')) || CHAR_SKINS[0]; }
+// エフェクト確認用: 選んだ衣装（_fxDbgState.pout: null=今着ている衣装 / 0=基本 / 3〜5=★の装い / 文字列=特別衣装）で一時的に描く。セーブは変えない
+function fxDbgWithOutfit(sk, fn) {
+  const o = _fxDbgState.pout; if (o === null || o === undefined || !G.p) return fn();
+  const had = G.p.gacha, g = had || (G.p.gacha = {}), hadO = g.outfit, oo = g.outfit = Object.assign({}, hadO || {});
+  oo[sk.id] = o;
+  try { return fn(); } finally { if (had) { if (hadO === undefined) delete g.outfit; else g.outfit = hadO; } else delete G.p.gacha; }
+}
+// 衣装の選択肢: [値, 表示名, 立ち絵があるか]。着ていない衣装も試せる（持っているかは見ない）
+function fxDbgOutfitList(sk) {
+  const l = [[0, '基本']];
+  [3, 4, 5].forEach(t => { if (sk.tiers && sk.tiers[t]) l.push([t, tierName(sk, t)]); });
+  (typeof OUTFIT_SPECIAL !== 'undefined' ? OUTFIT_SPECIAL : []).forEach(x => { if (OUTFIT_IMG[x.key + '_' + sk.id]) l.push([x.key, x.name]); });
+  return l;
+}
+// その衣装の追加フレームの数（5枚中）
+function fxDbgFrameCount(sk, v) {
+  const t = v === 0 ? (typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id]) : (typeof OUTFIT_FRAMES !== 'undefined' && OUTFIT_FRAMES[(typeof v === 'number' ? 't' + v : v) + '_' + sk.id]);
+  return t ? ['wind', 'follow', 'hit', 'win', 'pinch'].filter(n => t[n]).length : 0;
+}
 function fxDbgPoseArt(sk, name) {
-  const fr = skinFrames(sk) || {};
-  if (name === 'idle') return { src: fr.img, has: true };
-  if (name === 'atk') return { src: fr.atk || fr.img, has: !!fr.atk };
-  const s = extraFrame(sk, name);
-  return { src: s || fr.img, has: !!s };
+  return fxDbgWithOutfit(sk, () => {
+    const fr = skinFrames(sk) || {};
+    if (name === 'idle') return { src: fr.img, has: true };
+    if (name === 'atk') return { src: fr.atk || fr.img, has: !!fr.atk };
+    const s = extraFrame(sk, name);
+    return { src: s || fr.img, has: !!s };
+  });
 }
 function fxDbgPoseSet(name) {
   const sk = fxDbgPoseSkin(), im = $('#fxd-spr-player img.sprite-img') || $('#fxd-spr-player img'); if (!im) return;
@@ -10935,11 +10962,16 @@ function renderFxDebugControls() {
       ${['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'].map(id => { const sk = CHAR_SKINS.find(x => x.id === id); const has = !!(typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[id]); return sk ? `<button class="btn small ${fxDbgPoseSkin().id === id ? 'on' : ''}" data-act="fxDbgPoseChar" data-id="${id}">${esc(sk.name)}${has ? '' : '△'}</button>` : ''; }).join('')}
     </div>
     <div class="fxd-row">
+      <span class="fxd-lbl">衣装</span>
+      <button class="btn small ${_fxDbgState.pout === null ? 'on' : ''}" data-act="fxDbgPoseOutfit" data-v="cur">今の衣装</button>
+      ${fxDbgOutfitList(fxDbgPoseSkin()).map(([v, nm]) => `<button class="btn small ${_fxDbgState.pout === v ? 'on' : ''}" data-act="fxDbgPoseOutfit" data-v="${v}">${esc(nm)} ${fxDbgFrameCount(fxDbgPoseSkin(), v)}/5</button>`).join('')}
+    </div>
+    <div class="fxd-row">
       <span class="fxd-lbl">ポーズ</span>
       ${FXD_POSES.map(([k, lbl]) => `<button class="btn small ${_fxDbgState.pose === k ? 'on' : ''}" data-act="fxDbgPose" data-v="${k}">${lbl}</button>`).join('')}
       <button class="btn small" data-act="fxDbgPose" data-v="seq">▶ 構え→攻撃→余韻</button>
     </div>
-    <p class="sub" id="fxd-pose-label" style="margin:2px 0 0;font-size:11px">基本の衣装の絵です。△は追加ポーズがまだ無いキャラ。</p>`;
+    <p class="sub" id="fxd-pose-label" style="margin:2px 0 0;font-size:11px">衣装のボタンの数字は、追加ポーズの絵の数（5枚中）。着ていない衣装も試せます（セーブは変わりません）。△は追加ポーズがまだ無いキャラ。</p>`;
 }
 function openFxDebugModal() {
   if (!IS_DEV_BUILD) return;

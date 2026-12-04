@@ -456,7 +456,13 @@ const ACTS = {
   },
   fxDbgPoseChar(d) {
     if (!IS_DEV_BUILD) return;
-    fxDbgPoseStop(); _fxDbgState.pchar = d.id; renderFxDebugArena(); renderFxDebugControls();
+    fxDbgPoseStop(); _fxDbgState.pchar = d.id; _fxDbgState.pout = null; renderFxDebugArena(); renderFxDebugControls();
+  },
+  fxDbgPoseOutfit(d) {
+    if (!IS_DEV_BUILD) return;
+    const sk = fxDbgPoseSkin(); let v = d.v === 'cur' ? null : (/^\d+$/.test(d.v) ? parseInt(d.v, 10) : d.v);
+    if (v !== null && !fxDbgOutfitList(sk).some(x => x[0] === v)) return;
+    fxDbgPoseStop(); _fxDbgState.pout = v; renderFxDebugArena(); renderFxDebugControls();
   },
   fxDbgPose(d) {
     if (!IS_DEV_BUILD) return;
