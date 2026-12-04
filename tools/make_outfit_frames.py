@@ -48,7 +48,7 @@ def bbox(a):
     return xs.min(), xs.max(), ys.min(), ys.max()
 
 
-def matte(path, key):
+def matte(path, key, clean=False):
     """白背景のRGB画像 → (RGB(背景を近い色で埋めた), fg mask)"""
     rgb = np.asarray(Image.open(path).convert('RGB')).astype(np.int32)
     mn = rgb.min(axis=2)
@@ -68,8 +68,25 @@ def matte(path, key):
             for k, s in enumerate(sizes, 1):
                 if s >= 600:
                     bg |= ndi.binary_dilation(lab2 == k, iterations=2) & (mn >= 185)
-    # ごみ（小さな孤立片）を除く
     fg = ~bg
+    # 地面の影・砂ぼこり・ひび（Geminiが勝手に描くもの）を、明るい灰茶色の画素＋小さな孤立片として除く（暗い鎧の衣装向け）
+    if clean:
+        ys = np.where(fg.any(axis=1))[0]; y0, y1 = ys[0], ys[-1]
+        lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+        low = np.arange(fg.shape[0])[:, None] > y1 - 0.16 * (y1 - y0)
+        sh = fg & low & (lum > 150) & ((rgb.max(axis=2) - rgb.min(axis=2)) < 60)
+        fg = fg & ~ndi.binary_dilation(sh, iterations=1)
+        # 足元の細い線（地面のひび）は、細い部分だけ削る（開く処理）
+        op = ndi.binary_dilation(ndi.binary_opening(fg, iterations=4), iterations=4)
+        fg = np.where(low, fg & op, fg)
+        lab4, n4 = ndi.label(fg)
+        if n4 > 1:
+            sz = ndi.sum(fg, lab4, range(1, n4 + 1)); big4 = max(sz)
+            for k, s in enumerate(sz, 1):
+                if s < big4 * 0.03:
+                    fg[lab4 == k] = False
+        bg = ~fg
+    # ごみ（小さな孤立片）を除く
     lab3, n3 = ndi.label(fg)
     if n3 > 1:
         sizes = ndi.sum(fg, lab3, range(1, n3 + 1))
@@ -90,9 +107,10 @@ def build(manifest, preview=None):
         idle = np.asarray(load_idle(key))[:, :, 3] > 40
         ix0, ix1, iy0, iy1 = bbox(idle)
         idle_h, idle_bottom = iy1 - iy0 + 1, iy1
+        clean = frames.get('_clean', False)
         own = frames.get('_own', []) if isinstance(frames.get('_own'), list) else []
         frames = {n: p for n, p in frames.items() if n in NAMES}
-        data = {n: matte(p, key) for n, p in frames.items()}
+        data = {n: matte(p, key, bool(clean)) for n, p in frames.items()}
         std = [bbox(m) for n, (_, m) in data.items() if n != 'pinch']
         hs = sorted(b[3] - b[2] + 1 for b in std)
         bs = sorted(b[3] for b in std)
@@ -119,6 +137,7 @@ def build(manifest, preview=None):
             # 足元: pinch は自分の足元を idle の足元に（膝をついた姿勢が浮かないように）。ほかは中央値で揃える
             my_bottom = bbox(fg)[3] if (n == 'pinch' or n in own) else ref_bottom
             ox = int(round(96 - 512 * sf)); ox += max(0, 2 - int(round(ox + fx0 * sf))) - max(0, int(round(ox + (fx1 + 1) * sf)) - 190); oy = int(round(idle_bottom + 1 - (my_bottom + 1) * sf))
+            oy -= max(0, int(np.ceil(oy + (fy1 + 1) * sf)) - 190)   # 下端が枠に接する場合は、少し上に寄せる
             canvas.alpha_composite(im, (ox, oy)) if (ox >= 0 and oy >= 0) else canvas.paste(im, (ox, oy), im)
             a = np.asarray(canvas)[:, :, 3]
             # 半透明の縁は、はっきり。弱い縁（alpha<40）は消す
