@@ -445,11 +445,17 @@ const ROUTE_DEFS = {
     sword: { at: 15,
       a: { name: '剣豪ルート', icon: '⚔️', color: '#e88b5a', desc: '一撃の火力を磨く剣の道', ms: [[5, 'ult'], [8, 'flameSlash'], [15, 'skySlash']] },
       b: { name: '守護ルート', icon: '🛡️', color: '#7aa8e8', desc: '構えと結界で耐えて、返し刃で反撃する守りの道', ms: [[5, 'warGod'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'counterBlade']] },
-      c: { name: '闘気ルート', icon: '🔥', color: '#e8a24a', desc: '攻撃を当てるほど闘気が積み上がり、大技で解き放つ道', ms: [[5, 'spiritStance'], [10, 'auraRelease'], [15, 'fightSlash']] } },
+      c: { name: '闘気ルート', icon: '🔥', color: '#e8a24a', desc: '攻撃を当てるほど闘気が積み上がり、大技で解き放つ道', ms: [[5, 'spiritStance'], [10, 'auraRelease'], [15, 'fightSlash']] },
+      d: { name: '連剣ルート', icon: '🌀', color: '#f0a050', desc: '剣気で攻撃回数を増やし、連撃で押し切る道', ms: [[5, 'swordAuraCycle'], [10, 'midnightSlash'], [15, 'thousandBlades']] },
+      e: { name: '重ね構えルート', icon: '📚', color: '#e8c870', desc: '同じ構えを撃ち直して効果を重ね、極みで放つ道', ms: [[5, 'stackStance'], [10, 'swordChain'], [15, 'swordSaint']] },
+      f: { name: '剣気ルート', icon: '✨', color: '#f0b860', desc: '攻撃スキルのたび剣気が溜まり、解放で斬り伏せる道', ms: [[5, 'auraAwaken'], [10, 'auraSlash'], [15, 'swordAuraBurst']] } },
     warrior: { at: 10,
       a: { name: '破軍ルート', icon: '💥', color: '#e85a5a', desc: '超高威力の一撃で決める道', ms: [[5, 'shura'], [10, 'hagun'], [15, 'tenma']] },
       b: { name: '鬼神ルート', icon: '👹', color: '#c9487a', desc: '連斬と鬼神の構えで押し切る道', ms: [[5, 'shura'], [12, 'shuraSlash'], [20, 'kishin']] },
-      c: { name: '覇気ルート', icon: '👑', color: '#d8863a', desc: '当てるほど膨れ上がる闘気で押し切る道', ms: [[5, 'relentless'], [12, 'conquerorStance'], [20, 'conquerorSlash']] } }
+      c: { name: '覇気ルート', icon: '👑', color: '#d8863a', desc: '当てるほど膨れ上がる闘気で押し切る道', ms: [[5, 'relentless'], [12, 'conquerorStance'], [20, 'conquerorSlash']] },
+      d: { name: '剛連ルート', icon: '💫', color: '#e8603a', desc: '連撃の構えで回数を増やし、万剣で圧倒する道', ms: [[5, 'assaultStance'], [12, 'shuraFlurry'], [20, 'manySwords']] },
+      e: { name: '剛重ねルート', icon: '🏔️', color: '#d8784a', desc: '剛力を重ねがけし、戦神の極みで決める道', ms: [[5, 'mightStance'], [12, 'mightRoar'], [20, 'warGodPeak']] },
+      f: { name: '剣神ルート', icon: '🗡️', color: '#f0d060', desc: '剣神の気を溜めて、天剣として解放する道', ms: [[5, 'swordGodAura'], [12, 'swordGodSlash'], [20, 'heavenSwordBurst']] } }
   },
   ruby: {
     magic: { at: 15,
@@ -475,11 +481,17 @@ const ROUTE_DEFS = {
     sword: { at: 15,
       a: { name: '連撃ルート', icon: '🌀', color: '#e88b5a', desc: '手数と素早さで攻める道', ms: [[5, 'bladeDance'], [8, 'phantomSlash'], [11, 'swiftStance']] },
       b: { name: '暗殺ルート', icon: '🗡️', color: '#8a7ad8', desc: '急所を狙う一撃必殺の道', ms: [[5, 'shadowPierce'], [10, 'assassinate'], [15, 'nightFall']] },
-      c: { name: '奇襲ルート', icon: '🌑', color: '#6a5ac0', desc: '先手を取って仕留める、短期決戦の道', ms: [[5, 'creepingShadow'], [10, 'sneakAttack'], [15, 'assassinFlash']] } },
+      c: { name: '奇襲ルート', icon: '🌑', color: '#6a5ac0', desc: '先手を取って仕留める、短期決戦の道', ms: [[5, 'creepingShadow'], [10, 'sneakAttack'], [15, 'assassinFlash']] },
+      d: { name: '会心連鎖ルート', icon: '⛓️', color: '#b898f0', desc: '会心を重ねて会心率を伸ばし、連撃で畳みかける道', ms: [[5, 'sharpenFocus'], [10, 'chainBlade'], [15, 'critStorm']] },
+      e: { name: '影の回避ルート', icon: '👥', color: '#8a78c8', desc: '攻撃をかわしながら、残像の連舞で削る道', ms: [[5, 'shadowDodge'], [10, 'afterimageSlash'], [15, 'phantomDance']] },
+      f: { name: '毒の刃ルート', icon: '☠️', color: '#6ab060', desc: '毒を盛って、時間で削り殺す道', ms: [[5, 'poisonCoat'], [10, 'venomSlash'], [15, 'deathVenom']] } },
     warrior: { at: 10,
       a: { name: '千刃ルート', icon: '🌪️', color: '#e85a5a', desc: '無数の刃で圧倒する道', ms: [[5, 'mirageStance'], [10, 'thousandCuts'], [15, 'nightParade']] },
       b: { name: '変幻ルート', icon: '🎭', color: '#c9487a', desc: '幻惑の連刃と降臨で戦う道', ms: [[5, 'mirageStance'], [12, 'mirageBlade'], [20, 'phantomAdvent']] },
-      c: { name: '影渡りルート', icon: '👤', color: '#7a4a9a', desc: '影に紛れて会心で畳みかける道', ms: [[5, 'shadowWalk'], [12, 'ambushStance'], [20, 'absoluteShade']] } }
+      c: { name: '影渡りルート', icon: '👤', color: '#7a4a9a', desc: '影に紛れて会心で畳みかける道', ms: [[5, 'shadowWalk'], [12, 'ambushStance'], [20, 'absoluteShade']] },
+      d: { name: '神速連鎖ルート', icon: '⚡', color: '#d0b0ff', desc: '神速の会心連鎖から、千刃で切り刻む道', ms: [[5, 'swiftChainStance'], [12, 'assassinFlurry'], [20, 'shadowThousand']] },
+      e: { name: '無影ルート', icon: '🌫️', color: '#9a88d8', desc: '影に溶けて避け続け、虚空の刃で貫く道', ms: [[5, 'voidStance'], [12, 'shadowClone'], [20, 'voidBlade']] },
+      f: { name: '麻痺毒ルート', icon: '🕸️', color: '#c8b840', desc: '痺れ毒で敵の動きを封じ、終撃で仕留める道', ms: [[5, 'numbingVenom'], [12, 'paralysisSlash'], [20, 'shadowBind']] } }
   }
 };
 
@@ -487,21 +499,33 @@ ROUTE_DEFS.dain = {
   sword: { at: 15,
     a: { name: '防壁ルート', icon: '🧱', color: '#7fa8c9', desc: '鉄壁とバリアで耐え抜く道', ms: [[5, 'ironWall'], [8, 'counterSmash'], [11, 'bulwark'], [15, 'earthBreaker']] },
     b: { name: '捨て身ルート', icon: '🩸', color: '#d0605a', desc: 'HPを払って火力に変える、背水の道', ms: [[5, 'sacrificeStrike'], [10, 'bloodOath'], [15, 'lastStandHammer']] },
-    c: { name: '不屈ルート', icon: '🔥', color: '#d8a04a', desc: '受けるほど強くなる、耐え抜いて返す道', ms: [[5, 'counterStance'], [10, 'steelSpirit'], [15, 'unyieldingHammer']] } },
+    c: { name: '不屈ルート', icon: '🔥', color: '#d8a04a', desc: '受けるほど強くなる、耐え抜いて返す道', ms: [[5, 'counterStance'], [10, 'steelSpirit'], [15, 'unyieldingHammer']] },
+    d: { name: '砕甲ルート', icon: '⛏️', color: '#c98a4a', desc: '敵の防御を砕いて叩き込む道', ms: [[5, 'armorBreakStance'], [10, 'crushArmor'], [15, 'castleSmasher']] },
+    e: { name: '鉄誓ルート', icon: '🔰', color: '#8fb0d8', desc: '鉄の誓いで固め、盾打ちと大槌で返す道', ms: [[5, 'ironPledge'], [10, 'shieldRipple'], [15, 'bastionBreaker']] },
+    f: { name: '反撃ルート', icon: '⚔️', color: '#d0884a', desc: '受けるたび反撃し、防御を力に変える道', ms: [[5, 'counterShield'], [10, 'riposteFlurry'], [15, 'retaliationHammer']] } },
   warrior: { at: 10,
     a: { name: '不落ルート', icon: '🏯', color: '#6f8fa8', desc: '鉄壁の守りと再生で立ち続ける道', ms: [[5, 'titanGuard'], [10, 'bastion'], [15, 'unbreakable']] },
     b: { name: '殉教ルート', icon: '🩸', color: '#c9484a', desc: '血を捧げて超火力を得る道', ms: [[5, 'bloodArmor'], [12, 'martyrBlow'], [20, 'martyrGod']] },
-    c: { name: '巨人ルート', icon: '🗿', color: '#b87a5a', desc: '防御を力に変え、受けるほど膨れ上がる道', ms: [[5, 'unyieldingWill'], [12, 'steelGiant'], [20, 'unyieldingGiant']] } }
+    c: { name: '巨人ルート', icon: '🗿', color: '#b87a5a', desc: '防御を力に変え、受けるほど膨れ上がる道', ms: [[5, 'unyieldingWill'], [12, 'steelGiant'], [20, 'unyieldingGiant']] },
+    d: { name: '破城ルート', icon: '🏰', color: '#b8683a', desc: '防御を貫く城壊しの一撃で決める道', ms: [[5, 'siegeStance'], [12, 'siegeHammer'], [20, 'skyCollapse']] },
+    e: { name: '反転ルート', icon: '♻️', color: '#7a98c8', desc: '鋼の覚悟から、反転の連撃と絶対防壁へ', ms: [[5, 'steelResolve'], [12, 'reverseHammer'], [20, 'absoluteRampart']] },
+    f: { name: '不壊ルート', icon: '🏯', color: '#8a9ab8', desc: '不壊の守りで反撃し続ける、守護巨神の道', ms: [[5, 'indestructibleVow'], [12, 'fortressRetort'], [20, 'eternalGuardian']] } },
 };
 ROUTE_DEFS.rio = {
   sword: { at: 15,
     a: { name: '連射ルート', icon: '🌀', color: '#7fcf86', desc: '手数と速さで攻める道', ms: [[5, 'rapidFire'], [8, 'rainArrows'], [11, 'hawkEye']] },
     b: { name: '狙撃ルート', icon: '🎯', color: '#6fb0d8', desc: '急所を狙う一撃の道', ms: [[5, 'piercingShot'], [10, 'sniperShot'], [15, 'windArrow']] },
-    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'tailwindMark'], [10, 'huntSignal'], [15, 'finishingArrow']] } },
+    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'tailwindMark'], [10, 'huntSignal'], [15, 'finishingArrow']] },
+    d: { name: '弱点射抜きルート', icon: '🎯', color: '#7ad0a0', desc: '敵の弱った所を見抜いて射抜く道', ms: [[5, 'aimWeak'], [10, 'vitalArrow'], [15, 'piercingTruth']] },
+    e: { name: '初撃狙撃ルート', icon: '🌿', color: '#5aa070', desc: '潜んで、最初の一射で決める道', ms: [[5, 'hideStance'], [10, 'preemptArrow'], [15, 'sureFirst']] },
+    f: { name: '矢の切り替えルート', icon: '🌈', color: '#c8b050', desc: '火・氷・雷の矢を切り替えて戦う道', ms: [[5, 'elementalArrows'], [10, 'tricolorVolley'], [15, 'rainbowBow']] } },
   warrior: { at: 10,
     a: { name: '掃射ルート', icon: '🌧️', color: '#4fa86a', desc: '無数の矢で圧倒する道', ms: [[5, 'predatorStance'], [10, 'barrage'], [15, 'stormOfArrows']] },
     b: { name: '神弓ルート', icon: '🌠', color: '#7a9ff5', desc: '幻影の連射と降臨で戦う道', ms: [[5, 'predatorStance'], [12, 'phantomVolley'], [20, 'archerAdvent']] } ,
-    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'preyTracking'], [12, 'huntKingOath'], [20, 'curtainArrow']] } }
+    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'preyTracking'], [12, 'huntKingOath'], [20, 'curtainArrow']] },
+    d: { name: '弱点殲滅ルート', icon: '🏹', color: '#6ab888', desc: '弱った敵を処刑する道', ms: [[5, 'hunterEye'], [12, 'executionArrow'], [20, 'judgmentShot']] },
+    e: { name: '初撃必殺ルート', icon: '🌲', color: '#4a8a60', desc: '伏兵として、一矢で必殺する道', ms: [[5, 'huntAmbushStance'], [12, 'surpriseShot'], [20, 'oneShotKill']] },
+    f: { name: '属性矢の極みルート', icon: '🌠', color: '#d0c060', desc: '三属性を極めて虹の矢を放つ道', ms: [[5, 'triElementStance'], [12, 'tricolorStorm'], [20, 'rainbowFinale']] } }
 };
 (function applyRoutes() {
   for (const cid of Object.keys(ROUTE_DEFS)) {
@@ -512,7 +536,7 @@ ROUTE_DEFS.rio = {
       const at = d.at, second = !!t.stage2When;           // 第2ツリーは、元の第2・第3段階の条件を各ルートが引き継ぐ
       const common = Object.assign({}, t, { maxSp: at, milestones: t.milestones.filter(m => m.sp <= at) });
       delete common.stage2When; delete common.stage3When; delete common.stage2Desc; delete common.stage3Desc;
-      const rkeys = ['a', 'b', 'c'].filter(k => d[k] && d[k].ms);   // ルートは2〜3つ（a・b・c）
+      const rkeys = ['a', 'b', 'c', 'd', 'e', 'f'].filter(k => d[k] && d[k].ms);   // ルートは2〜6つ（a〜f）
       common.desc = t.desc + `（${at}SPまでが共通。以降は${rkeys.length}つのルートから1つを選ぶ）`;
       out.push(common);
       for (const k of rkeys) {

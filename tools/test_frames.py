@@ -26,14 +26,14 @@ with sync_playwright() as pw:
         const f = document.createElement('div'); f.id = 'f-player'; box.parentNode.insertBefore(f, box); f.appendChild(box);
         R.playAttackMotion();
         setTimeout(() => { mo.disconnect(); o.seq = seen.join('|') === [px('w'), fr.atk, px('f'), fr.img].join('|'); o.seqRaw = seen.map(x => x.slice(-3));
-          G.p.gacha = { outfit: { ruby: 'swim' } }; o.outfit = R.extraFrame(sk, 'hit') === null;
+          G.p.gacha = { outfit: { ruby: 'paleo' } }; o.outfit = R.extraFrame(sk, 'hit') === null;
           done(o); }, 1500);
       }, 150); })""")
     check('絵が無いときは null・見た目は現行のまま', r['none'] and r['noneSame'], r)
     check('被弾絵に切り替わり、時間が来たら立ち絵に戻る', r['has'] and r['hit'] and r['hitBack'], r)
     check('HP30%以下でピンチ絵、回復すると立ち絵', r['pinch'] and r['pinchOff'], r)
     check('攻撃は 構え→攻撃→余韻→立ち絵 の順', r['seq'], r)
-    check('衣装を着ているときは追加フレームを使わない', r['outfit'], r)
+    check('衣装を着ていて、その衣装のフレームが無いときは基本衣装の絵を使わない', r['outfit'], r)
     check('ページエラーなし', not errs, errs)
     b.close()
 print('RESULT:', 'OK' if F == 0 else 'NG (%d)' % F); raise SystemExit(1 if F else 0)

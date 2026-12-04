@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     pg.goto(URL); pg.wait_for_timeout(600)
     # 構成: 4キャラとも 共通/A/B ×2 + 英雄枠。SP合計は従来と同じ（共通+ルート=30）
     r = pg.evaluate("""() => { const R = __rogue; return R.CHAR_IDS.map(c => { const t = R.getCharTrees(c); return [c, t.length, t.filter(x => x.route).length, t.filter(x => x.route === 'a').every(a => { const o = t.find(y => y.id === a.base); return o.maxSp + a.maxSp === 30; })]; }); }""")
-    check('4キャラとも7ツリー（ルート4本）で共通+ルート=30SP', all(x[1] == 9 and x[2] == 6 and x[3] for x in r), r)
+    check('4キャラとも7ツリー（ルート4本）で共通+ルート=30SP', all(((x[1] == 9 and x[2] == 6) or (x[1] == 15 and x[2] == 12)) and x[3] for x in r), r)
     # 排他: 剣豪ルートを選ぶと守護ルートは取れない
     r = pg.evaluate("""() => { const R = __rogue; G.p = R.newPlayer(); const p = G.p; p.lv = 60; p.sp = 200; R.ACTS.changeSkin({ id: 'stella' });
       R.ACTS.spAlloc({ tree: 'sword_a', amount: 3 });

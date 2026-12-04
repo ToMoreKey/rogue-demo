@@ -635,6 +635,82 @@ const SKILL_FX_MAP = {
   bloodOath: { cat: 'buff', tone: 'atk' },
   bloodArmor: { cat: 'buff', tone: 'atk' },
   martyrGod: { cat: 'buff', tone: 'atk' },
+  // D1 ダイン追加ルート
+  armorBreakStance: { cat: 'buff', tone: 'atk' },
+  crushArmor: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_crushArmor', color: 'gold' },
+  castleSmasher: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_castleSmasher', color: 'gold' },
+  ironPledge: { cat: 'buff', tone: 'def' },
+  shieldRipple: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_shieldRipple', color: 'gold' },
+  bastionBreaker: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_bastionBreaker', color: 'gold' },
+  counterShield: { cat: 'buff', tone: 'def' },
+  riposteFlurry: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_riposteFlurry', color: 'gold' },
+  retaliationHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_retaliationHammer', color: 'gold' },
+  indestructibleVow: { cat: 'buff', tone: 'def' },
+  fortressRetort: { cat: 'buff', tone: 'def' },
+  eternalGuardian: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_eternalGuardian', color: 'gold' },
+  // D2 ステラ追加ルート
+  swordAuraCycle: { cat: 'buff', tone: 'atk' },
+  stackStance: { cat: 'buff', tone: 'atk' },
+  swordChain: { cat: 'buff', tone: 'atk' },
+  auraAwaken: { cat: 'buff', tone: 'atk' },
+  assaultStance: { cat: 'buff', tone: 'atk' },
+  mightStance: { cat: 'buff', tone: 'atk' },
+  mightRoar: { cat: 'buff', tone: 'atk' },
+  swordGodAura: { cat: 'buff', tone: 'atk' },
+  midnightSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_midnightSlash', color: 'gold' },
+  thousandBlades: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_thousandBlades', color: 'gold' },
+  swordSaint: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_swordSaint', color: 'gold' },
+  auraSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_auraSlash', color: 'gold' },
+  swordAuraBurst: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_swordAuraBurst', color: 'gold' },
+  shuraFlurry: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_shuraFlurry', color: 'gold' },
+  manySwords: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_manySwords', color: 'gold' },
+  warGodPeak: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_warGodPeak', color: 'gold' },
+  swordGodSlash: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_swordGodSlash', color: 'gold' },
+  heavenSwordBurst: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_heavenSwordBurst', color: 'gold' },
+  // D2 クロエ追加ルート
+  sharpenFocus: { cat: 'buff', tone: 'atk' },
+  shadowDodge: { cat: 'buff', tone: 'atk' },
+  poisonCoat: { cat: 'buff', tone: 'atk' },
+  swiftChainStance: { cat: 'buff', tone: 'atk' },
+  voidStance: { cat: 'buff', tone: 'atk' },
+  numbingVenom: { cat: 'buff', tone: 'atk' },
+  chainBlade: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_chainBlade', color: 'dark' },
+  critStorm: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_critStorm', color: 'dark' },
+  afterimageSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_afterimageSlash', color: 'dark' },
+  phantomDance: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_phantomDance', color: 'dark' },
+  venomSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_venomSlash', color: 'dark' },
+  deathVenom: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_deathVenom', color: 'dark' },
+  assassinFlurry: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_assassinFlurry', color: 'dark' },
+  shadowThousand: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_shadowThousand', color: 'dark' },
+  shadowClone: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_shadowClone', color: 'dark' },
+  voidBlade: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_voidBlade', color: 'dark' },
+  paralysisSlash: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_paralysisSlash', color: 'dark' },
+  shadowBind: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_shadowBind', color: 'dark' },
+  // D2 リオ追加ルート
+  aimWeak: { cat: 'buff', tone: 'atk' },
+  hideStance: { cat: 'buff', tone: 'atk' },
+  elementalArrows: { cat: 'buff', tone: 'atk' },
+  hunterEye: { cat: 'buff', tone: 'atk' },
+  huntAmbushStance: { cat: 'buff', tone: 'atk' },
+  triElementStance: { cat: 'buff', tone: 'atk' },
+  vitalArrow: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_vitalArrow', color: 'wind' },
+  piercingTruth: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_piercingTruth', color: 'wind' },
+  preemptArrow: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_preemptArrow', color: 'wind' },
+  sureFirst: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_sureFirst', color: 'wind' },
+  tricolorVolley: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_tricolorVolley', color: 'wind' },
+  rainbowBow: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_rainbowBow', color: 'wind' },
+  executionArrow: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_executionArrow', color: 'wind' },
+  judgmentShot: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_judgmentShot', color: 'wind' },
+  surpriseShot: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_surpriseShot', color: 'wind' },
+  oneShotKill: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_oneShotKill', color: 'wind' },
+  tricolorStorm: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_tricolorStorm', color: 'wind' },
+  rainbowFinale: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_rainbowFinale', color: 'wind' },
+  siegeStance: { cat: 'buff', tone: 'atk' },
+  siegeHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_siegeHammer', color: 'gold' },
+  skyCollapse: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_skyCollapse', color: 'gold' },
+  steelResolve: { cat: 'buff', tone: 'def' },
+  reverseHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_reverseHammer', color: 'gold' },
+  absoluteRampart: { cat: 'buff', tone: 'def' },
   counterStance: { cat: 'buff', tone: 'atk' },
   steelSpirit: { cat: 'buff', tone: 'def' },
   unyieldingWill: { cat: 'buff', tone: 'def' },
@@ -649,7 +725,7 @@ const SKILL_FX_MAP = {
 };
 const FX_MAX_NODES = 12;
 const _battleFxCtx = { cleanupTimer: null, rageBurstTimer: null };
-const _fxDbgState = { speed: 1, raged: false, buff: 'none', enemy: 'mob', cleanupTimer: null, rageBurstTimer: null, pchar: null, pose: 'idle', poseTimers: [] };
+const _fxDbgState = { speed: 1, raged: false, buff: 'none', enemy: 'mob', cleanupTimer: null, rageBurstTimer: null, pchar: null, pout: null, pose: 'idle', poseTimers: [] };
 
 function isFxEnabled() {
   return !(G && G.opts && G.opts.fx === false);
@@ -2870,7 +2946,7 @@ function renderFxDebugArena() {
     bossFilter: raged ? 'hue-rotate(140deg) saturate(1.6)' : ''
   };
   sprE.innerHTML = enemyArt(fakeEn, dId);
-  { const sk = fxDbgPoseSkin(); sprP.innerHTML = sk ? skinArt(sk) : getPlayerSVG(); _fxDbgState.pose = 'idle'; }
+  { const sk = fxDbgPoseSkin(); sprP.innerHTML = sk ? fxDbgWithOutfit(sk, () => skinArt(sk)) : getPlayerSVG(); _fxDbgState.pose = 'idle'; }
   nm.textContent = fakeEn.name;
   arena.classList.toggle('rage-active', raged);
   fe.classList.toggle('rage-aura', raged);
@@ -2880,12 +2956,33 @@ function renderFxDebugArena() {
 // ---- エフェクト確認：戦闘ポーズ（基本衣装の追加フレーム）を見る ----
 const FXD_POSES = [['idle', '通常'], ['wind', '構え'], ['atk', '攻撃'], ['follow', '余韻'], ['hit', '被弾'], ['win', '勝利'], ['pinch', 'ピンチ']];
 function fxDbgPoseSkin() { return CHAR_SKINS.find(x => x.id === (_fxDbgState.pchar || (G.p && G.p.skin) || 'ruby')) || CHAR_SKINS[0]; }
+// エフェクト確認用: 選んだ衣装（_fxDbgState.pout: null=今着ている衣装 / 0=基本 / 3〜5=★の装い / 文字列=特別衣装）で一時的に描く。セーブは変えない
+function fxDbgWithOutfit(sk, fn) {
+  const o = _fxDbgState.pout; if (o === null || o === undefined || !G.p) return fn();
+  const had = G.p.gacha, g = had || (G.p.gacha = {}), hadO = g.outfit, oo = g.outfit = Object.assign({}, hadO || {});
+  oo[sk.id] = o;
+  try { return fn(); } finally { if (had) { if (hadO === undefined) delete g.outfit; else g.outfit = hadO; } else delete G.p.gacha; }
+}
+// 衣装の選択肢: [値, 表示名, 立ち絵があるか]。着ていない衣装も試せる（持っているかは見ない）
+function fxDbgOutfitList(sk) {
+  const l = [[0, '基本']];
+  [3, 4, 5].forEach(t => { if (sk.tiers && sk.tiers[t]) l.push([t, tierName(sk, t)]); });
+  (typeof OUTFIT_SPECIAL !== 'undefined' ? OUTFIT_SPECIAL : []).forEach(x => { if (OUTFIT_IMG[x.key + '_' + sk.id]) l.push([x.key, x.name]); });
+  return l;
+}
+// その衣装の追加フレームの数（5枚中）
+function fxDbgFrameCount(sk, v) {
+  const t = v === 0 ? (typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id]) : (typeof OUTFIT_FRAMES !== 'undefined' && OUTFIT_FRAMES[(typeof v === 'number' ? 't' + v : v) + '_' + sk.id]);
+  return t ? ['wind', 'follow', 'hit', 'win', 'pinch'].filter(n => t[n]).length : 0;
+}
 function fxDbgPoseArt(sk, name) {
-  const fr = skinFrames(sk) || {};
-  if (name === 'idle') return { src: fr.img, has: true };
-  if (name === 'atk') return { src: fr.atk || fr.img, has: !!fr.atk };
-  const s = typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id] && CHAR_FRAMES[sk.id][name];
-  return { src: s || fr.img, has: !!s };
+  return fxDbgWithOutfit(sk, () => {
+    const fr = skinFrames(sk) || {};
+    if (name === 'idle') return { src: fr.img, has: true };
+    if (name === 'atk') return { src: fr.atk || fr.img, has: !!fr.atk };
+    const s = extraFrame(sk, name);
+    return { src: s || fr.img, has: !!s };
+  });
 }
 function fxDbgPoseSet(name) {
   const sk = fxDbgPoseSkin(), im = $('#fxd-spr-player img.sprite-img') || $('#fxd-spr-player img'); if (!im) return;
@@ -2931,11 +3028,16 @@ function renderFxDebugControls() {
       ${['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'].map(id => { const sk = CHAR_SKINS.find(x => x.id === id); const has = !!(typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[id]); return sk ? `<button class="btn small ${fxDbgPoseSkin().id === id ? 'on' : ''}" data-act="fxDbgPoseChar" data-id="${id}">${esc(sk.name)}${has ? '' : '△'}</button>` : ''; }).join('')}
     </div>
     <div class="fxd-row">
+      <span class="fxd-lbl">衣装</span>
+      <button class="btn small ${_fxDbgState.pout === null ? 'on' : ''}" data-act="fxDbgPoseOutfit" data-v="cur">今の衣装</button>
+      ${fxDbgOutfitList(fxDbgPoseSkin()).map(([v, nm]) => `<button class="btn small ${_fxDbgState.pout === v ? 'on' : ''}" data-act="fxDbgPoseOutfit" data-v="${v}">${esc(nm)} ${fxDbgFrameCount(fxDbgPoseSkin(), v)}/5</button>`).join('')}
+    </div>
+    <div class="fxd-row">
       <span class="fxd-lbl">ポーズ</span>
       ${FXD_POSES.map(([k, lbl]) => `<button class="btn small ${_fxDbgState.pose === k ? 'on' : ''}" data-act="fxDbgPose" data-v="${k}">${lbl}</button>`).join('')}
       <button class="btn small" data-act="fxDbgPose" data-v="seq">▶ 構え→攻撃→余韻</button>
     </div>
-    <p class="sub" id="fxd-pose-label" style="margin:2px 0 0;font-size:11px">基本の衣装の絵です。△は追加ポーズがまだ無いキャラ。</p>`;
+    <p class="sub" id="fxd-pose-label" style="margin:2px 0 0;font-size:11px">衣装のボタンの数字は、追加ポーズの絵の数（5枚中）。着ていない衣装も試せます（セーブは変わりません）。△は追加ポーズがまだ無いキャラ。</p>`;
 }
 function openFxDebugModal() {
   if (!IS_DEV_BUILD) return;
