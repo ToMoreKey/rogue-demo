@@ -23,10 +23,10 @@ with sync_playwright() as pw:
       o.distinct = new Set([3, 4, 5, 'sailor'].map(s => get(s)[0])).size === 4 && !get(3).includes(R.CHAR_FRAMES.ruby.hit);
       // 絵が無いコマは null（その衣装の立ち絵・攻撃絵のまま）。基本衣装の絵は使わない
       const saved = R.OUTFIT_FRAMES.t3_ruby.win; delete R.OUTFIT_FRAMES.t3_ruby.win; o.fallback = get(3)[3] === null; R.OUTFIT_FRAMES.t3_ruby.win = saved;
-      o.other = (G.p.gacha = { outfit: { ruby: 'swim' } }, R.extraFrame(sk, 'hit')) === null;   // フレームの無い衣装
+      o.other = (G.p.gacha = { outfit: { ruby: 'paleo' } }, R.extraFrame(sk, 'hit')) === null;   // フレームの無い衣装
       const st = R.CHAR_SKINS.find(s => s.id === 'stella'); G.p.gacha = { outfit: { stella: 3 } }; o.stella = R.extraFrame(st, 'hit') === null;
       return o; }""", KEYS)
-    check('4衣装のフレーム表がある', r['keys'] == sorted(KEYS), r['keys'])
+    check('4衣装のフレーム表がある', set(KEYS) <= set(r['keys']), r['keys'])
     check('基本衣装は従来のフレーム', r['base'], r)
     check('★3/★4/★5/セーラー服で、その衣装のフレームが返る', r['t3'] and r['t4'] and r['t5'] and r['sailor'], r)
     check('衣装ごとに別の絵で、基本衣装の絵は混ざらない', r['distinct'], r)
@@ -41,11 +41,11 @@ with sync_playwright() as pw:
         for (let y = 0; y < 192; y++) for (let xx = 0; xx < 192; xx++) { const a = d[(y * 192 + xx) * 4 + 3]; if (a > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y;
           if (A(xx - 1, y) <= 40 || A(xx + 1, y) <= 40 || A(xx, y - 1) <= 40 || A(xx, y + 1) <= 40) { const l = .299 * d[(y * 192 + xx) * 4] + .587 * d[(y * 192 + xx) * 4 + 1] + .114 * d[(y * 192 + xx) * 4 + 2]; if (l > 200) light++; } } }
         return { w: im.width, h: im.height, x0, x1, y0, y1, light }; };
-      const idleOf = { t3_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[3].img, t4_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[4].img, t5_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[5].img, sailor_ruby: R.OUTFIT_IMG.sailor_ruby.img };
+      const idleOf = { t3_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[3].img, t4_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[4].img, t5_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[5].img, sailor_ruby: R.OUTFIT_IMG.sailor_ruby.img }; for (const k of Object.keys(R.OUTFIT_FRAMES)) if (!idleOf[k]) idleOf[k] = R.OUTFIT_IMG[k].img;
       for (const k of Object.keys(R.OUTFIT_FRAMES)) { const idle = await bb(idleOf[k]);
         for (const n of ['wind', 'follow', 'hit', 'win', 'pinch']) { const f = await bb(R.OUTFIT_FRAMES[k][n]); out.push({ k, n, idleH: idle.y1 - idle.y0 + 1, h: f.y1 - f.y0 + 1, bottom: f.y1, idleBottom: idle.y1, w: f.w, hh: f.h, edge: f.x0 === 0 || f.y0 === 0 || f.x1 === 191 || f.y1 === 191, light: f.light }); } }
       return out; }""")
-    check('全20枚', len(q) == 20, len(q))
+    check('全枚数（衣装×5）', len(q) == 5 * len(r['keys']), len(q))
     check('全て 192x192', all(x['w'] == 192 and x['hh'] == 192 for x in q), [x for x in q if x['w'] != 192])
     check('枠からはみ出さない', not any(x['edge'] for x in q), [x for x in q if x['edge']])
     check('白いフチが（ほぼ）無い', all(x['light'] <= 8 for x in q), [(x['k'], x['n'], x['light']) for x in q if x['light'] > 8])
