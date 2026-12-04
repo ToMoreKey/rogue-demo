@@ -1930,15 +1930,24 @@ function renderSkillTrees(p) {
     return `<span class="st-name" style="display:none">${esc(rt.name)}</span>${excl ? '<span class="st-lock-note" style="display:none">別のルートを選んでいるため、このルートは取れません</span>' : ''}`;
   }).join('');
 
-  return `<div class="panel" id="skill-trees-panel">
-    <h2>スキル枠（${esc(cMeta.name)}・${esc(cMeta.job)}）</h2>
-    ${buildPanel}
-    <div class="ng-bar">
+  const isOpen = !!G._ngOpen;
+  const openSummaryHtml = `<div class="ng-summary">
+    <div class="ng-sum-row">
       <div class="ng-sp">▲ 残りSP: <b>${p.sp}</b></div>
+      ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugSp">SP+100</button>' : ''}
+    </div>
+    <div class="ng-sum-lanes">${laneFooters.map(lf => `<div class="ng-sum-chip${lf.open ? '' : ' lk'}"><b>${lf.icon} ${esc(lf.name)}</b><small>${esc(lf.sub)}</small></div>`).join('')}</div>
+    <button class="btn primary ng-open-btn" data-act="ngOpen"${tutOn && !isOpen ? ' data-tut="1"' : ''}>🌳 スキルツリーを開く</button>
+  </div>`;
+
+  const fsOverlayHtml = isOpen ? `<div class="ng-fs" role="dialog" aria-label="スキルツリー">
+    <div class="ng-bar">
+      <div class="ng-sp">▲ SP: <b>${p.sp}</b></div>
       <div class="ng-ctrls">
         ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugSp">SP+100</button>' : ''}
         <button class="btn small${showNames ? ' on' : ''}" data-act="ngNames">名前表示</button>
         <button class="btn small${G._ngResetOpen ? ' on' : ''}" data-act="ngResetToggle">リセット</button>
+        <button class="btn small" data-act="ngClose" aria-label="スキルツリーを閉じる">✕ 閉じる</button>
       </div>
     </div>
     ${resetDrawer}
@@ -1954,6 +1963,14 @@ function renderSkillTrees(p) {
       </div>
     </div>
     ${detailHtml}
+  </div>` : '';
+
+  return `<div class="panel" id="skill-trees-panel">
+    <h2>スキル枠（${esc(cMeta.name)}・${esc(cMeta.job)}）</h2>
+    ${buildPanel}
+    ${openSummaryHtml}
+    ${!isOpen ? detailHtml : ''}
+    ${fsOverlayHtml}
     <p class="sub" style="margin:6px 0 0;font-size:10px">各ツリーは途中から<b>2〜3つのルートに分かれ、1つしか進められません</b>（リセットで選び直せます）。${routeNoteHtml}</p>
   </div>`;
 }

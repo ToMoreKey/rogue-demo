@@ -176,6 +176,8 @@ const ACTS = {
   },
   stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; G._ngSel = { tree: d.tree, i }; renderAll(); },
   ngTab(d) { G._ngTab = (d && d.tab) || 'all'; G._ngSel = null; G._ngResetOpen = false; renderStatus(); },
+  ngOpen() { G._ngOpen = true; G._ngResetOpen = false; renderStatus(); },
+  ngClose() { G._ngOpen = false; G._ngResetOpen = false; renderStatus(); },
   ngNames() { const cur = typeof G._ngNames === 'boolean' ? G._ngNames : (G._ngTab && G._ngTab !== 'all'); G._ngNames = !cur; renderStatus(); },
   ngResetToggle() { G._ngResetOpen = !G._ngResetOpen; renderStatus(); },
   spAlloc(d) {
@@ -221,6 +223,7 @@ const ACTS = {
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 41) {
       const tutTgt = getCharTutorialTarget(p.skin);
       if (G.p.skills[tutTgt.skillId]) {
+        G._ngOpen = false;
         setTimeout(() => tutStep(5), 400);
       }
     }

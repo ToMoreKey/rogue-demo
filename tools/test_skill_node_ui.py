@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(400)
     ev = pg.evaluate
 
-    # 全6キャラで描画エラー・横はみ出しなし
+    # 全6キャラで「スキルツリーを開く」→全画面描画エラー・横はみ出しなし
     ok_chars = []
     for cid in ['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio']:
         r = ev("""(cid) => {
@@ -27,19 +27,22 @@ with sync_playwright() as pw:
             G.tutorial = { done: true }; G._charSelectOpen = false; G.run = null;
             G.p = R.newPlayer(); G.p.lv = 60; G.p.sp = 100; G.p.gold = 999999;
             R.ACTS.changeSkin({ id: cid });
-            G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all'; G._ngNames = undefined;
+            G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all'; G._ngNames = undefined; G._ngOpen = false;
             R.renderAll();
-            const p = document.querySelector('#skill-trees-panel');
+            const hasBtn = !!document.querySelector('[data-act=ngOpen]');
+            R.ACTS.ngOpen();
+            const fs = document.querySelector('.ng-fs');
             return {
                 cid,
-                tabs: p.querySelectorAll('.ng-tab').length,
-                nodes: p.querySelectorAll('.ng-nd').length,
-                edges: p.querySelectorAll('.ng-svg path').length,
-                overflow: p.scrollWidth > p.clientWidth + 1
+                hasBtn,
+                tabs: fs ? fs.querySelectorAll('.ng-tab').length : 0,
+                nodes: fs ? fs.querySelectorAll('.ng-nd').length : 0,
+                edges: fs ? fs.querySelectorAll('.ng-svg path').length : 0,
+                overflow: !fs || fs.scrollWidth > fs.clientWidth + 1
             };
         }""", cid)
-        ok_chars.append(r['tabs'] == 4 and r['nodes'] >= 15 and r['edges'] >= 15 and not r['overflow'])
-    check('全6キャラで4タブ・ノード・SVG結線が描画され横はみ出しなし', all(ok_chars), ok_chars)
+        ok_chars.append(r['hasBtn'] and r['tabs'] == 4 and r['nodes'] >= 15 and r['edges'] >= 15 and not r['overflow'])
+    check('全6キャラで「スキルツリーを開く」から全画面4タブ・ノード・SVG結線が描画され横はみ出しなし', all(ok_chars), ok_chars)
 
     # ダインでルート選択→排他ロック→名前表示→単枠タブ→リセットパネル
     r = ev("""() => {
@@ -48,7 +51,7 @@ with sync_playwright() as pw:
         R.ACTS.spAlloc({ tree: 'sword', amount: 15 });
         R.ACTS.spAlloc({ tree: 'sword_a', amount: 15 });
         R.ACTS.spAlloc({ tree: 'warrior', amount: 10 });
-        G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all';
+        G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all'; G._ngOpen = true;
         R.renderAll();
         return {
             done: document.querySelectorAll('.ng-nd.done').length,
@@ -60,10 +63,9 @@ with sync_playwright() as pw:
     check('ダイン：習得(黄)・次候補(青白)・排他(暗赤)が正しく表示される', r['done'] >= 7 and r['next'] >= 3 and r['excl'] >= 6, r)
     check('全体タブでは初期状態でスキル名ラベル非表示', r['labelsOff'] == 0, r)
 
-    # スクショ保存（全体タブ）
-    pg.locator('#skill-trees-panel').scroll_into_view_if_needed()
+    # スクショ保存（全画面全体タブ）
     pg.wait_for_timeout(150)
-    shot_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '..', '..', 'brain', 'c4da2c1e-8923-4b8e-8794-f6291011c16d', 'real_skill_node_dain.png')
+    shot_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '..', '..', 'brain', 'c4da2c1e-8923-4b8e-8794-f6291011c16d', 'real_skill_node_dain_fs.png')
     if os.path.isdir(os.path.dirname(os.path.abspath(shot_path))):
         pg.screenshot(path=os.path.abspath(shot_path))
 
@@ -73,16 +75,19 @@ with sync_playwright() as pw:
     ev("() => { __rogue.ACTS.ngTab({ tab: 'warrior' }); }")
     check('単枠タブ切替で1レーンにフォーカス', ev("() => document.querySelectorAll('.ng-lanes').length === 0 && document.querySelectorAll('.ng-nd').length >= 8"))
 
-    # リセットパネル開閉・全初期化
+    # リセットパネル開閉・全初期化・閉じる
     ev("() => { __rogue.ACTS.ngResetToggle(); }")
     check('リセット押下で単枠・全初期化の2選択肢が開く', ev("() => !!document.querySelector('.ng-rbox [data-act=resetAllTrees]')"))
     sp_before = ev("() => G.p.sp")
     ev("() => { __rogue.ACTS.resetAllTrees(); __rogue.ACTS.resetAllTrees(); }")
     check('全初期化でSPが全額返還される', ev("() => G.p.sp") > sp_before)
+    ev("() => { __rogue.ACTS.ngClose(); }")
+    check('閉じるボタンで全画面オーバーレイが閉じる', ev("() => !document.querySelector('.ng-fs')"))
 
-    # チュートリアル step 41 互換
-    tut_btn = ev("() => { const R = __rogue; G.p = R.newPlayer(); G.p.sp = 10; G.tutorial = { done: false, step: 41 }; G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all'; G._ngSel = null; R.renderAll(); return !!document.querySelector('[data-act=spAlloc][data-tut=\"1\"]'); }")
-    check('チュートリアルstep41のSP割り振りボタンが有効', tut_btn)
+    # チュートリアル step 41 互換（閉じた状態→開くボタン誘導、開いた状態→spAlloc誘導）
+    tut_closed = ev("() => { const R = __rogue; G.p = R.newPlayer(); G.p.sp = 10; G.tutorial = { done: false, step: 41 }; G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all'; G._ngSel = null; G._ngOpen = false; R.renderAll(); return !!document.querySelector('[data-act=ngOpen][data-tut=\"1\"]'); }")
+    tut_open = ev("() => { __rogue.ACTS.ngOpen(); return !!document.querySelector('[data-act=spAlloc][data-tut=\"1\"]'); }")
+    check('チュートリアルstep41で開くボタン→SP割り振りボタンが有効', tut_closed and tut_open, (tut_closed, tut_open))
     check('ページエラーなし', not errs, errs)
     b.close()
 

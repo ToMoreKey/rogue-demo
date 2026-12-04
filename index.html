@@ -1224,7 +1224,17 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .ng-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
 .ng-tab{padding:6px 2px;border-radius:8px;border:1px solid var(--line);background:var(--panel2,#171c29);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ng-tab.on{background:linear-gradient(180deg,#2b3a58,#1c263b);border-color:#d9f036;color:#f6ff9e}
-.ng-canvas{position:relative;max-height:360px;overflow-y:auto;overflow-x:hidden;border-radius:12px;border:1px solid #283248;background:radial-gradient(ellipse at 50% 8%,rgba(120,170,255,.10),transparent 45%),linear-gradient(180deg,#101521 0%,#141926 55%,#0c1018 100%)}
+.ng-canvas{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;border-radius:12px;border:1px solid #283248;background:radial-gradient(ellipse at 50% 8%,rgba(120,170,255,.10),transparent 45%),linear-gradient(180deg,#101521 0%,#141926 55%,#0c1018 100%)}
+.ng-summary{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:var(--panel2,#171d2c);border:1px solid var(--line);margin-bottom:6px}
+.ng-sum-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ng-sum-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.ng-sum-chip{padding:6px 4px;border-radius:8px;background:#101521;border:1px solid #2b354d;text-align:center;min-width:0}
+.ng-sum-chip.lk{opacity:.55}
+.ng-sum-chip b{display:block;font-size:11px;color:#dbe6fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng-sum-chip small{display:block;font-size:9.5px;color:#8f9fba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng-open-btn{width:100%;padding:11px 12px;font-size:15px;font-weight:700;border-radius:10px}
+.ng-fs{position:fixed;inset:0;z-index:40;background:#0b0f18;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))}
+.ng-fs .ng-detail{margin-top:6px;flex:none}
 .ng-scroll{position:relative;width:100%;min-height:220px}
 .ng-lanes{position:absolute;inset:0;display:grid;grid-template-columns:1.08fr 1.08fr .84fr;pointer-events:none}
 .ng-lanes>div{border-right:1px solid rgba(255,255,255,.06)}
@@ -1374,7 +1384,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v318';
+const APP_VERSION = 'rogue-v319';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -7677,6 +7687,8 @@ const ACTS = {
   },
   stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; G._ngSel = { tree: d.tree, i }; renderAll(); },
   ngTab(d) { G._ngTab = (d && d.tab) || 'all'; G._ngSel = null; G._ngResetOpen = false; renderStatus(); },
+  ngOpen() { G._ngOpen = true; G._ngResetOpen = false; renderStatus(); },
+  ngClose() { G._ngOpen = false; G._ngResetOpen = false; renderStatus(); },
   ngNames() { const cur = typeof G._ngNames === 'boolean' ? G._ngNames : (G._ngTab && G._ngTab !== 'all'); G._ngNames = !cur; renderStatus(); },
   ngResetToggle() { G._ngResetOpen = !G._ngResetOpen; renderStatus(); },
   spAlloc(d) {
@@ -7722,6 +7734,7 @@ const ACTS = {
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 41) {
       const tutTgt = getCharTutorialTarget(p.skin);
       if (G.p.skills[tutTgt.skillId]) {
+        G._ngOpen = false;
         setTimeout(() => tutStep(5), 400);
       }
     }
@@ -10293,15 +10306,24 @@ function renderSkillTrees(p) {
     return `<span class="st-name" style="display:none">${esc(rt.name)}</span>${excl ? '<span class="st-lock-note" style="display:none">別のルートを選んでいるため、このルートは取れません</span>' : ''}`;
   }).join('');
 
-  return `<div class="panel" id="skill-trees-panel">
-    <h2>スキル枠（${esc(cMeta.name)}・${esc(cMeta.job)}）</h2>
-    ${buildPanel}
-    <div class="ng-bar">
+  const isOpen = !!G._ngOpen;
+  const openSummaryHtml = `<div class="ng-summary">
+    <div class="ng-sum-row">
       <div class="ng-sp">▲ 残りSP: <b>${p.sp}</b></div>
+      ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugSp">SP+100</button>' : ''}
+    </div>
+    <div class="ng-sum-lanes">${laneFooters.map(lf => `<div class="ng-sum-chip${lf.open ? '' : ' lk'}"><b>${lf.icon} ${esc(lf.name)}</b><small>${esc(lf.sub)}</small></div>`).join('')}</div>
+    <button class="btn primary ng-open-btn" data-act="ngOpen"${tutOn && !isOpen ? ' data-tut="1"' : ''}>🌳 スキルツリーを開く</button>
+  </div>`;
+
+  const fsOverlayHtml = isOpen ? `<div class="ng-fs" role="dialog" aria-label="スキルツリー">
+    <div class="ng-bar">
+      <div class="ng-sp">▲ SP: <b>${p.sp}</b></div>
       <div class="ng-ctrls">
         ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugSp">SP+100</button>' : ''}
         <button class="btn small${showNames ? ' on' : ''}" data-act="ngNames">名前表示</button>
         <button class="btn small${G._ngResetOpen ? ' on' : ''}" data-act="ngResetToggle">リセット</button>
+        <button class="btn small" data-act="ngClose" aria-label="スキルツリーを閉じる">✕ 閉じる</button>
       </div>
     </div>
     ${resetDrawer}
@@ -10317,6 +10339,14 @@ function renderSkillTrees(p) {
       </div>
     </div>
     ${detailHtml}
+  </div>` : '';
+
+  return `<div class="panel" id="skill-trees-panel">
+    <h2>スキル枠（${esc(cMeta.name)}・${esc(cMeta.job)}）</h2>
+    ${buildPanel}
+    ${openSummaryHtml}
+    ${!isOpen ? detailHtml : ''}
+    ${fsOverlayHtml}
     <p class="sub" style="margin:6px 0 0;font-size:10px">各ツリーは途中から<b>2〜3つのルートに分かれ、1つしか進められません</b>（リセットで選び直せます）。${routeNoteHtml}</p>
   </div>`;
 }
@@ -14274,7 +14304,7 @@ function tutAllowClick(step, b) {
     case 1:  return act === 'go' && b.dataset.d === 'A';
     case 3:  return act === 'retreat';
     case 4:  return act === 'nav' && v === 'status';
-    case 41: return (act === 'spAlloc' && tree === tgt.treeId) || (act === 'statusTab' && b.dataset.tab === 'skill');
+    case 41: return (act === 'spAlloc' && tree === tgt.treeId) || act === 'ngOpen' || (act === 'statusTab' && b.dataset.tab === 'skill');
     case 5:  return (act === 'equipSkill' && id === tgt.skillId) || (act === 'nav' && v === 'status') || (act === 'statusTab' && b.dataset.tab === 'skill');
     case 6:  return act === 'nav' && v === 'help';
     default: return false;
@@ -14313,7 +14343,7 @@ function tutGetTarget(step) {
     case 1:  return document.querySelector('[data-act="go"][data-d="A"]');
     case 3:  return document.querySelector('[data-act="retreat"]');
     case 4:  return document.getElementById('nav-status');
-    case 41: return document.querySelector(`[data-act="spAlloc"][data-tree="${tgt.treeId}"][data-tut="1"]`) || document.querySelector(`[data-act="spAlloc"][data-tree="${tgt.treeId}"][data-amount="1"]`);
+    case 41: return document.querySelector(`[data-act="spAlloc"][data-tree="${tgt.treeId}"][data-tut="1"]`) || document.querySelector('[data-act="ngOpen"][data-tut="1"]') || document.querySelector(`[data-act="spAlloc"][data-tree="${tgt.treeId}"][data-amount="1"]`);
     case 5:  return document.querySelector(`[data-act="equipSkill"][data-id="${tgt.skillId}"]:not([disabled])`);
     case 6:  return document.getElementById('nav-help');
     default: return null;

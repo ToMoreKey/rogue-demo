@@ -1210,7 +1210,17 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .ng-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
 .ng-tab{padding:6px 2px;border-radius:8px;border:1px solid var(--line);background:var(--panel2,#171c29);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ng-tab.on{background:linear-gradient(180deg,#2b3a58,#1c263b);border-color:#d9f036;color:#f6ff9e}
-.ng-canvas{position:relative;max-height:360px;overflow-y:auto;overflow-x:hidden;border-radius:12px;border:1px solid #283248;background:radial-gradient(ellipse at 50% 8%,rgba(120,170,255,.10),transparent 45%),linear-gradient(180deg,#101521 0%,#141926 55%,#0c1018 100%)}
+.ng-canvas{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;border-radius:12px;border:1px solid #283248;background:radial-gradient(ellipse at 50% 8%,rgba(120,170,255,.10),transparent 45%),linear-gradient(180deg,#101521 0%,#141926 55%,#0c1018 100%)}
+.ng-summary{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:var(--panel2,#171d2c);border:1px solid var(--line);margin-bottom:6px}
+.ng-sum-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ng-sum-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.ng-sum-chip{padding:6px 4px;border-radius:8px;background:#101521;border:1px solid #2b354d;text-align:center;min-width:0}
+.ng-sum-chip.lk{opacity:.55}
+.ng-sum-chip b{display:block;font-size:11px;color:#dbe6fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng-sum-chip small{display:block;font-size:9.5px;color:#8f9fba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng-open-btn{width:100%;padding:11px 12px;font-size:15px;font-weight:700;border-radius:10px}
+.ng-fs{position:fixed;inset:0;z-index:40;background:#0b0f18;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))}
+.ng-fs .ng-detail{margin-top:6px;flex:none}
 .ng-scroll{position:relative;width:100%;min-height:220px}
 .ng-lanes{position:absolute;inset:0;display:grid;grid-template-columns:1.08fr 1.08fr .84fr;pointer-events:none}
 .ng-lanes>div{border-right:1px solid rgba(255,255,255,.06)}
