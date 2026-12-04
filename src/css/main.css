@@ -1199,3 +1199,58 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .lulu-say .tut-lulu-img{width:60px;height:80px}
 .lulu-say .tut-text{white-space:pre-line}
 @keyframes luluIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* ---- スキルツリー縦型ノードグラフUI ---- */
+.ng-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--panel2,#171d2c);border:1px solid var(--line);margin-bottom:6px}
+.ng-sp{font-size:13px;color:#ffd45a;font-weight:700}.ng-sp b{font-size:16px}
+.ng-ctrls{display:flex;gap:5px;flex-wrap:wrap}
+.ng-ctrls .btn.on,.ng-eq .btn.on{background:#1e4b75;border-color:#5ca8e6;color:#fff}
+.ng-rbox{margin:0 0 6px;padding:8px 10px;border-radius:10px;background:rgba(40,20,26,.7);border:1px solid #8a4355}
+.ng-rrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ng-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.ng-tab{padding:6px 2px;border-radius:8px;border:1px solid var(--line);background:var(--panel2,#171c29);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng-tab.on{background:linear-gradient(180deg,#2b3a58,#1c263b);border-color:#d9f036;color:#f6ff9e}
+.ng-canvas{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;border-radius:12px;border:1px solid #283248;background:radial-gradient(ellipse at 50% 8%,rgba(120,170,255,.10),transparent 45%),linear-gradient(180deg,#101521 0%,#141926 55%,#0c1018 100%)}
+.ng-summary{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:var(--panel2,#171d2c);border:1px solid var(--line);margin-bottom:6px}
+.ng-sum-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ng-sum-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.ng-sum-chip{padding:6px 4px;border-radius:8px;background:#101521;border:1px solid #2b354d;text-align:center;min-width:0}
+.ng-sum-chip.lk{opacity:.55}
+.ng-sum-chip b{display:block;font-size:11px;color:#dbe6fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng-sum-chip small{display:block;font-size:9.5px;color:#8f9fba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng-open-btn{width:100%;padding:11px 12px;font-size:15px;font-weight:700;border-radius:10px}
+.ng-fs{position:fixed;inset:0;z-index:40;background:#0b0f18;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))}
+.ng-fs .ng-detail{margin-top:6px;flex:none}
+.ng-scroll{position:relative;width:100%;min-height:220px}
+.ng-lanes{position:absolute;inset:0;display:grid;grid-template-columns:1.08fr 1.08fr .84fr;pointer-events:none}
+.ng-lanes>div{border-right:1px solid rgba(255,255,255,.06)}
+.ng-lanes>div:last-child{border-right:none}
+.ng-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ng-crest{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;border:2px solid #e7c258;background:radial-gradient(circle,#1c4c7a,#0d233a 75%);box-shadow:0 0 12px rgba(231,194,88,.4);display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:2;font-size:10px}
+.ng-crest img{width:38px;height:38px;object-fit:contain}
+.ng-nd{position:absolute;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;z-index:3;border:2px solid #76839b;background:radial-gradient(circle at 35% 30%,#2a3245,#141824);box-shadow:0 0 0 2px rgba(10,13,20,.9),0 2px 6px rgba(0,0,0,.6);color:#fff}
+.ng-nd.xxs{width:32px;height:32px;font-size:13px}
+.ng-nd.xs{width:34px;height:34px;font-size:14px}
+.ng-nd.sm{width:34px;height:34px;font-size:14px}
+.ng-nd.lg{width:40px;height:40px;font-size:17px}
+.ng-nd.done{border-color:#d9f036;background:radial-gradient(circle at 35% 30%,#4b5520,#1f2410);box-shadow:0 0 10px rgba(217,240,54,.6)}
+.ng-nd.next{border-color:#8fd3ff;background:radial-gradient(circle at 35% 30%,#294b6e,#122133);box-shadow:0 0 10px rgba(110,200,255,.65)}
+.ng-nd.excl{opacity:.38;border-color:#6b4950;background:radial-gradient(circle at 35% 30%,#24191e,#120d10)}
+.ng-nd.lock{opacity:.5;border-color:#5d677a}
+.ng-nd.sel{border-color:#fff;box-shadow:0 0 0 2.5px #67c2ff,0 0 14px rgba(103,194,255,.9)}
+.ng-nl{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;white-space:nowrap;font-size:9px;line-height:1.2;color:#dbe6fa;background:rgba(10,13,22,.82);padding:0 3px;border-radius:3px;pointer-events:none}
+.ng-nl small{opacity:.8;margin-left:1px}
+.ng-rtag{position:absolute;transform:translate(-50%,-50%);font-size:8.5px;font-weight:700;padding:1px 4px;border-radius:3px;white-space:nowrap;z-index:4;pointer-events:none;background:rgba(12,16,25,.9);border:1px solid rgba(255,255,255,.16);color:#9db0d1}
+.ng-rtag.on{color:#effa99;border-color:rgba(217,240,54,.6)}
+.ng-rtag.pick{color:#9ad7ff;border-color:rgba(120,190,255,.6)}
+.ng-rtag.off{color:#8c7a80;opacity:.75}
+.ng-lf{position:absolute;bottom:6px;transform:translateX(-50%);text-align:center;pointer-events:none;width:30%;line-height:1.2}
+.ng-lf b{display:block;font-size:10px;color:#dbe6fa;white-space:nowrap}
+.ng-lf small{display:block;font-size:8.5px;color:#8f9fba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng-detail{margin-top:8px;padding:10px;border-radius:12px;background:linear-gradient(180deg,#1b2234,#141927);border:1px solid #4d70a6}
+.ng-dh{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.ng-dt{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}.ng-di{font-size:15px}
+.ng-trname{font-size:10px;color:#9db0d1;white-space:nowrap}
+.ng-ds{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.ng-da{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ng-eq{display:flex;align-items:center;gap:5px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:var(--muted)}
