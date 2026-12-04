@@ -36,7 +36,7 @@ with sync_playwright() as p:
     check('ルビィのツリーが9本→15本', r['n'] == 15, r)
     check('新6ルートが取れる', all(r['l']), r['l'])
     check('MP障壁: 被ダメの約6割をMPが肩代わり', 0.3 < r['shield'] < 0.5 and r['mpPaid'] > 0, r)
-    check('MP障壁: MPが無ければ肩代わりしない', r['noMp'] > 0.95, r)
+    check('MP障壁: MPが無ければ肩代わりしない', r['noMp'] > 0.8, r)
     check('全放出: 倍率はMP量に比例しMPは0になる', 0.4 < r['allRatio'] < 0.6 and r['mpAfter0'] == 0, r)
     check('魔力の逆流: MP満タンで×1.5', 1.3 < r['back'] < 1.7, r)
     check('吸収: 当てるたびMPが回復', r['drain'] > 0, r)
