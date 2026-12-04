@@ -458,6 +458,13 @@ function useSkillEffect(id) {
       if (g.stackAtk) parts.push(`${g.stackAtk.on === 'hit' ? (SK[id] && SK[id].arrow ? '矢が当たる' : '攻撃が当たる') : g.stackAtk.on === 'heal' ? '回復する' : '攻撃を受ける'}たび攻撃力+${Math.round(g.stackAtk.per * 100)}%（最大${g.stackAtk.max}回）`);
       if (g.mpRegen) parts.push(`毎ターンMPが最大の${Math.round(g.mpRegen * 100)}%回復`);
       if (g.critAdd) parts.push(`会心率+${Math.round(g.critAdd * 100)}%`);
+      if (g.critChain) parts.push('会心すると次の会心率が上がる');
+      if (g.dodge) parts.push(`回避率${Math.round(g.dodge * 100)}%`);
+      if (g.poison) parts.push(`攻撃に毒（攻撃力の${Math.round(g.poison.pct * 100)}%/ターン）`);
+      if (g.stun) parts.push(`攻撃にスタン${Math.round(g.stun * 100)}%`);
+      if (g.weak) parts.push(`敵HP${Math.round(g.weak.thr * 100)}%以下で攻撃+${Math.round(g.weak.add * 100)}%`);
+      if (g.firstHit) parts.push('最初の一射が強くなる');
+      if (g.arrow) parts.push('矢が火→氷→雷と切り替わる');
       if (g.hitsAdd) parts.push(`攻撃スキルの回数+${g.hitsAdd}`);
       if (g.recast) parts.push('撃ち直すたび重なる');
       if (g.counterDef) parts.push(`被弾のたび防御力の${Math.round(g.counterDef * 100)}%の反撃`);
@@ -512,6 +519,13 @@ function playerAct() {
   let skMult = s.mult;
   if (s.lowHp) skMult = s.lowHp.base + (s.lowHp.max - s.lowHp.base) * (1 - Math.max(0, Math.min(1, p.hp / maxHp(p))));
   if (s.stackMult) { const stk = run.gen && run.gen.stackAtk ? (run.gen.stk || 0) : 0; skMult = s.stackMult.base + s.stackMult.per * stk; if (stk && run.gen) run.gen.stk = 0; }
+  { const gW = run.gen && run.gen.turns > 0 ? run.gen : null, er = en.hp / Math.max(1, en.maxHp);   // リオ: 弱点狙い・初撃狙撃・矢の切り替え
+    if (s.weak) skMult *= er <= s.weak.hp ? s.weak.mult : (s.weak.full && er >= 0.99 ? s.weak.full : 1);
+    if (gW && gW.weak && er <= gW.weak.thr) skMult *= 1 + gW.weak.add;
+    if (en.firstHit) { if (s.firstHit) skMult *= s.firstHit.mult; if (gW && gW.firstHit) skMult *= 1 + gW.firstHit.add; }
+    if (gW && gW.arrow && id !== 'attack') { gW.ac = (gW.ac || 0) + 1; run.arrowKind = ['fire', 'ice', 'thunder'][(gW.ac - 1) % 3];
+      if (s.rainbow && gW.ac >= 3) { skMult *= s.rainbow; gW.ac = 0; } } else run.arrowKind = null;
+  }
   if (s.recastMult) { const rg = run.gen && run.gen.turns > 0 && run.gen.recast ? run.gen : null; skMult = Math.min(s.recastMult.max, s.recastMult.per * ((rg ? rg.rcs || 0 : 0) + 1)); if (rg) rg.rcs = 0; }   // 重ねの極み（重なり数で倍率・全消費）
   if (s.mpScale) skMult = s.mpScale.base + (s.mpScale.max - s.mpScale.base) * mpR0;   // 魔力循環（MPが多いほど強い）
   if (s.opener) skMult = en.hp >= en.maxHp * (s.opener.thr || 0.9) ? s.opener.full : s.opener.other;   // 奇襲（敵が無傷に近いほど強い）
@@ -533,11 +547,12 @@ function playerAct() {
   const hitsN = s.hits + (id !== 'attack' && gA ? (gA.hitsAdd || 0) + (gA.recast && gA.recast.hits ? gA.recast.hits * (gA.rcs || 0) : 0) : 0);   // 連剣（攻撃スキルの回数を増やす）
   for (let i = 0; i < hitsN; i++) {
     if (en.hp <= 0) break;
-    const crit = (te.firstCrit && en.firstHit) ? true : (rnd() < (0.1 + pb.critAdd + (pcb.critAdd || 0) + (run.gen && run.gen.turns > 0 ? run.gen.critAdd || 0 : 0)));
+    const crit = (te.firstCrit && en.firstHit) ? true : (rnd() < (0.1 + pb.critAdd + (pcb.critAdd || 0) + (run.gen && run.gen.turns > 0 ? run.gen.critAdd || 0 : 0) + (gA && gA.critChain ? gA.critChain.per * Math.min(gA.critChain.max, gA.cc || 0) : 0)));   // 会心の連鎖（会心の次の会心率が上がる）
     en.firstHit = false;
     const ig = Math.min(0.9, (s.ignoreDef || 0) + (run.gen && run.gen.turns > 0 ? run.gen.ignoreDef || 0 : 0)) * (en.boss ? 0.5 : 1);   // 防御無視（ボスには半減）
     const dmg = calcDmg(pa * skMult * (crit ? 1.5 : 1) * te.dmgMult * pb.dmgMult * bossMult, en.def * (1 - ig));
     en.hp = Math.max(0, en.hp - dmg); dealt += dmg; hits++; if (crit) crits++;
+    if (gA && gA.critChain) gA.cc = crit ? Math.min(gA.critChain.max, (gA.cc || 0) + 1) : 0;
     popDamage('enemy', String(dmg), crit ? 'crit' : 'dmg');
     if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'hit' && !s.stackMult && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 狩りの印（当てるたび層が増える）
   }
@@ -546,6 +561,19 @@ function playerAct() {
   hitFlash('enemy'); playAttackMotion();
   if (id !== 'attack' && typeof playSkillFx === 'function') playSkillFx(id, Math.max(1, hits || s.hits || 1));
   addLog(`${id === 'attack' ? '' : s.name + '！ '}${en.name}に${hits > 1 ? hits + '回で合計' : ''}${dealt}ダメージ${crits ? '（会心！）' : ''}`, 'l-hit');
+  if (hits > 0 && en.hp > 0) {
+    const pz = s.poison || (gA && gA.poison);   // 毒（ターン毎に攻撃力×pct。ボスは半減）
+    if (pz) { en.poison = { dmg: Math.max(1, Math.round(playerAtk(p) * pz.pct * (en.boss ? 0.5 : 1))), t: pz.turns }; addLog(`${en.name}は毒に侵された！`, 'l-good'); }
+    const stc = (s.stun || 0) + (gA && gA.stun || 0);   // スタン（敵の行動を1回飛ばす。ボスは半減）
+    if (stc > 0 && rnd() < stc * (en.boss ? 0.5 : 1)) { run.frozen = Math.max(run.frozen || 0, 1); addLog(`${en.name}は痺れて動けない！`, 'l-good'); }
+  }
+  if (hits > 0 && en.hp > 0 && run.arrowKind && run.gen && run.gen.arrow) {   // 属性矢: 火=毒／氷=敵の攻撃-／雷=スタン
+    const ar = run.gen.arrow, k = run.arrowKind;
+    if (k === 'fire') { en.poison = { dmg: Math.max(1, Math.round(playerAtk(p) * ar.fire * (en.boss ? 0.5 : 1))), t: 3 }; addLog(`火の矢！ ${en.name}は燃えている。`, 'l-good'); }
+    else if (k === 'ice') { en.atkDown = { v: ar.ice, t: 3 }; addLog(`氷の矢！ ${en.name}の攻撃が弱まった。`, 'l-good'); }
+    else if (rnd() < ar.thunder * (en.boss ? 0.5 : 1)) { run.frozen = Math.max(run.frozen || 0, 1); addLog(`雷の矢！ ${en.name}は痺れて動けない！`, 'l-good'); }
+  }
+  if (s.dodgeAdd) run.dodgeX = { v: s.dodgeAdd.v, t: s.dodgeAdd.t };
   if (s.freeze && en.hp > 0) { run.frozen = typeof s.freeze === 'number' ? s.freeze : 1; addLog(`${en.name}は凍りついた！`, 'l-good'); }
   const stealPct = (hasProp(p.weapon, 'vamp') ? 0.1 : 0) + te.lifeSteal;
   if (stealPct > 0 && dealt > 0) {
@@ -557,6 +585,7 @@ function playerAct() {
 
 function enemyAct() {
   const p = G.p, run = G.run, en = run.enemy, te = towerEff(run);
+  if (en.poison && en.poison.t > 0) { en.poison.t--; en.hp = Math.max(0, en.hp - en.poison.dmg); popDamage('enemy', String(en.poison.dmg), 'dmg'); addLog(`毒で${en.name}に${en.poison.dmg}ダメージ！`, 'l-good'); if (en.hp <= 0) return; }
   if (run.frozen > 0) {
     run.frozen--;
     addLog(`${en.name}は凍って動けない！`, 'l-good');
@@ -581,6 +610,13 @@ function enemyAct() {
       else addLog('防御が間に合い、強攻撃を受け止めた！', 'l-good');
     }
   }
+  { const dg = (run.gen && run.gen.turns > 0 ? run.gen.dodge || 0 : 0) + (run.dodgeX && run.dodgeX.t > 0 ? run.dodgeX.v : 0);
+    if (run.dodgeX && run.dodgeX.t > 0) run.dodgeX.t--;
+    if (dg > 0 && rnd() < Math.min(0.8, dg)) {   // 回避
+      addLog(`${en.name}の攻撃をかわした！`, 'l-good'); popDamage('player', 'MISS', 'heal');
+      if (run.gen && run.gen.turns > 0) { run.gen.turns--; if (run.gen.turns === 0) run.gen = null; }
+      return;
+    } }
   if (run.barrier > 0) {
     run.barrier--;
     addLog(`バリアが${en.name}の攻撃を防いだ！（残り${run.barrier}回）`, 'l-good');
@@ -589,7 +625,8 @@ function enemyAct() {
   }
   const pb = masteryBonus(p), ae = run.abyss ? abyssEff(run) : null;
   const def = playerDef(p) * (run.guard > 0 ? 2 : 1) * (run.defBuff > 0 ? (run.defBuffMult || 1.5) : 1) * (run.berserk > 0 ? 0.5 : 1) * (run.magicShield > 0 ? 1.5 : 1) * (run.heroDef > 0 ? 2 : 1) * (run.awaken > 0 ? 2.5 : 1) * (run.advent > 0 ? 3.5 : 1) * genBuffMult(run, 'def');
-  const dmg = Math.max(1, Math.round(calcDmg(en.atk, def) * teleMult * (run.shura > 0 ? 1.2 : 1) * (run.kishin > 0 ? 1.1 : 1) * genBuffMult(run, 'taken') * (hasProp(p.armor, 'ward') ? 0.9 : 1) * te.takenMult * pb.takenMult * (ae ? ae.takenMult : 1)));
+  const dmg = Math.max(1, Math.round(calcDmg(en.atk, def) * teleMult * (run.shura > 0 ? 1.2 : 1) * (run.kishin > 0 ? 1.1 : 1) * genBuffMult(run, 'taken') * (en.atkDown && en.atkDown.t > 0 ? 1 - en.atkDown.v : 1) * (hasProp(p.armor, 'ward') ? 0.9 : 1) * te.takenMult * pb.takenMult * (ae ? ae.takenMult : 1)));
+  if (en.atkDown && en.atkDown.t > 0) en.atkDown.t--;
   if (run.berserk > 0) run.berserk--;
   if (run.magicShield > 0) run.magicShield--;
   if (run.heroDef > 0) run.heroDef--;

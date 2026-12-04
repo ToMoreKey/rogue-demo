@@ -85,5 +85,7 @@
 
 ## 実装状況
 - [x] ダイン作り直し（反撃・不壊）／ [x] ステラ（`test_d2_stella.py`）
-- [ ] クロエ → [ ] リオ → [ ] ルビィ → [ ] シリア
+- [x] クロエ（test_d2_chloe）→ [x] リオ（test_d2_rio）→ [ ] ルビィ → [ ] シリア
 - ステラの実装メモ: `gen.hitsAdd`（攻撃スキルの回数+N）、`gen.recast {per,taken,hits,max}`＋`SK.recastMult`（撃ち直しで重なる・極みで消費）、`stackAtk.on:'cast'`（攻撃スキルを使うたび層、`stackMult` で消費）。
+- クロエ: `gen.critChain {per,max}`（会心で連鎖・外れで0）、`gen.dodge`／`SK.dodgeAdd {v,t}`（回避、上限80%）、`SK.poison`／`gen.poison`（毒。敵の手番の頭に判定、ボス半減）、`SK.stun`／`gen.stun`（`run.frozen` を流用。ボス半減）。
+- リオ: `SK.weak {hp,mult,full}`／`gen.weak {thr,add}`（弱点）、`SK.firstHit {mult}`／`gen.firstHit {add}`（敵ごとの最初の一射）、`gen.arrow {fire,ice,thunder}`（攻撃スキルごとに火→氷→雷。火=毒、氷=`en.atkDown`、雷=スタン）、`SK.rainbow`（3色揃いで倍率）。

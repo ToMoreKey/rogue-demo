@@ -481,11 +481,17 @@ const ROUTE_DEFS = {
     sword: { at: 15,
       a: { name: '連撃ルート', icon: '🌀', color: '#e88b5a', desc: '手数と素早さで攻める道', ms: [[5, 'bladeDance'], [8, 'phantomSlash'], [11, 'swiftStance']] },
       b: { name: '暗殺ルート', icon: '🗡️', color: '#8a7ad8', desc: '急所を狙う一撃必殺の道', ms: [[5, 'shadowPierce'], [10, 'assassinate'], [15, 'nightFall']] },
-      c: { name: '奇襲ルート', icon: '🌑', color: '#6a5ac0', desc: '先手を取って仕留める、短期決戦の道', ms: [[5, 'creepingShadow'], [10, 'sneakAttack'], [15, 'assassinFlash']] } },
+      c: { name: '奇襲ルート', icon: '🌑', color: '#6a5ac0', desc: '先手を取って仕留める、短期決戦の道', ms: [[5, 'creepingShadow'], [10, 'sneakAttack'], [15, 'assassinFlash']] },
+      d: { name: '会心連鎖ルート', icon: '⛓️', color: '#b898f0', desc: '会心を重ねて会心率を伸ばし、連撃で畳みかける道', ms: [[5, 'sharpenFocus'], [10, 'chainBlade'], [15, 'critStorm']] },
+      e: { name: '影の回避ルート', icon: '👥', color: '#8a78c8', desc: '攻撃をかわしながら、残像の連舞で削る道', ms: [[5, 'shadowDodge'], [10, 'afterimageSlash'], [15, 'phantomDance']] },
+      f: { name: '毒の刃ルート', icon: '☠️', color: '#6ab060', desc: '毒を盛って、時間で削り殺す道', ms: [[5, 'poisonCoat'], [10, 'venomSlash'], [15, 'deathVenom']] } },
     warrior: { at: 10,
       a: { name: '千刃ルート', icon: '🌪️', color: '#e85a5a', desc: '無数の刃で圧倒する道', ms: [[5, 'mirageStance'], [10, 'thousandCuts'], [15, 'nightParade']] },
       b: { name: '変幻ルート', icon: '🎭', color: '#c9487a', desc: '幻惑の連刃と降臨で戦う道', ms: [[5, 'mirageStance'], [12, 'mirageBlade'], [20, 'phantomAdvent']] },
-      c: { name: '影渡りルート', icon: '👤', color: '#7a4a9a', desc: '影に紛れて会心で畳みかける道', ms: [[5, 'shadowWalk'], [12, 'ambushStance'], [20, 'absoluteShade']] } }
+      c: { name: '影渡りルート', icon: '👤', color: '#7a4a9a', desc: '影に紛れて会心で畳みかける道', ms: [[5, 'shadowWalk'], [12, 'ambushStance'], [20, 'absoluteShade']] },
+      d: { name: '神速連鎖ルート', icon: '⚡', color: '#d0b0ff', desc: '神速の会心連鎖から、千刃で切り刻む道', ms: [[5, 'swiftChainStance'], [12, 'assassinFlurry'], [20, 'shadowThousand']] },
+      e: { name: '無影ルート', icon: '🌫️', color: '#9a88d8', desc: '影に溶けて避け続け、虚空の刃で貫く道', ms: [[5, 'voidStance'], [12, 'shadowClone'], [20, 'voidBlade']] },
+      f: { name: '麻痺毒ルート', icon: '🕸️', color: '#c8b840', desc: '痺れ毒で敵の動きを封じ、終撃で仕留める道', ms: [[5, 'numbingVenom'], [12, 'paralysisSlash'], [20, 'shadowBind']] } }
   }
 };
 
@@ -509,11 +515,17 @@ ROUTE_DEFS.rio = {
   sword: { at: 15,
     a: { name: '連射ルート', icon: '🌀', color: '#7fcf86', desc: '手数と速さで攻める道', ms: [[5, 'rapidFire'], [8, 'rainArrows'], [11, 'hawkEye']] },
     b: { name: '狙撃ルート', icon: '🎯', color: '#6fb0d8', desc: '急所を狙う一撃の道', ms: [[5, 'piercingShot'], [10, 'sniperShot'], [15, 'windArrow']] },
-    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'tailwindMark'], [10, 'huntSignal'], [15, 'finishingArrow']] } },
+    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'tailwindMark'], [10, 'huntSignal'], [15, 'finishingArrow']] },
+    d: { name: '弱点射抜きルート', icon: '🎯', color: '#7ad0a0', desc: '敵の弱った所を見抜いて射抜く道', ms: [[5, 'aimWeak'], [10, 'vitalArrow'], [15, 'piercingTruth']] },
+    e: { name: '初撃狙撃ルート', icon: '🌿', color: '#5aa070', desc: '潜んで、最初の一射で決める道', ms: [[5, 'hideStance'], [10, 'preemptArrow'], [15, 'sureFirst']] },
+    f: { name: '矢の切り替えルート', icon: '🌈', color: '#c8b050', desc: '火・氷・雷の矢を切り替えて戦う道', ms: [[5, 'elementalArrows'], [10, 'tricolorVolley'], [15, 'rainbowBow']] } },
   warrior: { at: 10,
     a: { name: '掃射ルート', icon: '🌧️', color: '#4fa86a', desc: '無数の矢で圧倒する道', ms: [[5, 'predatorStance'], [10, 'barrage'], [15, 'stormOfArrows']] },
     b: { name: '神弓ルート', icon: '🌠', color: '#7a9ff5', desc: '幻影の連射と降臨で戦う道', ms: [[5, 'predatorStance'], [12, 'phantomVolley'], [20, 'archerAdvent']] } ,
-    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'preyTracking'], [12, 'huntKingOath'], [20, 'curtainArrow']] } }
+    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'preyTracking'], [12, 'huntKingOath'], [20, 'curtainArrow']] },
+    d: { name: '弱点殲滅ルート', icon: '🏹', color: '#6ab888', desc: '弱った敵を処刑する道', ms: [[5, 'hunterEye'], [12, 'executionArrow'], [20, 'judgmentShot']] },
+    e: { name: '初撃必殺ルート', icon: '🌲', color: '#4a8a60', desc: '伏兵として、一矢で必殺する道', ms: [[5, 'huntAmbushStance'], [12, 'surpriseShot'], [20, 'oneShotKill']] },
+    f: { name: '属性矢の極みルート', icon: '🌠', color: '#d0c060', desc: '三属性を極めて虹の矢を放つ道', ms: [[5, 'triElementStance'], [12, 'tricolorStorm'], [20, 'rainbowFinale']] } }
 };
 (function applyRoutes() {
   for (const cid of Object.keys(ROUTE_DEFS)) {

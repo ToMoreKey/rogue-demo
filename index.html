@@ -1788,6 +1788,44 @@ Object.assign(SK, {
   swordGodAura: { id: 'swordGodAura', name: '剣神の気', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.18, max: 10, on: 'cast' } }, desc: '5ターン、攻撃スキルを使うたび攻撃力+18%（最大10回）' },
   swordGodSlash: { id: 'swordGodSlash', name: '剣神斬', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 5.0, stackMult: { base: 5, per: 1.2 }, desc: '5倍の一撃。剣気の層1つにつき+1.2倍（層は使い切る）' },
   heavenSwordBurst: { id: 'heavenSwordBurst', name: '天剣解放', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 9.0, stackMult: { base: 9, per: 1.1 }, desc: '9倍の一撃。剣気の層1つにつき+1.1倍（層は使い切る）' },
+  // ---- クロエ 追加ルート（D2）: 会心連鎖・影の回避・毒の刃／神速連鎖・無影・麻痺毒 ----
+  sharpenFocus: { id: 'sharpenFocus', name: '研ぎ澄まし', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, critChain: { per: 0.15, max: 4 } }, desc: '5ターン、会心するたび次の会心率+15%（最大+60%。外れると戻る）' },
+  chainBlade: { id: 'chainBlade', name: '連鎖の刃', mp: 22, ct: 3, type: 'atk', hits: 4, mult: 1.4, desc: '連鎖の刃を4回放つ（各1.4倍）' },
+  critStorm: { id: 'critStorm', name: '会心の嵐', mp: 38, ct: 7, type: 'atk', hits: 8, mult: 1.1, desc: '会心の嵐を8回放つ（各1.1倍）' },
+  shadowDodge: { id: 'shadowDodge', name: '影歩き', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, dodge: 0.3 }, desc: '5ターン、回避率30%' },
+  afterimageSlash: { id: 'afterimageSlash', name: '残像斬り', mp: 24, ct: 4, type: 'atk', hits: 2, mult: 2.6, dodgeAdd: { v: 0.15, t: 3 }, desc: '2回攻撃（各2.6倍）。3ターン回避率+15%' },
+  phantomDance: { id: 'phantomDance', name: '幻影の連舞', mp: 40, ct: 7, type: 'atk', hits: 5, mult: 1.6, dodgeAdd: { v: 0.4, t: 5 }, desc: '5回攻撃（各1.6倍）。5ターン回避率+40%' },
+  poisonCoat: { id: 'poisonCoat', name: '毒塗りの刃', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, poison: { pct: 0.12, turns: 3 } }, desc: '5ターン、攻撃に毒（攻撃力の12%/ターン×3ターン）' },
+  venomSlash: { id: 'venomSlash', name: '猛毒の一閃', mp: 24, ct: 4, type: 'atk', hits: 1, mult: 4.0, poison: { pct: 0.18, turns: 4 }, desc: '4倍の一撃＋毒（攻撃力の18%/ターン×4ターン）' },
+  deathVenom: { id: 'deathVenom', name: '死毒の宴', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 8.0, poison: { pct: 0.25, turns: 5 }, desc: '8倍の一撃＋毒（攻撃力の25%/ターン×5ターン）' },
+  swiftChainStance: { id: 'swiftChainStance', name: '神速の構え', mp: 24, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, critAdd: 0.2, critChain: { per: 0.2, max: 4 } }, desc: '6ターン会心率+20%。会心するたび次の会心率+20%（最大+80%）' },
+  assassinFlurry: { id: 'assassinFlurry', name: '暗殺連撃', mp: 40, ct: 6, type: 'atk', hits: 6, mult: 2.0, desc: '暗殺連撃を6回放つ（各2倍）' },
+  shadowThousand: { id: 'shadowThousand', name: '絶影の千刃', mp: 64, ct: 9, type: 'atk', hits: 12, mult: 1.2, desc: '千刃を12回放つ（各1.2倍）' },
+  voidStance: { id: 'voidStance', name: '無影の構え', mp: 26, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 2.5, dodge: 0.4 }, desc: '6ターン攻撃力2.5倍・回避率40%' },
+  shadowClone: { id: 'shadowClone', name: '影分身', mp: 44, ct: 6, type: 'atk', hits: 4, mult: 3.0, dodgeAdd: { v: 0.2, t: 5 }, desc: '4回攻撃（各3倍）。5ターン回避率+20%' },
+  voidBlade: { id: 'voidBlade', name: '虚空の刃', mp: 62, ct: 8, type: 'atk', hits: 1, mult: 18.0, dodgeAdd: { v: 0.5, t: 5 }, desc: '18倍の一撃。5ターン回避率+50%' },
+  numbingVenom: { id: 'numbingVenom', name: '痺れ毒', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stun: 0.2 }, desc: '5ターン、攻撃にスタン20%（敵の行動を1回飛ばす。ボスは半減）' },
+  paralysisSlash: { id: 'paralysisSlash', name: '麻痺の一閃', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 8.0, stun: 0.4, poison: { pct: 0.15, turns: 3 }, desc: '8倍の一撃。スタン40%＋毒（15%/ターン×3）' },
+  shadowBind: { id: 'shadowBind', name: '影縫いの終撃', mp: 64, ct: 9, type: 'atk', hits: 1, mult: 15.0, stun: 0.6, desc: '15倍の一撃。スタン60%' },
+  // ---- リオ 追加ルート（D2）: 弱点射抜き・初撃狙撃・矢の切り替え／弱点殲滅・初撃必殺・属性矢の極み ----
+  aimWeak: { id: 'aimWeak', arrow: true, name: '狙い澄まし', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, weak: { thr: 0.5, add: 0.4 } }, desc: '5ターン、敵HP50%以下で攻撃力+40%' },
+  vitalArrow: { id: 'vitalArrow', arrow: true, name: '急所の矢', mp: 24, ct: 4, type: 'atk', hits: 1, mult: 5.0, weak: { hp: 0.3, mult: 1.6 }, desc: '5倍の矢。敵HP30%以下なら×1.6' },
+  piercingTruth: { id: 'piercingTruth', arrow: true, name: '貫く一矢', mp: 38, ct: 7, type: 'atk', hits: 1, mult: 9.0, weak: { hp: 0.3, mult: 1.8, full: 0.8 }, desc: '9倍の矢。敵HP30%以下なら×1.8（HP満タンなら×0.8）' },
+  hideStance: { id: 'hideStance', arrow: true, name: '隠れ身の構え', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, firstHit: { add: 1.0 } }, desc: '5ターン、敵への最初の一射の威力が2倍' },
+  preemptArrow: { id: 'preemptArrow', arrow: true, name: '先制の矢', mp: 24, ct: 4, type: 'atk', hits: 1, mult: 4.5, firstHit: { mult: 2.5 }, desc: '4.5倍の矢。敵への最初の一射なら×2.5' },
+  sureFirst: { id: 'sureFirst', arrow: true, name: '必中の初矢', mp: 38, ct: 7, type: 'atk', hits: 1, mult: 8.0, firstHit: { mult: 3.5 }, desc: '8倍の矢。敵への最初の一射なら×3.5' },
+  elementalArrows: { id: 'elementalArrows', arrow: true, name: '属性矢の構え', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, arrow: { fire: 0.10, ice: 0.2, thunder: 0.2 } }, desc: '5ターン、攻撃スキルのたび矢が火→氷→雷と切り替わる（火=毒、氷=敵の攻撃-20%、雷=スタン20%）' },
+  tricolorVolley: { id: 'tricolorVolley', arrow: true, name: '三色連射', mp: 26, ct: 4, type: 'atk', hits: 3, mult: 1.6, desc: '三色の矢を3回放つ（各1.6倍）' },
+  rainbowBow: { id: 'rainbowBow', arrow: true, name: '虹の大弓', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 8.0, rainbow: 1.5, desc: '8倍の矢。三色が揃っていれば×1.5' },
+  hunterEye: { id: 'hunterEye', arrow: true, name: '狩人の目', mp: 24, ct: 6, type: 'buff', turns: 6, gen: { turns: 6, weak: { thr: 0.5, add: 0.6 } }, desc: '6ターン、敵HP50%以下で攻撃力+60%' },
+  executionArrow: { id: 'executionArrow', arrow: true, name: '処刑の矢', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 11.0, weak: { hp: 0.3, mult: 1.7 }, desc: '11倍の矢。敵HP30%以下なら×1.7' },
+  judgmentShot: { id: 'judgmentShot', arrow: true, name: '断罪の一矢', mp: 64, ct: 8, type: 'atk', hits: 1, mult: 16.0, weak: { hp: 0.3, mult: 2.0, full: 0.7 }, desc: '16倍の矢。敵HP30%以下なら×2（満タンなら×0.7）' },
+  huntAmbushStance: { id: 'huntAmbushStance', arrow: true, name: '伏兵の構え', mp: 26, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, firstHit: { add: 1.5 } }, desc: '6ターン、敵への最初の一射の威力が2.5倍' },
+  surpriseShot: { id: 'surpriseShot', arrow: true, name: '奇襲の一矢', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 10.0, firstHit: { mult: 2.8 }, desc: '10倍の矢。敵への最初の一射なら×2.8' },
+  oneShotKill: { id: 'oneShotKill', arrow: true, name: '一矢必殺', mp: 64, ct: 8, type: 'atk', hits: 1, mult: 15.0, firstHit: { mult: 4 }, desc: '15倍の矢。敵への最初の一射なら×4' },
+  triElementStance: { id: 'triElementStance', arrow: true, name: '三属性の構え', mp: 28, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, arrow: { fire: 0.15, ice: 0.3, thunder: 0.3 } }, desc: '6ターン、矢が火→氷→雷と切り替わる（火=毒15%、氷=敵の攻撃-30%、雷=スタン30%）' },
+  tricolorStorm: { id: 'tricolorStorm', arrow: true, name: '三色の嵐', mp: 46, ct: 6, type: 'atk', hits: 4, mult: 2.2, desc: '三色の嵐を4回放つ（各2.2倍）' },
+  rainbowFinale: { id: 'rainbowFinale', arrow: true, name: '虹の終焉矢', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 15.0, rainbow: 1.6, desc: '15倍の矢。三色が揃っていれば×1.6' },
   siegeStance: { id: 'siegeStance', name: '城壊しの構え', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.5, ignoreDef: 0.4 }, desc: '5ターン攻撃力2.5倍・敵の防御を40%無視' },
   siegeHammer: { id: 'siegeHammer', name: '破城槌', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 10.0, ignoreDef: 0.6, desc: '敵の防御を60%無視する10倍の一撃' },
   skyCollapse: { id: 'skyCollapse', name: '天崩し', mp: 62, ct: 8, type: 'atk', hits: 1, mult: 14.0, ignoreDef: 0.8, desc: '敵の防御を80%無視する14倍の一撃' },
@@ -1849,7 +1887,11 @@ const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 
   // D1 ダイン追加ルート
   'armorBreakStance', 'crushArmor', 'castleSmasher', 'ironPledge', 'shieldRipple', 'bastionBreaker', 'counterShield', 'riposteFlurry', 'retaliationHammer', 'siegeStance', 'siegeHammer', 'skyCollapse', 'steelResolve', 'reverseHammer', 'absoluteRampart', 'indestructibleVow', 'fortressRetort', 'eternalGuardian',
   // D2 ステラ追加ルート
-  'swordAuraCycle', 'midnightSlash', 'thousandBlades', 'stackStance', 'swordChain', 'swordSaint', 'auraAwaken', 'auraSlash', 'swordAuraBurst', 'assaultStance', 'shuraFlurry', 'manySwords', 'mightStance', 'mightRoar', 'warGodPeak', 'swordGodAura', 'swordGodSlash', 'heavenSwordBurst'
+  'swordAuraCycle', 'midnightSlash', 'thousandBlades', 'stackStance', 'swordChain', 'swordSaint', 'auraAwaken', 'auraSlash', 'swordAuraBurst', 'assaultStance', 'shuraFlurry', 'manySwords', 'mightStance', 'mightRoar', 'warGodPeak', 'swordGodAura', 'swordGodSlash', 'heavenSwordBurst',
+  // D2 クロエ追加ルート
+  'sharpenFocus', 'chainBlade', 'critStorm', 'shadowDodge', 'afterimageSlash', 'phantomDance', 'poisonCoat', 'venomSlash', 'deathVenom', 'swiftChainStance', 'assassinFlurry', 'shadowThousand', 'voidStance', 'shadowClone', 'voidBlade', 'numbingVenom', 'paralysisSlash', 'shadowBind',
+  // D2 リオ追加ルート
+  'aimWeak', 'vitalArrow', 'piercingTruth', 'hideStance', 'preemptArrow', 'sureFirst', 'elementalArrows', 'tricolorVolley', 'rainbowBow', 'hunterEye', 'executionArrow', 'judgmentShot', 'huntAmbushStance', 'surpriseShot', 'oneShotKill', 'triElementStance', 'tricolorStorm', 'rainbowFinale'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============
@@ -2498,11 +2540,17 @@ const ROUTE_DEFS = {
     sword: { at: 15,
       a: { name: '連撃ルート', icon: '🌀', color: '#e88b5a', desc: '手数と素早さで攻める道', ms: [[5, 'bladeDance'], [8, 'phantomSlash'], [11, 'swiftStance']] },
       b: { name: '暗殺ルート', icon: '🗡️', color: '#8a7ad8', desc: '急所を狙う一撃必殺の道', ms: [[5, 'shadowPierce'], [10, 'assassinate'], [15, 'nightFall']] },
-      c: { name: '奇襲ルート', icon: '🌑', color: '#6a5ac0', desc: '先手を取って仕留める、短期決戦の道', ms: [[5, 'creepingShadow'], [10, 'sneakAttack'], [15, 'assassinFlash']] } },
+      c: { name: '奇襲ルート', icon: '🌑', color: '#6a5ac0', desc: '先手を取って仕留める、短期決戦の道', ms: [[5, 'creepingShadow'], [10, 'sneakAttack'], [15, 'assassinFlash']] },
+      d: { name: '会心連鎖ルート', icon: '⛓️', color: '#b898f0', desc: '会心を重ねて会心率を伸ばし、連撃で畳みかける道', ms: [[5, 'sharpenFocus'], [10, 'chainBlade'], [15, 'critStorm']] },
+      e: { name: '影の回避ルート', icon: '👥', color: '#8a78c8', desc: '攻撃をかわしながら、残像の連舞で削る道', ms: [[5, 'shadowDodge'], [10, 'afterimageSlash'], [15, 'phantomDance']] },
+      f: { name: '毒の刃ルート', icon: '☠️', color: '#6ab060', desc: '毒を盛って、時間で削り殺す道', ms: [[5, 'poisonCoat'], [10, 'venomSlash'], [15, 'deathVenom']] } },
     warrior: { at: 10,
       a: { name: '千刃ルート', icon: '🌪️', color: '#e85a5a', desc: '無数の刃で圧倒する道', ms: [[5, 'mirageStance'], [10, 'thousandCuts'], [15, 'nightParade']] },
       b: { name: '変幻ルート', icon: '🎭', color: '#c9487a', desc: '幻惑の連刃と降臨で戦う道', ms: [[5, 'mirageStance'], [12, 'mirageBlade'], [20, 'phantomAdvent']] },
-      c: { name: '影渡りルート', icon: '👤', color: '#7a4a9a', desc: '影に紛れて会心で畳みかける道', ms: [[5, 'shadowWalk'], [12, 'ambushStance'], [20, 'absoluteShade']] } }
+      c: { name: '影渡りルート', icon: '👤', color: '#7a4a9a', desc: '影に紛れて会心で畳みかける道', ms: [[5, 'shadowWalk'], [12, 'ambushStance'], [20, 'absoluteShade']] },
+      d: { name: '神速連鎖ルート', icon: '⚡', color: '#d0b0ff', desc: '神速の会心連鎖から、千刃で切り刻む道', ms: [[5, 'swiftChainStance'], [12, 'assassinFlurry'], [20, 'shadowThousand']] },
+      e: { name: '無影ルート', icon: '🌫️', color: '#9a88d8', desc: '影に溶けて避け続け、虚空の刃で貫く道', ms: [[5, 'voidStance'], [12, 'shadowClone'], [20, 'voidBlade']] },
+      f: { name: '麻痺毒ルート', icon: '🕸️', color: '#c8b840', desc: '痺れ毒で敵の動きを封じ、終撃で仕留める道', ms: [[5, 'numbingVenom'], [12, 'paralysisSlash'], [20, 'shadowBind']] } }
   }
 };
 
@@ -2526,11 +2574,17 @@ ROUTE_DEFS.rio = {
   sword: { at: 15,
     a: { name: '連射ルート', icon: '🌀', color: '#7fcf86', desc: '手数と速さで攻める道', ms: [[5, 'rapidFire'], [8, 'rainArrows'], [11, 'hawkEye']] },
     b: { name: '狙撃ルート', icon: '🎯', color: '#6fb0d8', desc: '急所を狙う一撃の道', ms: [[5, 'piercingShot'], [10, 'sniperShot'], [15, 'windArrow']] },
-    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'tailwindMark'], [10, 'huntSignal'], [15, 'finishingArrow']] } },
+    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'tailwindMark'], [10, 'huntSignal'], [15, 'finishingArrow']] },
+    d: { name: '弱点射抜きルート', icon: '🎯', color: '#7ad0a0', desc: '敵の弱った所を見抜いて射抜く道', ms: [[5, 'aimWeak'], [10, 'vitalArrow'], [15, 'piercingTruth']] },
+    e: { name: '初撃狙撃ルート', icon: '🌿', color: '#5aa070', desc: '潜んで、最初の一射で決める道', ms: [[5, 'hideStance'], [10, 'preemptArrow'], [15, 'sureFirst']] },
+    f: { name: '矢の切り替えルート', icon: '🌈', color: '#c8b050', desc: '火・氷・雷の矢を切り替えて戦う道', ms: [[5, 'elementalArrows'], [10, 'tricolorVolley'], [15, 'rainbowBow']] } },
   warrior: { at: 10,
     a: { name: '掃射ルート', icon: '🌧️', color: '#4fa86a', desc: '無数の矢で圧倒する道', ms: [[5, 'predatorStance'], [10, 'barrage'], [15, 'stormOfArrows']] },
     b: { name: '神弓ルート', icon: '🌠', color: '#7a9ff5', desc: '幻影の連射と降臨で戦う道', ms: [[5, 'predatorStance'], [12, 'phantomVolley'], [20, 'archerAdvent']] } ,
-    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'preyTracking'], [12, 'huntKingOath'], [20, 'curtainArrow']] } }
+    c: { name: '狩猟ルート', icon: '🏹', color: '#3f8f5a', desc: '矢を当てて印を溜め、大技で仕留める道', ms: [[5, 'preyTracking'], [12, 'huntKingOath'], [20, 'curtainArrow']] },
+    d: { name: '弱点殲滅ルート', icon: '🏹', color: '#6ab888', desc: '弱った敵を処刑する道', ms: [[5, 'hunterEye'], [12, 'executionArrow'], [20, 'judgmentShot']] },
+    e: { name: '初撃必殺ルート', icon: '🌲', color: '#4a8a60', desc: '伏兵として、一矢で必殺する道', ms: [[5, 'huntAmbushStance'], [12, 'surpriseShot'], [20, 'oneShotKill']] },
+    f: { name: '属性矢の極みルート', icon: '🌠', color: '#d0c060', desc: '三属性を極めて虹の矢を放つ道', ms: [[5, 'triElementStance'], [12, 'tricolorStorm'], [20, 'rainbowFinale']] } }
 };
 (function applyRoutes() {
   for (const cid of Object.keys(ROUTE_DEFS)) {
@@ -6486,6 +6540,13 @@ function useSkillEffect(id) {
       if (g.stackAtk) parts.push(`${g.stackAtk.on === 'hit' ? (SK[id] && SK[id].arrow ? '矢が当たる' : '攻撃が当たる') : g.stackAtk.on === 'heal' ? '回復する' : '攻撃を受ける'}たび攻撃力+${Math.round(g.stackAtk.per * 100)}%（最大${g.stackAtk.max}回）`);
       if (g.mpRegen) parts.push(`毎ターンMPが最大の${Math.round(g.mpRegen * 100)}%回復`);
       if (g.critAdd) parts.push(`会心率+${Math.round(g.critAdd * 100)}%`);
+      if (g.critChain) parts.push('会心すると次の会心率が上がる');
+      if (g.dodge) parts.push(`回避率${Math.round(g.dodge * 100)}%`);
+      if (g.poison) parts.push(`攻撃に毒（攻撃力の${Math.round(g.poison.pct * 100)}%/ターン）`);
+      if (g.stun) parts.push(`攻撃にスタン${Math.round(g.stun * 100)}%`);
+      if (g.weak) parts.push(`敵HP${Math.round(g.weak.thr * 100)}%以下で攻撃+${Math.round(g.weak.add * 100)}%`);
+      if (g.firstHit) parts.push('最初の一射が強くなる');
+      if (g.arrow) parts.push('矢が火→氷→雷と切り替わる');
       if (g.hitsAdd) parts.push(`攻撃スキルの回数+${g.hitsAdd}`);
       if (g.recast) parts.push('撃ち直すたび重なる');
       if (g.counterDef) parts.push(`被弾のたび防御力の${Math.round(g.counterDef * 100)}%の反撃`);
@@ -6540,6 +6601,13 @@ function playerAct() {
   let skMult = s.mult;
   if (s.lowHp) skMult = s.lowHp.base + (s.lowHp.max - s.lowHp.base) * (1 - Math.max(0, Math.min(1, p.hp / maxHp(p))));
   if (s.stackMult) { const stk = run.gen && run.gen.stackAtk ? (run.gen.stk || 0) : 0; skMult = s.stackMult.base + s.stackMult.per * stk; if (stk && run.gen) run.gen.stk = 0; }
+  { const gW = run.gen && run.gen.turns > 0 ? run.gen : null, er = en.hp / Math.max(1, en.maxHp);   // リオ: 弱点狙い・初撃狙撃・矢の切り替え
+    if (s.weak) skMult *= er <= s.weak.hp ? s.weak.mult : (s.weak.full && er >= 0.99 ? s.weak.full : 1);
+    if (gW && gW.weak && er <= gW.weak.thr) skMult *= 1 + gW.weak.add;
+    if (en.firstHit) { if (s.firstHit) skMult *= s.firstHit.mult; if (gW && gW.firstHit) skMult *= 1 + gW.firstHit.add; }
+    if (gW && gW.arrow && id !== 'attack') { gW.ac = (gW.ac || 0) + 1; run.arrowKind = ['fire', 'ice', 'thunder'][(gW.ac - 1) % 3];
+      if (s.rainbow && gW.ac >= 3) { skMult *= s.rainbow; gW.ac = 0; } } else run.arrowKind = null;
+  }
   if (s.recastMult) { const rg = run.gen && run.gen.turns > 0 && run.gen.recast ? run.gen : null; skMult = Math.min(s.recastMult.max, s.recastMult.per * ((rg ? rg.rcs || 0 : 0) + 1)); if (rg) rg.rcs = 0; }   // 重ねの極み（重なり数で倍率・全消費）
   if (s.mpScale) skMult = s.mpScale.base + (s.mpScale.max - s.mpScale.base) * mpR0;   // 魔力循環（MPが多いほど強い）
   if (s.opener) skMult = en.hp >= en.maxHp * (s.opener.thr || 0.9) ? s.opener.full : s.opener.other;   // 奇襲（敵が無傷に近いほど強い）
@@ -6561,11 +6629,12 @@ function playerAct() {
   const hitsN = s.hits + (id !== 'attack' && gA ? (gA.hitsAdd || 0) + (gA.recast && gA.recast.hits ? gA.recast.hits * (gA.rcs || 0) : 0) : 0);   // 連剣（攻撃スキルの回数を増やす）
   for (let i = 0; i < hitsN; i++) {
     if (en.hp <= 0) break;
-    const crit = (te.firstCrit && en.firstHit) ? true : (rnd() < (0.1 + pb.critAdd + (pcb.critAdd || 0) + (run.gen && run.gen.turns > 0 ? run.gen.critAdd || 0 : 0)));
+    const crit = (te.firstCrit && en.firstHit) ? true : (rnd() < (0.1 + pb.critAdd + (pcb.critAdd || 0) + (run.gen && run.gen.turns > 0 ? run.gen.critAdd || 0 : 0) + (gA && gA.critChain ? gA.critChain.per * Math.min(gA.critChain.max, gA.cc || 0) : 0)));   // 会心の連鎖（会心の次の会心率が上がる）
     en.firstHit = false;
     const ig = Math.min(0.9, (s.ignoreDef || 0) + (run.gen && run.gen.turns > 0 ? run.gen.ignoreDef || 0 : 0)) * (en.boss ? 0.5 : 1);   // 防御無視（ボスには半減）
     const dmg = calcDmg(pa * skMult * (crit ? 1.5 : 1) * te.dmgMult * pb.dmgMult * bossMult, en.def * (1 - ig));
     en.hp = Math.max(0, en.hp - dmg); dealt += dmg; hits++; if (crit) crits++;
+    if (gA && gA.critChain) gA.cc = crit ? Math.min(gA.critChain.max, (gA.cc || 0) + 1) : 0;
     popDamage('enemy', String(dmg), crit ? 'crit' : 'dmg');
     if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'hit' && !s.stackMult && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 狩りの印（当てるたび層が増える）
   }
@@ -6574,6 +6643,19 @@ function playerAct() {
   hitFlash('enemy'); playAttackMotion();
   if (id !== 'attack' && typeof playSkillFx === 'function') playSkillFx(id, Math.max(1, hits || s.hits || 1));
   addLog(`${id === 'attack' ? '' : s.name + '！ '}${en.name}に${hits > 1 ? hits + '回で合計' : ''}${dealt}ダメージ${crits ? '（会心！）' : ''}`, 'l-hit');
+  if (hits > 0 && en.hp > 0) {
+    const pz = s.poison || (gA && gA.poison);   // 毒（ターン毎に攻撃力×pct。ボスは半減）
+    if (pz) { en.poison = { dmg: Math.max(1, Math.round(playerAtk(p) * pz.pct * (en.boss ? 0.5 : 1))), t: pz.turns }; addLog(`${en.name}は毒に侵された！`, 'l-good'); }
+    const stc = (s.stun || 0) + (gA && gA.stun || 0);   // スタン（敵の行動を1回飛ばす。ボスは半減）
+    if (stc > 0 && rnd() < stc * (en.boss ? 0.5 : 1)) { run.frozen = Math.max(run.frozen || 0, 1); addLog(`${en.name}は痺れて動けない！`, 'l-good'); }
+  }
+  if (hits > 0 && en.hp > 0 && run.arrowKind && run.gen && run.gen.arrow) {   // 属性矢: 火=毒／氷=敵の攻撃-／雷=スタン
+    const ar = run.gen.arrow, k = run.arrowKind;
+    if (k === 'fire') { en.poison = { dmg: Math.max(1, Math.round(playerAtk(p) * ar.fire * (en.boss ? 0.5 : 1))), t: 3 }; addLog(`火の矢！ ${en.name}は燃えている。`, 'l-good'); }
+    else if (k === 'ice') { en.atkDown = { v: ar.ice, t: 3 }; addLog(`氷の矢！ ${en.name}の攻撃が弱まった。`, 'l-good'); }
+    else if (rnd() < ar.thunder * (en.boss ? 0.5 : 1)) { run.frozen = Math.max(run.frozen || 0, 1); addLog(`雷の矢！ ${en.name}は痺れて動けない！`, 'l-good'); }
+  }
+  if (s.dodgeAdd) run.dodgeX = { v: s.dodgeAdd.v, t: s.dodgeAdd.t };
   if (s.freeze && en.hp > 0) { run.frozen = typeof s.freeze === 'number' ? s.freeze : 1; addLog(`${en.name}は凍りついた！`, 'l-good'); }
   const stealPct = (hasProp(p.weapon, 'vamp') ? 0.1 : 0) + te.lifeSteal;
   if (stealPct > 0 && dealt > 0) {
@@ -6585,6 +6667,7 @@ function playerAct() {
 
 function enemyAct() {
   const p = G.p, run = G.run, en = run.enemy, te = towerEff(run);
+  if (en.poison && en.poison.t > 0) { en.poison.t--; en.hp = Math.max(0, en.hp - en.poison.dmg); popDamage('enemy', String(en.poison.dmg), 'dmg'); addLog(`毒で${en.name}に${en.poison.dmg}ダメージ！`, 'l-good'); if (en.hp <= 0) return; }
   if (run.frozen > 0) {
     run.frozen--;
     addLog(`${en.name}は凍って動けない！`, 'l-good');
@@ -6609,6 +6692,13 @@ function enemyAct() {
       else addLog('防御が間に合い、強攻撃を受け止めた！', 'l-good');
     }
   }
+  { const dg = (run.gen && run.gen.turns > 0 ? run.gen.dodge || 0 : 0) + (run.dodgeX && run.dodgeX.t > 0 ? run.dodgeX.v : 0);
+    if (run.dodgeX && run.dodgeX.t > 0) run.dodgeX.t--;
+    if (dg > 0 && rnd() < Math.min(0.8, dg)) {   // 回避
+      addLog(`${en.name}の攻撃をかわした！`, 'l-good'); popDamage('player', 'MISS', 'heal');
+      if (run.gen && run.gen.turns > 0) { run.gen.turns--; if (run.gen.turns === 0) run.gen = null; }
+      return;
+    } }
   if (run.barrier > 0) {
     run.barrier--;
     addLog(`バリアが${en.name}の攻撃を防いだ！（残り${run.barrier}回）`, 'l-good');
@@ -6617,7 +6707,8 @@ function enemyAct() {
   }
   const pb = masteryBonus(p), ae = run.abyss ? abyssEff(run) : null;
   const def = playerDef(p) * (run.guard > 0 ? 2 : 1) * (run.defBuff > 0 ? (run.defBuffMult || 1.5) : 1) * (run.berserk > 0 ? 0.5 : 1) * (run.magicShield > 0 ? 1.5 : 1) * (run.heroDef > 0 ? 2 : 1) * (run.awaken > 0 ? 2.5 : 1) * (run.advent > 0 ? 3.5 : 1) * genBuffMult(run, 'def');
-  const dmg = Math.max(1, Math.round(calcDmg(en.atk, def) * teleMult * (run.shura > 0 ? 1.2 : 1) * (run.kishin > 0 ? 1.1 : 1) * genBuffMult(run, 'taken') * (hasProp(p.armor, 'ward') ? 0.9 : 1) * te.takenMult * pb.takenMult * (ae ? ae.takenMult : 1)));
+  const dmg = Math.max(1, Math.round(calcDmg(en.atk, def) * teleMult * (run.shura > 0 ? 1.2 : 1) * (run.kishin > 0 ? 1.1 : 1) * genBuffMult(run, 'taken') * (en.atkDown && en.atkDown.t > 0 ? 1 - en.atkDown.v : 1) * (hasProp(p.armor, 'ward') ? 0.9 : 1) * te.takenMult * pb.takenMult * (ae ? ae.takenMult : 1)));
+  if (en.atkDown && en.atkDown.t > 0) en.atkDown.t--;
   if (run.berserk > 0) run.berserk--;
   if (run.magicShield > 0) run.magicShield--;
   if (run.heroDef > 0) run.heroDef--;
@@ -8890,6 +8981,44 @@ const SKILL_FX_MAP = {
   warGodPeak: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_warGodPeak', color: 'gold' },
   swordGodSlash: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_swordGodSlash', color: 'gold' },
   heavenSwordBurst: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_heavenSwordBurst', color: 'gold' },
+  // D2 クロエ追加ルート
+  sharpenFocus: { cat: 'buff', tone: 'atk' },
+  shadowDodge: { cat: 'buff', tone: 'atk' },
+  poisonCoat: { cat: 'buff', tone: 'atk' },
+  swiftChainStance: { cat: 'buff', tone: 'atk' },
+  voidStance: { cat: 'buff', tone: 'atk' },
+  numbingVenom: { cat: 'buff', tone: 'atk' },
+  chainBlade: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_chainBlade', color: 'dark' },
+  critStorm: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_critStorm', color: 'dark' },
+  afterimageSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_afterimageSlash', color: 'dark' },
+  phantomDance: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_phantomDance', color: 'dark' },
+  venomSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_venomSlash', color: 'dark' },
+  deathVenom: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_deathVenom', color: 'dark' },
+  assassinFlurry: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_assassinFlurry', color: 'dark' },
+  shadowThousand: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_shadowThousand', color: 'dark' },
+  shadowClone: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_shadowClone', color: 'dark' },
+  voidBlade: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_voidBlade', color: 'dark' },
+  paralysisSlash: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_paralysisSlash', color: 'dark' },
+  shadowBind: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_shadowBind', color: 'dark' },
+  // D2 リオ追加ルート
+  aimWeak: { cat: 'buff', tone: 'atk' },
+  hideStance: { cat: 'buff', tone: 'atk' },
+  elementalArrows: { cat: 'buff', tone: 'atk' },
+  hunterEye: { cat: 'buff', tone: 'atk' },
+  huntAmbushStance: { cat: 'buff', tone: 'atk' },
+  triElementStance: { cat: 'buff', tone: 'atk' },
+  vitalArrow: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_vitalArrow', color: 'wind' },
+  piercingTruth: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_piercingTruth', color: 'wind' },
+  preemptArrow: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_preemptArrow', color: 'wind' },
+  sureFirst: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_sureFirst', color: 'wind' },
+  tricolorVolley: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_tricolorVolley', color: 'wind' },
+  rainbowBow: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_rainbowBow', color: 'wind' },
+  executionArrow: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_executionArrow', color: 'wind' },
+  judgmentShot: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_judgmentShot', color: 'wind' },
+  surpriseShot: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_surpriseShot', color: 'wind' },
+  oneShotKill: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_oneShotKill', color: 'wind' },
+  tricolorStorm: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_tricolorStorm', color: 'wind' },
+  rainbowFinale: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_rainbowFinale', color: 'wind' },
   siegeStance: { cat: 'buff', tone: 'atk' },
   siegeHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_siegeHammer', color: 'gold' },
   skyCollapse: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_skyCollapse', color: 'gold' },
@@ -11984,6 +12113,20 @@ const FX_BUFF = (() => {
     mightStance: (c) => { pillar(c, 44, 100, grad('rgba(255,150,80,', 'rgba(255,190,120,.8)'), '#ff9a58', 0.03); pop(c, sword, 40, 56, 0, 4, 0, 0.1); ring(c, 96, '#ff9a58', 0.2, 3); },
     mightRoar: (c) => { pillar(c, 52, 112, grad('rgba(255,120,70,', 'rgba(255,170,110,.85)'), '#ff7a48', 0.03); ring(c, 112, '#ff7a48', 0.14, 3); ring(c, 80, '#ffd0a0', 0.26, 2); for (let i = 0; i < 3; i++) rise(c, star('#ffe0b0'), 16, 16, -24 + i * 24, 30, -24 + i * 24, -36, 0.08 * i); },
     swordGodAura: (c) => { pop(c, sword, 48, 66, 0, 2, 0, 0.04); pillar(c, 40, 104, grad('rgba(255,220,120,', 'rgba(255,240,170,.8)'), '#ffe070', 0.08); ring(c, 108, '#ffe070', 0.2, 3); for (let i = 0; i < 4; i++) rise(c, star('#fff0c0'), 14, 14, -30 + i * 20, 30, -30 + i * 20, -40, 0.07 * i); },
+    // D2 クロエ追加ルート
+    sharpenFocus: (c) => { pop(c, star('#d8c0ff'), 38, 38, 0, -6, 0, 0.04); rise(c, sword, 16, 46, -22, 26, -22, -16, 0.1); rise(c, sword, 16, 46, 22, 26, 22, -16, 0.16); ring(c, 88, '#c8a8ff', 0.22, 3); },
+    shadowDodge: (c) => { pop(c, star('#8a78c8'), 44, 44, -18, 4, 0, 0.04); pop(c, star('#8a78c8'), 44, 44, 18, 4, 0, 0.12); ring(c, 96, '#a890e0', 0.2, 3); rise(c, flame('#7a68b8', '#d0c0ff'), 20, 30, 0, 30, 0, -26, 0.16); },
+    poisonCoat: (c) => { pop(c, sword, 40, 56, 0, 4, 0, 0.04); rise(c, flame('#7ad070', '#d8ffd0'), 20, 32, -22, 28, -22, -26, 0.1); rise(c, flame('#7ad070', '#d8ffd0'), 20, 32, 22, 28, 22, -26, 0.16); ring(c, 90, '#7ad070', 0.22, 3); },
+    swiftChainStance: (c) => { pop(c, sword, 40, 56, -16, 4, 0, 0.04); pop(c, sword, 40, 56, 16, 4, 0, 0.1); ring(c, 100, '#c8a8ff', 0.18, 3); ring(c, 76, '#e8d8ff', 0.3, 2); for (let i = 0; i < 3; i++) orb(c, '#c8a8ff', 30, -30 + i * 30); },
+    voidStance: (c) => { pillar(c, 46, 104, grad('rgba(110,90,170,', 'rgba(150,130,210,.8)'), '#9a88d8', 0.03); pop(c, star('#b8a0f0'), 40, 40, 0, -4, 0, 0.1); ring(c, 100, '#9a88d8', 0.2, 3); },
+    numbingVenom: (c) => { pop(c, star('#e0d060'), 38, 38, 0, -6, 0, 0.04); rise(c, flame('#d8c040', '#fff8c0'), 22, 34, -22, 28, -22, -28, 0.1); rise(c, flame('#7ad070', '#e0ffd0'), 22, 34, 22, 28, 22, -28, 0.16); ring(c, 92, '#d8c040', 0.22, 3); },
+    // D2 リオ追加ルート
+    aimWeak: (c) => { pop(c, star('#9fe0a8'), 38, 38, 0, -6, 0, 0.04); ring(c, 60, '#9fe0a8', 0.1, 2); ring(c, 92, '#6fc080', 0.22, 3); rise(c, sword, 14, 44, 0, 28, 0, -20, 0.16); },
+    hideStance: (c) => { pop(c, star('#5aa070'), 44, 44, 0, 0, 0, 0.04); ring(c, 96, '#7ac090', 0.18, 3); rise(c, flame('#5aa070', '#c8f0d0'), 22, 34, -20, 28, -20, -26, 0.1); rise(c, flame('#5aa070', '#c8f0d0'), 22, 34, 20, 28, 20, -26, 0.16); },
+    elementalArrows: (c) => { pop(c, star('#ff8a50'), 30, 30, -24, 0, 0, 0.04); pop(c, star('#8ad0ff'), 30, 30, 0, -8, 0, 0.1); pop(c, star('#ffe060'), 30, 30, 24, 0, 0, 0.16); ring(c, 100, '#c8e8c0', 0.24, 3); },
+    hunterEye: (c) => { pop(c, star('#8fe0a0'), 42, 42, 0, -6, 0, 0.04); ring(c, 56, '#c8f8d0', 0.1, 3); ring(c, 88, '#8fe0a0', 0.2, 3); ring(c, 112, '#5fb070', 0.3, 2); },
+    huntAmbushStance: (c) => { pillar(c, 44, 100, grad('rgba(70,140,90,', 'rgba(110,180,130,.8)'), '#78c090', 0.03); pop(c, star('#b0f0c0'), 36, 36, 0, -6, 0, 0.1); ring(c, 100, '#78c090', 0.2, 3); },
+    triElementStance: (c) => { pop(c, star('#ff7a40'), 34, 34, -26, 2, 0, 0.04); pop(c, star('#70c8ff'), 34, 34, 0, -10, 0, 0.1); pop(c, star('#ffe050'), 34, 34, 26, 2, 0, 0.16); ring(c, 106, '#e0f0c8', 0.22, 3); ring(c, 76, '#ffffff', 0.34, 2); },
     counterStance: (c) => { pop(c, shield('rgba(255,190,110,.6)', '#ffc880'), 54, 64, -20, 2, 0, 0.04); rise(c, sword, 20, 60, 22, 26, 22, -14, 0.1); ring(c, 96, '#ffc880', 0.2, 3); orb(c, '#ffc880', 40, -24); },
     steelSpirit: (c) => { pop(c, shield('rgba(170,200,235,.6)', '#bcd6ff'), 52, 62, 0, 0, 0, 0.03); rise(c, flame('#9cc0ff', '#eaf2ff'), 24, 38, -26, 26, -26, -30, 0.1); rise(c, flame('#9cc0ff', '#eaf2ff'), 24, 38, 26, 26, 26, -30, 0.14); ring(c, 100, '#bcd6ff', 0.2, 3); },
     unyieldingWill: (c) => { pop(c, shield('rgba(255,210,120,.55)', '#ffd890'), 50, 60, 0, 0, 0, 0.03); for (let i = 0; i < 3; i++) rise(c, star('#fff0c0'), 16, 16, -26 + i * 26, 30, -26 + i * 26, -36, 0.08 * i); ring(c, 100, '#ffd890', 0.2, 3); },

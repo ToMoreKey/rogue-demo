@@ -171,6 +171,44 @@ Object.assign(SK, {
   swordGodAura: { id: 'swordGodAura', name: '剣神の気', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.18, max: 10, on: 'cast' } }, desc: '5ターン、攻撃スキルを使うたび攻撃力+18%（最大10回）' },
   swordGodSlash: { id: 'swordGodSlash', name: '剣神斬', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 5.0, stackMult: { base: 5, per: 1.2 }, desc: '5倍の一撃。剣気の層1つにつき+1.2倍（層は使い切る）' },
   heavenSwordBurst: { id: 'heavenSwordBurst', name: '天剣解放', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 9.0, stackMult: { base: 9, per: 1.1 }, desc: '9倍の一撃。剣気の層1つにつき+1.1倍（層は使い切る）' },
+  // ---- クロエ 追加ルート（D2）: 会心連鎖・影の回避・毒の刃／神速連鎖・無影・麻痺毒 ----
+  sharpenFocus: { id: 'sharpenFocus', name: '研ぎ澄まし', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, critChain: { per: 0.15, max: 4 } }, desc: '5ターン、会心するたび次の会心率+15%（最大+60%。外れると戻る）' },
+  chainBlade: { id: 'chainBlade', name: '連鎖の刃', mp: 22, ct: 3, type: 'atk', hits: 4, mult: 1.4, desc: '連鎖の刃を4回放つ（各1.4倍）' },
+  critStorm: { id: 'critStorm', name: '会心の嵐', mp: 38, ct: 7, type: 'atk', hits: 8, mult: 1.1, desc: '会心の嵐を8回放つ（各1.1倍）' },
+  shadowDodge: { id: 'shadowDodge', name: '影歩き', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, dodge: 0.3 }, desc: '5ターン、回避率30%' },
+  afterimageSlash: { id: 'afterimageSlash', name: '残像斬り', mp: 24, ct: 4, type: 'atk', hits: 2, mult: 2.6, dodgeAdd: { v: 0.15, t: 3 }, desc: '2回攻撃（各2.6倍）。3ターン回避率+15%' },
+  phantomDance: { id: 'phantomDance', name: '幻影の連舞', mp: 40, ct: 7, type: 'atk', hits: 5, mult: 1.6, dodgeAdd: { v: 0.4, t: 5 }, desc: '5回攻撃（各1.6倍）。5ターン回避率+40%' },
+  poisonCoat: { id: 'poisonCoat', name: '毒塗りの刃', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, poison: { pct: 0.12, turns: 3 } }, desc: '5ターン、攻撃に毒（攻撃力の12%/ターン×3ターン）' },
+  venomSlash: { id: 'venomSlash', name: '猛毒の一閃', mp: 24, ct: 4, type: 'atk', hits: 1, mult: 4.0, poison: { pct: 0.18, turns: 4 }, desc: '4倍の一撃＋毒（攻撃力の18%/ターン×4ターン）' },
+  deathVenom: { id: 'deathVenom', name: '死毒の宴', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 8.0, poison: { pct: 0.25, turns: 5 }, desc: '8倍の一撃＋毒（攻撃力の25%/ターン×5ターン）' },
+  swiftChainStance: { id: 'swiftChainStance', name: '神速の構え', mp: 24, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, critAdd: 0.2, critChain: { per: 0.2, max: 4 } }, desc: '6ターン会心率+20%。会心するたび次の会心率+20%（最大+80%）' },
+  assassinFlurry: { id: 'assassinFlurry', name: '暗殺連撃', mp: 40, ct: 6, type: 'atk', hits: 6, mult: 2.0, desc: '暗殺連撃を6回放つ（各2倍）' },
+  shadowThousand: { id: 'shadowThousand', name: '絶影の千刃', mp: 64, ct: 9, type: 'atk', hits: 12, mult: 1.2, desc: '千刃を12回放つ（各1.2倍）' },
+  voidStance: { id: 'voidStance', name: '無影の構え', mp: 26, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 2.5, dodge: 0.4 }, desc: '6ターン攻撃力2.5倍・回避率40%' },
+  shadowClone: { id: 'shadowClone', name: '影分身', mp: 44, ct: 6, type: 'atk', hits: 4, mult: 3.0, dodgeAdd: { v: 0.2, t: 5 }, desc: '4回攻撃（各3倍）。5ターン回避率+20%' },
+  voidBlade: { id: 'voidBlade', name: '虚空の刃', mp: 62, ct: 8, type: 'atk', hits: 1, mult: 18.0, dodgeAdd: { v: 0.5, t: 5 }, desc: '18倍の一撃。5ターン回避率+50%' },
+  numbingVenom: { id: 'numbingVenom', name: '痺れ毒', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stun: 0.2 }, desc: '5ターン、攻撃にスタン20%（敵の行動を1回飛ばす。ボスは半減）' },
+  paralysisSlash: { id: 'paralysisSlash', name: '麻痺の一閃', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 8.0, stun: 0.4, poison: { pct: 0.15, turns: 3 }, desc: '8倍の一撃。スタン40%＋毒（15%/ターン×3）' },
+  shadowBind: { id: 'shadowBind', name: '影縫いの終撃', mp: 64, ct: 9, type: 'atk', hits: 1, mult: 15.0, stun: 0.6, desc: '15倍の一撃。スタン60%' },
+  // ---- リオ 追加ルート（D2）: 弱点射抜き・初撃狙撃・矢の切り替え／弱点殲滅・初撃必殺・属性矢の極み ----
+  aimWeak: { id: 'aimWeak', arrow: true, name: '狙い澄まし', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, weak: { thr: 0.5, add: 0.4 } }, desc: '5ターン、敵HP50%以下で攻撃力+40%' },
+  vitalArrow: { id: 'vitalArrow', arrow: true, name: '急所の矢', mp: 24, ct: 4, type: 'atk', hits: 1, mult: 5.0, weak: { hp: 0.3, mult: 1.6 }, desc: '5倍の矢。敵HP30%以下なら×1.6' },
+  piercingTruth: { id: 'piercingTruth', arrow: true, name: '貫く一矢', mp: 38, ct: 7, type: 'atk', hits: 1, mult: 9.0, weak: { hp: 0.3, mult: 1.8, full: 0.8 }, desc: '9倍の矢。敵HP30%以下なら×1.8（HP満タンなら×0.8）' },
+  hideStance: { id: 'hideStance', arrow: true, name: '隠れ身の構え', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, firstHit: { add: 1.0 } }, desc: '5ターン、敵への最初の一射の威力が2倍' },
+  preemptArrow: { id: 'preemptArrow', arrow: true, name: '先制の矢', mp: 24, ct: 4, type: 'atk', hits: 1, mult: 4.5, firstHit: { mult: 2.5 }, desc: '4.5倍の矢。敵への最初の一射なら×2.5' },
+  sureFirst: { id: 'sureFirst', arrow: true, name: '必中の初矢', mp: 38, ct: 7, type: 'atk', hits: 1, mult: 8.0, firstHit: { mult: 3.5 }, desc: '8倍の矢。敵への最初の一射なら×3.5' },
+  elementalArrows: { id: 'elementalArrows', arrow: true, name: '属性矢の構え', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, arrow: { fire: 0.10, ice: 0.2, thunder: 0.2 } }, desc: '5ターン、攻撃スキルのたび矢が火→氷→雷と切り替わる（火=毒、氷=敵の攻撃-20%、雷=スタン20%）' },
+  tricolorVolley: { id: 'tricolorVolley', arrow: true, name: '三色連射', mp: 26, ct: 4, type: 'atk', hits: 3, mult: 1.6, desc: '三色の矢を3回放つ（各1.6倍）' },
+  rainbowBow: { id: 'rainbowBow', arrow: true, name: '虹の大弓', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 8.0, rainbow: 1.5, desc: '8倍の矢。三色が揃っていれば×1.5' },
+  hunterEye: { id: 'hunterEye', arrow: true, name: '狩人の目', mp: 24, ct: 6, type: 'buff', turns: 6, gen: { turns: 6, weak: { thr: 0.5, add: 0.6 } }, desc: '6ターン、敵HP50%以下で攻撃力+60%' },
+  executionArrow: { id: 'executionArrow', arrow: true, name: '処刑の矢', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 11.0, weak: { hp: 0.3, mult: 1.7 }, desc: '11倍の矢。敵HP30%以下なら×1.7' },
+  judgmentShot: { id: 'judgmentShot', arrow: true, name: '断罪の一矢', mp: 64, ct: 8, type: 'atk', hits: 1, mult: 16.0, weak: { hp: 0.3, mult: 2.0, full: 0.7 }, desc: '16倍の矢。敵HP30%以下なら×2（満タンなら×0.7）' },
+  huntAmbushStance: { id: 'huntAmbushStance', arrow: true, name: '伏兵の構え', mp: 26, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, firstHit: { add: 1.5 } }, desc: '6ターン、敵への最初の一射の威力が2.5倍' },
+  surpriseShot: { id: 'surpriseShot', arrow: true, name: '奇襲の一矢', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 10.0, firstHit: { mult: 2.8 }, desc: '10倍の矢。敵への最初の一射なら×2.8' },
+  oneShotKill: { id: 'oneShotKill', arrow: true, name: '一矢必殺', mp: 64, ct: 8, type: 'atk', hits: 1, mult: 15.0, firstHit: { mult: 4 }, desc: '15倍の矢。敵への最初の一射なら×4' },
+  triElementStance: { id: 'triElementStance', arrow: true, name: '三属性の構え', mp: 28, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, arrow: { fire: 0.15, ice: 0.3, thunder: 0.3 } }, desc: '6ターン、矢が火→氷→雷と切り替わる（火=毒15%、氷=敵の攻撃-30%、雷=スタン30%）' },
+  tricolorStorm: { id: 'tricolorStorm', arrow: true, name: '三色の嵐', mp: 46, ct: 6, type: 'atk', hits: 4, mult: 2.2, desc: '三色の嵐を4回放つ（各2.2倍）' },
+  rainbowFinale: { id: 'rainbowFinale', arrow: true, name: '虹の終焉矢', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 15.0, rainbow: 1.6, desc: '15倍の矢。三色が揃っていれば×1.6' },
   siegeStance: { id: 'siegeStance', name: '城壊しの構え', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.5, ignoreDef: 0.4 }, desc: '5ターン攻撃力2.5倍・敵の防御を40%無視' },
   siegeHammer: { id: 'siegeHammer', name: '破城槌', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 10.0, ignoreDef: 0.6, desc: '敵の防御を60%無視する10倍の一撃' },
   skyCollapse: { id: 'skyCollapse', name: '天崩し', mp: 62, ct: 8, type: 'atk', hits: 1, mult: 14.0, ignoreDef: 0.8, desc: '敵の防御を80%無視する14倍の一撃' },
@@ -232,7 +270,11 @@ const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 
   // D1 ダイン追加ルート
   'armorBreakStance', 'crushArmor', 'castleSmasher', 'ironPledge', 'shieldRipple', 'bastionBreaker', 'counterShield', 'riposteFlurry', 'retaliationHammer', 'siegeStance', 'siegeHammer', 'skyCollapse', 'steelResolve', 'reverseHammer', 'absoluteRampart', 'indestructibleVow', 'fortressRetort', 'eternalGuardian',
   // D2 ステラ追加ルート
-  'swordAuraCycle', 'midnightSlash', 'thousandBlades', 'stackStance', 'swordChain', 'swordSaint', 'auraAwaken', 'auraSlash', 'swordAuraBurst', 'assaultStance', 'shuraFlurry', 'manySwords', 'mightStance', 'mightRoar', 'warGodPeak', 'swordGodAura', 'swordGodSlash', 'heavenSwordBurst'
+  'swordAuraCycle', 'midnightSlash', 'thousandBlades', 'stackStance', 'swordChain', 'swordSaint', 'auraAwaken', 'auraSlash', 'swordAuraBurst', 'assaultStance', 'shuraFlurry', 'manySwords', 'mightStance', 'mightRoar', 'warGodPeak', 'swordGodAura', 'swordGodSlash', 'heavenSwordBurst',
+  // D2 クロエ追加ルート
+  'sharpenFocus', 'chainBlade', 'critStorm', 'shadowDodge', 'afterimageSlash', 'phantomDance', 'poisonCoat', 'venomSlash', 'deathVenom', 'swiftChainStance', 'assassinFlurry', 'shadowThousand', 'voidStance', 'shadowClone', 'voidBlade', 'numbingVenom', 'paralysisSlash', 'shadowBind',
+  // D2 リオ追加ルート
+  'aimWeak', 'vitalArrow', 'piercingTruth', 'hideStance', 'preemptArrow', 'sureFirst', 'elementalArrows', 'tricolorVolley', 'rainbowBow', 'hunterEye', 'executionArrow', 'judgmentShot', 'huntAmbushStance', 'surpriseShot', 'oneShotKill', 'triElementStance', 'tricolorStorm', 'rainbowFinale'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============
