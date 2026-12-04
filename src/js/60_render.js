@@ -635,6 +635,25 @@ const SKILL_FX_MAP = {
   bloodOath: { cat: 'buff', tone: 'atk' },
   bloodArmor: { cat: 'buff', tone: 'atk' },
   martyrGod: { cat: 'buff', tone: 'atk' },
+  // D1 ダイン追加ルート
+  armorBreakStance: { cat: 'buff', tone: 'atk' },
+  crushArmor: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_crushArmor', color: 'gold' },
+  castleSmasher: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_castleSmasher', color: 'gold' },
+  ironPledge: { cat: 'buff', tone: 'def' },
+  shieldRipple: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_shieldRipple', color: 'gold' },
+  bastionBreaker: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_bastionBreaker', color: 'gold' },
+  vitalShield: { cat: 'heal', tier: 'H2', rank: 2, durMs: 520, nodes: 6, span: 98, sig: 'heal_h2_vital_shield' },
+  regenCry: { cat: 'buff', tone: 'atk' },
+  everlastingHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_everlastingHammer', color: 'gold' },
+  siegeStance: { cat: 'buff', tone: 'atk' },
+  siegeHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_siegeHammer', color: 'gold' },
+  skyCollapse: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_skyCollapse', color: 'gold' },
+  steelResolve: { cat: 'buff', tone: 'def' },
+  reverseHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_reverseHammer', color: 'gold' },
+  absoluteRampart: { cat: 'buff', tone: 'def' },
+  undyingPulse: { cat: 'heal', tier: 'H3', rank: 3, durMs: 600, nodes: 7, span: 112, sig: 'heal_h3_undying_pulse' },
+  immortalWarlord: { cat: 'buff', tone: 'atk' },
+  eternalGuardian: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_eternalGuardian', color: 'gold' },
   counterStance: { cat: 'buff', tone: 'atk' },
   steelSpirit: { cat: 'buff', tone: 'def' },
   unyieldingWill: { cat: 'buff', tone: 'def' },
@@ -1109,6 +1128,19 @@ function playSkillFx(id, hitCount, target) {
       for (let i = 0; i < 4; i++) {
         addNode('fx-a-rise fx-side-player', leafSvg, `width:18px;height:18px;--sx:${lxs[i]}px;--sy:20px;--ex:${-lxs[i]}px;--ey:-34px;animation-delay:${i * 30}ms`);
       }
+    } else if (sig === 'heal_h2_vital_shield') {
+      // 活力の盾 (H2, 6 nodes, 98px): 盾形の緑の光輪が脈動し、粒が昇る
+      addNode('fx-a-ring fx-side-player sig-vitalShield', '', box(98, 'border-radius:50%;border:3px solid #7fe0a8;box-shadow:0 0 14px #58c98a'));
+      addNode('fx-heal-glow fx-side-player', '', box(70));
+      const xs = [-22, -7, 7, 22];
+      for (let i = 0; i < 4; i++) addNode('fx-heal-mote fx-side-player', '', `--hx:${xs[i]}px;animation-delay:${i * 28}ms`);
+    } else if (sig === 'heal_h3_undying_pulse') {
+      // 不死の鼓動 (H3, 7 nodes, 112px): 脈打つ3重の輪と、四方に弾ける光
+      addNode('fx-a-ring fx-side-player sig-undyingPulse', '', box(112, 'border-radius:50%;border:3px solid #ffe08a;box-shadow:0 0 16px #ffb84a'));
+      addNode('fx-a-ring fx-side-player', '', box(80, `border-radius:50%;border:3px solid #98ffd0;animation-delay:${Math.round(dur * 0.15)}ms`));
+      addNode('fx-a-ring fx-side-player', '', box(48, `border-radius:50%;border:2px solid #fff;animation-delay:${Math.round(dur * 0.3)}ms`));
+      const sp = [[-30, 0], [30, 0], [0, -34], [0, 30]];
+      for (let i = 0; i < 4; i++) addNode('fx-ult-spark fx-side-player', '', `--dx:${sp[i][0]}px;--dy:${sp[i][1]}px`);
     } else if (sig === 'heal_h2_vital_column') {
       // フルヒール (H2, 6 nodes, 98px): 縦の大きな緑の光柱が勇者を包む＋光輪＋粒4
       addNode('fx-a-pillar fx-side-player sig-fullheal', '', 'width:56px;height:112px;background:linear-gradient(180deg,rgba(120,255,180,.15),rgba(88,201,138,.72),rgba(180,255,210,.2));border-radius:28px;box-shadow:0 0 16px #58c98a');

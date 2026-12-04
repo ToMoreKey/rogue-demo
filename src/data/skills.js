@@ -139,6 +139,25 @@ Object.assign(SK, {
   counterStance: { id: 'counterStance', name: '反撃の構え', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.15, max: 8 } }, desc: '5ターン、攻撃を受けるたび攻撃力+15%（最大8回）' },
   steelSpirit: { id: 'steelSpirit', name: '鋼の闘気', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, defToAtk: 0.5 }, desc: '5ターン、防御力の50%を攻撃力に加算' },
   unyieldingHammer: { id: 'unyieldingHammer', name: '不屈の槌', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 6.0, stackMult: { base: 6, per: 1 }, desc: '6倍の一撃。攻撃を受けた層1つにつき+1倍（最大14倍・層は使い切る）' },
+  // ---- ダイン 追加ルート（D1）: 砕甲／鉄誓／再生（盾技側）・破城／反転／不朽（守護側）。ignoreDef＝敵の防御を無視する割合（ボスには半減） ----
+  armorBreakStance: { id: 'armorBreakStance', name: '破甲の構え', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.5, ignoreDef: 0.3 }, desc: '5ターン攻撃力1.5倍・敵の防御を30%無視' },
+  crushArmor: { id: 'crushArmor', name: '砕きの一撃', mp: 22, ct: 4, type: 'atk', hits: 1, mult: 5.5, ignoreDef: 0.5, desc: '敵の防御を50%無視する5.5倍の一撃' },
+  castleSmasher: { id: 'castleSmasher', name: '城砕きの鉄槌', mp: 38, ct: 7, type: 'atk', hits: 1, mult: 9.0, ignoreDef: 0.6, desc: '敵の防御を60%無視する9倍の一撃' },
+  ironPledge: { id: 'ironPledge', name: '鉄の誓い', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, defMult: 2.5, takenMult: 0.85 }, desc: '5ターン防御力2.5倍・被ダメ0.85倍' },
+  shieldRipple: { id: 'shieldRipple', name: '盾打ち連撃', mp: 24, ct: 4, type: 'atk', hits: 3, mult: 1.8, desc: '盾打ちを3回放つ（各1.8倍）' },
+  bastionBreaker: { id: 'bastionBreaker', name: '守護の大槌', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 8.5, desc: '8.5倍の大槌の一撃' },
+  vitalShield: { id: 'vitalShield', name: '活力の盾', mp: 24, ct: 7, type: 'heal', pct: 0.3, regen: 4, regenPct: 0.08, desc: 'HP30%回復＋4ターン8%再生' },
+  regenCry: { id: 'regenCry', name: '再生の鬨', mp: 22, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, takenMult: 0.85 }, desc: '5ターン攻撃力1.8倍・被ダメ0.85倍' },
+  everlastingHammer: { id: 'everlastingHammer', name: '不朽の大槌', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 7.0, desc: '7倍の不朽の一撃' },
+  siegeStance: { id: 'siegeStance', name: '城壊しの構え', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.5, ignoreDef: 0.4 }, desc: '5ターン攻撃力2.5倍・敵の防御を40%無視' },
+  siegeHammer: { id: 'siegeHammer', name: '破城槌', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 10.0, ignoreDef: 0.6, desc: '敵の防御を60%無視する10倍の一撃' },
+  skyCollapse: { id: 'skyCollapse', name: '天崩し', mp: 62, ct: 8, type: 'atk', hits: 1, mult: 16.0, ignoreDef: 0.8, desc: '敵の防御を80%無視する16倍の一撃' },
+  steelResolve: { id: 'steelResolve', name: '鋼鉄の覚悟', mp: 26, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, defMult: 3, takenMult: 0.7 }, desc: '5ターン防御力3倍・被ダメ0.7倍' },
+  reverseHammer: { id: 'reverseHammer', name: '反転の鉄槌', mp: 44, ct: 6, type: 'atk', hits: 3, mult: 4.5, desc: '鉄槌を3回放つ（各4.5倍）' },
+  absoluteRampart: { id: 'absoluteRampart', name: '絶対防壁', mp: 58, ct: 8, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 2.2, defMult: 5, takenMult: 0.6 }, desc: '6ターン攻撃力2.2倍・防御力5倍・被ダメ0.6倍' },
+  undyingPulse: { id: 'undyingPulse', name: '不死の鼓動', mp: 40, ct: 8, type: 'heal', pct: 0.5, regen: 6, regenPct: 0.1, desc: 'HP50%回復＋6ターン10%再生' },
+  immortalWarlord: { id: 'immortalWarlord', name: '不朽の戦鬼', mp: 46, ct: 8, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 3.2, takenMult: 0.75 }, desc: '6ターン攻撃力3.2倍・被ダメ0.75倍' },
+  eternalGuardian: { id: 'eternalGuardian', name: '永劫の守護巨神', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 14.0, desc: '14倍の巨神の一撃' },
   bloodArmor: { id: 'bloodArmor', name: '血の鎧', mp: 24, ct: 7, type: 'buff', turns: 4, hpCost: 0.20, gen: { turns: 4, atkMult: 3.5, defMult: 0.7 }, desc: 'HPの20%を払い、4ターン攻撃力3.5倍・防御力0.7倍' },
   martyrBlow: { id: 'martyrBlow', name: '殉教の一閃', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 15.0, hpCost: 0.25, desc: 'HPの25%を払い、15倍の一撃を放つ' },
   martyrGod: { id: 'martyrGod', name: '守護神の殉教', mp: 65, ct: 8, type: 'buff', turns: 5, hpCost: 0.40, gen: { turns: 5, atkMult: 5, takenMult: 1.2 }, desc: 'HPの40%を払い、5ターン攻撃力5倍・被ダメ1.2倍' },
@@ -190,7 +209,9 @@ const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 
   'shadowStep', 'rush', 'bladeDance', 'phantomSlash', 'swiftStance', 'shadowPierce', 'frenzyEdge', 'mirageStance', 'thousandCuts', 'nightParade', 'phantomAdvent', 'grandHeist', 'trumpCard', 'thousandMask', 'nightSky', 'swordGod', 'arcaneMiracle', 'starDust', 'skyMeteorite', 'endMagic', 'holyBolt', 'judgment', 'holyNova', 'divineWrath', 'angelMiracle', 'celestialLance', 'heavenStars', 'shuraSlash', 'thunderGod', 'holyBarrage', 'heavenLight', 'smite', 'assassinate', 'nightFall', 'mirageBlade', 'counterBlade',
   // M1 男キャラ
   'shieldBash', 'ironSmash', 'ironWall', 'counterSmash', 'bulwark', 'crushBlow', 'earthBreaker', 'fortress', 'titanGuard', 'bastion', 'unbreakable', 'giantCrush', 'guardianAdvent', 'guardianMiracle', 'shieldStorm', 'titanFall', 'guardianGod', 'aimShot', 'windVeil', 'tripleShot', 'rapidFire', 'rainArrows', 'hawkEye', 'piercingShot', 'sniperShot', 'windArrow', 'huntersMark', 'predatorStance', 'barrage', 'stormOfArrows', 'phantomVolley', 'archerAdvent', 'arrowMiracle', 'meteorArrow', 'starShower', 'skyArrow',
-  'spiritStance', 'auraRelease', 'fightSlash', 'relentless', 'conquerorStance', 'conquerorSlash', 'manaSpring', 'manaResonance', 'overflowMana', 'manaCritical', 'manaRunaway', 'mageSummit', 'prayerGrace', 'graceRing', 'graceJudgment', 'loveOath', 'sanctuaryPrayer', 'heavenFavor', 'creepingShadow', 'sneakAttack', 'assassinFlash', 'shadowWalk', 'ambushStance', 'absoluteShade', 'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant'
+  'spiritStance', 'auraRelease', 'fightSlash', 'relentless', 'conquerorStance', 'conquerorSlash', 'manaSpring', 'manaResonance', 'overflowMana', 'manaCritical', 'manaRunaway', 'mageSummit', 'prayerGrace', 'graceRing', 'graceJudgment', 'loveOath', 'sanctuaryPrayer', 'heavenFavor', 'creepingShadow', 'sneakAttack', 'assassinFlash', 'shadowWalk', 'ambushStance', 'absoluteShade', 'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant',
+  // D1 ダイン追加ルート
+  'armorBreakStance', 'crushArmor', 'castleSmasher', 'ironPledge', 'shieldRipple', 'bastionBreaker', 'vitalShield', 'regenCry', 'everlastingHammer', 'siegeStance', 'siegeHammer', 'skyCollapse', 'steelResolve', 'reverseHammer', 'absoluteRampart', 'undyingPulse', 'immortalWarlord', 'eternalGuardian'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============

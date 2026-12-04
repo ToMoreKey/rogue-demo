@@ -1756,6 +1756,25 @@ Object.assign(SK, {
   counterStance: { id: 'counterStance', name: '反撃の構え', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, stackAtk: { per: 0.15, max: 8 } }, desc: '5ターン、攻撃を受けるたび攻撃力+15%（最大8回）' },
   steelSpirit: { id: 'steelSpirit', name: '鋼の闘気', mp: 18, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, defToAtk: 0.5 }, desc: '5ターン、防御力の50%を攻撃力に加算' },
   unyieldingHammer: { id: 'unyieldingHammer', name: '不屈の槌', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 6.0, stackMult: { base: 6, per: 1 }, desc: '6倍の一撃。攻撃を受けた層1つにつき+1倍（最大14倍・層は使い切る）' },
+  // ---- ダイン 追加ルート（D1）: 砕甲／鉄誓／再生（盾技側）・破城／反転／不朽（守護側）。ignoreDef＝敵の防御を無視する割合（ボスには半減） ----
+  armorBreakStance: { id: 'armorBreakStance', name: '破甲の構え', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.5, ignoreDef: 0.3 }, desc: '5ターン攻撃力1.5倍・敵の防御を30%無視' },
+  crushArmor: { id: 'crushArmor', name: '砕きの一撃', mp: 22, ct: 4, type: 'atk', hits: 1, mult: 5.5, ignoreDef: 0.5, desc: '敵の防御を50%無視する5.5倍の一撃' },
+  castleSmasher: { id: 'castleSmasher', name: '城砕きの鉄槌', mp: 38, ct: 7, type: 'atk', hits: 1, mult: 9.0, ignoreDef: 0.6, desc: '敵の防御を60%無視する9倍の一撃' },
+  ironPledge: { id: 'ironPledge', name: '鉄の誓い', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, defMult: 2.5, takenMult: 0.85 }, desc: '5ターン防御力2.5倍・被ダメ0.85倍' },
+  shieldRipple: { id: 'shieldRipple', name: '盾打ち連撃', mp: 24, ct: 4, type: 'atk', hits: 3, mult: 1.8, desc: '盾打ちを3回放つ（各1.8倍）' },
+  bastionBreaker: { id: 'bastionBreaker', name: '守護の大槌', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 8.5, desc: '8.5倍の大槌の一撃' },
+  vitalShield: { id: 'vitalShield', name: '活力の盾', mp: 24, ct: 7, type: 'heal', pct: 0.3, regen: 4, regenPct: 0.08, desc: 'HP30%回復＋4ターン8%再生' },
+  regenCry: { id: 'regenCry', name: '再生の鬨', mp: 22, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.8, takenMult: 0.85 }, desc: '5ターン攻撃力1.8倍・被ダメ0.85倍' },
+  everlastingHammer: { id: 'everlastingHammer', name: '不朽の大槌', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 7.0, desc: '7倍の不朽の一撃' },
+  siegeStance: { id: 'siegeStance', name: '城壊しの構え', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.5, ignoreDef: 0.4 }, desc: '5ターン攻撃力2.5倍・敵の防御を40%無視' },
+  siegeHammer: { id: 'siegeHammer', name: '破城槌', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 10.0, ignoreDef: 0.6, desc: '敵の防御を60%無視する10倍の一撃' },
+  skyCollapse: { id: 'skyCollapse', name: '天崩し', mp: 62, ct: 8, type: 'atk', hits: 1, mult: 16.0, ignoreDef: 0.8, desc: '敵の防御を80%無視する16倍の一撃' },
+  steelResolve: { id: 'steelResolve', name: '鋼鉄の覚悟', mp: 26, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, defMult: 3, takenMult: 0.7 }, desc: '5ターン防御力3倍・被ダメ0.7倍' },
+  reverseHammer: { id: 'reverseHammer', name: '反転の鉄槌', mp: 44, ct: 6, type: 'atk', hits: 3, mult: 4.5, desc: '鉄槌を3回放つ（各4.5倍）' },
+  absoluteRampart: { id: 'absoluteRampart', name: '絶対防壁', mp: 58, ct: 8, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 2.2, defMult: 5, takenMult: 0.6 }, desc: '6ターン攻撃力2.2倍・防御力5倍・被ダメ0.6倍' },
+  undyingPulse: { id: 'undyingPulse', name: '不死の鼓動', mp: 40, ct: 8, type: 'heal', pct: 0.5, regen: 6, regenPct: 0.1, desc: 'HP50%回復＋6ターン10%再生' },
+  immortalWarlord: { id: 'immortalWarlord', name: '不朽の戦鬼', mp: 46, ct: 8, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 3.2, takenMult: 0.75 }, desc: '6ターン攻撃力3.2倍・被ダメ0.75倍' },
+  eternalGuardian: { id: 'eternalGuardian', name: '永劫の守護巨神', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 14.0, desc: '14倍の巨神の一撃' },
   bloodArmor: { id: 'bloodArmor', name: '血の鎧', mp: 24, ct: 7, type: 'buff', turns: 4, hpCost: 0.20, gen: { turns: 4, atkMult: 3.5, defMult: 0.7 }, desc: 'HPの20%を払い、4ターン攻撃力3.5倍・防御力0.7倍' },
   martyrBlow: { id: 'martyrBlow', name: '殉教の一閃', mp: 40, ct: 7, type: 'atk', hits: 1, mult: 15.0, hpCost: 0.25, desc: 'HPの25%を払い、15倍の一撃を放つ' },
   martyrGod: { id: 'martyrGod', name: '守護神の殉教', mp: 65, ct: 8, type: 'buff', turns: 5, hpCost: 0.40, gen: { turns: 5, atkMult: 5, takenMult: 1.2 }, desc: 'HPの40%を払い、5ターン攻撃力5倍・被ダメ1.2倍' },
@@ -1807,7 +1826,9 @@ const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 
   'shadowStep', 'rush', 'bladeDance', 'phantomSlash', 'swiftStance', 'shadowPierce', 'frenzyEdge', 'mirageStance', 'thousandCuts', 'nightParade', 'phantomAdvent', 'grandHeist', 'trumpCard', 'thousandMask', 'nightSky', 'swordGod', 'arcaneMiracle', 'starDust', 'skyMeteorite', 'endMagic', 'holyBolt', 'judgment', 'holyNova', 'divineWrath', 'angelMiracle', 'celestialLance', 'heavenStars', 'shuraSlash', 'thunderGod', 'holyBarrage', 'heavenLight', 'smite', 'assassinate', 'nightFall', 'mirageBlade', 'counterBlade',
   // M1 男キャラ
   'shieldBash', 'ironSmash', 'ironWall', 'counterSmash', 'bulwark', 'crushBlow', 'earthBreaker', 'fortress', 'titanGuard', 'bastion', 'unbreakable', 'giantCrush', 'guardianAdvent', 'guardianMiracle', 'shieldStorm', 'titanFall', 'guardianGod', 'aimShot', 'windVeil', 'tripleShot', 'rapidFire', 'rainArrows', 'hawkEye', 'piercingShot', 'sniperShot', 'windArrow', 'huntersMark', 'predatorStance', 'barrage', 'stormOfArrows', 'phantomVolley', 'archerAdvent', 'arrowMiracle', 'meteorArrow', 'starShower', 'skyArrow',
-  'spiritStance', 'auraRelease', 'fightSlash', 'relentless', 'conquerorStance', 'conquerorSlash', 'manaSpring', 'manaResonance', 'overflowMana', 'manaCritical', 'manaRunaway', 'mageSummit', 'prayerGrace', 'graceRing', 'graceJudgment', 'loveOath', 'sanctuaryPrayer', 'heavenFavor', 'creepingShadow', 'sneakAttack', 'assassinFlash', 'shadowWalk', 'ambushStance', 'absoluteShade', 'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant'
+  'spiritStance', 'auraRelease', 'fightSlash', 'relentless', 'conquerorStance', 'conquerorSlash', 'manaSpring', 'manaResonance', 'overflowMana', 'manaCritical', 'manaRunaway', 'mageSummit', 'prayerGrace', 'graceRing', 'graceJudgment', 'loveOath', 'sanctuaryPrayer', 'heavenFavor', 'creepingShadow', 'sneakAttack', 'assassinFlash', 'shadowWalk', 'ambushStance', 'absoluteShade', 'tailwindMark', 'huntSignal', 'finishingArrow', 'preyTracking', 'huntKingOath', 'curtainArrow', 'sacrificeStrike', 'bloodOath', 'lastStandHammer', 'counterStance', 'steelSpirit', 'unyieldingHammer', 'bloodArmor', 'martyrBlow', 'martyrGod', 'unyieldingWill', 'steelGiant', 'unyieldingGiant',
+  // D1 ダイン追加ルート
+  'armorBreakStance', 'crushArmor', 'castleSmasher', 'ironPledge', 'shieldRipple', 'bastionBreaker', 'vitalShield', 'regenCry', 'everlastingHammer', 'siegeStance', 'siegeHammer', 'skyCollapse', 'steelResolve', 'reverseHammer', 'absoluteRampart', 'undyingPulse', 'immortalWarlord', 'eternalGuardian'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============
@@ -2462,11 +2483,17 @@ ROUTE_DEFS.dain = {
   sword: { at: 15,
     a: { name: '防壁ルート', icon: '🧱', color: '#7fa8c9', desc: '鉄壁とバリアで耐え抜く道', ms: [[5, 'ironWall'], [8, 'counterSmash'], [11, 'bulwark'], [15, 'earthBreaker']] },
     b: { name: '捨て身ルート', icon: '🩸', color: '#d0605a', desc: 'HPを払って火力に変える、背水の道', ms: [[5, 'sacrificeStrike'], [10, 'bloodOath'], [15, 'lastStandHammer']] },
-    c: { name: '不屈ルート', icon: '🔥', color: '#d8a04a', desc: '受けるほど強くなる、耐え抜いて返す道', ms: [[5, 'counterStance'], [10, 'steelSpirit'], [15, 'unyieldingHammer']] } },
+    c: { name: '不屈ルート', icon: '🔥', color: '#d8a04a', desc: '受けるほど強くなる、耐え抜いて返す道', ms: [[5, 'counterStance'], [10, 'steelSpirit'], [15, 'unyieldingHammer']] },
+    d: { name: '砕甲ルート', icon: '⛏️', color: '#c98a4a', desc: '敵の防御を砕いて叩き込む道', ms: [[5, 'armorBreakStance'], [10, 'crushArmor'], [15, 'castleSmasher']] },
+    e: { name: '鉄誓ルート', icon: '🔰', color: '#8fb0d8', desc: '鉄の誓いで固め、盾打ちと大槌で返す道', ms: [[5, 'ironPledge'], [10, 'shieldRipple'], [15, 'bastionBreaker']] },
+    f: { name: '再生ルート', icon: '💚', color: '#6fc08a', desc: '再生しながら殴り続ける、粘りの道', ms: [[5, 'vitalShield'], [10, 'regenCry'], [15, 'everlastingHammer']] } },
   warrior: { at: 10,
     a: { name: '不落ルート', icon: '🏯', color: '#6f8fa8', desc: '鉄壁の守りと再生で立ち続ける道', ms: [[5, 'titanGuard'], [10, 'bastion'], [15, 'unbreakable']] },
     b: { name: '殉教ルート', icon: '🩸', color: '#c9484a', desc: '血を捧げて超火力を得る道', ms: [[5, 'bloodArmor'], [12, 'martyrBlow'], [20, 'martyrGod']] },
-    c: { name: '巨人ルート', icon: '🗿', color: '#b87a5a', desc: '防御を力に変え、受けるほど膨れ上がる道', ms: [[5, 'unyieldingWill'], [12, 'steelGiant'], [20, 'unyieldingGiant']] } }
+    c: { name: '巨人ルート', icon: '🗿', color: '#b87a5a', desc: '防御を力に変え、受けるほど膨れ上がる道', ms: [[5, 'unyieldingWill'], [12, 'steelGiant'], [20, 'unyieldingGiant']] },
+    d: { name: '破城ルート', icon: '🏰', color: '#b8683a', desc: '防御を貫く城壊しの一撃で決める道', ms: [[5, 'siegeStance'], [12, 'siegeHammer'], [20, 'skyCollapse']] },
+    e: { name: '反転ルート', icon: '♻️', color: '#7a98c8', desc: '鋼の覚悟から、反転の連撃と絶対防壁へ', ms: [[5, 'steelResolve'], [12, 'reverseHammer'], [20, 'absoluteRampart']] },
+    f: { name: '不朽ルート', icon: '♾️', color: '#58b07a', desc: '不死の鼓動で立ち上がる、不朽の戦鬼の道', ms: [[5, 'undyingPulse'], [12, 'immortalWarlord'], [20, 'eternalGuardian']] } },
 };
 ROUTE_DEFS.rio = {
   sword: { at: 15,
@@ -2487,7 +2514,7 @@ ROUTE_DEFS.rio = {
       const at = d.at, second = !!t.stage2When;           // 第2ツリーは、元の第2・第3段階の条件を各ルートが引き継ぐ
       const common = Object.assign({}, t, { maxSp: at, milestones: t.milestones.filter(m => m.sp <= at) });
       delete common.stage2When; delete common.stage3When; delete common.stage2Desc; delete common.stage3Desc;
-      const rkeys = ['a', 'b', 'c'].filter(k => d[k] && d[k].ms);   // ルートは2〜3つ（a・b・c）
+      const rkeys = ['a', 'b', 'c', 'd', 'e', 'f'].filter(k => d[k] && d[k].ms);   // ルートは2〜6つ（a〜f）
       common.desc = t.desc + `（${at}SPまでが共通。以降は${rkeys.length}つのルートから1つを選ぶ）`;
       out.push(common);
       for (const k of rkeys) {
@@ -6501,7 +6528,8 @@ function playerAct() {
     if (en.hp <= 0) break;
     const crit = (te.firstCrit && en.firstHit) ? true : (rnd() < (0.1 + pb.critAdd + (pcb.critAdd || 0) + (run.gen && run.gen.turns > 0 ? run.gen.critAdd || 0 : 0)));
     en.firstHit = false;
-    const dmg = calcDmg(pa * skMult * (crit ? 1.5 : 1) * te.dmgMult * pb.dmgMult * bossMult, en.def);
+    const ig = Math.min(0.9, (s.ignoreDef || 0) + (run.gen && run.gen.turns > 0 ? run.gen.ignoreDef || 0 : 0)) * (en.boss ? 0.5 : 1);   // 防御無視（ボスには半減）
+    const dmg = calcDmg(pa * skMult * (crit ? 1.5 : 1) * te.dmgMult * pb.dmgMult * bossMult, en.def * (1 - ig));
     en.hp = Math.max(0, en.hp - dmg); dealt += dmg; hits++; if (crit) crits++;
     popDamage('enemy', String(dmg), crit ? 'crit' : 'dmg');
     if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'hit' && !s.stackMult && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 狩りの印（当てるたび層が増える）
@@ -8789,6 +8817,25 @@ const SKILL_FX_MAP = {
   bloodOath: { cat: 'buff', tone: 'atk' },
   bloodArmor: { cat: 'buff', tone: 'atk' },
   martyrGod: { cat: 'buff', tone: 'atk' },
+  // D1 ダイン追加ルート
+  armorBreakStance: { cat: 'buff', tone: 'atk' },
+  crushArmor: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_crushArmor', color: 'gold' },
+  castleSmasher: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_castleSmasher', color: 'gold' },
+  ironPledge: { cat: 'buff', tone: 'def' },
+  shieldRipple: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_shieldRipple', color: 'gold' },
+  bastionBreaker: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_bastionBreaker', color: 'gold' },
+  vitalShield: { cat: 'heal', tier: 'H2', rank: 2, durMs: 520, nodes: 6, span: 98, sig: 'heal_h2_vital_shield' },
+  regenCry: { cat: 'buff', tone: 'atk' },
+  everlastingHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_everlastingHammer', color: 'gold' },
+  siegeStance: { cat: 'buff', tone: 'atk' },
+  siegeHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_siegeHammer', color: 'gold' },
+  skyCollapse: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_skyCollapse', color: 'gold' },
+  steelResolve: { cat: 'buff', tone: 'def' },
+  reverseHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_reverseHammer', color: 'gold' },
+  absoluteRampart: { cat: 'buff', tone: 'def' },
+  undyingPulse: { cat: 'heal', tier: 'H3', rank: 3, durMs: 600, nodes: 7, span: 112, sig: 'heal_h3_undying_pulse' },
+  immortalWarlord: { cat: 'buff', tone: 'atk' },
+  eternalGuardian: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_eternalGuardian', color: 'gold' },
   counterStance: { cat: 'buff', tone: 'atk' },
   steelSpirit: { cat: 'buff', tone: 'def' },
   unyieldingWill: { cat: 'buff', tone: 'def' },
@@ -9263,6 +9310,19 @@ function playSkillFx(id, hitCount, target) {
       for (let i = 0; i < 4; i++) {
         addNode('fx-a-rise fx-side-player', leafSvg, `width:18px;height:18px;--sx:${lxs[i]}px;--sy:20px;--ex:${-lxs[i]}px;--ey:-34px;animation-delay:${i * 30}ms`);
       }
+    } else if (sig === 'heal_h2_vital_shield') {
+      // 活力の盾 (H2, 6 nodes, 98px): 盾形の緑の光輪が脈動し、粒が昇る
+      addNode('fx-a-ring fx-side-player sig-vitalShield', '', box(98, 'border-radius:50%;border:3px solid #7fe0a8;box-shadow:0 0 14px #58c98a'));
+      addNode('fx-heal-glow fx-side-player', '', box(70));
+      const xs = [-22, -7, 7, 22];
+      for (let i = 0; i < 4; i++) addNode('fx-heal-mote fx-side-player', '', `--hx:${xs[i]}px;animation-delay:${i * 28}ms`);
+    } else if (sig === 'heal_h3_undying_pulse') {
+      // 不死の鼓動 (H3, 7 nodes, 112px): 脈打つ3重の輪と、四方に弾ける光
+      addNode('fx-a-ring fx-side-player sig-undyingPulse', '', box(112, 'border-radius:50%;border:3px solid #ffe08a;box-shadow:0 0 16px #ffb84a'));
+      addNode('fx-a-ring fx-side-player', '', box(80, `border-radius:50%;border:3px solid #98ffd0;animation-delay:${Math.round(dur * 0.15)}ms`));
+      addNode('fx-a-ring fx-side-player', '', box(48, `border-radius:50%;border:2px solid #fff;animation-delay:${Math.round(dur * 0.3)}ms`));
+      const sp = [[-30, 0], [30, 0], [0, -34], [0, 30]];
+      for (let i = 0; i < 4; i++) addNode('fx-ult-spark fx-side-player', '', `--dx:${sp[i][0]}px;--dy:${sp[i][1]}px`);
     } else if (sig === 'heal_h2_vital_column') {
       // フルヒール (H2, 6 nodes, 98px): 縦の大きな緑の光柱が勇者を包む＋光輪＋粒4
       addNode('fx-a-pillar fx-side-player sig-fullheal', '', 'width:56px;height:112px;background:linear-gradient(180deg,rgba(120,255,180,.15),rgba(88,201,138,.72),rgba(180,255,210,.2));border-radius:28px;box-shadow:0 0 16px #58c98a');
@@ -11859,6 +11919,14 @@ const FX_BUFF = (() => {
     bloodOath: (c) => { rise(c, flame('#ff5a5a', '#ffd0d0'), 28, 44, -16, 26, -16, -34, 0.05); rise(c, flame('#ff5a5a', '#ffd0d0'), 28, 44, 16, 26, 16, -34, 0.12); ring(c, 96, '#ff5a5a', 0.2, 3); },
     bloodArmor: (c) => { pop(c, shield('rgba(220,60,60,.6)', '#ff7a7a'), 58, 68, 0, 0, 0, 0.04); rise(c, flame('#ff5a5a', '#ffd0d0'), 24, 38, 0, 30, 0, -30, 0.1); ring(c, 104, '#ff7a7a', 0.18, 3); orb(c, '#ff7a7a', -40, -22); },
     martyrGod: (c) => { pillar(c, 60, 130, grad('rgba(255,90,90,', 'rgba(255,70,70,.85)'), '#ff4a4a', 0); pop(c, star('#ffe0e0'), 54, 54, 0, -6, 0, 0.1); ring(c, 110, '#ff6a6a', 0.08, 3); ring(c, 150, '#ff4a4a', 0.2, 3); orb(c, '#ffd0d0', -48, -30); orb(c, '#ffd0d0', 48, -30); },
+    // D1 ダイン追加ルート
+    armorBreakStance: (c) => { pop(c, sword, 40, 56, 0, 4, 0, 0.04); rise(c, flame('#e0a060', '#fff0d0'), 20, 32, -24, 26, -24, -26, 0.1); ring(c, 92, '#e0a060', 0.2, 3); },
+    ironPledge: (c) => { pop(c, shield('rgba(150,190,235,.6)', '#a8c8ff'), 50, 60, 0, 0, 0, 0.03); ring(c, 96, '#cfe0ff', 0.16, 2); orb(c, '#a8c8ff', 36, -22); orb(c, '#a8c8ff', 36, 22); },
+    regenCry: (c) => { pop(c, star('#8fe0a8'), 36, 36, 0, -6, 0, 0.04); rise(c, flame('#70d090', '#e0ffe8'), 22, 34, -22, 28, -22, -28, 0.1); rise(c, flame('#70d090', '#e0ffe8'), 22, 34, 22, 28, 22, -28, 0.16); ring(c, 90, '#8fe0a8', 0.22, 3); },
+    siegeStance: (c) => { pop(c, sword, 44, 60, -16, 2, 0, 0.04); pop(c, sword, 44, 60, 16, 2, 0, 0.1); ring(c, 100, '#e08a50', 0.18, 3); rise(c, flame('#e08a50', '#ffe0c0'), 20, 32, 0, 30, 0, -30, 0.2); },
+    steelResolve: (c) => { pop(c, shield('rgba(170,200,235,.65)', '#c0d8ff'), 56, 66, 0, 0, 0, 0.03); pillar(c, 40, 100, grad('rgba(160,190,235,', 'rgba(190,210,250,.8)'), '#c0d8ff', 0.1); ring(c, 104, '#c0d8ff', 0.2, 3); },
+    absoluteRampart: (c) => { pop(c, shield('rgba(200,220,255,.7)', '#e0ecff'), 60, 70, 0, 0, 0, 0.03); ring(c, 110, '#e0ecff', 0.14, 3); ring(c, 80, '#a8c8ff', 0.26, 2); for (let i = 0; i < 3; i++) orb(c, '#e0ecff', 34, -30 + i * 30); },
+    immortalWarlord: (c) => { pillar(c, 48, 108, grad('rgba(255,170,90,', 'rgba(255,200,130,.8)'), '#ffb060', 0.03); pop(c, sword, 44, 60, 0, 2, 0, 0.08); for (let i = 0; i < 3; i++) rise(c, star('#ffe0a0'), 16, 16, -24 + i * 24, 30, -24 + i * 24, -36, 0.08 * i); ring(c, 104, '#ffb060', 0.2, 3); },
     counterStance: (c) => { pop(c, shield('rgba(255,190,110,.6)', '#ffc880'), 54, 64, -20, 2, 0, 0.04); rise(c, sword, 20, 60, 22, 26, 22, -14, 0.1); ring(c, 96, '#ffc880', 0.2, 3); orb(c, '#ffc880', 40, -24); },
     steelSpirit: (c) => { pop(c, shield('rgba(170,200,235,.6)', '#bcd6ff'), 52, 62, 0, 0, 0, 0.03); rise(c, flame('#9cc0ff', '#eaf2ff'), 24, 38, -26, 26, -26, -30, 0.1); rise(c, flame('#9cc0ff', '#eaf2ff'), 24, 38, 26, 26, 26, -30, 0.14); ring(c, 100, '#bcd6ff', 0.2, 3); },
     unyieldingWill: (c) => { pop(c, shield('rgba(255,210,120,.55)', '#ffd890'), 50, 60, 0, 0, 0, 0.03); for (let i = 0; i < 3; i++) rise(c, star('#fff0c0'), 16, 16, -26 + i * 26, 30, -26 + i * 26, -36, 0.08 * i); ring(c, 100, '#ffd890', 0.2, 3); },

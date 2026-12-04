@@ -487,11 +487,17 @@ ROUTE_DEFS.dain = {
   sword: { at: 15,
     a: { name: '防壁ルート', icon: '🧱', color: '#7fa8c9', desc: '鉄壁とバリアで耐え抜く道', ms: [[5, 'ironWall'], [8, 'counterSmash'], [11, 'bulwark'], [15, 'earthBreaker']] },
     b: { name: '捨て身ルート', icon: '🩸', color: '#d0605a', desc: 'HPを払って火力に変える、背水の道', ms: [[5, 'sacrificeStrike'], [10, 'bloodOath'], [15, 'lastStandHammer']] },
-    c: { name: '不屈ルート', icon: '🔥', color: '#d8a04a', desc: '受けるほど強くなる、耐え抜いて返す道', ms: [[5, 'counterStance'], [10, 'steelSpirit'], [15, 'unyieldingHammer']] } },
+    c: { name: '不屈ルート', icon: '🔥', color: '#d8a04a', desc: '受けるほど強くなる、耐え抜いて返す道', ms: [[5, 'counterStance'], [10, 'steelSpirit'], [15, 'unyieldingHammer']] },
+    d: { name: '砕甲ルート', icon: '⛏️', color: '#c98a4a', desc: '敵の防御を砕いて叩き込む道', ms: [[5, 'armorBreakStance'], [10, 'crushArmor'], [15, 'castleSmasher']] },
+    e: { name: '鉄誓ルート', icon: '🔰', color: '#8fb0d8', desc: '鉄の誓いで固め、盾打ちと大槌で返す道', ms: [[5, 'ironPledge'], [10, 'shieldRipple'], [15, 'bastionBreaker']] },
+    f: { name: '再生ルート', icon: '💚', color: '#6fc08a', desc: '再生しながら殴り続ける、粘りの道', ms: [[5, 'vitalShield'], [10, 'regenCry'], [15, 'everlastingHammer']] } },
   warrior: { at: 10,
     a: { name: '不落ルート', icon: '🏯', color: '#6f8fa8', desc: '鉄壁の守りと再生で立ち続ける道', ms: [[5, 'titanGuard'], [10, 'bastion'], [15, 'unbreakable']] },
     b: { name: '殉教ルート', icon: '🩸', color: '#c9484a', desc: '血を捧げて超火力を得る道', ms: [[5, 'bloodArmor'], [12, 'martyrBlow'], [20, 'martyrGod']] },
-    c: { name: '巨人ルート', icon: '🗿', color: '#b87a5a', desc: '防御を力に変え、受けるほど膨れ上がる道', ms: [[5, 'unyieldingWill'], [12, 'steelGiant'], [20, 'unyieldingGiant']] } }
+    c: { name: '巨人ルート', icon: '🗿', color: '#b87a5a', desc: '防御を力に変え、受けるほど膨れ上がる道', ms: [[5, 'unyieldingWill'], [12, 'steelGiant'], [20, 'unyieldingGiant']] },
+    d: { name: '破城ルート', icon: '🏰', color: '#b8683a', desc: '防御を貫く城壊しの一撃で決める道', ms: [[5, 'siegeStance'], [12, 'siegeHammer'], [20, 'skyCollapse']] },
+    e: { name: '反転ルート', icon: '♻️', color: '#7a98c8', desc: '鋼の覚悟から、反転の連撃と絶対防壁へ', ms: [[5, 'steelResolve'], [12, 'reverseHammer'], [20, 'absoluteRampart']] },
+    f: { name: '不朽ルート', icon: '♾️', color: '#58b07a', desc: '不死の鼓動で立ち上がる、不朽の戦鬼の道', ms: [[5, 'undyingPulse'], [12, 'immortalWarlord'], [20, 'eternalGuardian']] } },
 };
 ROUTE_DEFS.rio = {
   sword: { at: 15,
@@ -512,7 +518,7 @@ ROUTE_DEFS.rio = {
       const at = d.at, second = !!t.stage2When;           // 第2ツリーは、元の第2・第3段階の条件を各ルートが引き継ぐ
       const common = Object.assign({}, t, { maxSp: at, milestones: t.milestones.filter(m => m.sp <= at) });
       delete common.stage2When; delete common.stage3When; delete common.stage2Desc; delete common.stage3Desc;
-      const rkeys = ['a', 'b', 'c'].filter(k => d[k] && d[k].ms);   // ルートは2〜3つ（a・b・c）
+      const rkeys = ['a', 'b', 'c', 'd', 'e', 'f'].filter(k => d[k] && d[k].ms);   // ルートは2〜6つ（a〜f）
       common.desc = t.desc + `（${at}SPまでが共通。以降は${rkeys.length}つのルートから1つを選ぶ）`;
       out.push(common);
       for (const k of rkeys) {
