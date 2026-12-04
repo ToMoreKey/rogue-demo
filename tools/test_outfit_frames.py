@@ -23,7 +23,7 @@ with sync_playwright() as pw:
       o.distinct = new Set([3, 4, 5, 'sailor'].map(s => get(s)[0])).size === 4 && !get(3).includes(R.CHAR_FRAMES.ruby.hit);
       // 絵が無いコマは null（その衣装の立ち絵・攻撃絵のまま）。基本衣装の絵は使わない
       const saved = R.OUTFIT_FRAMES.t3_ruby.win; delete R.OUTFIT_FRAMES.t3_ruby.win; o.fallback = get(3)[3] === null; R.OUTFIT_FRAMES.t3_ruby.win = saved;
-      o.other = (G.p.gacha = { outfit: { ruby: 'paleo' } }, R.extraFrame(sk, 'hit')) === null;   // フレームの無い衣装
+      const svP = R.OUTFIT_FRAMES.paleo_ruby; delete R.OUTFIT_FRAMES.paleo_ruby; o.other = (G.p.gacha = { outfit: { ruby: 'paleo' } }, R.extraFrame(sk, 'hit')) === null; R.OUTFIT_FRAMES.paleo_ruby = svP;   // フレームの無い衣装
       const st = R.CHAR_SKINS.find(s => s.id === 'stella'); G.p.gacha = { outfit: { stella: 3 } }; o.stella = R.extraFrame(st, 'hit') === null;
       return o; }""", KEYS)
     check('4衣装のフレーム表がある', set(KEYS) <= set(r['keys']), r['keys'])
@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     check('枠からはみ出さない', not any(x['edge'] for x in q), [x for x in q if x['edge']])
     check('白いフチが（ほぼ）無い', all(x['light'] <= 8 for x in q), [(x['k'], x['n'], x['light']) for x in q if x['light'] > 8])
     check('足元が立ち絵と±3px以内', all(abs(x['bottom'] - x['idleBottom']) <= 3 for x in q), [(x['k'], x['n'], x['bottom'], x['idleBottom']) for x in q if abs(x['bottom'] - x['idleBottom']) > 3])
-    check('高さが立ち絵の±5%以内（pinch以外）', all(abs(x['h'] - x['idleH']) <= x['idleH'] * 0.05 for x in q if x['n'] != 'pinch'), [(x['k'], x['n'], x['h'], x['idleH']) for x in q if x['n'] != 'pinch' and abs(x['h'] - x['idleH']) > x['idleH'] * 0.05])
+    check('高さが立ち絵の±5%以内（前傾のfollow/hitは12%、pinch以外）', all(abs(x['h'] - x['idleH']) <= x['idleH'] * (0.12 if x['n'] in ('follow','hit') else 0.05) for x in q if x['n'] != 'pinch'), [(x['k'], x['n'], x['h'], x['idleH']) for x in q if x['n'] != 'pinch' and abs(x['h'] - x['idleH']) > x['idleH'] * 0.05])
     # 実際の戦闘表示: 衣装を着たまま、被弾・攻撃の切替が起きる
     s = pg.evaluate("""() => new Promise(done => { const R = window.__rogue, G = R.G; G.p = R.newPlayer(); G.p.skin = 'ruby'; G.p.gacha = { outfit: { ruby: 4 } }; G.run = {}; const o = {};
       const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'), fr = R.skinFrames(sk);

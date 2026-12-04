@@ -461,21 +461,33 @@ const ROUTE_DEFS = {
     magic: { at: 15,
       a: { name: '爆炎ルート', icon: '🔥', color: '#f0804a', desc: '高威力の炎魔法を極める道', ms: [[5, 'meteor'], [8, 'blaze'], [15, 'ultima']] },
       b: { name: '結界ルート', icon: '⚡', color: '#7a9ff5', desc: '雷と結界で安定して戦う道', ms: [[5, 'lightningStorm'], [8, 'barrier'], [11, 'holyBarrier'], [15, 'thunderGod']] },
-      c: { name: '魔力循環ルート', icon: '🌀', color: '#6fa0ff', desc: '魔力を巡らせ、満ちた魔力で放つ道', ms: [[5, 'manaSpring'], [10, 'manaResonance'], [15, 'overflowMana']] } },
+      c: { name: '魔力循環ルート', icon: '🌀', color: '#6fa0ff', desc: '魔力を巡らせ、満ちた魔力で放つ道', ms: [[5, 'manaSpring'], [10, 'manaResonance'], [15, 'overflowMana']] },
+      d: { name: 'MP障壁ルート', icon: '🛡️', color: '#80a8ff', desc: 'MPを盾にして耐え、魔導砲で撃つ道', ms: [[5, 'manaBarrier'], [10, 'manaCannon'], [15, 'azureBarrier']] },
+      e: { name: '全放出ルート', icon: '💥', color: '#9a88f0', desc: 'MPを全て注ぎ込み、一撃に懸ける道', ms: [[5, 'manaFocus'], [10, 'manaRelease'], [15, 'starSea']] },
+      f: { name: '吸収ルート', icon: '🧲', color: '#70b8ff', desc: '当てるほど魔力が戻り、逆流で撃ち抜く道', ms: [[5, 'manaAbsorb'], [10, 'drainArrow'], [15, 'manaBackflow']] } },
     mage: { at: 10,
       a: { name: '氷結ルート', icon: '❄️', color: '#6fd0f0', desc: '敵を凍らせて封じる道', ms: [[5, 'iceAge'], [15, 'zeroAbs']] },
       b: { name: '星辰ルート', icon: '🌠', color: '#b48cff', desc: '星の爆発で一気に決める道', ms: [[10, 'cosmicNova'], [20, 'meteorNova']] },
-      c: { name: '魔導ルート', icon: '🔮', color: '#9a7af0', desc: '魔力を回しながら高威力を放つ道', ms: [[5, 'manaCritical'], [12, 'manaRunaway'], [20, 'mageSummit']] } }
+      c: { name: '魔導ルート', icon: '🔮', color: '#9a7af0', desc: '魔力を回しながら高威力を放つ道', ms: [[5, 'manaCritical'], [12, 'manaRunaway'], [20, 'mageSummit']] },
+      d: { name: '大障壁ルート', icon: '🏛️', color: '#7088f0', desc: '深い魔力の障壁を何重にも張って立つ道', ms: [[5, 'abyssBarrier'], [12, 'magicDefense'], [20, 'absoluteWard']] },
+      e: { name: '極限放出ルート', icon: '🌋', color: '#a070f0', desc: '昂りから、全開放の魔導砲で決める道', ms: [[5, 'mageSurge'], [12, 'mageFullBurst'], [20, 'endMagicCannon']] },
+      f: { name: '逆流ルート', icon: '🌊', color: '#58a8f0', desc: '魔力を循環させ、大逆流で押し流す道', ms: [[5, 'manaReflux'], [12, 'drainBarrage'], [20, 'manaTide']] } }
   },
   silia: {
     life: { at: 15,
       a: { name: '癒しルート', icon: '💚', color: '#58c98a', desc: '回復と結界で仲間を守る道', ms: [[5, 'fullheal'], [8, 'highRegen'], [11, 'holyBarrier'], [15, 'saintPrayer']] },
       b: { name: '聖光ルート', icon: '☀️', color: '#f0d060', desc: '聖なる光で攻める道', ms: [[5, 'holyNova'], [10, 'holyBarrage'], [15, 'heavenLight']] },
-      c: { name: '加護ルート', icon: '🙏', color: '#e8c860', desc: '回復するたびに加護が積み上がり、裁きに変わる道', ms: [[5, 'prayerGrace'], [10, 'graceRing'], [15, 'graceJudgment']] } },
+      c: { name: '加護ルート', icon: '🙏', color: '#e8c860', desc: '回復するたびに加護が積み上がり、裁きに変わる道', ms: [[5, 'prayerGrace'], [10, 'graceRing'], [15, 'graceJudgment']] },
+      d: { name: '鏡の守りルート', icon: '🪞', color: '#e8d0ff', desc: '受けた痛みを鏡のように返す道', ms: [[5, 'reflectBless'], [10, 'mirrorStrike'], [15, 'holyMirrorJudgment']] },
+      e: { name: '加護の盾ルート', icon: '🔰', color: '#fff0b0', desc: '回復や攻撃のたび盾が増え、堅く守る道', ms: [[5, 'guardPrayer'], [10, 'blessChain'], [15, 'holyShieldGuard']] },
+      f: { name: '破盾の裁きルート', icon: '⚖️', color: '#ffe080', desc: '溜めた盾を砕いて、一撃の力に変える道', ms: [[5, 'shieldBurst'], [10, 'judgmentShield'], [15, 'sanctuaryHammer']] } },
     cleric: { at: 10,
       a: { name: '蘇生ルート', icon: '🕊️', color: '#9bd0e8', desc: '全回復と奇跡で立て直す道', ms: [[5, 'holyLight'], [10, 'requiem'], [15, 'goddess'], [20, 'eternal']] },
       b: { name: '神罰ルート', icon: '⚖️', color: '#d8a0f0', desc: '神の裁きで敵を討つ道', ms: [[5, 'holyLight'], [12, 'divineWrath'], [20, 'smite']] },
-      c: { name: '慈愛ルート', icon: '💞', color: '#f0a0c0', desc: '癒しを力に変え、聖域から裁く道', ms: [[5, 'loveOath'], [12, 'sanctuaryPrayer'], [20, 'heavenFavor']] } }
+      c: { name: '慈愛ルート', icon: '💞', color: '#f0a0c0', desc: '癒しを力に変え、聖域から裁く道', ms: [[5, 'loveOath'], [12, 'sanctuaryPrayer'], [20, 'heavenFavor']] },
+      d: { name: '聖鏡ルート', icon: '🔮', color: '#e0ccff', desc: '神の鏡で、受けた痛みを倍にして返す道', ms: [[5, 'holyReflection'], [12, 'mirrorSanctuary'], [20, 'divineMirrorRetribution']] },
+      e: { name: '聖盾ルート', icon: '🛡️', color: '#ffeaa0', desc: '天の盾を何重にも張り、奇跡で包む道', ms: [[5, 'holyShieldPrayer'], [12, 'heavenShieldRing'], [20, 'godShieldMiracle']] },
+      f: { name: '裁きの盾砕きルート', icon: '🔨', color: '#ffd860', desc: '張った盾を砕いて、天罰を下す道', ms: [[5, 'shieldBreakLight'], [12, 'heavenPenaltyShield'], [20, 'holyVerdictHammer']] } }
   },
   chloe: {
     sword: { at: 15,

@@ -209,6 +209,44 @@ Object.assign(SK, {
   triElementStance: { id: 'triElementStance', arrow: true, name: '三属性の構え', mp: 28, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, arrow: { fire: 0.15, ice: 0.3, thunder: 0.3 } }, desc: '6ターン、矢が火→氷→雷と切り替わる（火=毒15%、氷=敵の攻撃-30%、雷=スタン30%）' },
   tricolorStorm: { id: 'tricolorStorm', arrow: true, name: '三色の嵐', mp: 46, ct: 6, type: 'atk', hits: 4, mult: 2.2, desc: '三色の嵐を4回放つ（各2.2倍）' },
   rainbowFinale: { id: 'rainbowFinale', arrow: true, name: '虹の終焉矢', mp: 66, ct: 9, type: 'atk', hits: 1, mult: 15.0, rainbow: 1.6, desc: '15倍の矢。三色が揃っていれば×1.6' },
+  // ---- ルビィ 追加ルート（D2）: MP障壁・全放出・吸収／大障壁・極限放出・逆流 ----
+  manaBarrier: { id: 'manaBarrier', name: '魔力の障壁', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, mpShield: 0.6 }, desc: '5ターン、被ダメージの60%をMPが肩代わり（MP1で4ダメージ）' },
+  manaCannon: { id: 'manaCannon', name: '魔導砲', mp: 10, ct: 4, type: 'atk', hits: 1, mult: 1.0, mpPart: { pct: 0.3, per: 20, max: 6 }, desc: '残りMPの30%を消費して放つ。消費÷最大MP×20倍（最大6倍）' },
+  azureBarrier: { id: 'azureBarrier', name: '蒼き大障壁', mp: 24, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, mpShield: 0.9, defMult: 1.5 }, desc: '5ターン、被ダメージの90%をMPが肩代わり・防御力1.5倍' },
+  manaFocus: { id: 'manaFocus', name: '魔力集中', mp: 14, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.3, mpRegen: 0.03 }, desc: '5ターン攻撃力1.3倍。毎ターンMPが最大の3%回復' },
+  manaRelease: { id: 'manaRelease', name: '全魔力解放', mp: 10, ct: 6, type: 'atk', hits: 1, mult: 1.0, mpAll: { per: 9, max: 9 }, desc: 'MPを全て消費して放つ。消費÷最大MP×9倍（最大9倍）' },
+  starSea: { id: 'starSea', name: '星海の放流', mp: 10, ct: 8, type: 'atk', hits: 1, mult: 1.0, mpAll: { per: 14, max: 14 }, desc: 'MPを全て消費して放つ。消費÷最大MP×14倍（最大14倍）' },
+  manaAbsorb: { id: 'manaAbsorb', name: '魔力吸収', mp: 14, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, mpOnHit: 0.08 }, desc: '5ターン、攻撃が当たるたびMPが最大の8%回復' },
+  drainArrow: { id: 'drainArrow', name: '吸魔の矢', mp: 16, ct: 4, type: 'atk', hits: 2, mult: 2.2, mpOnHit: 0.05, desc: '2回攻撃（各2.2倍）。当たるたびMPが最大の5%回復' },
+  manaBackflow: { id: 'manaBackflow', name: '魔力の逆流', mp: 24, ct: 6, type: 'atk', hits: 1, mult: 6.0, mpFull: 1.5, desc: '6倍の一撃。MPが満タンなら×1.5' },
+  abyssBarrier: { id: 'abyssBarrier', name: '深淵の障壁', mp: 22, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, mpShield: 0.7, takenMult: 0.8 }, desc: '5ターン、被ダメージの70%をMPが肩代わり・被ダメ0.8倍' },
+  magicDefense: { id: 'magicDefense', name: '魔導防衛陣', mp: 34, ct: 8, type: 'buff', turns: 6, gen: { turns: 6, mpShield: 0.9, atkMult: 2.0 }, desc: '6ターン攻撃力2倍・被ダメージの90%をMPが肩代わり' },
+  absoluteWard: { id: 'absoluteWard', name: '絶対魔障', mp: 46, ct: 9, type: 'buff', turns: 6, gen: { turns: 6, mpShield: 1.0, atkMult: 3.0 }, desc: '6ターン攻撃力3倍・被ダメージを全てMPが肩代わり' },
+  mageSurge: { id: 'mageSurge', name: '魔導の昂り', mp: 20, ct: 7, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.0, mpCostMult: 0.7 }, desc: '5ターン攻撃力2倍・MP消費70%' },
+  mageFullBurst: { id: 'mageFullBurst', name: '魔導全開放', mp: 10, ct: 8, type: 'atk', hits: 1, mult: 1.0, mpAll: { per: 13, max: 13 }, desc: 'MPを全て消費して放つ。消費÷最大MP×13倍（最大13倍）' },
+  endMagicCannon: { id: 'endMagicCannon', name: '終焉の魔導砲', mp: 10, ct: 9, type: 'atk', hits: 1, mult: 1.0, mpAll: { per: 20, max: 20 }, desc: 'MPを全て消費して放つ。消費÷最大MP×20倍（最大20倍）' },
+  manaReflux: { id: 'manaReflux', name: '魔力還流', mp: 20, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, mpOnHit: 0.10 }, desc: '5ターン、攻撃が当たるたびMPが最大の10%回復' },
+  drainBarrage: { id: 'drainBarrage', name: '吸魔連弾', mp: 30, ct: 5, type: 'atk', hits: 3, mult: 3.0, mpOnHit: 0.04, desc: '3回攻撃（各3倍）。当たるたびMPが最大の4%回復' },
+  manaTide: { id: 'manaTide', name: '魔力の大逆流', mp: 44, ct: 8, type: 'atk', hits: 1, mult: 15.0, mpFull: 1.6, desc: '15倍の一撃。MPが満タンなら×1.6' },
+  // ---- シリア 追加ルート（D2）: 鏡の守り・加護の盾・破盾の裁き／聖鏡・聖盾・裁きの盾砕き ----
+  reflectBless: { id: 'reflectBless', name: '反射の加護', mp: 16, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, reflect: 0.4 }, desc: '5ターン、被ダメージの40%を敵に返す' },
+  mirrorStrike: { id: 'mirrorStrike', name: '鏡盾の反撃', mp: 22, ct: 4, type: 'atk', hits: 2, mult: 2.0, barrierGain: 1, desc: '2回攻撃（各2倍）。バリアが1回増える' },
+  holyMirrorJudgment: { id: 'holyMirrorJudgment', name: '聖鏡の裁き', mp: 38, ct: 7, type: 'atk', hits: 1, mult: 7.0, reflectAdd: { v: 0.6, t: 5 }, desc: '7倍の一撃。5ターン、被ダメージの60%を敵に返す' },
+  guardPrayer: { id: 'guardPrayer', name: '護りの祈り', mp: 18, ct: 6, type: 'buff', turns: 5, barrier: 3, gen: { turns: 5, barrierOnAct: { max: 6 } }, desc: 'バリア3回。5ターン、回復や攻撃のたびバリア+1（最大6）' },
+  blessChain: { id: 'blessChain', name: '加護の連唱', mp: 24, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 1.4, barrierRefill: { n: 1, max: 5 } }, desc: '5ターン攻撃力1.4倍。毎ターンバリア+1（最大5）' },
+  holyShieldGuard: { id: 'holyShieldGuard', name: '聖盾の守護', mp: 34, ct: 8, type: 'buff', turns: 5, barrier: 6, gen: { turns: 5, takenMult: 0.8 }, desc: 'バリア6回。5ターン被ダメ0.8倍' },
+  shieldBurst: { id: 'shieldBurst', name: '光の盾衝', mp: 18, ct: 4, type: 'atk', hits: 1, mult: 2.5, barrierMult: { per: 0.8, max: 8 }, desc: '2.5倍の一撃。バリア1回につき+0.8倍（バリアは使い切る）' },
+  judgmentShield: { id: 'judgmentShield', name: '裁きの盾', mp: 30, ct: 6, type: 'atk', hits: 1, mult: 5.0, barrierMult: { per: 1.0, max: 11 }, desc: '5倍の一撃。バリア1回につき+1倍（バリアは使い切る）' },
+  sanctuaryHammer: { id: 'sanctuaryHammer', name: '聖域の鉄槌', mp: 46, ct: 8, type: 'atk', hits: 1, mult: 9.0, barrierMult: { per: 1.5, max: 18 }, desc: '9倍の一撃。バリア1回につき+1.5倍（バリアは使い切る）' },
+  holyReflection: { id: 'holyReflection', name: '聖なる反射', mp: 24, ct: 7, type: 'buff', turns: 6, gen: { turns: 6, reflect: 0.5, takenMult: 0.8 }, desc: '6ターン被ダメ0.8倍・被ダメージの50%を敵に返す' },
+  mirrorSanctuary: { id: 'mirrorSanctuary', name: '鏡の聖域', mp: 36, ct: 8, type: 'buff', turns: 6, barrier: 4, gen: { turns: 6, reflect: 0.7 }, desc: 'バリア4回。6ターン被ダメージの70%を敵に返す' },
+  divineMirrorRetribution: { id: 'divineMirrorRetribution', name: '神鏡の報い', mp: 52, ct: 9, type: 'buff', turns: 6, gen: { turns: 6, reflect: 1.0, takenMult: 0.7 }, desc: '6ターン被ダメ0.7倍・被ダメージの100%を敵に返す' },
+  holyShieldPrayer: { id: 'holyShieldPrayer', name: '聖盾の祈り', mp: 26, ct: 7, type: 'buff', turns: 5, barrier: 4, gen: { turns: 5, barrierOnAct: { max: 8 } }, desc: 'バリア4回。5ターン、回復や攻撃のたびバリア+1（最大8）' },
+  heavenShieldRing: { id: 'heavenShieldRing', name: '天盾の連環', mp: 40, ct: 8, type: 'buff', turns: 6, gen: { turns: 6, atkMult: 2.5, barrierRefill: { n: 2, max: 6 } }, desc: '6ターン攻撃力2.5倍。毎ターンバリア+2（最大6）' },
+  godShieldMiracle: { id: 'godShieldMiracle', name: '神盾の奇跡', mp: 48, ct: 9, type: 'heal', pct: 0.4, barrier: 8, desc: 'HP40%回復＋ダメージを8回無効化するバリア' },
+  shieldBreakLight: { id: 'shieldBreakLight', name: '盾砕きの光', mp: 30, ct: 5, type: 'atk', hits: 1, mult: 4.0, barrierMult: { per: 1.0, max: 8 }, desc: '4倍の一撃。バリア1回につき+1倍（バリアは使い切る）' },
+  heavenPenaltyShield: { id: 'heavenPenaltyShield', name: '天罰の盾', mp: 46, ct: 7, type: 'atk', hits: 1, mult: 10.0, barrierMult: { per: 1.6, max: 18 }, desc: '10倍の一撃。バリア1回につき+1.6倍（バリアは使い切る）' },
+  holyVerdictHammer: { id: 'holyVerdictHammer', name: '聖断の鉄槌', mp: 64, ct: 9, type: 'atk', hits: 1, mult: 16.0, barrierMult: { per: 2.2, max: 26 }, desc: '16倍の一撃。バリア1回につき+2.2倍（バリアは使い切る）' },
   siegeStance: { id: 'siegeStance', name: '城壊しの構え', mp: 26, ct: 6, type: 'buff', turns: 5, gen: { turns: 5, atkMult: 2.5, ignoreDef: 0.4 }, desc: '5ターン攻撃力2.5倍・敵の防御を40%無視' },
   siegeHammer: { id: 'siegeHammer', name: '破城槌', mp: 42, ct: 6, type: 'atk', hits: 1, mult: 10.0, ignoreDef: 0.6, desc: '敵の防御を60%無視する10倍の一撃' },
   skyCollapse: { id: 'skyCollapse', name: '天崩し', mp: 62, ct: 8, type: 'atk', hits: 1, mult: 14.0, ignoreDef: 0.8, desc: '敵の防御を80%無視する14倍の一撃' },
@@ -274,7 +312,11 @@ const SK_ORDER = ['strike', 'doubleStab', 'heal', 'firstAid', 'guard', 'multi', 
   // D2 クロエ追加ルート
   'sharpenFocus', 'chainBlade', 'critStorm', 'shadowDodge', 'afterimageSlash', 'phantomDance', 'poisonCoat', 'venomSlash', 'deathVenom', 'swiftChainStance', 'assassinFlurry', 'shadowThousand', 'voidStance', 'shadowClone', 'voidBlade', 'numbingVenom', 'paralysisSlash', 'shadowBind',
   // D2 リオ追加ルート
-  'aimWeak', 'vitalArrow', 'piercingTruth', 'hideStance', 'preemptArrow', 'sureFirst', 'elementalArrows', 'tricolorVolley', 'rainbowBow', 'hunterEye', 'executionArrow', 'judgmentShot', 'huntAmbushStance', 'surpriseShot', 'oneShotKill', 'triElementStance', 'tricolorStorm', 'rainbowFinale'
+  'aimWeak', 'vitalArrow', 'piercingTruth', 'hideStance', 'preemptArrow', 'sureFirst', 'elementalArrows', 'tricolorVolley', 'rainbowBow', 'hunterEye', 'executionArrow', 'judgmentShot', 'huntAmbushStance', 'surpriseShot', 'oneShotKill', 'triElementStance', 'tricolorStorm', 'rainbowFinale',
+  // D2 ルビィ追加ルート
+  'manaBarrier', 'manaCannon', 'azureBarrier', 'manaFocus', 'manaRelease', 'starSea', 'manaAbsorb', 'drainArrow', 'manaBackflow', 'abyssBarrier', 'magicDefense', 'absoluteWard', 'mageSurge', 'mageFullBurst', 'endMagicCannon', 'manaReflux', 'drainBarrage', 'manaTide',
+  // D2 シリア追加ルート
+  'reflectBless', 'mirrorStrike', 'holyMirrorJudgment', 'guardPrayer', 'blessChain', 'holyShieldGuard', 'shieldBurst', 'judgmentShield', 'sanctuaryHammer', 'holyReflection', 'mirrorSanctuary', 'divineMirrorRetribution', 'holyShieldPrayer', 'heavenShieldRing', 'godShieldMiracle', 'shieldBreakLight', 'heavenPenaltyShield', 'holyVerdictHammer'
 ];
 
 // ============ DQ8スタイル スキルツリー定義 ============

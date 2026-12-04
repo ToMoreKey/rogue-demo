@@ -705,6 +705,44 @@ const SKILL_FX_MAP = {
   oneShotKill: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_oneShotKill', color: 'wind' },
   tricolorStorm: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_tricolorStorm', color: 'wind' },
   rainbowFinale: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_rainbowFinale', color: 'wind' },
+  // D2 ルビィ追加ルート
+  manaBarrier: { cat: 'buff', tone: 'def' },
+  azureBarrier: { cat: 'buff', tone: 'def' },
+  manaFocus: { cat: 'buff', tone: 'atk' },
+  manaAbsorb: { cat: 'buff', tone: 'atk' },
+  abyssBarrier: { cat: 'buff', tone: 'def' },
+  magicDefense: { cat: 'buff', tone: 'def' },
+  absoluteWard: { cat: 'buff', tone: 'def' },
+  mageSurge: { cat: 'buff', tone: 'atk' },
+  manaReflux: { cat: 'buff', tone: 'atk' },
+  manaCannon: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_manaCannon', color: 'dark' },
+  manaRelease: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_manaRelease', color: 'dark' },
+  starSea: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_starSea', color: 'dark' },
+  drainArrow: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_drainArrow', color: 'dark' },
+  manaBackflow: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_manaBackflow', color: 'dark' },
+  mageFullBurst: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_mageFullBurst', color: 'dark' },
+  endMagicCannon: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_endMagicCannon', color: 'dark' },
+  drainBarrage: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_drainBarrage', color: 'dark' },
+  manaTide: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_manaTide', color: 'dark' },
+  // D2 シリア追加ルート
+  reflectBless: { cat: 'buff', tone: 'def' },
+  guardPrayer: { cat: 'buff', tone: 'def' },
+  holyShieldGuard: { cat: 'buff', tone: 'def' },
+  holyReflection: { cat: 'buff', tone: 'def' },
+  mirrorSanctuary: { cat: 'buff', tone: 'def' },
+  divineMirrorRetribution: { cat: 'buff', tone: 'def' },
+  holyShieldPrayer: { cat: 'buff', tone: 'def' },
+  blessChain: { cat: 'buff', tone: 'atk' },
+  heavenShieldRing: { cat: 'buff', tone: 'atk' },
+  mirrorStrike: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_mirrorStrike', color: 'gold' },
+  holyMirrorJudgment: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_holyMirrorJudgment', color: 'gold' },
+  shieldBurst: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_shieldBurst', color: 'gold' },
+  judgmentShield: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_judgmentShield', color: 'gold' },
+  sanctuaryHammer: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_sanctuaryHammer', color: 'gold' },
+  shieldBreakLight: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_shieldBreakLight', color: 'gold' },
+  heavenPenaltyShield: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_heavenPenaltyShield', color: 'gold' },
+  holyVerdictHammer: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_holyVerdictHammer', color: 'gold' },
+  godShieldMiracle: { cat: 'heal', tier: 'H3', rank: 3, durMs: 600, nodes: 7, span: 112, sig: 'heal_h3_divine_shield' },
   siegeStance: { cat: 'buff', tone: 'atk' },
   siegeHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_siegeHammer', color: 'gold' },
   skyCollapse: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_skyCollapse', color: 'gold' },
@@ -1185,6 +1223,13 @@ function playSkillFx(id, hitCount, target) {
       for (let i = 0; i < 4; i++) {
         addNode('fx-a-rise fx-side-player', leafSvg, `width:18px;height:18px;--sx:${lxs[i]}px;--sy:20px;--ex:${-lxs[i]}px;--ey:-34px;animation-delay:${i * 30}ms`);
       }
+    } else if (sig === 'heal_h3_divine_shield') {
+      // 神盾の奇跡 (H3, 7 nodes, 112px): 二重の光の盾輪と、舞い上がる光
+      addNode('fx-a-ring fx-side-player sig-godShieldMiracle', '', box(112, 'border-radius:50%;border:3px solid #cfe0ff;box-shadow:0 0 16px #8fb0ff'));
+      addNode('fx-a-ring fx-side-player', '', box(80, `border-radius:50%;border:3px solid #fff3b8;animation-delay:${Math.round(dur * 0.15)}ms`));
+      addNode('fx-heal-glow fx-side-player', '', box(60));
+      const xs = [-26, -9, 9, 26];
+      for (let i = 0; i < 4; i++) addNode('fx-heal-mote fx-side-player', '', `--hx:${xs[i]}px;animation-delay:${i * 24}ms`);
     } else if (sig === 'heal_h2_vital_column') {
       // フルヒール (H2, 6 nodes, 98px): 縦の大きな緑の光柱が勇者を包む＋光輪＋粒4
       addNode('fx-a-pillar fx-side-player sig-fullheal', '', 'width:56px;height:112px;background:linear-gradient(180deg,rgba(120,255,180,.15),rgba(88,201,138,.72),rgba(180,255,210,.2));border-radius:28px;box-shadow:0 0 16px #58c98a');
