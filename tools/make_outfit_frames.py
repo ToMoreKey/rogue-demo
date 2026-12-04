@@ -101,14 +101,22 @@ def build(manifest, preview=None):
             if n not in data:
                 continue
             rgb, fg = data[n]
-            size = int(round(1024 * s))
+            # 枠に収まらないコマは、まず横にずらし、それでも幅/高さが入らないときだけ、そのコマの倍率を下げる
+            fx0, fx1, fy0, fy1 = bbox(fg)
+            mb = fy1 if n == 'pinch' else ref_bottom
+            s_n = s
+            if fx0 is not None:
+                lim = [188.0 / max(fx1 + 1 - fx0, 1), (idle_bottom + 1 - 2) / max(mb + 1 - fy0, 1)]
+                s_n = min(s, *lim)
+            sf = s_n
+            size = int(round(1024 * sf))
             im = Image.fromarray(rgb, 'RGB').resize((size, size), Image.LANCZOS)
             al = Image.fromarray((fg * 255).astype(np.uint8), 'L').resize((size, size), Image.BOX)
             im = im.convert('RGBA'); im.putalpha(al)
             canvas = Image.new('RGBA', (192, 192), (0, 0, 0, 0))
             # 足元: pinch は自分の足元を idle の足元に（膝をついた姿勢が浮かないように）。ほかは中央値で揃える
             my_bottom = bbox(fg)[3] if n == 'pinch' else ref_bottom
-            ox = int(round(96 - 512 * s)); oy = int(round(idle_bottom + 1 - (my_bottom + 1) * s))
+            ox = int(round(96 - 512 * sf)); ox += max(0, 2 - int(round(ox + fx0 * sf))) - max(0, int(round(ox + (fx1 + 1) * sf)) - 190); oy = int(round(idle_bottom + 1 - (my_bottom + 1) * sf))
             canvas.alpha_composite(im, (ox, oy)) if (ox >= 0 and oy >= 0) else canvas.paste(im, (ox, oy), im)
             a = np.asarray(canvas)[:, :, 3]
             # 半透明の縁は、はっきり。弱い縁（alpha<40）は消す

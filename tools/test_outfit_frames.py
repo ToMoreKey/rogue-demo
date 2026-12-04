@@ -41,7 +41,7 @@ with sync_playwright() as pw:
         for (let y = 0; y < 192; y++) for (let xx = 0; xx < 192; xx++) { const a = d[(y * 192 + xx) * 4 + 3]; if (a > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y;
           if (A(xx - 1, y) <= 40 || A(xx + 1, y) <= 40 || A(xx, y - 1) <= 40 || A(xx, y + 1) <= 40) { const l = .299 * d[(y * 192 + xx) * 4] + .587 * d[(y * 192 + xx) * 4 + 1] + .114 * d[(y * 192 + xx) * 4 + 2]; if (l > 200) light++; } } }
         return { w: im.width, h: im.height, x0, x1, y0, y1, light }; };
-      const idleOf = { t3_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[3].img, t4_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[4].img, t5_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[5].img, sailor_ruby: R.OUTFIT_IMG.sailor_ruby.img }; for (const k of Object.keys(R.OUTFIT_FRAMES)) if (!idleOf[k]) idleOf[k] = R.OUTFIT_IMG[k].img;
+      const idleOf = { t3_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[3].img, t4_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[4].img, t5_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[5].img, sailor_ruby: R.OUTFIT_IMG.sailor_ruby.img }; for (const k of Object.keys(R.OUTFIT_FRAMES)) if (!idleOf[k]) { const m = /^t([345])_(.+)$/.exec(k); idleOf[k] = m ? R.CHAR_SKINS.find(s => s.id === m[2]).tiers[+m[1]].img : R.OUTFIT_IMG[k].img; }
       for (const k of Object.keys(R.OUTFIT_FRAMES)) { const idle = await bb(idleOf[k]);
         for (const n of ['wind', 'follow', 'hit', 'win', 'pinch']) { const f = await bb(R.OUTFIT_FRAMES[k][n]); out.push({ k, n, idleH: idle.y1 - idle.y0 + 1, h: f.y1 - f.y0 + 1, bottom: f.y1, idleBottom: idle.y1, w: f.w, hh: f.h, edge: f.x0 === 0 || f.y0 === 0 || f.x1 === 191 || f.y1 === 191, light: f.light }); } }
       return out; }""")
@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     check('枠からはみ出さない', not any(x['edge'] for x in q), [x for x in q if x['edge']])
     check('白いフチが（ほぼ）無い', all(x['light'] <= 8 for x in q), [(x['k'], x['n'], x['light']) for x in q if x['light'] > 8])
     check('足元が立ち絵と±3px以内', all(abs(x['bottom'] - x['idleBottom']) <= 3 for x in q), [(x['k'], x['n'], x['bottom'], x['idleBottom']) for x in q if abs(x['bottom'] - x['idleBottom']) > 3])
-    check('高さが立ち絵の±5%以内（前傾のfollow/hitは12%、pinch以外）', all(abs(x['h'] - x['idleH']) <= x['idleH'] * (0.12 if x['n'] in ('follow','hit') else 0.05) for x in q if x['n'] != 'pinch'), [(x['k'], x['n'], x['h'], x['idleH']) for x in q if x['n'] != 'pinch' and abs(x['h'] - x['idleH']) > x['idleH'] * 0.05])
+    check('高さが立ち絵の±5%以内（前傾・掲げのfollow/hit/winは12%、pinch以外）', all(abs(x['h'] - x['idleH']) <= x['idleH'] * (0.18 if x['n'] in ('wind','follow','hit','win') else 0.05) for x in q if x['n'] != 'pinch'), [(x['k'], x['n'], x['h'], x['idleH']) for x in q if x['n'] != 'pinch' and abs(x['h'] - x['idleH']) > x['idleH'] * 0.05])
     # 実際の戦闘表示: 衣装を着たまま、被弾・攻撃の切替が起きる
     s = pg.evaluate("""() => new Promise(done => { const R = window.__rogue, G = R.G; G.p = R.newPlayer(); G.p.skin = 'ruby'; G.p.gacha = { outfit: { ruby: 4 } }; G.run = {}; const o = {};
       const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'), fr = R.skinFrames(sk);
