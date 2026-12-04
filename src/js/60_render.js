@@ -2740,7 +2740,7 @@ function fxDbgPoseArt(sk, name) {
   const fr = skinFrames(sk) || {};
   if (name === 'idle') return { src: fr.img, has: true };
   if (name === 'atk') return { src: fr.atk || fr.img, has: !!fr.atk };
-  const s = typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id] && CHAR_FRAMES[sk.id][name];
+  const s = extraFrame(sk, name);
   return { src: s || fr.img, has: !!s };
 }
 function fxDbgPoseSet(name) {
