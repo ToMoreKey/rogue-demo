@@ -92,7 +92,7 @@ with sync_playwright() as pw:
     pg1.wait_for_timeout(300)
     second_load_modal = pg1.evaluate('() => G.modalOpen || !document.getElementById("modal").hidden')
     check('1_v8->v9移行で全SPが欠損なく返却（15+110=125）されスキル・スロット・パッシブがリセット＆_bak_v8保持',
-          mig_res['v'] == 10 and mig_res['sp'] == expected_total_sp and mig_res['hasBak8']
+          mig_res['v'] == 11 and mig_res['sp'] == expected_total_sp and mig_res['hasBak8']
           and mig_res['skillsEmpty'] and mig_res['passivesEmpty'] and mig_res['eqEmpty'] and mig_res['charsOk'],
           mig_res)
     check('1_v8->v9移行案内が初回のみ1回表示され閉じると再表示されない',
@@ -154,7 +154,7 @@ with sync_playwright() as pw:
         G.p = R.newPlayer();
         G.p.lv = 50; G.p.sp = 100;
         // ステラで剣枠15SP -> strike, guard, multi, firstAid, sword15 習得 & strike をスロット1に装備
-        R.ACTS.changeSkin({ id: 'stella' });
+        R.changeSkinKeep({ id: 'stella' });
         const baseAtkNoPassive = R.playerAtk(G.p);
         R.ACTS.spAlloc({ tree: 'sword', amount: 15 });
         R.ACTS.equipSkill({ id: 'strike', slot: 0 });
@@ -169,7 +169,7 @@ with sync_playwright() as pw:
         const stellaTreeNames = [...document.querySelectorAll('#skill-trees-panel .st-name')].map(e => e.innerText.trim());
 
         // ルビィに切り替え -> ステラの sword15 や strike が外れ、SP残り(85)は共通で引き継がれる
-        R.ACTS.changeSkin({ id: 'ruby' });
+        R.changeSkinKeep({ id: 'ruby' });
         const rubyBeforeAlloc = {
             spLeft: G.p.sp,
             hasSword15: !!G.p.passiveSkills.sword15,
@@ -186,7 +186,7 @@ with sync_playwright() as pw:
         const rubyTreeNames = [...document.querySelectorAll('#skill-trees-panel .st-name')].map(e => e.innerText.trim());
 
         // ステラに戻すと、ステラの sword=15, strike装備, sword15パッシブが復元される
-        R.ACTS.changeSkin({ id: 'stella' });
+        R.changeSkinKeep({ id: 'stella' });
         const stellaRestored = {
             spLeft: G.p.sp,
             swordPts: G.p.skillPts.sword,
@@ -198,7 +198,7 @@ with sync_playwright() as pw:
         // ダンジョン攻略中（G.run 中）は changeSkin が拒否される
         R.startRun('A', 'novice');
         R.noTimer(true);
-        R.ACTS.changeSkin({ id: 'silia' });
+        R.changeSkinKeep({ id: 'silia' });
         const skinDuringRun = G.p.skin;
         G.view = 'status'; G.statusTab = 'hero'; R.renderAll();
         R.ACTS.openCharModal();

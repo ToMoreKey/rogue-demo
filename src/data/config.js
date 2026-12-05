@@ -10,6 +10,8 @@ const MAX_BAG_CAP = 120;
 const TICK_MS = 650;
 
 const LV_CAP = 140;
+// キャラ別レベルの追いつき補正（経験値のみ）。[レベル差の下限, 倍率]。差 = 全キャラ中の最高Lv − 今のキャラのLv
+const CATCHUP = [[70, 4], [40, 3], [20, 2], [10, 1.5]];
 // ボス・節目の強敵の予兆（3ターン周期: 通常→溜め→強攻撃）。mult=強攻撃の倍率（防御効果があれば1.0）
 const BOSS_TELE = { on: true, cycle: 3, mult: 1.6 };
 const TUNE = { floorSpan: 0.8, atkExp: 0.92, hpScale: 1.35, atkScale: 1.02, defScale: 1, bossHp: 2.5, bossAtk: 1.4, bossDef: 1, expScale: 1, goldScale: 0.30, floorRegen: 0 };

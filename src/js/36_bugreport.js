@@ -92,7 +92,7 @@ function bugSaveInfo() {
   return [`savev=${typeof SAVE_VERSION !== 'undefined' ? SAVE_VERSION : '-'}`, `savesz=${size}`, `hero=${bugClean(p.skin)}`, `exp=${Math.round(Number(p.exp) || 0)}`, `gold=${Math.round(Number(p.gold) || 0)}`, `bank=${Math.round(Number(p.bank) || 0)}`,
     `sp=${Number(p.sp) || 0}`, `spt=${spt}`, `wp=${it(p.weapon)}`, `am=${it(p.armor)}`, `bag=${(p.bag || []).length}/${p.bagCap || '-'}`,
     `pot=${(p.potions && p.potions.hp) || 0}/${(p.potions && p.potions.mp) || 0}`, `clr=${cells}`, `p1=${p.part1Cleared ? 1 : 0}`, `end=${p.ending ? 1 : 0}`,
-    `twr=${(p.tower && p.tower.best) || 0}`, `gch=${cnt(g.owned)}`, `dex=${p.dex ? cnt(p.dex.enemies) + '/' + cnt(p.dex.items) : '-'}`,
+    `twr=${(p.tower && towerBestAll(p)) || 0}`, `gch=${cnt(g.owned)}`, `dex=${p.dex ? cnt(p.dex.enemies) + '/' + cnt(p.dex.items) : '-'}`,
     `auto=${a.healAt || '-'}/${a.potHp && a.potHp.on ? a.potHp.at : 'off'}/${a.potMp && a.potMp.on ? a.potMp.at : 'off'}/${a.minHp || '-'}`].join('; ');
 }
 function isBugReportConfigured() {

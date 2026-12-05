@@ -2624,7 +2624,7 @@ function renderRankingModal(res) {
 
     const row2 = document.createElement('div');
     row2.className = 'rk-row';
-    const canManual = !!(tw.rankOptIn && tw.nick && (tw.best || 0) >= 1 && (tw.best || 0) > (tw.sentBest || 0));
+    const canManual = !!(tw.rankOptIn && tw.nick && towerBestAll(G.p) >= 1 && towerBestAll(G.p) > (tw.sentBest || 0));
     const btnSend = document.createElement('button');
     btnSend.className = 'btn small'; btnSend.dataset.act = 'manualRankSubmit';
     btnSend.textContent = '今の最高記録を送信';
@@ -2980,7 +2980,7 @@ function fxPreviewStop() {
 function renderFxPreviewArena() {
   const arena = $('#fxp-arena'), nm = $('#fxp-ename'), sprE = $('#fxp-spr-enemy'), sprP = $('#fxp-spr-player');
   if (!arena || !nm || !sprE || !sprP) return;
-  const isBoss = _fxPv.enemy === 'boss', dId = isBoss ? 'O' : 'A';
+  const isBoss = _fxPv.enemy === 'boss', dId = 'A';   // ボスもダンジョンAのもの（終盤のボスはネタバレになるため）
   const dObj = dungeonOf(dId) || DUNGEONS[0];
   arena.style.setProperty('--a1', dObj.a1); arena.style.setProperty('--a2', dObj.a2);
   const base = isBoss ? dObj.boss : dObj.mobs[0];

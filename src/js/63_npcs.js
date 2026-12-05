@@ -62,7 +62,7 @@ function guidePool(p) {
   if (g) { const gi = DIFFS.indexOf(g.df), v = powerVerdict(playerPower(p), refPower(g.d, gi), p.lv, g.d.rec[gi]); pool.push(`次は「ダンジョン${g.d.id}・${g.d.name}」の${g.df.name}が良さそうです！ 今の戦闘力だと「${v.label}」ですよ！${v.lvLow ? `（推奨Lv${g.d.rec[gi]}、いまはLv${p.lv}です）` : ''}`); }
   const todo = typeof goalState === 'function' ? goalState(p).find(x => !x.ok) : null;
   if (todo) pool.push(`はじめの目標、次は「${todo.g.text}」ですよ！ 広場の目標カードも見てくださいね！`);
-  if (p.tower && p.tower.best > 0) pool.push(...L.tower);
+  if (p.tower && towerBestAll(p) > 0) pool.push(...L.tower);
   pool.push(...L.trivia);
   return pool;
 }

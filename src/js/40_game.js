@@ -730,9 +730,10 @@ function onKill() {
   if (fxMs) run.introUntil = Date.now() + fxMs; // ボス撃破演出が終わるまでリザルト・次の階へ進まない
   recordDexEnemy(p, en.id, true);
   const ab = accBonus(p);
-  const expGain = Math.round(en.exp * te.expMult * Math.min(TOTAL_BONUS_CAP, pb.expMult * (1 + ab.exp)));
+  const cu = expCatchup(p);
+  const expGain = Math.round(en.exp * te.expMult * Math.min(TOTAL_BONUS_CAP, pb.expMult * (1 + ab.exp)) * cu);
   const goldGain = Math.round(en.gold * te.goldMult * Math.min(TOTAL_BONUS_CAP, pb.goldMult * (1 + ab.gold)));
-  addLog(`${en.name}を倒した！ EXP+${expGain}　${goldGain}G`, 'l-gold');
+  addLog(`${en.name}を倒した！ EXP+${expGain}${cu > 1 ? `（追いつき×${cu}）` : ''}　${goldGain}G`, 'l-gold');
   p.gold += goldGain; run.gold += goldGain;
   p.achStats = p.achStats || { totalGold: 0, blessings: 0, noDmgBoss: false };
   p.achStats.totalGold = (p.achStats.totalGold || 0) + goldGain;
@@ -952,8 +953,8 @@ function finishRun(result) {
   save(true);   // ダンジョン帰還は自動バックアップの区切り
   renderAll();
   openModal();
-  if (towerRes && towerRes.isNewBest && p.tower.rankOptIn && p.tower.best > (p.tower.sentBest || 0) && isRankingSubmitConfigured()) {
-    submitTowerRank(p.tower.best);
+  if (towerRes && towerRes.isNewBest && p.tower.rankOptIn && towerBestAll(p) > (p.tower.sentBest || 0) && isRankingSubmitConfigured()) {
+    submitTowerRank(towerBestAll(p));
   }
   ensureLoop();
 }

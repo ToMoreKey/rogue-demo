@@ -159,7 +159,7 @@ with sync_playwright() as pw:
         G.p = R.newPlayer();
         G.p.lv = 90; G.p.sp = 300;
         // ステラで基礎ツリー(sword)を20SP、第2ツリー(warrior)を20SP(うち第2段階は未解放なので10で止まる)
-        R.ACTS.changeSkin({ id: 'stella' });
+        R.changeSkinKeep({ id: 'stella' });
         R.ACTS.spAlloc({ tree: 'sword', amount: 15 });
         R.ACTS.spAlloc({ tree: 'sword_a', amount: 5 });
         R.ACTS.spAlloc({ tree: 'warrior', amount: 10 });
@@ -172,13 +172,13 @@ with sync_playwright() as pw:
         const stellaS2 = ['shura', 'hagun', 'heroAwaken', 'starSword'].every(id => !!G.p.skills[id])
             && G.p.skillPts.warrior_a === 10 && G.p.skillPts.hero === 20;
         // ルビィで magic 15 + magic_a 15 -> mage 10 + mage_a 10（もう一方の星辰ルートは取れない）
-        R.ACTS.changeSkin({ id: 'ruby' });
+        R.changeSkinKeep({ id: 'ruby' });
         R.ACTS.spAlloc({ tree: 'magic', amount: 15 }); R.ACTS.spAlloc({ tree: 'magic_a', amount: 15 });
         R.ACTS.spAlloc({ tree: 'mage', amount: 10 }); R.ACTS.spAlloc({ tree: 'mage_a', amount: 10 });
         R.ACTS.spAlloc({ tree: 'mage_b', amount: 5 });
         const rubyS2 = !!G.p.skills.iceAge && !G.p.skills.cosmicNova && G.p.skillPts.mage_a === 10 && !(G.p.skillPts.mage_b > 0);
         // シリアで life 15 + life_a 15 -> cleric 10 + cleric_a 10
-        R.ACTS.changeSkin({ id: 'silia' });
+        R.changeSkinKeep({ id: 'silia' });
         R.ACTS.spAlloc({ tree: 'life', amount: 15 }); R.ACTS.spAlloc({ tree: 'life_a', amount: 15 });
         R.ACTS.spAlloc({ tree: 'cleric', amount: 10 }); R.ACTS.spAlloc({ tree: 'cleric_a', amount: 10 });
         const siliaS2 = ['holyLight', 'requiem'].every(id => !!G.p.skills[id]) && G.p.skillPts.cleric_a === 10;
@@ -192,7 +192,7 @@ with sync_playwright() as pw:
         for (let i = 0; i < 10 && G.run; i++) R.tick();
         const fought1 = true;
         G.run = null;
-        R.ACTS.changeSkin({ id: 'stella' });
+        R.changeSkinKeep({ id: 'stella' });
         G.p.equippedSkills = ['shura', 'heroAwaken', 'starSword'];
         R.startRun('G', 'novice');
         for (let i = 0; i < 10 && G.run; i++) R.tick();
@@ -247,7 +247,7 @@ with sync_playwright() as pw:
             G.p.weapon = R.genItem(R.DIFFS[4], false, 'weapon', s, s);
             G.p.armor = R.genItem(R.DIFFS[4], false, 'armor', 1, 1);
             G.view = 'status';
-            R.ACTS.changeSkin({ id: 'ruby' });
+            R.changeSkinKeep({ id: 'ruby' });
             return {
                 has6: !!document.querySelector('.aura-6'),
                 has7: !!document.querySelector('.aura-7'),

@@ -646,7 +646,7 @@ const ACTS = {
   },
   async manualRankSubmit() {
     const p = G.p;
-    await submitTowerRank(p && p.tower ? p.tower.best : 0, { manual: true });
+    await submitTowerRank(p && p.tower ? towerBestAll(p) : 0, { manual: true });
     if (G.modalOpen && $('#rk-submit-box')) openRankingModal();
   },
   pickBless(d) { pickBlessing(d.id); },

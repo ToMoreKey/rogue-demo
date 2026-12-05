@@ -162,7 +162,7 @@ function openStoryList() {
   const btn = (id, ok, label, sub) => `<button class="btn small" style="display:block;width:100%;text-align:left;margin:4px 0" data-act="storyPlay" data-id="${id}" ${ok ? '' : 'disabled'}>${ok ? '' : '🔒 '}${label}　${ok ? esc(STORY[id].title) : '？？？'}<small style="opacity:.7">　${esc(sub)}</small></button>`;
   let rows = (STORY.PRO ? btn('PRO', true, '序', 'プロローグ') : '') + DUNGEONS.filter(d => STORY[d.id]).map(d => btn(d.id, storySeen(p, d.id) || (p.cleared && p.cleared[d.id] && p.cleared[d.id].high), d.id, d.name)).join('');
   const ex = [
-    ['TWR', (p.tower && p.tower.best >= 10), '塔', '天蓋の塔 10階到達'],
+    ['TWR', (p.tower && towerBestAll(p) >= 10), '塔', '天蓋の塔 10階到達'],
     ['ABY', (p.abyss && p.abyss.cleared && p.abyss.cleared[1]), '深', '深淵 Lv1クリア'],
     ['EPI', (p.cleared && p.cleared.O && p.cleared.O.extreme), '終', '虚空の神殿 極級クリア']
   ].filter(e => STORY[e[0]]);

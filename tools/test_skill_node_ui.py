@@ -26,7 +26,7 @@ with sync_playwright() as pw:
             const R = __rogue;
             G.tutorial = { done: true }; G._charSelectOpen = false; G.run = null;
             G.p = R.newPlayer(); G.p.lv = 60; G.p.sp = 100; G.p.gold = 999999;
-            R.ACTS.changeSkin({ id: cid });
+            R.changeSkinKeep({ id: cid });
             G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all'; G._ngNames = undefined; G._ngOpen = false;
             R.renderAll();
             const hasBtn = !!document.querySelector('[data-act=ngOpen]');
@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     # ダインでルート選択→排他ロック→名前表示→単枠タブ→リセットパネル
     r = ev("""() => {
         const R = __rogue;
-        R.ACTS.changeSkin({ id: 'dain' });
+        R.changeSkinKeep({ id: 'dain' });
         R.ACTS.spAlloc({ tree: 'sword', amount: 15 });
         R.ACTS.spAlloc({ tree: 'sword_a', amount: 15 });
         R.ACTS.spAlloc({ tree: 'warrior', amount: 10 });

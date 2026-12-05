@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     pg.goto('file://' + ROOT + '/index.html?notitle'); pg.wait_for_timeout(400)
     ev = pg.evaluate
     ev("""() => { const R=__rogue; G.tutorial={done:true}; G._charSelectOpen=false; G.run=null; G.p=R.newPlayer(); const p=G.p;
-      p.lv=60; p.sp=100; R.ACTS.changeSkin({id:'stella'}); R.ACTS.spAlloc({tree:'sword',amount:10});
+      p.lv=60; p.sp=100; R.changeSkinKeep({id:'stella'}); R.ACTS.spAlloc({tree:'sword',amount:10});
       G.view='status'; G.statusTab='skill'; R.renderAll(); }""")
     check('習得済みスキル一覧は画面に出ない', ev("() => !document.querySelector('.skill-slots-panel .sk-list')"))
     check('空スロットに「セットする」', ev("() => [...document.querySelectorAll('.sk-slot-empty')].every(e => e.textContent.includes('セットする')) && document.querySelectorAll('.sk-slot-empty').length === 3"))

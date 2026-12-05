@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     pg.goto('file://' + ROOT + '/index.html?notitle'); pg.wait_for_timeout(400)
     ev = pg.evaluate
     ev("""() => { const R=__rogue; G.tutorial={done:true}; G._charSelectOpen=false; G.run=null; G.p=R.newPlayer(); const p=G.p;
-      p.lv=60; p.sp=100; p.gold=999999; R.ACTS.changeSkin({id:'chloe'}); R.ACTS.spAlloc({tree:'sword',amount:15});
+      p.lv=60; p.sp=100; p.gold=999999; R.changeSkinKeep({id:'chloe'}); R.ACTS.spAlloc({tree:'sword',amount:15});
       G.view='status'; G.statusTab='skill'; G._ngTab='all'; G._ngOpen=true; R.renderAll(); }""")
     check('分岐ボタン(ready)が出る', ev("() => !!document.querySelector('.ng-fork.ready')"))
     ev("() => document.querySelector('.ng-fork.ready').click()")

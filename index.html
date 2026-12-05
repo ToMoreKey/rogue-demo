@@ -1424,6 +1424,8 @@ const MAX_BAG_CAP = 120;
 const TICK_MS = 650;
 
 const LV_CAP = 140;
+// キャラ別レベルの追いつき補正（経験値のみ）。[レベル差の下限, 倍率]。差 = 全キャラ中の最高Lv − 今のキャラのLv
+const CATCHUP = [[70, 4], [40, 3], [20, 2], [10, 1.5]];
 // ボス・節目の強敵の予兆（3ターン周期: 通常→溜め→強攻撃）。mult=強攻撃の倍率（防御効果があれば1.0）
 const BOSS_TELE = { on: true, cycle: 3, mult: 1.6 };
 const TUNE = { floorSpan: 0.8, atkExp: 0.92, hpScale: 1.35, atkScale: 1.02, defScale: 1, bossHp: 2.5, bossAtk: 1.4, bossDef: 1, expScale: 1, goldScale: 0.30, floorRegen: 0 };
@@ -3773,26 +3775,26 @@ const ACHIEVEMENTS = [
 
   // 回廊 (7)
   { id: 'tw_10', cat: '回廊', name: '塔の入門', desc: '天蓋の塔 10階に到達', coins: 5, ev: 'run',
-    cond: p => !!(p.tower && p.tower.best >= 10),
-    prog: p => `最高 ${(p.tower && p.tower.best) || 0} / 10階` },
+    cond: p => !!(p.tower && towerBestAll(p) >= 10),
+    prog: p => `最高 ${(p.tower && towerBestAll(p)) || 0} / 10階` },
   { id: 'tw_30', cat: '回廊', name: '雲海を越えて', desc: '天蓋の塔 30階に到達', coins: 15, ev: 'run',
-    cond: p => !!(p.tower && p.tower.best >= 30),
-    prog: p => `最高 ${(p.tower && p.tower.best) || 0} / 30階` },
+    cond: p => !!(p.tower && towerBestAll(p) >= 30),
+    prog: p => `最高 ${(p.tower && towerBestAll(p)) || 0} / 30階` },
   { id: 'tw_50', cat: '回廊', name: '雲上の挑戦者', desc: '天蓋の塔 50階に到達', coins: 30, titleId: 'a_tw50', ev: 'run',
-    cond: p => !!(p.tower && p.tower.best >= 50),
-    prog: p => `最高 ${(p.tower && p.tower.best) || 0} / 50階` },
+    cond: p => !!(p.tower && towerBestAll(p) >= 50),
+    prog: p => `最高 ${(p.tower && towerBestAll(p)) || 0} / 50階` },
   { id: 'tw_70', cat: '回廊', name: '星辰の旅人', desc: '天蓋の塔 70階に到達', coins: 50, titleId: 'a_tw70', ev: 'run',
-    cond: p => !!(p.tower && p.tower.best >= 70),
-    prog: p => `最高 ${(p.tower && p.tower.best) || 0} / 70階` },
+    cond: p => !!(p.tower && towerBestAll(p) >= 70),
+    prog: p => `最高 ${(p.tower && towerBestAll(p)) || 0} / 70階` },
   { id: 'tw_100', cat: '回廊', name: '天蓋の頂', desc: '天蓋の塔 100階に到達', coins: 100, titleId: 'a_tw100', ev: 'run',
-    cond: p => !!(p.tower && p.tower.best >= 100),
-    prog: p => `最高 ${(p.tower && p.tower.best) || 0} / 100階` },
+    cond: p => !!(p.tower && towerBestAll(p) >= 100),
+    prog: p => `最高 ${(p.tower && towerBestAll(p)) || 0} / 100階` },
   { id: 'tw_150', cat: '回廊', name: '雲を裂いて', desc: '天蓋の塔 150階に到達', coins: 150, ev: 'run',
-    cond: p => !!(p.tower && p.tower.best >= 150),
-    prog: p => `最高 ${(p.tower && p.tower.best) || 0} / 150階` },
+    cond: p => !!(p.tower && towerBestAll(p) >= 150),
+    prog: p => `最高 ${(p.tower && towerBestAll(p)) || 0} / 150階` },
   { id: 'tw_200', cat: '回廊', name: '天蓋の果てへ', desc: '天蓋の塔 200階に到達', coins: 250, ev: 'run',
-    cond: p => !!(p.tower && p.tower.best >= 200),
-    prog: p => `最高 ${(p.tower && p.tower.best) || 0} / 200階` },
+    cond: p => !!(p.tower && towerBestAll(p) >= 200),
+    prog: p => `最高 ${(p.tower && towerBestAll(p)) || 0} / 200階` },
   { id: 'tw_bless50', cat: '回廊', name: '祝福されし者', desc: '天蓋の塔で祝福を累計50個取得', coins: 25, titleId: 'a_bless', ev: 'bless',
     cond: p => !!(p.achStats && (p.achStats.blessings || 0) >= 50),
     prog: p => `${(p.achStats && p.achStats.blessings) || 0} / 50個` },
@@ -3815,14 +3817,14 @@ const ACHIEVEMENTS = [
 
   // 成長 (6)
   { id: 'gr_lv50', cat: '成長', name: '成長の軌跡', desc: 'レベル50に到達', coins: 5, ev: 'lv',
-    cond: p => p.lv >= 50,
-    prog: p => `Lv${p.lv} / 50` },
+    cond: p => maxLvAll(p) >= 50,
+    prog: p => `Lv${maxLvAll(p)} / 50` },
   { id: 'gr_lv100', cat: '成長', name: '百戦錬磨', desc: 'レベル100に到達', coins: 20, titleId: 'a_lv100', ev: 'lv',
-    cond: p => p.lv >= 100,
-    prog: p => `Lv${p.lv} / 100` },
+    cond: p => maxLvAll(p) >= 100,
+    prog: p => `Lv${maxLvAll(p)} / 100` },
   { id: 'gr_lv140', cat: '成長', name: '限界突破', desc: '最大レベル140に到達', coins: 60, titleId: 'a_lv140', ev: 'lv',
-    cond: p => p.lv >= 140,
-    prog: p => `Lv${p.lv} / 140` },
+    cond: p => maxLvAll(p) >= 140,
+    prog: p => `Lv${maxLvAll(p)} / 140` },
   { id: 'gr_sp0', cat: '成長', name: '迷いなき鍛錬', desc: 'Lv50以上で残りSPを0にする', coins: 10, ev: 'sp',
     cond: p => p.lv >= 50 && p.sp === 0 },
   { id: 'gr_evo3', cat: '成長', name: '第三の覚醒', desc: '進化枠第3段階のスキルを習得', coins: 25, ev: 'sp',
@@ -4658,7 +4660,7 @@ function makeDefaultChars() {
     const sp = {};
     for (const t of trees) sp[t.id] = 0;
     const eq = [null, null, null];
-    out[cid] = { skillPts: sp, equippedSkills: eq, activeBuild: 0, builds: [{ name: 'ビルド1', skillPts: sp, equippedSkills: eq }] };
+    out[cid] = { lv: 1, exp: 0, sp: 3, tower: { best: 0, coins: 0, totalCoins: 0 }, skillPts: sp, equippedSkills: eq, activeBuild: 0, builds: [{ name: 'ビルド1', skillPts: sp, equippedSkills: eq }] };
   }
   return out;
 }
@@ -4673,7 +4675,45 @@ function spentSp(pts) { let n = 0; for (const v of Object.values(pts || {})) n +
 function starterGear(p) {
   return { weapon: mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 }), armor: mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 }), bag: [] };
 }
+
+/* --- キャラ別のレベル・経験値・SP・塔コイン・塔の最高階 ---
+   いま使っているキャラの値は p.lv / p.exp / p.sp / p.tower.best・coins・totalCoins に置く（従来どおり）。
+   キャラを切り替えるとき（と保存のとき）に p.chars[キャラ].lv 等へしまい、切替先の値を取り出す。 */
+function stashStats(p) {
+  const o = p && p.statOwner;
+  if (!o || !p.chars || !p.chars[o]) return;
+  const c = p.chars[o], t = p.tower || {};
+  c.lv = p.lv; c.exp = p.exp; c.sp = p.sp;
+  c.tower = { best: t.best || 0, coins: t.coins || 0, totalCoins: t.totalCoins || 0 };
+}
+function switchStats(p, cid) {
+  if (!p.chars || !p.chars[cid]) return;
+  if (!p.statOwner || !p.chars[p.statOwner]) { p.statOwner = cid; stashStats(p); return; }
+  if (p.statOwner === cid) return;
+  stashStats(p);
+  const c = p.chars[cid];
+  p.lv = c.lv; p.exp = c.exp; p.sp = c.sp;
+  p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+  p.tower.best = c.tower.best; p.tower.coins = c.tower.coins; p.tower.totalCoins = c.tower.totalCoins;
+  p.statOwner = cid;
+}
+function maxLvAll(p) {
+  let m = p.lv || 1;
+  if (p.chars) for (const k of Object.keys(p.chars)) if (k !== p.statOwner && p.chars[k] && p.chars[k].lv > m) m = p.chars[k].lv;
+  return m;
+}
+function towerBestAll(p) {
+  let m = (p.tower && p.tower.best) || 0;
+  if (p.chars) for (const k of Object.keys(p.chars)) if (k !== p.statOwner && p.chars[k] && p.chars[k].tower && p.chars[k].tower.best > m) m = p.chars[k].tower.best;
+  return m;
+}
+function expCatchup(p) {
+  const gap = maxLvAll(p) - (p.lv || 1);
+  for (const [g, m] of CATCHUP) if (gap >= g) return m;
+  return 1;
+}
 function stashGear(p) {
+  stashStats(p);
   const o = p && p.gearOwner;
   if (!o || !p.chars || !p.chars[o]) return;
   const bag = Array.isArray(p.bag) ? p.bag.filter(Boolean) : [];
@@ -4716,6 +4756,8 @@ function syncActiveCharState(p) {
     for (const t of getCharTrees(k)) {
       if (typeof p.chars[k].skillPts[t.id] !== 'number') p.chars[k].skillPts[t.id] = 0;
     }
+    { const c = p.chars[k]; if (typeof c.lv !== 'number' || !(c.lv >= 1)) c.lv = 1; if (typeof c.exp !== 'number') c.exp = 0; if (typeof c.sp !== 'number') c.sp = 0;
+      if (!c.tower || typeof c.tower !== 'object') c.tower = { best: 0, coins: 0, totalCoins: 0 }; for (const q of ['best', 'coins', 'totalCoins']) if (typeof c.tower[q] !== 'number') c.tower[q] = 0; }
     if (!Array.isArray(p.chars[k].equippedSkills) || p.chars[k].equippedSkills.length !== 3) {
       p.chars[k].equippedSkills = [null, null, null];
     }
@@ -4740,6 +4782,7 @@ function syncActiveCharState(p) {
     }
   }
   switchGear(p, cid);
+  switchStats(p, cid);
   const active = p.chars[cid];
   p.skillPts = active.skillPts;
   p.equippedSkills = active.equippedSkills;
@@ -4764,7 +4807,7 @@ function syncActiveCharState(p) {
 function newPlayer() {
   const stones = {}; for (const st of STONES) stones[st.id] = 0;
   const chars = makeDefaultChars();
-  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, charms: 0, charClear: {}, weekly: {}, cycle: { sel: 0, marks: 0, clr: {}, bought: {} }, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
+  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', statOwner: 'ruby', chars, v9ResetNoticePending: false, charms: 0, charClear: {}, weekly: {}, cycle: { sel: 0, marks: 0, clr: {}, bought: {} }, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
   p.weapon = mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 });
   p.armor = mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 });
   switchGear(p, p.skin);   // 全キャラの初期装備を用意
@@ -4866,7 +4909,7 @@ function autoCfg() { if (!G.opts.auto) G.opts.auto = autoSanitize(null); return 
 
 /* ================= save / load ================= */
 // セーブ形式のバージョン。キー名は互換のため rogue_test_save_v1 のまま（中身の v で判別する）
-const SAVE_VERSION = 10;
+const SAVE_VERSION = 11;
 // migrations[n] は「vn のセーブ → v(n+1) のセーブ」へ変換する関数。将来は {4: fn, ...} を足すだけで連鎖する。
 const migrations = {
   // v1 → v2: 構造は同一。版番号を付け替えるだけ（所持品・装備・Lv・スキル・ゴールド・設定はそのまま）
@@ -4991,6 +5034,28 @@ const migrations = {
       for (const k of Object.keys(p.chars)) if (p.chars[k] && typeof p.chars[k] === 'object') p.chars[k] = Object.assign({}, p.chars[k], { activeBuild: 0 });
     }
     return Object.assign({}, d, { v: 10, p });
+  },
+  // v10 → v11: レベル・経験値・SP・塔コイン・塔の最高階をキャラ別にする。
+  //   全キャラに今のレベルをコピー。SPは「稼いだ総量 − そのキャラの割り振り済み」で全員同じ総量にする。
+  //   塔コインは今のキャラに全額（他は0）。塔の最高階は、キャラ別の記録(charClear.tower)があればそれを使い、今のキャラは全体の最高階。
+  10: d => {
+    const p = Object.assign({}, d.p), skin = p.skin || 'ruby';
+    const lv = Math.max(1, Math.min(LV_CAP, Number(p.lv) || 1));
+    p.chars = Object.assign({}, p.chars && typeof p.chars === 'object' ? p.chars : {});
+    const allocOf = c => { let n = 0; const sp = c && c.skillPts; if (sp && typeof sp === 'object') for (const k of Object.keys(sp)) n += Math.max(0, Number(sp[k]) || 0); return n; };
+    let alloc = 0; for (const cid of CHAR_IDS) alloc += allocOf(p.chars[cid]);
+    const total = Math.max(0, Number(p.sp) || 0) + alloc, tw = p.tower || {};
+    for (const cid of CHAR_IDS) {
+      const c = Object.assign({}, p.chars[cid] && typeof p.chars[cid] === 'object' ? p.chars[cid] : {});
+      const cc = p.charClear && p.charClear[cid], own = Math.max(0, Number(cc && cc.tower) || 0);
+      const isCur = cid === skin;
+      c.lv = lv; c.exp = isCur ? Math.max(0, Number(p.exp) || 0) : 0; c.sp = Math.max(0, total - allocOf(c));
+      c.tower = isCur ? { best: Math.max(Number(tw.best) || 0, own), coins: Math.max(0, Number(tw.coins) || 0), totalCoins: Math.max(0, Number(tw.totalCoins) || 0) } : { best: own, coins: 0, totalCoins: 0 };
+      p.chars[cid] = c;
+    }
+    p.sp = p.chars[skin].sp;
+    p.tower = Object.assign({}, tw, { best: p.chars[skin].tower.best });
+    return Object.assign({}, d, { v: 11, p });
   }
 };
 // 生のセーブ(JSONをparseしたもの)を最新版へ変換して返す。移行不要なら同じオブジェクトを返す。変換できなければ null。
@@ -5137,6 +5202,8 @@ function load() {
             if (raw > v) { p.sp += raw - v; routeRefund += raw - v; }   // ルート式になる前の分（共通枠の上限を超えたSP）は返却
           }
         }
+        { const c = p.chars[cid]; c.lv = num(sc.lv, 1, 1, LV_CAP); c.exp = num(sc.exp, 0); c.sp = num(sc.sp, 0);
+          const st = sc.tower && typeof sc.tower === 'object' ? sc.tower : {}; c.tower = { best: num(st.best, 0), coins: num(st.coins, 0), totalCoins: num(st.totalCoins, 0) }; }
         if (Array.isArray(sc.equippedSkills)) {
           for (let i = 0; i < 3; i++) {
             const sid = sc.equippedSkills[i];
@@ -5185,7 +5252,7 @@ function load() {
         p.chars[k].gear = { weapon: w && w.slot === 'weapon' ? w : null, armor: a && a.slot === 'armor' ? a : null,
           bag: Array.isArray(sg.bag) ? sg.bag.map(cleanItem).filter(x => x && x.slot !== 'acc').slice(0, p.bagCap) : [] };
       }
-      p.gearOwner = null; p.accPool = [];
+      p.gearOwner = null; p.accPool = []; p.statOwner = null;   // statOwner: 起動直後は p.lv 等がいまのキャラの値（syncActiveCharState が決める）
       p.gearNotice = !any && ((Number(s.lv) || 1) > 1 || !!(s.stats && Number(s.stats.runs) > 0));
     }
     syncActiveCharState(p);
@@ -5619,7 +5686,7 @@ function bugSaveInfo() {
   return [`savev=${typeof SAVE_VERSION !== 'undefined' ? SAVE_VERSION : '-'}`, `savesz=${size}`, `hero=${bugClean(p.skin)}`, `exp=${Math.round(Number(p.exp) || 0)}`, `gold=${Math.round(Number(p.gold) || 0)}`, `bank=${Math.round(Number(p.bank) || 0)}`,
     `sp=${Number(p.sp) || 0}`, `spt=${spt}`, `wp=${it(p.weapon)}`, `am=${it(p.armor)}`, `bag=${(p.bag || []).length}/${p.bagCap || '-'}`,
     `pot=${(p.potions && p.potions.hp) || 0}/${(p.potions && p.potions.mp) || 0}`, `clr=${cells}`, `p1=${p.part1Cleared ? 1 : 0}`, `end=${p.ending ? 1 : 0}`,
-    `twr=${(p.tower && p.tower.best) || 0}`, `gch=${cnt(g.owned)}`, `dex=${p.dex ? cnt(p.dex.enemies) + '/' + cnt(p.dex.items) : '-'}`,
+    `twr=${(p.tower && towerBestAll(p)) || 0}`, `gch=${cnt(g.owned)}`, `dex=${p.dex ? cnt(p.dex.enemies) + '/' + cnt(p.dex.items) : '-'}`,
     `auto=${a.healAt || '-'}/${a.potHp && a.potHp.on ? a.potHp.at : 'off'}/${a.potMp && a.potMp.on ? a.potMp.at : 'off'}/${a.minHp || '-'}`].join('; ');
 }
 function isBugReportConfigured() {
@@ -5782,7 +5849,7 @@ function buildAnalyticsLine(isNew) {
   const lv = p ? (Number(p.lv) || 1) : 1;
   const dg = highestReachedDungeon(p);
   const clear = (p && (p.ending || (p.cleared && p.cleared.O && p.cleared.O.extreme))) ? 1 : 0;
-  const tw = (p && p.tower && Number(p.tower.best)) || 0;
+  const tw = (p && p.tower && Number(towerBestAll(p))) || 0;
   const ab = (p && p.abyss && Number(p.abyss.best)) || 0;
   const hours = getAnalyticsPlayHours();
   const launch = getAnalyticsLaunchCount();
@@ -6953,9 +7020,10 @@ function onKill() {
   if (fxMs) run.introUntil = Date.now() + fxMs; // ボス撃破演出が終わるまでリザルト・次の階へ進まない
   recordDexEnemy(p, en.id, true);
   const ab = accBonus(p);
-  const expGain = Math.round(en.exp * te.expMult * Math.min(TOTAL_BONUS_CAP, pb.expMult * (1 + ab.exp)));
+  const cu = expCatchup(p);
+  const expGain = Math.round(en.exp * te.expMult * Math.min(TOTAL_BONUS_CAP, pb.expMult * (1 + ab.exp)) * cu);
   const goldGain = Math.round(en.gold * te.goldMult * Math.min(TOTAL_BONUS_CAP, pb.goldMult * (1 + ab.gold)));
-  addLog(`${en.name}を倒した！ EXP+${expGain}　${goldGain}G`, 'l-gold');
+  addLog(`${en.name}を倒した！ EXP+${expGain}${cu > 1 ? `（追いつき×${cu}）` : ''}　${goldGain}G`, 'l-gold');
   p.gold += goldGain; run.gold += goldGain;
   p.achStats = p.achStats || { totalGold: 0, blessings: 0, noDmgBoss: false };
   p.achStats.totalGold = (p.achStats.totalGold || 0) + goldGain;
@@ -7175,8 +7243,8 @@ function finishRun(result) {
   save(true);   // ダンジョン帰還は自動バックアップの区切り
   renderAll();
   openModal();
-  if (towerRes && towerRes.isNewBest && p.tower.rankOptIn && p.tower.best > (p.tower.sentBest || 0) && isRankingSubmitConfigured()) {
-    submitTowerRank(p.tower.best);
+  if (towerRes && towerRes.isNewBest && p.tower.rankOptIn && towerBestAll(p) > (p.tower.sentBest || 0) && isRankingSubmitConfigured()) {
+    submitTowerRank(towerBestAll(p));
   }
   ensureLoop();
 }
@@ -8269,7 +8337,7 @@ const ACTS = {
   },
   async manualRankSubmit() {
     const p = G.p;
-    await submitTowerRank(p && p.tower ? p.tower.best : 0, { manual: true });
+    await submitTowerRank(p && p.tower ? towerBestAll(p) : 0, { manual: true });
     if (G.modalOpen && $('#rk-submit-box')) openRankingModal();
   },
   pickBless(d) { pickBlessing(d.id); },
@@ -11126,7 +11194,7 @@ function renderRankingModal(res) {
 
     const row2 = document.createElement('div');
     row2.className = 'rk-row';
-    const canManual = !!(tw.rankOptIn && tw.nick && (tw.best || 0) >= 1 && (tw.best || 0) > (tw.sentBest || 0));
+    const canManual = !!(tw.rankOptIn && tw.nick && towerBestAll(G.p) >= 1 && towerBestAll(G.p) > (tw.sentBest || 0));
     const btnSend = document.createElement('button');
     btnSend.className = 'btn small'; btnSend.dataset.act = 'manualRankSubmit';
     btnSend.textContent = '今の最高記録を送信';
@@ -11482,7 +11550,7 @@ function fxPreviewStop() {
 function renderFxPreviewArena() {
   const arena = $('#fxp-arena'), nm = $('#fxp-ename'), sprE = $('#fxp-spr-enemy'), sprP = $('#fxp-spr-player');
   if (!arena || !nm || !sprE || !sprP) return;
-  const isBoss = _fxPv.enemy === 'boss', dId = isBoss ? 'O' : 'A';
+  const isBoss = _fxPv.enemy === 'boss', dId = 'A';   // ボスもダンジョンAのもの（終盤のボスはネタバレになるため）
   const dObj = dungeonOf(dId) || DUNGEONS[0];
   arena.style.setProperty('--a1', dObj.a1); arena.style.setProperty('--a2', dObj.a2);
   const base = isBoss ? dObj.boss : dObj.mobs[0];
@@ -12800,7 +12868,7 @@ function guidePool(p) {
   if (g) { const gi = DIFFS.indexOf(g.df), v = powerVerdict(playerPower(p), refPower(g.d, gi), p.lv, g.d.rec[gi]); pool.push(`次は「ダンジョン${g.d.id}・${g.d.name}」の${g.df.name}が良さそうです！ 今の戦闘力だと「${v.label}」ですよ！${v.lvLow ? `（推奨Lv${g.d.rec[gi]}、いまはLv${p.lv}です）` : ''}`); }
   const todo = typeof goalState === 'function' ? goalState(p).find(x => !x.ok) : null;
   if (todo) pool.push(`はじめの目標、次は「${todo.g.text}」ですよ！ 広場の目標カードも見てくださいね！`);
-  if (p.tower && p.tower.best > 0) pool.push(...L.tower);
+  if (p.tower && towerBestAll(p) > 0) pool.push(...L.tower);
   pool.push(...L.trivia);
   return pool;
 }
@@ -13173,7 +13241,7 @@ function openStoryList() {
   const btn = (id, ok, label, sub) => `<button class="btn small" style="display:block;width:100%;text-align:left;margin:4px 0" data-act="storyPlay" data-id="${id}" ${ok ? '' : 'disabled'}>${ok ? '' : '🔒 '}${label}　${ok ? esc(STORY[id].title) : '？？？'}<small style="opacity:.7">　${esc(sub)}</small></button>`;
   let rows = (STORY.PRO ? btn('PRO', true, '序', 'プロローグ') : '') + DUNGEONS.filter(d => STORY[d.id]).map(d => btn(d.id, storySeen(p, d.id) || (p.cleared && p.cleared[d.id] && p.cleared[d.id].high), d.id, d.name)).join('');
   const ex = [
-    ['TWR', (p.tower && p.tower.best >= 10), '塔', '天蓋の塔 10階到達'],
+    ['TWR', (p.tower && towerBestAll(p) >= 10), '塔', '天蓋の塔 10階到達'],
     ['ABY', (p.abyss && p.abyss.cleared && p.abyss.cleared[1]), '深', '深淵 Lv1クリア'],
     ['EPI', (p.cleared && p.cleared.O && p.cleared.O.extreme), '終', '虚空の神殿 極級クリア']
   ].filter(e => STORY[e[0]]);
@@ -14790,6 +14858,8 @@ function boot() {
 
 window.G = G;
 window.__rogue = {
+  changeSkinKeep: d => { const p = G.p; if (p && p.chars && d && p.chars[d.id]) p.statOwner = d.id; ACTS.changeSkin(d); },   // テスト用: Lv・SP・塔コインを引き継いで切り替える
+  stashStats, switchStats, maxLvAll, towerBestAll, expCatchup, CATCHUP,
   skinFrames, CHAR_FRAMES, OUTFIT_FRAMES, charModalHtml, openCharModal, openTitleModal, extraFrame, poseFlash, poseSync, poseIdle, playAttackMotion, hitFlash,
   monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,

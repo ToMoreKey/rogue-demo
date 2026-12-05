@@ -241,7 +241,7 @@ with sync_playwright() as pw:
         G.p.weapon = R.genItem(R.DIFFS[4], false, 'weapon', 9, 9);
         G.p.armor = R.genItem(R.DIFFS[4], false, 'armor', 1, 1);
         G.view = 'status';
-        R.ACTS.changeSkin({ id: 'ruby' });
+        R.changeSkinKeep({ id: 'ruby' });
         const hasAura9 = !!document.querySelector('.aura-9');
         // LV_CAP=140 セーブ読込・レベルアップ
         const saveKey = R.SAVE_KEY || 'rogue_test_save_v1';

@@ -74,7 +74,7 @@ function buildAnalyticsLine(isNew) {
   const lv = p ? (Number(p.lv) || 1) : 1;
   const dg = highestReachedDungeon(p);
   const clear = (p && (p.ending || (p.cleared && p.cleared.O && p.cleared.O.extreme))) ? 1 : 0;
-  const tw = (p && p.tower && Number(p.tower.best)) || 0;
+  const tw = (p && p.tower && Number(towerBestAll(p))) || 0;
   const ab = (p && p.abyss && Number(p.abyss.best)) || 0;
   const hours = getAnalyticsPlayHours();
   const launch = getAnalyticsLaunchCount();

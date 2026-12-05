@@ -1,7 +1,7 @@
 
 /* ================= save / load ================= */
 // セーブ形式のバージョン。キー名は互換のため rogue_test_save_v1 のまま（中身の v で判別する）
-const SAVE_VERSION = 10;
+const SAVE_VERSION = 11;
 // migrations[n] は「vn のセーブ → v(n+1) のセーブ」へ変換する関数。将来は {4: fn, ...} を足すだけで連鎖する。
 const migrations = {
   // v1 → v2: 構造は同一。版番号を付け替えるだけ（所持品・装備・Lv・スキル・ゴールド・設定はそのまま）
@@ -126,6 +126,28 @@ const migrations = {
       for (const k of Object.keys(p.chars)) if (p.chars[k] && typeof p.chars[k] === 'object') p.chars[k] = Object.assign({}, p.chars[k], { activeBuild: 0 });
     }
     return Object.assign({}, d, { v: 10, p });
+  },
+  // v10 → v11: レベル・経験値・SP・塔コイン・塔の最高階をキャラ別にする。
+  //   全キャラに今のレベルをコピー。SPは「稼いだ総量 − そのキャラの割り振り済み」で全員同じ総量にする。
+  //   塔コインは今のキャラに全額（他は0）。塔の最高階は、キャラ別の記録(charClear.tower)があればそれを使い、今のキャラは全体の最高階。
+  10: d => {
+    const p = Object.assign({}, d.p), skin = p.skin || 'ruby';
+    const lv = Math.max(1, Math.min(LV_CAP, Number(p.lv) || 1));
+    p.chars = Object.assign({}, p.chars && typeof p.chars === 'object' ? p.chars : {});
+    const allocOf = c => { let n = 0; const sp = c && c.skillPts; if (sp && typeof sp === 'object') for (const k of Object.keys(sp)) n += Math.max(0, Number(sp[k]) || 0); return n; };
+    let alloc = 0; for (const cid of CHAR_IDS) alloc += allocOf(p.chars[cid]);
+    const total = Math.max(0, Number(p.sp) || 0) + alloc, tw = p.tower || {};
+    for (const cid of CHAR_IDS) {
+      const c = Object.assign({}, p.chars[cid] && typeof p.chars[cid] === 'object' ? p.chars[cid] : {});
+      const cc = p.charClear && p.charClear[cid], own = Math.max(0, Number(cc && cc.tower) || 0);
+      const isCur = cid === skin;
+      c.lv = lv; c.exp = isCur ? Math.max(0, Number(p.exp) || 0) : 0; c.sp = Math.max(0, total - allocOf(c));
+      c.tower = isCur ? { best: Math.max(Number(tw.best) || 0, own), coins: Math.max(0, Number(tw.coins) || 0), totalCoins: Math.max(0, Number(tw.totalCoins) || 0) } : { best: own, coins: 0, totalCoins: 0 };
+      p.chars[cid] = c;
+    }
+    p.sp = p.chars[skin].sp;
+    p.tower = Object.assign({}, tw, { best: p.chars[skin].tower.best });
+    return Object.assign({}, d, { v: 11, p });
   }
 };
 // 生のセーブ(JSONをparseしたもの)を最新版へ変換して返す。移行不要なら同じオブジェクトを返す。変換できなければ null。
@@ -272,6 +294,8 @@ function load() {
             if (raw > v) { p.sp += raw - v; routeRefund += raw - v; }   // ルート式になる前の分（共通枠の上限を超えたSP）は返却
           }
         }
+        { const c = p.chars[cid]; c.lv = num(sc.lv, 1, 1, LV_CAP); c.exp = num(sc.exp, 0); c.sp = num(sc.sp, 0);
+          const st = sc.tower && typeof sc.tower === 'object' ? sc.tower : {}; c.tower = { best: num(st.best, 0), coins: num(st.coins, 0), totalCoins: num(st.totalCoins, 0) }; }
         if (Array.isArray(sc.equippedSkills)) {
           for (let i = 0; i < 3; i++) {
             const sid = sc.equippedSkills[i];
@@ -320,7 +344,7 @@ function load() {
         p.chars[k].gear = { weapon: w && w.slot === 'weapon' ? w : null, armor: a && a.slot === 'armor' ? a : null,
           bag: Array.isArray(sg.bag) ? sg.bag.map(cleanItem).filter(x => x && x.slot !== 'acc').slice(0, p.bagCap) : [] };
       }
-      p.gearOwner = null; p.accPool = [];
+      p.gearOwner = null; p.accPool = []; p.statOwner = null;   // statOwner: 起動直後は p.lv 等がいまのキャラの値（syncActiveCharState が決める）
       p.gearNotice = !any && ((Number(s.lv) || 1) > 1 || !!(s.stats && Number(s.stats.runs) > 0));
     }
     syncActiveCharState(p);
