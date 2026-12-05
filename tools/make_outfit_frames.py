@@ -130,6 +130,7 @@ def build(manifest, preview=None):
         rf = ref_in   # pinch だけを足すとき: 元の一式から出た基準の高さ(元絵px)を直接渡す
         if hs: ref_h, ref_bottom = hs[len(hs) // 2], bs[len(bs) // 2]
         else: ref_h, ref_bottom = rf, 0
+        if rf: ref_h = rf   # _ref_h を渡したときは、それを優先（既にある衣装に1コマ足すとき）
         s = idle_h / ref_h
         out[key] = {}
         for n in NAMES:
