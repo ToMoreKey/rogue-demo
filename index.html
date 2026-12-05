@@ -7728,6 +7728,7 @@ const ACTS = {
   statusTab(d) {
     const t = d && d.tab;
     if (!['hero', 'gear', 'skill', 'mastery', 'data'].includes(t)) return;
+    if (t === "skill" && G.statusTab !== "skill") { G._ngOpen = false; G._ngResetOpen = false; }
     G.statusTab = t;
     renderStatus();
     const app = document.getElementById('app');
