@@ -414,11 +414,11 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 .fnum{min-height:1.25em;line-height:1.25;font-family:var(--font-display);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .pop{position:absolute;left:50%;top:6%;transform:translateX(-50%);font-family:var(--font-display);font-size:22px;pointer-events:none;text-shadow:0 1px 0 #000,0 0 6px #000;animation:pop .85s ease-out forwards;z-index:3;white-space:nowrap}
 .pop.dmg{color:#fff} .pop.crit{color:var(--accent);font-size:28px} .pop.heal{color:var(--good)} .pop.bad{color:var(--bad)}
-.buff-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:26px;margin:6px 0 2px}
-.buff-row .bl{font-size:11px;color:var(--muted)}
-.bchip{display:inline-flex;align-items:center;gap:5px;padding:2px 4px 2px 8px;border-radius:12px;font-size:12px;line-height:1.4;border:1px solid #556;background:rgba(20,22,40,.82);color:#fff;white-space:nowrap}
-.bchip .bt{min-width:20px;padding:0 5px;border-radius:9px;background:#556;color:#fff;font-size:13px;text-align:center}
-.bchip .bu{margin-left:-3px;margin-right:3px;font-size:10px;opacity:.8}
+.buff-row{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.buff-row .bh{font-size:10px;color:var(--muted)}
+.bchip{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:1px 3px 1px 7px;border-radius:12px;font-size:11px;line-height:1.2;border:1px solid #556;background:rgba(20,22,40,.82);color:#fff;min-width:0}
+.bchip .bn{min-width:0;word-break:break-all}
+.bchip .bt{flex:none;min-width:20px;padding:0 5px;border-radius:9px;background:#556;color:#fff;font-size:13px;text-align:center}
 .bchip.atk{border-color:#ff9b5a;color:#ffd0a8}.bchip.atk .bt{background:#c8662c}
 .bchip.def{border-color:#5ab4ff;color:#bfe3ff}.bchip.def .bt{background:#2c78c0}
 .bchip.all{border-color:#ffd45a;color:#ffe9a6}.bchip.all .bt{background:#b8902a}
@@ -428,8 +428,10 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 @keyframes lunge{0%{transform:translateX(0)}40%{transform:translateX(16px) scale(1.04)}100%{transform:translateX(0)}}
 @keyframes hit{0%{transform:translateX(0)}30%{transform:translateX(-5px);filter:brightness(2.2)}60%{transform:translateX(4px)}100%{transform:translateX(0)}}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,8px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px)}}
-.skill-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.skill{font-family:var(--font-display);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-height:40px;cursor:pointer;display:grid;gap:0;justify-items:center;font-size:14px}
+.skill-wrap{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.skill-row{display:grid;grid-template-columns:repeat(3,76px);gap:6px;flex:none}
+.skill-row .empty{grid-column:1/-1}
+.skill{font-family:var(--font-display);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:5px 3px;min-height:46px;cursor:pointer;display:grid;gap:0;justify-items:center;align-content:center;text-align:center;line-height:1.15;word-break:break-all;font-size:13px}
 .skill small{font-size:11px;color:var(--mp)}
 .skill.q{border-color:var(--accent);color:var(--accent)}
 .skill:disabled{opacity:.4;cursor:not-allowed}
@@ -1368,9 +1370,11 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
           </div>
           <div class="b-status" id="b-status"></div>
         </div>
-        <div class="buff-row" id="buff-row" aria-label="かかっているバフの残りターン"></div>
         <div class="controls">
-          <div class="skill-row" id="skill-row"></div>
+          <div class="skill-wrap">
+            <div class="skill-row" id="skill-row"></div>
+            <div class="buff-row" id="buff-row" aria-label="かかっているバフの残りターン"></div>
+          </div>
           <div class="row">
             <button class="btn small" id="btn-autoskill" data-act="autoSkill">スキル自動</button>
             <button class="btn small" id="btn-pot-hp" data-act="potion" data-k="hp">生命の薬</button>
@@ -10838,8 +10842,8 @@ function buffList(run, en) {
 function buffChipsHtml(run, en) {
   const L = buffList(run, en);
   if (!L.length) return '';
-  const chip = b => `<span class="bchip ${b.tone}"><span class="bn">${esc(b.nm)}</span><b class="bt">${b.n}</b><span class="bu">${b.unit}</span></span>`;
-  return `<span class="bl">残り</span>${L.map(chip).join('')}`;
+  const chip = b => `<span class="bchip ${b.tone}"><span class="bn">${esc(b.nm)}</span><b class="bt">${b.n}${b.unit === '回' ? '回' : ''}</b></span>`;
+  return `<span class="bh">残りターン</span>${L.map(chip).join('')}`;
 }
 function renderStatus() {
   const p = G.p;

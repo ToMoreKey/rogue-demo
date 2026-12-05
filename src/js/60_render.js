@@ -2204,8 +2204,8 @@ function buffList(run, en) {
 function buffChipsHtml(run, en) {
   const L = buffList(run, en);
   if (!L.length) return '';
-  const chip = b => `<span class="bchip ${b.tone}"><span class="bn">${esc(b.nm)}</span><b class="bt">${b.n}</b><span class="bu">${b.unit}</span></span>`;
-  return `<span class="bl">残り</span>${L.map(chip).join('')}`;
+  const chip = b => `<span class="bchip ${b.tone}"><span class="bn">${esc(b.nm)}</span><b class="bt">${b.n}${b.unit === '回' ? '回' : ''}</b></span>`;
+  return `<span class="bh">残りターン</span>${L.map(chip).join('')}`;
 }
 function renderStatus() {
   const p = G.p;
