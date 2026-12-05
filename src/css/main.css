@@ -400,9 +400,15 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 .fnum{min-height:1.25em;line-height:1.25;font-family:var(--font-display);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .pop{position:absolute;left:50%;top:6%;transform:translateX(-50%);font-family:var(--font-display);font-size:22px;pointer-events:none;text-shadow:0 1px 0 #000,0 0 6px #000;animation:pop .85s ease-out forwards;z-index:3;white-space:nowrap}
 .pop.dmg{color:#fff} .pop.crit{color:var(--accent);font-size:28px} .pop.heal{color:var(--good)} .pop.bad{color:var(--bad)}
-.bchips{display:inline-flex;flex-wrap:wrap;gap:3px;justify-content:center;vertical-align:middle}
-.bchip{padding:1px 6px;border-radius:9px;font-size:11px;line-height:1.5;border:1px solid var(--line,#556);background:rgba(20,22,40,.82);color:#fff;white-space:nowrap}
-.bchip.atk{border-color:#ff9b5a;color:#ffd0a8}.bchip.def{border-color:#5ab4ff;color:#bfe3ff}.bchip.all{border-color:#ffd45a;color:#ffe9a6}.bchip.foe{border-color:#9aa;color:#cdd}
+.buff-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:26px;margin:6px 0 2px}
+.buff-row .bl{font-size:11px;color:var(--muted)}
+.bchip{display:inline-flex;align-items:center;gap:5px;padding:2px 4px 2px 8px;border-radius:12px;font-size:12px;line-height:1.4;border:1px solid #556;background:rgba(20,22,40,.82);color:#fff;white-space:nowrap}
+.bchip .bt{min-width:20px;padding:0 5px;border-radius:9px;background:#556;color:#fff;font-size:13px;text-align:center}
+.bchip .bu{margin-left:-3px;margin-right:3px;font-size:10px;opacity:.8}
+.bchip.atk{border-color:#ff9b5a;color:#ffd0a8}.bchip.atk .bt{background:#c8662c}
+.bchip.def{border-color:#5ab4ff;color:#bfe3ff}.bchip.def .bt{background:#2c78c0}
+.bchip.all{border-color:#ffd45a;color:#ffe9a6}.bchip.all .bt{background:#b8902a}
+.bchip.foe{border-color:#9aa;color:#cdd}.bchip.foe .bt{background:#667}
 .b-status{min-height:20px;margin-top:8px;font-size:12px;color:var(--muted);text-align:center;font-family:var(--font-display)}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes lunge{0%{transform:translateX(0)}40%{transform:translateX(16px) scale(1.04)}100%{transform:translateX(0)}}

@@ -1417,8 +1417,8 @@ function renderBattle() {
     if (!box.innerHTML || box.dataset.k !== k) { box.innerHTML = getPlayerSVG() + cosOverlayHtml(); box.dataset.k = k; }
     poseSync(); }
   const stTxt = run.queued ? `予約：${SK[run.queued].name}` : '';
-  const chips = buffChipsHtml(run, en);
-  $('#b-status').innerHTML = (chips ? chips + ' ' : '') + (run.tower
+  { const br = $('#buff-row'); if (br) { const h = buffChipsHtml(run, en); if (br.dataset.k !== h) { br.dataset.k = h; br.innerHTML = h; } } }
+  $('#b-status').innerHTML = (run.tower
     ? `${esc(stTxt)} <button class="btn small" data-act="towerBlessList">✨祝福(${run.tower.blessings.length})</button>`
     : esc(stTxt));
   document.querySelectorAll('.speed .btn').forEach(b => { const v = Number(b.dataset.v), lk = speedLocked(v); b.classList.toggle('on', v === G.opts.speed); b.classList.toggle('locked', lk); b.textContent = (lk ? '🔒' : '') + '×' + v; });
@@ -2203,7 +2203,9 @@ function buffList(run, en) {
 }
 function buffChipsHtml(run, en) {
   const L = buffList(run, en);
-  return L.length ? `<span class="bchips">${L.map(b => `<span class="bchip ${b.tone}">${esc(b.nm)} あと${b.n}${b.unit}</span>`).join('')}</span>` : '';
+  if (!L.length) return '';
+  const chip = b => `<span class="bchip ${b.tone}"><span class="bn">${esc(b.nm)}</span><b class="bt">${b.n}</b><span class="bu">${b.unit}</span></span>`;
+  return `<span class="bl">残り</span>${L.map(chip).join('')}`;
 }
 function renderStatus() {
   const p = G.p;
