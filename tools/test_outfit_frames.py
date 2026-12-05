@@ -24,7 +24,7 @@ with sync_playwright() as pw:
       // 絵が無いコマは null（その衣装の立ち絵・攻撃絵のまま）。基本衣装の絵は使わない
       const saved = R.OUTFIT_FRAMES.t3_ruby.win; delete R.OUTFIT_FRAMES.t3_ruby.win; o.fallback = get(3)[3] === null; R.OUTFIT_FRAMES.t3_ruby.win = saved;
       const svP = R.OUTFIT_FRAMES.paleo_ruby; delete R.OUTFIT_FRAMES.paleo_ruby; o.other = (G.p.gacha = { outfit: { ruby: 'paleo' } }, R.extraFrame(sk, 'hit')) === null; R.OUTFIT_FRAMES.paleo_ruby = svP;   // フレームの無い衣装
-      const st = R.CHAR_SKINS.find(s => s.id === 'stella'); G.p.gacha = { outfit: { stella: 3 } }; o.stella = R.extraFrame(st, 'hit') === null;
+      const st = R.CHAR_SKINS.find(s => s.id === 'stella'); G.p.gacha = { outfit: { stella: 'blazer' } }; o.stella = R.extraFrame(st, 'hit') === null;
       return o; }""", KEYS)
     check('4衣装のフレーム表がある', set(KEYS) <= set(r['keys']), r['keys'])
     check('基本衣装は従来のフレーム', r['base'], r)
