@@ -1688,34 +1688,55 @@ function itemCard(it, o = {}) {
     ${o.actions ? `<div class="it-act"><button class="btn small" data-act="equip" data-id="${it.id}">装備する</button><button class="btn small ${it.locked ? 'on' : ''}" data-act="lock" data-id="${it.id}" aria-pressed="${it.locked}">${it.locked ? 'ロック中' : 'ロック'}</button></div>` : ''}
   </div>`;
 }
-// ルート比較（表示のみ。SPや習得状態は変えない）
-function routeCompareHtml(baseId) {
-  const p = G.p, trees = getCharTrees(p.skin), base = trees.find(t => t.id === baseId);
-  const routes = trees.filter(t => t.base === baseId && t.route);
+// 分岐スキルの選択（左右で道を見比べて決定。決定は「先頭スキルの習得」まで行う）
+function branchPickHtml() {
+  const bp = G._brPick; if (!bp) return '';
+  const p = G.p, trees = getCharTrees(p.skin), base = trees.find(t => t.id === bp.base);
+  const routes = trees.filter(t => t.base === bp.base && t.route);
   if (!base || !routes.length) return '';
-  const pts = p.skillPts, picked = routes.find(r => (pts[r.id] || 0) > 0);
+  const n = routes.length, i = ((bp.i % n) + n) % n, rt = routes[i];
+  const picked = routes.find(r => (p.skillPts[r.id] || 0) > 0);
   const kinds = { atk: '攻撃', buff: '強化', heal: '回復' };
-  const cards = routes.map(r => {
-    const mine = picked && picked.id === r.id;
-    const cnt = {}; r.milestones.forEach(m => { const k = SK[m.id] ? SK[m.id].type : 'pas'; cnt[k] = (cnt[k] || 0) + 1; });
-    const sum = Object.keys(cnt).map(k => `${kinds[k] || 'パッシブ'}${cnt[k]}`).join('・');
-    const ms = r.milestones.map(m => `<li><b>SP${m.sp}</b> ${esc(m.name)}${SK[m.id] ? ` <button class="btn small" style="font-size:10px;padding:1px 6px" data-act="skillPreview" data-id="${m.id}" data-from="route" data-tree="${baseId}">▶見る</button>` : ''}<br><span class="sub">${esc(m.desc)}${SK[m.id] ? `（MP${skillMpCost(p, SK[m.id])} CT${SK[m.id].ct}）` : ''}</span></li>`).join('');
-    return `<div class="rc-card${mine ? ' on' : ''}" style="--tc:${r.color}">
-      <div class="rc-head"><span class="st-icon">${r.icon}</span><b>${esc(r.name.split('：')[1] || r.name)}</b>${mine ? '<span class="badge rec">選択中</span>' : ''}</div>
-      <p class="sub" style="margin:2px 0 6px">${esc(r.desc)}</p>
-      <ul class="rc-ms">${ms}</ul>
-      <div class="rc-foot">習得できるもの：<b>${esc(sum)}</b>（SP${r.maxSp}で完走）</div>
-    </div>`;
-  }).join('');
-  const pickedNote = picked ? `現在は「${esc(picked.name.split('：')[1] || picked.name)}」を選択中です。` : `${base.maxSp}SPまで進めたあと、どれか1つに振ると確定します。`;
-  return `<h2 class="win" id="m-title">🧭 ルート比較：${esc(base.name)}</h2>
-    <p class="sub" style="margin:0">${esc(pickedNote)}ルートのリセットはゴールドを消費して選び直します。ここでは何も消費しません。</p>
-    <div class="rc-grid">${cards}</div>
-    <div class="act" style="grid-template-columns:1fr"><button class="btn primary" data-act="closeRouteCompare">閉じる</button></div>`;
+  const short = r => r.name.replace(/^[^：]+：/, '').replace(/ルート$/, '');
+  const ms = rt.milestones.map(m => { const sk = SK[m.id]; return `<div class="br-sk"><div><b>${esc(m.name)}</b><span class="br-tag">${sk ? (kinds[sk.type] || '') : 'パッシブ'}</span><span class="br-meta">SP${m.sp}${sk ? ` ・ MP${skillMpCost(p, sk)} ・ CT${sk.ct}` : ''}</span>${sk ? `<button class="btn small br-pv" data-act="skillPreview" data-id="${m.id}">▶見る</button>` : ''}</div><p>${esc(m.desc)}</p></div>`; }).join('');
+  const dots = routes.map((r, k) => `<button class="br-dot${k === i ? ' on' : ''}${picked && picked.id === r.id ? ' mine' : ''}" style="--c:${r.color}" data-act="brSel" data-i="${k}" aria-label="${esc(short(r))}の道">${r.icon}</button>`).join('');
+  const first = rt.milestones[0], cost = skillResetCost(p);
+  let note, btn;
+  if (picked) {
+    note = `選択中：${esc(short(picked))}の道（見るだけ）。道を変えるにはリセット（${fmt(cost)}G）が必要です。`;
+    btn = picked.id === rt.id ? '<button class="btn primary" disabled>選択中の道</button>' : '<button class="btn primary" disabled>この道は選べません</button>';
+  } else {
+    const open = rt.unlockWhen(p), need = Math.max(0, first.sp - (p.skillPts[rt.id] || 0));
+    note = `決定すると「${esc(first.name)}」（SP${first.sp}）を習得します。道を変えるにはリセット（${fmt(cost)}G）が必要です。`;
+    if (!open) { note = esc(typeof rt.lockNote === 'function' ? rt.lockNote(p) : '分岐の手前まで進めると選べます') + '。見るだけです。'; btn = '<button class="btn primary" disabled>まだ選べません</button>'; }
+    else if (p.sp < need) btn = `<button class="btn primary" disabled>SPがあと${need - p.sp}必要</button>`;
+    else btn = '<button class="btn primary" data-act="brGo" data-tree="' + rt.id + '">この道を進む</button>';
+  }
+  return `<h2 class="win" id="m-title">あなたの選ぶ道を選択してください</h2>
+    <div class="br-car" id="br-car" style="--c:${rt.color}">
+      <div class="br-slide"><div class="br-hd"><span class="br-ic">${rt.icon}</span><span class="br-nm">${esc(short(rt))}の道</span><span class="br-cnt">${i + 1} / ${n}</span></div>
+        <div class="br-desc">${esc(rt.desc)}</div>${ms}</div>
+      <button class="br-arr l" data-act="brMove" data-d="-1" aria-label="前の道">◀</button><button class="br-arr r" data-act="brMove" data-d="1" aria-label="次の道">▶</button>
+    </div>
+    <div class="br-dots">${dots}</div>
+    <p class="sub br-note">${note}</p>
+    <div class="act"><button class="btn" data-act="closeTowerModal">やめる</button>${btn}</div>`;
 }
-function openRouteCompare(baseId) {
-  const h = routeCompareHtml(baseId); if (!h) return;
+function renderBranchPick() {
+  const h = branchPickHtml(); if (!h) return;
   $('#m-sheet').innerHTML = h; $('#modal').hidden = false; G.modalOpen = true;
+  const car = $('#br-car'); if (!car) return;
+  let sx = null;
+  car.addEventListener('pointerdown', e => { sx = e.clientX; });
+  car.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 40) ACTS.brMove({ d: dx < 0 ? 1 : -1 }); });
+  car.addEventListener('pointercancel', () => { sx = null; });
+}
+function openBranchPick(baseId) {
+  const p = G.p, routes = getCharTrees(p.skin).filter(t => t.base === baseId && t.route);
+  if (!routes.length) return;
+  const k = routes.findIndex(r => (p.skillPts[r.id] || 0) > 0);
+  G._brPick = { base: baseId, i: k >= 0 ? k : 0 };
+  renderBranchPick();
 }
 
 function ngNodeIcon(ms) {
@@ -1763,6 +1784,7 @@ function renderSkillTrees(p) {
   const edges = [];
   const labels = [];
   const laneFooters = [];
+  const forks = [];
   const activeGroups = tab === 'all' ? groups : groups.filter(g => g.base.id === tab);
   const colXs = tab === 'all' ? [62, 194, 308] : [176];
   const rootPos = { x: W / 2, y: 30 };
@@ -1796,51 +1818,32 @@ function renderSkillTrees(p) {
     const splitId = b.milestones.length ? `${b.id}:${b.milestones.length - 1}` : 'root';
 
     if (g.routes.length) {
-      const rn = g.routes.length;
-      const colsPerRow = rn <= 3 ? rn : 3;
-      const getSpread = (cnt) => tab === 'all'
-        ? (cnt === 3 ? [-40, 0, 40] : (cnt === 2 ? [-28, 28] : [0]))
-        : (cnt === 3 ? [-110, 0, 110] : (cnt === 2 ? [-72, 72] : [0]));
-      const lblDy = tab === 'all' ? 28 : 34;
-      const rYGap = tab === 'all' ? 54 : 66;
-      const rDy = tab === 'all' ? 38 : 48;
-      const maxRouteMs = Math.max(...g.routes.map(rt => rt.milestones.length), 1);
-      const rowStride = (maxRouteMs - 1) * rDy + (tab === 'all' ? 76 : 94);
-
-      g.routes.forEach((rt, ri) => {
-        const tier = Math.floor(ri / colsPerRow);
-        const colInRow = ri % colsPerRow;
-        const rowCnt = Math.min(colsPerRow, rn - tier * colsPerRow);
-        const spread = getSpread(rowCnt);
-        const rx = cx + (spread[colInRow] ?? 0);
-        const baseY = splitY + tier * rowStride;
-        const lblY = baseY + lblDy;
-        const rY0 = baseY + rYGap;
-
-        const rCur = pts[rt.id] || 0;
-        const rOpen = rt.unlockWhen(p);
-        const rExcl = isRouteExcl(rt);
-        const rCap = treeCap(rt);
-        const shortName = rt.name.replace(/^[^：]+：/, '').replace(/ルート$/, '');
-        const lState = rCur > 0 ? 'on' : (rExcl ? 'off' : (rOpen ? 'pick' : 'lock'));
-        labels.push({ x: rx, y: lblY, text: shortName, state: lState, fullName: rt.name });
-
-        let rPrev = splitId;
-        let rNextFound = false;
-        rt.milestones.forEach((ms, mi) => {
-          const nid = `${rt.id}:${mi}`;
+      // 分岐は「分岐点」1つにまとめる。道は専用モーダル（分岐スキルの選択）で選び、選んだ道だけを下に並べる
+      const rt0 = g.routes[0], at = rt0.at || (b.milestones.length ? b.milestones[b.milestones.length - 1].sp : 0);
+      const activeRt = g.routes.find(rt => (pts[rt.id] || 0) > 0) || null;
+      const ready = bCur >= at && bOpen;
+      const forkY = splitY + (tab === 'all' ? 34 : 46);
+      const forkId = `${b.id}:fork`;
+      forks.push({ id: forkId, base: b, x: cx, y: forkY, rt: activeRt, ready, count: g.routes.length });
+      edges.push({ from: splitId, to: forkId, state: activeRt ? 'done' : (ready ? 'next' : 'lock') });
+      if (forkY > maxY) maxY = forkY;
+      if (activeRt) {
+        const rDy = tab === 'all' ? 38 : 48, rY0 = forkY + (tab === 'all' ? 44 : 56);
+        const rCur = pts[activeRt.id] || 0, rOpen = activeRt.unlockWhen(p), rCap = treeCap(activeRt);
+        let rPrev = forkId, rNextFound = false;
+        activeRt.milestones.forEach((ms, mi) => {
+          const nid = `${activeRt.id}:${mi}`;
           const y = rY0 + mi * rDy;
           const done = rCur >= ms.sp;
           let state = 'lock';
           if (done) state = 'done';
-          else if (rExcl) state = 'excl';
           else if (rOpen && ms.sp <= rCap && !rNextFound) { state = 'next'; rNextFound = true; }
-          nodes.push({ nid, tree: rt, ms, mi, x: rx, y, state, icon: ngNodeIcon(ms), big: mi === rt.milestones.length - 1 });
+          nodes.push({ nid, tree: activeRt, ms, mi, x: cx, y, state, icon: ngNodeIcon(ms), big: mi === activeRt.milestones.length - 1 });
           edges.push({ from: rPrev, to: nid, state });
           rPrev = nid;
           if (y > maxY) maxY = y;
         });
-      });
+      }
     }
 
     const totalCur = g.routes.length ? treeTotal(p, p.skin, b.id) : bCur;
@@ -1850,7 +1853,7 @@ function renderSkillTrees(p) {
   });
 
   const canvasH = maxY + (tab === 'all' ? 54 : 36);
-  const posOf = id => id === 'root' ? rootPos : (nodes.find(n => n.nid === id) || rootPos);
+  const posOf = id => id === 'root' ? rootPos : (nodes.find(n => n.nid === id) || forks.find(f => f.id === id) || rootPos);
 
   // Determine selected node
   const tutOn = !!(G.tutorial && !G.tutorial.done && G.tutorial.step === 41);
@@ -1877,6 +1880,13 @@ function renderSkillTrees(p) {
     return `<button class="${cls}" style="left:${lx}%;top:${n.y}px" data-act="stSel" data-tree="${n.tree.id}" data-i="${n.mi}" aria-label="${esc(n.tree.name)} SP${n.ms.sp} ${esc(n.ms.name)}"><span>${n.icon}</span>${lbl}</button>`;
   }).join('');
 
+  const forkHtml = forks.map(f => {
+    const rt = f.rt, short = rt ? rt.name.replace(/^[^：]+：/, '').replace(/ルート$/, '') : '';
+    const txt = tab === 'all' ? (rt ? `${rt.icon} ${esc(short)}` : '🧭 道を選ぶ') : (rt ? `${rt.icon} 選択中：${esc(short)}の道 ›` : '🧭 分岐スキルの選択');
+    const cls = ['ng-fork', rt ? 'chosen' : (f.ready ? 'ready' : 'wait'), tab === 'all' ? 'sm' : 'lg'].join(' ');
+    const st = rt ? ` style="left:${(f.x / W * 100).toFixed(2)}%;top:${f.y}px;--fc:${rt.color}"` : ` style="left:${(f.x / W * 100).toFixed(2)}%;top:${f.y}px"`;
+    return `<button class="${cls}"${st} data-act="ngBranch" data-tree="${f.base.id}" aria-label="${esc(f.base.name)}の分岐スキルの選択">${txt}</button>`;
+  }).join('');
   const lblHtml = labels.map(l => `<span class="ng-rtag ${l.state}" style="left:${(l.x / W * 100).toFixed(2)}%;top:${l.y}px">${esc(l.text)}</span>`).join('');
   const footerHtml = tab === 'all' ? laneFooters.map((lf, idx) => `<div class="ng-lf" style="left:${(colXs[idx] / W * 100).toFixed(2)}%"><b>${lf.icon} ${esc(lf.name)}</b><small>${esc(lf.sub)}</small></div>`).join('') : '';
 
@@ -1940,7 +1950,7 @@ function renderSkillTrees(p) {
       <div class="ng-da">
         <button class="btn small" data-act="spAlloc" data-tree="${tr.id}" data-amount="1" ${can1 ? '' : 'disabled'}>+1 SP</button>
         ${need > 1 ? `<button class="btn small primary" data-act="spAlloc" data-tree="${tr.id}" data-amount="${need}" ${canNeed ? '' : 'disabled'}${isTutBtn ? ' data-tut="1"' : ''}>習得まで振る (+${need})</button>` : (isTutBtn ? `<button class="btn small primary" data-act="spAlloc" data-tree="${tr.id}" data-amount="${tutTgt.spReq}" data-tut="1">まとめて振る (+${tutTgt.spReq})</button>` : '')}
-        ${groups.some(g => g.base.id === (tr.base || tr.id) && g.routes.length) ? `<button class="btn small" data-act="routeCompare" data-tree="${tr.base || tr.id}">🧭 比較</button>` : ''}
+        ${groups.some(g => g.base.id === (tr.base || tr.id) && g.routes.length) ? (() => { const bid = tr.base || tr.id, g0 = groups.find(g => g.base.id === bid), done0 = g0.routes.some(rt => (pts[rt.id] || 0) > 0); return `<button class="btn small${!done0 && (pts[bid] || 0) >= (g0.routes[0].at || 0) ? ' primary' : ''}" data-act="ngBranch" data-tree="${bid}">🧭 ${done0 ? '分岐を見る' : '分岐スキルの選択'}</button>`; })() : ''}
       </div>
       ${eqBtns}
     </div>`;
@@ -2003,6 +2013,7 @@ function renderSkillTrees(p) {
         <svg class="ng-svg" viewBox="0 0 ${W} ${canvasH}" preserveAspectRatio="none">${svgPaths}</svg>
         <div class="ng-crest" style="left:50%;top:${rootPos.y}px">${skinImg ? `<img src="${skinImg}" alt="${esc(cMeta.name)}">` : cMeta.name}</div>
         ${lblHtml}
+        ${forkHtml}
         ${nodeHtml}
         ${footerHtml}
       </div>
@@ -3252,6 +3263,7 @@ function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
 function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
 function closeModal() {
   if (G._charSelectOpen) return;
+  G._brPick = null;
   G._charModal = false; G._titleModal = false; G._skinPick = null; G._slideIdx = null;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
   if ($('#fxp-arena')) fxPreviewStop();

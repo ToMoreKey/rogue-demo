@@ -1244,6 +1244,31 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .ng-rtag.on{color:#effa99;border-color:rgba(217,240,54,.6)}
 .ng-rtag.pick{color:#9ad7ff;border-color:rgba(120,190,255,.6)}
 .ng-rtag.off{color:#8c7a80;opacity:.75}
+/* 分岐点（分岐スキルの選択） */
+.ng-fork{position:absolute;transform:translate(-50%,-50%);z-index:4;border-radius:999px;border:1.5px solid #5d677a;background:#10151f;color:#9db0d1;font-weight:700;white-space:nowrap;cursor:pointer;padding:0 8px;font-family:inherit}
+.ng-fork.sm{font-size:9px;height:22px;max-width:104px;overflow:hidden;text-overflow:ellipsis}
+.ng-fork.lg{font-size:12px;height:32px;padding:0 14px}
+.ng-fork.ready{border-color:#f0c24b;color:#f0c24b;background:#2a2410;animation:ngForkPulse 1.6s infinite}
+.ng-fork.wait{opacity:.7}
+.ng-fork.chosen{border-color:var(--fc,#d9f036);color:#eef3ff;background:#161d2c}
+@keyframes ngForkPulse{50%{box-shadow:0 0 0 5px rgba(240,194,75,.22)}}
+@media (prefers-reduced-motion:reduce){.ng-fork.ready{animation:none}}
+/* 分岐スキルの選択モーダル */
+.br-car{position:relative;touch-action:pan-y;user-select:none;margin:6px 0}
+.br-slide{border:2px solid var(--c,#88a);border-radius:14px;background:#16203a;padding:12px 24px;display:flex;flex-direction:column;gap:8px;box-shadow:0 0 16px color-mix(in srgb,var(--c,#88a) 30%,transparent)}
+.br-hd{display:flex;align-items:center;gap:8px}.br-ic{font-size:26px}.br-nm{font-size:17px;font-weight:700;color:var(--c,#cde)}.br-cnt{margin-left:auto;font-size:11px;color:#8b97b3}
+.br-desc{font-size:13px}
+.br-sk{border-top:1px solid #27324d;padding-top:6px}.br-sk b{font-size:13px}.br-sk p{margin:2px 0 0;font-size:12px;color:#9aa7c4}
+.br-tag{font-size:9.5px;border:1px solid #3a4560;border-radius:6px;padding:0 4px;color:#9aa7c4;margin-left:5px}
+.br-meta{font-size:10.5px;color:#6fb4ff;margin-left:5px}
+.br-pv{font-size:10px;padding:1px 6px;margin-left:6px}
+.br-arr{position:absolute;top:44%;width:30px;height:30px;border-radius:50%;border:1px solid #3a4560;background:rgba(13,20,36,.85);color:#e8edf8;font-size:13px;cursor:pointer;padding:0}
+.br-arr.l{left:-10px}.br-arr.r{right:-10px}
+.br-dots{display:flex;justify-content:center;gap:8px;margin:2px 0}
+.br-dot{width:38px;height:38px;border-radius:50%;border:2px solid #27324d;background:#0d1424;font-size:17px;cursor:pointer;opacity:.6;padding:0}
+.br-dot.on{opacity:1;border-color:var(--c);box-shadow:0 0 8px var(--c)}
+.br-dot.mine::after{content:'✓';position:relative;top:-14px;right:-12px;font-size:10px;color:#d9f036}
+.br-note{text-align:center;margin:2px 0 6px}
 .ng-lf{position:absolute;bottom:6px;transform:translateX(-50%);text-align:center;pointer-events:none;width:30%;line-height:1.2}
 .ng-lf b{display:block;font-size:10px;color:#dbe6fa;white-space:nowrap}
 .ng-lf small{display:block;font-size:8.5px;color:#8f9fba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

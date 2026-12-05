@@ -83,7 +83,16 @@ const ACTS = {
     }
     startRunGuarded(d.d, G.sel[d.d]);
   },
-  routeCompare(d) { openRouteCompare(d.tree); },
+  routeCompare(d) { openBranchPick(d.tree); },
+  ngBranch(d) { if (d && d.tree) openBranchPick(d.tree); },
+  brMove(d) { if (!G._brPick) return; G._brPick.i += Number(d && d.d) || 0; renderBranchPick(); },
+  brSel(d) { if (!G._brPick) return; G._brPick.i = Number(d && d.i) || 0; renderBranchPick(); },
+  brGo(d) {
+    const p = G.p, rt = getCharTrees(p.skin).find(t => t.id === (d && d.tree)); if (!rt || !G._brPick) return;
+    const first = rt.milestones[0], need = Math.max(0, first.sp - (p.skillPts[rt.id] || 0));
+    closeModal();
+    if (need > 0) ACTS.spAlloc({ tree: rt.id, amount: need }); else renderStatus();
+  },
   closeRouteCompare() { closeModal(); },
   dangerCancel() { G._pendingRun = null; closeModal(); },
   dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) launchWith(runLabel(r.d, r.df), () => startRun(r.d, r.df)); },
@@ -638,7 +647,7 @@ const ACTS = {
   },
   pickBless(d) { pickBlessing(d.id); },
   towerBlessList() { openBlessListModal(); },
-  closeTowerModal() { closeModal(); },
+  closeTowerModal() { if (G._brPick && $('#fxp-arena')) { fxPreviewStop(); renderBranchPick(); return; } closeModal(); },
   openRecovery() { openRecoveryModal(G._saveBlocked ? 'セーブデータを読み込めませんでした。' : ''); },
   recoverRestore(d) { recoveryRestore(Number(d.idx)); },
   recoverNew() { recoveryNew(); },
