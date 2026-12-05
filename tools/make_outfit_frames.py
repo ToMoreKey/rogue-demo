@@ -48,7 +48,7 @@ def bbox(a):
     return xs.min(), xs.max(), ys.min(), ys.max()
 
 
-def matte(path, key, clean=False):
+def matte(path, key, clean=False, holes=False):
     """白背景のRGB画像 → (RGB(背景を近い色で埋めた), fg mask)"""
     rgb = np.asarray(Image.open(path).convert('RGB')).astype(np.int32)
     mn = rgb.min(axis=2)
@@ -60,13 +60,14 @@ def matte(path, key, clean=False):
     near = ndi.binary_dilation(bg, iterations=3)
     bg |= near & (mn >= 185) & (rgb.max(axis=2) - mn <= 40)
     # 囲まれた白（腕と袖のあいだ等）。白い服が無い衣装だけ、大きいものを消す
-    if key.split('_', 1)[0] not in WHITE_CLOTHES:
+    if holes or key.split('_', 1)[0] not in WHITE_CLOTHES:   # holes: 白い服の衣装でも、弓の内側など大きく囲まれた白は消す
         pure = mn >= 246
+        minsz = holes if (holes is not True and holes) else 600
         lab2, n2 = ndi.label(pure & ~bg)
         if n2:
             sizes = ndi.sum(pure & ~bg, lab2, range(1, n2 + 1))
             for k, s in enumerate(sizes, 1):
-                if s >= 600:
+                if s >= minsz:
                     bg |= ndi.binary_dilation(lab2 == k, iterations=2) & (mn >= 185)
     fg = ~bg
     # 地面の影・砂ぼこり・ひび（Geminiが勝手に描くもの）を、明るい灰茶色の画素＋小さな孤立片として除く（暗い鎧の衣装向け）
@@ -108,9 +109,11 @@ def build(manifest, preview=None):
         ix0, ix1, iy0, iy1 = bbox(idle)
         idle_h, idle_bottom = iy1 - iy0 + 1, iy1
         clean = frames.get('_clean', False)
+        holes = frames.get('_holes', False)   # True または 最小面積(px)。白い服が大きい衣装は面積を大きくして、弓の内側だけ消す
+        scl = frames.get('_scale', {}) if isinstance(frames.get('_scale'), dict) else {}   # コマ別の倍率補正（小さく出たコマを大きく等）
         own = frames.get('_own', []) if isinstance(frames.get('_own'), list) else []
         frames = {n: p for n, p in frames.items() if n in NAMES}
-        data = {n: matte(p, key, bool(clean)) for n, p in frames.items()}
+        data = {n: matte(p, key, bool(clean), holes) for n, p in frames.items()}
         std = [bbox(m) for n, (_, m) in data.items() if n != 'pinch']
         hs = sorted(b[3] - b[2] + 1 for b in std)
         bs = sorted(b[3] for b in std)
@@ -124,10 +127,10 @@ def build(manifest, preview=None):
             # 枠に収まらないコマは、まず横にずらし、それでも幅/高さが入らないときだけ、そのコマの倍率を下げる
             fx0, fx1, fy0, fy1 = bbox(fg)
             mb = fy1 if (n == 'pinch' or n in own) else ref_bottom
-            s_n = s
+            s_n = s * scl.get(n, 1.0)
             if fx0 is not None:
                 lim = [188.0 / max(fx1 + 1 - fx0, 1), (idle_bottom + 1 - 5) / max(mb + 1 - fy0, 1)]
-                s_n = min(s, *lim)
+                s_n = min(s_n, *lim)
             sf = s_n
             size = int(round(1024 * sf))
             im = Image.fromarray(rgb, 'RGB').resize((size, size), Image.LANCZOS)
