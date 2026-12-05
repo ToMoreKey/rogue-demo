@@ -45,7 +45,7 @@ with sync_playwright() as pw:
       for (const k of Object.keys(R.OUTFIT_FRAMES)) { const idle = await bb(idleOf[k]);
         for (const n of ['wind', 'follow', 'hit', 'win', 'pinch']) { if (!R.OUTFIT_FRAMES[k][n]) continue; const f = await bb(R.OUTFIT_FRAMES[k][n]); out.push({ k, n, idleH: idle.y1 - idle.y0 + 1, h: f.y1 - f.y0 + 1, bottom: f.y1, idleBottom: idle.y1, w: f.w, hh: f.h, edge: f.x0 === 0 || f.y0 === 0 || f.x1 === 191 || f.y1 === 191, light: f.light }); } }
       return out; }""")
-    MISSING = 1   # 未提出のコマ数（クロエ ★3 の follow が未提出）
+    MISSING = 0
     check('全枚数（衣装×5）', len(q) == 5 * len(r['keys']) - MISSING, len(q))
     check('全て 192x192', all(x['w'] == 192 and x['hh'] == 192 for x in q), [x for x in q if x['w'] != 192])
     check('枠からはみ出さない', not any(x['edge'] for x in q), [x for x in q if x['edge']])
