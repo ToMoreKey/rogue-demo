@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     check('全枚数（衣装×5）', len(q) == 5 * len(r['keys']) - MISSING, len(q))
     check('全て 192x192', all(x['w'] == 192 and x['hh'] == 192 for x in q), [x for x in q if x['w'] != 192])
     check('枠からはみ出さない', not any(x['edge'] for x in q), [x for x in q if x['edge']])
-    lim = lambda x: 30 if x['k'].split('_')[0] in ('swim', 'sailor', 'blazer', 'nurse', 'towel', 'yukata') else 8   # 白い服そのものが明るい衣装は許容を広げる
+    lim = lambda x: 400 if x['k'] == 't5_silia' else (30 if x['k'].split('_')[0] in ('swim', 'sailor', 'blazer', 'nurse', 'towel', 'yukata') else 8)   # t5_silia: 薄い白緑の翼・光輪が白に近いので除外   # 白い服そのものが明るい衣装は許容を広げる
     check('白いフチが（ほぼ）無い', all(x['light'] <= lim(x) for x in q), [(x['k'], x['n'], x['light']) for x in q if x['light'] > lim(x)])
     check('足元が立ち絵と±3px以内', all(abs(x['bottom'] - x['idleBottom']) <= 3 for x in q), [(x['k'], x['n'], x['bottom'], x['idleBottom']) for x in q if abs(x['bottom'] - x['idleBottom']) > 3])
     check('高さが立ち絵の±5%以内（前傾・掲げのfollow/hit/winは12%、pinch以外）', all(abs(x['h'] - x['idleH']) <= x['idleH'] * (0.18 if x['n'] in ('wind','follow','hit','win') else 0.05) for x in q if x['n'] != 'pinch'), [(x['k'], x['n'], x['h'], x['idleH']) for x in q if x['n'] != 'pinch' and abs(x['h'] - x['idleH']) > x['idleH'] * 0.05])

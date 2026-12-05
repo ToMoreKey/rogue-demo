@@ -48,17 +48,17 @@ def bbox(a):
     return xs.min(), xs.max(), ys.min(), ys.max()
 
 
-def matte(path, key, clean=False, holes=False, seeds=None):
+def matte(path, key, clean=False, holes=False, seeds=None, pale=False):
     """白背景のRGB画像 → (RGB(背景を近い色で埋めた), fg mask)"""
     rgb = np.asarray(Image.open(path).convert('RGB')).astype(np.int32)
     mn = rgb.min(axis=2)
-    light = mn >= 238
+    light = mn >= (246 if pale else 238)   # pale: 薄い翼・光輪など、白に近い半透明の部分を残す
     lab, n = ndi.label(light)
     border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     bg = np.isin(lab, list(border))
     # 輪郭の際の白っぽい縁（antialiasのにじみ）も背景にする
     near = ndi.binary_dilation(bg, iterations=3)
-    bg |= near & (mn >= 185) & (rgb.max(axis=2) - mn <= 40)
+    bg |= near & (mn >= (243 if pale else 185)) & (rgb.max(axis=2) - mn <= (12 if pale else 40))
     # 囲まれた白（腕と袖のあいだ等）。白い服が無い衣装だけ、大きいものを消す
     if holes or key.split('_', 1)[0] not in WHITE_CLOTHES:   # holes: 白い服の衣装でも、弓の内側など大きく囲まれた白は消す
         pure = mn >= 246
@@ -122,8 +122,9 @@ def build(manifest, preview=None):
         scl = frames.get('_scale', {}) if isinstance(frames.get('_scale'), dict) else {}   # コマ別の倍率補正（小さく出たコマを大きく等）
         own = frames.get('_own', []) if isinstance(frames.get('_own'), list) else []
         hat = frames.get('_holes_at', {}) if isinstance(frames.get('_holes_at'), dict) else {}
+        pale = bool(frames.get('_pale'))
         frames = {n: p for n, p in frames.items() if n in NAMES}
-        data = {n: matte(p, key, bool(clean), holes, hat.get(n)) for n, p in frames.items() if n in NAMES}
+        data = {n: matte(p, key, bool(clean), holes, hat.get(n), pale) for n, p in frames.items() if n in NAMES}
         std = [bbox(m) for n, (_, m) in data.items() if n != 'pinch']
         hs = sorted(b[3] - b[2] + 1 for b in std)
         bs = sorted(b[3] for b in std)
