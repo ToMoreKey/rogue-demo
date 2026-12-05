@@ -140,10 +140,12 @@ with sync_playwright() as pw:
     pg.click('#view-status [data-act="potion"][data-k="hp"]')
     hp_after = pg.evaluate('() => G.p.hp')
     # skill: SP割り振り & スキル装備（target_skin は stella なので sword -> strike）
+    pg.evaluate('() => { G.p.sp = 10; window.__rogue.renderAll(); }')
     pg.click('[data-act="statusTab"][data-tab="skill"]')
     pg.click('[data-act="spAlloc"][data-tree="sword"][data-amount="1"]')
     pg.click('[data-act="spAlloc"][data-tree="sword"][data-amount="1"]')
     pg.click('[data-act="spAlloc"][data-tree="sword"][data-amount="1"]')
+    pg.click('[data-act="openSkillPick"][data-slot="0"]')
     pg.click('[data-act="equipSkill"][data-id="strike"][data-slot="0"]')
     eq0 = pg.evaluate('() => G.p.equippedSkills[0]')
     # mastery: 極意強化 & 図鑑モーダル開閉後も mastery タブ保持

@@ -9,12 +9,14 @@ const OUTFIT_SPECIAL = [
   { key: 'swim',   name: '水着',         rar: 3 },
   { key: 'towel',  name: '湯上がり',     rar: 3 },
   { key: 'paleo',  name: 'パレオ水着',   rar: 3 },
-  { key: 'yukata', name: '和風水着',     rar: 3 }
+  { key: 'yukata', name: '和風水着',     rar: 3 },
+  { key: 'gakuran', name: '学ラン',      rar: 2 },   // 男性キャラ用
+  { key: 'jinbei',  name: '甚平',        rar: 3 }    // 男性キャラ用
 ];
 const OUTFITS = [];
 for (const sk of CHAR_SKINS) {
   for (const t of [3, 4, 5]) if (sk.tiers && sk.tiers[t]) {
-    OUTFITS.push({ id: `o_${sk.id}_${t}`, skin: sk.id, tier: t, rar: t === 5 ? 3 : 2, name: `${sk.name}「${(TIER_NAMES[sk.id] || {})[t] || '★' + t + 'の装い'}」`, label: `${'★'.repeat(t)} ${(TIER_NAMES[sk.id] || {})[t] || ''}` });
+    OUTFITS.push({ id: `o_${sk.id}_${t}`, skin: sk.id, tier: t, rar: t === 5 ? 3 : 2, name: `${sk.name}「${(TIER_NAMES[sk.id] || {})[t] || t + 'の装い'}」`, label: (TIER_NAMES[sk.id] || {})[t] || `${t}の装い` });
   }
   for (const sp of OUTFIT_SPECIAL) if (OUTFIT_IMG[sp.key + '_' + sk.id]) {
     OUTFITS.push({ id: `o_${sk.id}_${sp.key}`, skin: sk.id, tier: sp.key, rar: sp.rar, name: `${sk.name}「${sp.name}」`, label: sp.name, special: true });

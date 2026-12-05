@@ -10,7 +10,7 @@ const MONET_PRODUCTS = [
   { id: 'bundle', name: 'お得セット', icon: '🎁', desc: '4倍速＋広告スキップのセット（買い切り）' }
 ];
 const BUNDLE_INCLUDES = ['speed4', 'adfree'];
-const AD_CFG = { dropsPerDay: 3, dropsReward: 1, dailyPerDay: 1, charmPerDay: 2 };
+const AD_CFG = { dropsPerDay: 2, dropsReward: 3, dailyPerDay: 1, charmPerDay: 2 };
 const monetProduct = id => MONET_PRODUCTS.find(x => x.id === id);
 function monetMode() {
   try { if (IS_DEV_BUILD && /[?&]monet=mock\b/.test(location.search)) return 'mock'; } catch (e) {}   // テスト版のみ。本番ビルドでは無視する
@@ -72,11 +72,16 @@ const MonetNative = {
       if (!this._admobReady) { await A.initialize({}); this._admobReady = true; }
       let ok = false; const h = await A.addListener('onRewardedVideoAdReward', () => { ok = true; });
       await A.prepareRewardVideoAd({ adId: MONET_AD_UNIT_REWARDED, isTesting: MONET_AD_TESTING });
+      // 報酬の通知は広告が閉じる前に来ることがあるため、広告を閉じた通知まで待ってから戻る
+      let hd = null, closedRes = null; const closed = new Promise(r => { closedRes = r; });
+      try { hd = await A.addListener('onRewardedVideoAdDismissed', () => closedRes(true)); } catch (e) { closedRes(true); }
       const item = await A.showRewardVideoAd();
       if (item && typeof item.amount === 'number') ok = true;
-      try { h && h.remove && h.remove(); } catch (e) {}
+      await Promise.race([closed, new Promise(r => setTimeout(r, 15000))]);
+      try { h && h.remove && h.remove(); hd && hd.remove && hd.remove(); } catch (e) {}
+      this.lastInfo = 'reward=' + ok + (item ? ' item=' + JSON.stringify(item) : ' item=none');
       return ok;
-    } catch (e) { return false; }
+    } catch (e) { this.lastInfo = 'error: ' + (e && (e.message || e.code) || e); return false; }
   }
 };
 const MONET_AD_TESTING = true;   // 公開直前に false にする（false で本番の広告ユニットを使う）。テスト中に本番IDで自分の広告を押すと規約違反になる
@@ -114,18 +119,48 @@ function openMonetShop() { $('#m-sheet').innerHTML = '<h2 id="m-title">💎 シ�
 
 // ---------- リワード広告 ----------
 function adLeft(kind) { const a = ensureIap(G.p).ads; return Math.max(0, (kind === 'drops' ? AD_CFG.dropsPerDay : kind === 'charm' ? AD_CFG.charmPerDay : AD_CFG.dailyPerDay) - (a[kind] || 0)); }
+// 画面下にルルのひとこと吹き出しを出す（タップか数秒で消える。モーダルは奪わない）
+function luluSay(text, ex = 'joy') {
+  // 広告が全画面で出ている間（アプリが裏にいる間）は出さず、ゲーム画面に戻ってから見せる
+  if (document.hidden && !ex.startsWith('!')) {
+    let done = false;
+    const again = () => { if (done || document.hidden) return; done = true; document.removeEventListener('visibilitychange', again); setTimeout(() => luluSay(text, '!' + ex), 500); };
+    document.addEventListener('visibilitychange', again);
+    setTimeout(() => { if (!done) { done = true; document.removeEventListener('visibilitychange', again); luluSay(text, '!' + ex); } }, 20000);
+    return;
+  }
+  ex = ex.replace(/^!/, '');
+  const old = document.getElementById('lulu-say'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'lulu-say'; el.className = 'lulu-say';
+  el.innerHTML = `<img class="tut-lulu-img" src="${NPC_PNG.guide[ex] || NPC_PNG.guide.normal}" alt="" draggable="false"><div class="tut-say"><span class="tut-name">ルル</span><div class="tut-text">${esc(text)}</div></div>`;
+  const off = () => { clearTimeout(t); el.remove(); };
+  const t = setTimeout(off, 4500); el.addEventListener('click', off);
+  document.body.appendChild(el);
+}
+function adLoading(on) {
+  let el = document.getElementById('ad-loading');
+  if (!on) { if (el) el.remove(); return; }
+  if (el) return;
+  el = document.createElement('div'); el.id = 'ad-loading';
+  el.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px';
+  el.innerHTML = '<div style="padding:14px 22px;border-radius:12px;background:rgba(20,24,38,.96);border:1px solid #e9b43c">📺 広告を読み込み中…</div>';
+  document.body.appendChild(el);
+}
 async function monetReward(kind) {
   if (!monetAdsOn() || adLeft(kind) <= 0) return;
   if (G._adBusy) return; G._adBusy = true;
+  const skip = ownsIap('adfree');
+  if (!skip) adLoading(true);   // 広告の読み込み中は「読み込み中」を出して操作を止める
   try {
-    const ok = ownsIap('adfree') ? true : await monetProvider().rewarded(kind);   // 広告スキップ購入済みなら、見ずに受け取れる
-    if (!ok) { toast('広告を最後まで見られませんでした'); return; }
+    const ok = skip ? true : await monetProvider().rewarded(kind);
+    adLoading(false);   // 広告スキップ購入済みなら、見ずに受け取れる
+    if (!ok) { toast('広告を最後まで見られませんでした' + (IS_DEV_BUILD && MonetNative.lastInfo ? '（' + MonetNative.lastInfo + '）' : '')); return; }
     const p = G.p, a = ensureIap(p).ads;
-    if (kind === 'drops') { ensureGacha(p).drops += AD_CFG.dropsReward; a.drops++; toast(`💧 鐘のしずく +${AD_CFG.dropsReward}`); }
+    if (kind === 'drops') { ensureGacha(p).drops += AD_CFG.dropsReward; a.drops++; luluSay(AD_CFG.dropsReward === 1 ? 'しずくがひとつ増えたよ♪' : `しずくが${AD_CFG.dropsReward}つ増えたよ♪`); }
     else if (kind === 'charm') { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 1); a.charm++; toast('🛡️ 鍛冶の守り札 +1'); }
     else if (kind === 'daily') { const d = ensureDaily(p); d.used = Math.max(0, d.used - 1); a.daily++; toast('限定ダンジョンの挑戦回数 +1'); }
     save(); renderAll();
-  } finally { G._adBusy = false; }
+  } finally { adLoading(false); G._adBusy = false; }
 }
 function adButtonHtml(kind) {
   if (!monetAdsOn()) return '';

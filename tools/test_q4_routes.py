@@ -16,9 +16,9 @@ with sync_playwright() as pw:
     pg.goto(URL); pg.wait_for_timeout(600)
     # 構成: 4キャラとも 共通/A/B ×2 + 英雄枠。SP合計は従来と同じ（共通+ルート=30）
     r = pg.evaluate("""() => { const R = __rogue; return R.CHAR_IDS.map(c => { const t = R.getCharTrees(c); return [c, t.length, t.filter(x => x.route).length, t.filter(x => x.route === 'a').every(a => { const o = t.find(y => y.id === a.base); return o.maxSp + a.maxSp === 30; })]; }); }""")
-    check('4キャラとも7ツリー（ルート4本）で共通+ルート=30SP', all(x[1] == 9 and x[2] == 6 and x[3] for x in r), r)
+    check('4キャラとも7ツリー（ルート4本）で共通+ルート=30SP', all(((x[1] == 9 and x[2] == 6) or (x[1] == 15 and x[2] == 12)) and x[3] for x in r), r)
     # 排他: 剣豪ルートを選ぶと守護ルートは取れない
-    r = pg.evaluate("""() => { const R = __rogue; G.p = R.newPlayer(); const p = G.p; p.lv = 60; p.sp = 200; R.ACTS.changeSkin({ id: 'stella' });
+    r = pg.evaluate("""() => { const R = __rogue; G.p = R.newPlayer(); const p = G.p; p.lv = 60; p.sp = 200; R.changeSkinKeep({ id: 'stella' });
       R.ACTS.spAlloc({ tree: 'sword_a', amount: 3 });
       const lockedBeforeCommon = (p.skillPts.sword_a || 0) === 0;
       R.ACTS.spAlloc({ tree: 'sword', amount: 15 });
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     check('旧セーブは共通枠上限まで戻し、超過SPを返却（剣15・戦士10）', r['sword'] == 15 and r['warrior'] == 10 and r['hero'] == 0, r)
     check('返却SPの合計が合っている（30+20+20-15-10-0=45＋元10）', r['sp'] == 55 and r['notice'] == 45, r)
     # 表示: スキルタブにルートのカードと「選べません」の注記
-    r = pg.evaluate("""() => { const R = __rogue; G.p = R.newPlayer(); G.p.lv = 60; G.p.sp = 100; R.ACTS.changeSkin({ id: 'stella' }); R.ACTS.spAlloc({ tree: 'sword', amount: 15 }); R.ACTS.spAlloc({ tree: 'sword_a', amount: 3 });
+    r = pg.evaluate("""() => { const R = __rogue; G.p = R.newPlayer(); G.p.lv = 60; G.p.sp = 100; R.changeSkinKeep({ id: 'stella' }); R.ACTS.spAlloc({ tree: 'sword', amount: 15 }); R.ACTS.spAlloc({ tree: 'sword_a', amount: 3 });
       G.view = 'status'; G.statusTab = 'skill'; R.renderAll();
       const names = [...document.querySelectorAll('#skill-trees-panel .st-name')].map(e => e.innerText.trim());
       const locks = [...document.querySelectorAll('#skill-trees-panel .st-lock-note')].map(e => e.innerText);

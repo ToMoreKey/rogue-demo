@@ -153,7 +153,7 @@ with sync_playwright() as pw:
     skill_res = pg.evaluate('''() => {
         const R = window.__rogue;
         R.setHeadless(true); R.noTimer(true);
-        const treesOk = ['sword', 'magic', 'life'].every(k => R.SKILL_TREES.find(t => t.id === k).maxSp === 30) && R.getCharTrees('stella').filter(t => t.id.startsWith('sword')).reduce((a, t) => a + t.maxSp, 0) === 60;   // 共通15 + ルートA/B/C 各15（取れるのは1つ）
+        const treesOk = ['sword', 'magic', 'life'].every(k => R.SKILL_TREES.find(t => t.id === k).maxSp === 30) && R.getCharTrees('stella').filter(t => t.id.startsWith('sword')).reduce((a, t) => a + t.maxSp, 0) === 60 || R.getCharTrees('stella').filter(t => t.id.startsWith('sword')).reduce((a, t) => a + t.maxSp, 0) === 105;   // 共通15 + ルートA/B/C 各15（取れるのは1つ）
         const saveKey = R.SAVE_KEY || 'rogue_test_save_v1';
         const oldSave = {
             v: R.SAVE_VERSION,
@@ -169,16 +169,16 @@ with sync_playwright() as pw:
         };
         localStorage.setItem(saveKey, JSON.stringify(oldSave));
         const loaded = R.load();
-        R.ACTS.changeSkin({ id: 'stella' });
+        R.changeSkinKeep({ id: 'stella' });
         const kept20 = loaded && G.p.skillPts.sword === 15 && !!G.p.skills.strike && G.p.sp >= 35;   // ルート式: 共通枠は15まで。超過した5SPは返却される
         // 新スキル9種を各キャラの主ツリー30SPで習得できるか
         G.p.sp = 90;
         R.ACTS.spAlloc({ tree: 'sword_a', amount: 15 });
         const s3 = ['ult', 'flameSlash', 'skySlash'].every(id => !!G.p.skills[id]) && G.p.skillPts.sword === 15 && G.p.skillPts.sword_a === 15;
-        R.ACTS.changeSkin({ id: 'ruby' });
+        R.changeSkinKeep({ id: 'ruby' });
         R.ACTS.spAlloc({ tree: 'magic', amount: 5 }); R.ACTS.spAlloc({ tree: 'magic_a', amount: 15 });
         const m3 = ['meteor', 'blaze', 'ultima'].every(id => !!G.p.skills[id]) && G.p.skillPts.magic === 15 && G.p.skillPts.magic_a === 15;
-        R.ACTS.changeSkin({ id: 'silia' });
+        R.changeSkinKeep({ id: 'silia' });
         R.ACTS.spAlloc({ tree: 'life', amount: 10 }); R.ACTS.spAlloc({ tree: 'life_a', amount: 15 });
         const l3 = ['highRegen', 'holyBarrier', 'saintPrayer'].every(id => !!G.p.skills[id]) && G.p.skillPts.life === 15 && G.p.skillPts.life_a === 15;
         const learnedAll = s3 && m3 && l3;

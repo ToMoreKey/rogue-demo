@@ -37,6 +37,7 @@ const ACTS = {
   statusTab(d) {
     const t = d && d.tab;
     if (!['hero', 'gear', 'skill', 'mastery', 'data'].includes(t)) return;
+    if (t === "skill" && G.statusTab !== "skill") { G._ngOpen = false; G._ngResetOpen = false; }
     G.statusTab = t;
     renderStatus();
     const app = document.getElementById('app');
@@ -83,7 +84,16 @@ const ACTS = {
     }
     startRunGuarded(d.d, G.sel[d.d]);
   },
-  routeCompare(d) { openRouteCompare(d.tree); },
+  routeCompare(d) { openBranchPick(d.tree); },
+  ngBranch(d) { if (d && d.tree) openBranchPick(d.tree); },
+  brMove(d) { if (!G._brPick) return; G._brPick.i += Number(d && d.d) || 0; renderBranchPick(); },
+  brSel(d) { if (!G._brPick) return; G._brPick.i = Number(d && d.i) || 0; renderBranchPick(); },
+  brGo(d) {
+    const p = G.p, rt = getCharTrees(p.skin).find(t => t.id === (d && d.tree)); if (!rt || !G._brPick) return;
+    const first = rt.milestones[0], need = Math.max(0, first.sp - (p.skillPts[rt.id] || 0));
+    closeModal();
+    if (need > 0) ACTS.spAlloc({ tree: rt.id, amount: need }); else renderStatus();
+  },
   closeRouteCompare() { closeModal(); },
   dangerCancel() { G._pendingRun = null; closeModal(); },
   dangerGo() { const r = G._pendingRun; G._pendingRun = null; closeModal(); if (r) launchWith(runLabel(r.d, r.df), () => startRun(r.d, r.df)); },
@@ -116,6 +126,7 @@ const ACTS = {
   autoSkill() { setSkillMode({ on: 'boss', boss: 'off', off: 'on' }[G.opts.skillMode] || 'on'); renderBattle(); },
   launchSkill(d) { setSkillMode(d.m); refreshLaunchModal(); },
   launchPot(d) { const a = G.opts.auto = autoSanitize(G.opts.auto); a[d.k === 'hp' ? 'potHp' : 'potMp'].on = !a[d.k === 'hp' ? 'potHp' : 'potMp'].on; save(); refreshLaunchModal(); },
+  launchSpeed(d) { const v = Number(d.v); if (![1, 2, 4].includes(v)) return; if (speedLocked(v)) { G._pendingLaunch = null; openMonetShop(); return; } G.opts.speed = v; save(); refreshLaunchModal(); },
   launchSkip() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); refreshLaunchModal(); },
   launchConfirmTog() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); renderStatus(); },
   launchGo() { const fn = G._pendingLaunch; G._pendingLaunch = null; closeModal(); if (fn) fn(); },
@@ -173,10 +184,15 @@ const ACTS = {
   learn(d) {
     // 旧互換: data-act="learn" は廃止、spAlloc経由に統合
   },
-  stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; renderAll(); },
+  stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; G._ngSel = { tree: d.tree, i }; renderAll(); },
+  ngTab(d) { G._ngTab = (d && d.tab) || 'all'; G._ngSel = null; G._ngResetOpen = false; renderStatus(); },
+  ngOpen() { G._ngOpen = true; G._ngResetOpen = false; renderStatus(); },
+  ngClose() { G._ngOpen = false; G._ngResetOpen = false; renderStatus(); },
+  ngNames() { const cur = typeof G._ngNames === 'boolean' ? G._ngNames : (G._ngTab && G._ngTab !== 'all'); G._ngNames = !cur; renderStatus(); },
+  ngResetToggle() { G._ngResetOpen = !G._ngResetOpen; renderStatus(); },
   spAlloc(d) {
     if (G._stSel && d) delete G._stSel[d.tree];
-    // d.tree: ツリーID, d.amount: 割り振るSP数
+    G._ngSel = null;
     const p = G.p;
     const trees = getCharTrees(p && p.skin);
     const tree = trees.find(t => t.id === d.tree) || SKILL_TREES.find(t => t.id === d.tree);
@@ -217,12 +233,14 @@ const ACTS = {
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 41) {
       const tutTgt = getCharTutorialTarget(p.skin);
       if (G.p.skills[tutTgt.skillId]) {
+        G._ngOpen = false;
         setTimeout(() => tutStep(5), 400);
       }
     }
   },
   spAllocReset(d) {
     if (G._stSel && d) delete G._stSel[d.tree];
+    G._ngSel = null;
     // ツリーリセット（確認フラグ）
     const p = G.p;
     const key = 'resetTree_' + d.tree;
@@ -296,9 +314,11 @@ const ACTS = {
     // 既に別スロットに装備中なら外す
     for (let i = 0; i < 3; i++) if (p.equippedSkills[i] === id) p.equippedSkills[i] = null;
     p.equippedSkills[slot] = id;
+    if (G._skPick) closeModal();
     if (p.chars && p.chars[p.skin]) p.chars[p.skin].equippedSkills = p.equippedSkills;
     save(); renderStatus();
     toast(`スロット${slot + 1}に「${SK[id].name}」をセットした`);
+    { const c = genConflictNames(p); if (c.length && c.includes(SK[id].name)) setTimeout(() => toast(`⚠ ${c.join('と')}は同時に使えません`), 1200); }
     // チュートリアル step 5: 現キャラの初期スキルをスロットに装備したら完了
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 5) {
       const tutTgt = getCharTutorialTarget(p.skin);
@@ -313,10 +333,13 @@ const ACTS = {
     if (slot < 0 || slot > 2) return;
     const name = p.equippedSkills[slot] ? SK[p.equippedSkills[slot]]?.name : '';
     p.equippedSkills[slot] = null;
+    if (G._skPick) closeModal();
     if (p.chars && p.chars[p.skin]) p.chars[p.skin].equippedSkills = p.equippedSkills;
     save(); renderStatus();
     if (name) toast(`スロット${slot + 1}から「${name}」を外した`);
   },
+  openSkillPick(d) { openSkillPick(d.slot); },
+  skPickCat(d) { if (G._skPick && d && d.tab) { G._skPick.cat = d.tab; renderSkillPick(); } },
   goLearnSkill() { G.view = 'status'; G.statusTab = 'skill'; renderAll(); },
   charSlide(d) { const t = $('#sl-track'); if (!t) return; const cur = G._slideIdx || 0; charSlideTo(d && d.i !== undefined ? +d.i : cur + (+d.d || 0), true); },
   openCharModal() { openCharModal(); },
@@ -380,6 +403,10 @@ const ACTS = {
     tutInit();
     // 初期化したらタイトルへ戻る（起動直後と同じ。裏でキャラ選択が待っていて、「はじめる」でプロローグ→キャラ選択へ進む）
     try { showTitle(true); } catch (e) {}
+  },
+  debugAdReset() {
+    if (!IS_DEV_BUILD) return;
+    const a = ensureIap(G.p).ads; a.drops = 0; a.charm = 0; a.daily = 0; save(); renderAll(); toast('広告の回数をリセットしました');
   },
   // テスト用: 全種類の武器・防具（★1〜5 × レア度4種）とアクセサリー（5種 × ★1〜5）をバッグに追加
   debugAllGear() {
@@ -451,7 +478,13 @@ const ACTS = {
   },
   fxDbgPoseChar(d) {
     if (!IS_DEV_BUILD) return;
-    fxDbgPoseStop(); _fxDbgState.pchar = d.id; renderFxDebugArena(); renderFxDebugControls();
+    fxDbgPoseStop(); _fxDbgState.pchar = d.id; _fxDbgState.pout = null; renderFxDebugArena(); renderFxDebugControls();
+  },
+  fxDbgPoseOutfit(d) {
+    if (!IS_DEV_BUILD) return;
+    const sk = fxDbgPoseSkin(); let v = d.v === 'cur' ? null : (/^\d+$/.test(d.v) ? parseInt(d.v, 10) : d.v);
+    if (v !== null && !fxDbgOutfitList(sk).some(x => x[0] === v)) return;
+    fxDbgPoseStop(); _fxDbgState.pout = v; renderFxDebugArena(); renderFxDebugControls();
   },
   fxDbgPose(d) {
     if (!IS_DEV_BUILD) return;
@@ -483,6 +516,7 @@ const ACTS = {
   buyBuildBook() { buyBuildBook(); },
   npcTalk(d) { npcTalk(d.f); },
   openCredits() { showCredits(); },
+  openPrivacy() { openPrivacyPolicy(); },
   toTitle() { if (G.run) { toast('探索中はタイトルに戻れません'); return; } try { closeModal(); } catch (e) {} showTitle(true); },
   gachaGenre(d) { if (GACHA_GENRES.some(x => x.k === d.g)) { G.gcGenre = d.g; renderTown(); } },
   gachaPull(d) { const res = gachaPull(Number(d.n) === 10 ? 10 : 1, G.gcGenre); if (res) { renderTown(); renderHUD && renderHUD(); openGachaResult(res); } },
@@ -614,12 +648,13 @@ const ACTS = {
   },
   async manualRankSubmit() {
     const p = G.p;
-    await submitTowerRank(p && p.tower ? p.tower.best : 0, { manual: true });
+    await submitTowerRank(p && p.tower ? towerBestAll(p) : 0, { manual: true });
     if (G.modalOpen && $('#rk-submit-box')) openRankingModal();
   },
   pickBless(d) { pickBlessing(d.id); },
   towerBlessList() { openBlessListModal(); },
-  closeTowerModal() { closeModal(); },
+  closeTowerModal() { if (G._brPick && $('#fxp-arena')) { fxPreviewStop(); renderBranchPick(); return; }
+    if (G._skPick && $('#fxp-arena')) { fxPreviewStop(); renderSkillPick(); return; } closeModal(); },
   openRecovery() { openRecoveryModal(G._saveBlocked ? 'セーブデータを読み込めませんでした。' : ''); },
   recoverRestore(d) { recoveryRestore(Number(d.idx)); },
   recoverNew() { recoveryNew(); },
@@ -650,6 +685,25 @@ const ACTS = {
     save();
     toast(`称号「${t.name}」を獲得した！`);
     openTowerShopModal();
+  },
+  buyTowerPrep(d) {
+    const p = G.p, it = TOWER_PREP[d.id], key = d.id === 'pack' ? 'packs' : 'book';
+    if (!it || !p.ending) return;
+    p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    if ((p.tower[key] || 0) >= it.maxStock) { toast(`${it.name}は${it.maxStock}個までです`); return; }
+    if (p.tower.coins < it.price) { toast('回廊コインが足りません'); return; }
+    p.tower.coins -= it.price; p.tower[key] = (p.tower[key] || 0) + 1;
+    save(); toast(`${it.name}を手に入れた！（次の塔ランで使う）`); openTowerShopModal();
+  },
+  buyTowerAmulet(d) {
+    const p = G.p, am = TOWER_AMULETS[d.id], key = d.id === 'def' ? 'amDef' : 'amAtk';
+    if (!am || !p.ending) return;
+    p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    const lv = p.tower[key] || 0;
+    if (lv >= am.prices.length) return;
+    if (p.tower.coins < am.prices[lv]) { toast('回廊コインが足りません'); return; }
+    p.tower.coins -= am.prices[lv]; p.tower[key] = lv + 1;
+    save(); toast(`${am.name}がLv${lv + 1}になった！`); openTowerShopModal();
   },
   masteryUp(d) {
     const p = G.p, item = MASTERY_LIST.find(x => x.id === d.id);

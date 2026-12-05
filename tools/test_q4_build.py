@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     check('再読込でアクティブビルド保持', ev("() => G.p.chars[G.p.skin].activeBuild") == 1)
     # 旧セーブ移行
     r = ev("() => { const p = JSON.parse(JSON.stringify(G.p)); delete p.buildSlots; for (const k in p.chars) { delete p.chars[k].builds; delete p.chars[k].activeBuild; } const m = __rogue.migrateSave({ v: 9, p }); return m && [m.v, m.p.buildSlots]; }")
-    check('v9→v10 移行', r == [10, 0], str(r))
+    check('v9→v11 移行', r == [11, 0], str(r))
     check('ページエラーなし', not errs, errs)
     b.close()
 print('RESULT: ' + ('OK' if not F else 'NG')); sys.exit(1 if F else 0)

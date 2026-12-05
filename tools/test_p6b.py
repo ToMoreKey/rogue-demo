@@ -55,8 +55,8 @@ with sync_playwright() as pw:
             hasEndTitle: G.p.tower.titles.includes('a_ending')
         };
     }''')
-    check('50 achievements defined, unlocked once, coins held before ending and flushed on ending',
-          r1['totalAch'] == 50 and r1['u1Len'] == 1 and r1['u2Len'] == 0
+    check('52 achievements defined, unlocked once, coins held before ending and flushed on ending',
+          r1['totalAch'] == 52 and r1['u1Len'] == 1 and r1['u2Len'] == 0
           and r1['pend1'] == 5 and r1['coinsBefore'] == 0 and r1['pend2'] == 10
           and r1['pendAfter'] == 0 and r1['coinsAfter'] == 40 and r1['hasEndTitle'], r1)
 

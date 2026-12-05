@@ -66,13 +66,18 @@ function skinFrames(sk) {
   if (!v) return { img: sk.img, atk: sk.atk };
   return typeof v === 'number' ? sk.tiers[v] : OUTFIT_IMG[v + '_' + sk.id];
 }
-// 追加フレーム（構え・余韻・被弾・勝利・ピンチ）。基本衣装のときだけ、絵があれば返す（無ければ null ＝現行の絵のまま）
+// 追加フレーム（構え・余韻・被弾・勝利・ピンチ）。絵があれば返す（無ければ null ＝その衣装の立ち絵・攻撃絵のまま）
+// 衣装を着ているときは OUTFIT_FRAMES（キー: t3/t4/t5 または特別衣装キー + _キャラID）。基本衣装の絵は使わない（服が変わって見えるため）
 function extraFrame(sk, name) {
-  if (!sk || skinSel(sk)) return null;
-  const f = typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id], s = f && f[name]; if (!s) return null;
+  if (!sk) return null;
+  const sel = skinSel(sk);
+  const tbl = sel ? (typeof OUTFIT_FRAMES !== 'undefined' && OUTFIT_FRAMES[(typeof sel === 'number' ? 't' + sel : sel) + '_' + sk.id]) : (typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id]);
+  const s = tbl && tbl[name]; if (!s) return null;
   const hc = (typeof cosHair === 'function') ? cosHair(G.p) : null;
   if (!hc) return s;
-  return hairCached(s, sk.id, hc) ? hairSrc(s, sk.id, hc) : null;
+  if (hairCached(s, sk.id, hc)) return hairSrc(s, sk.id, hc);
+  hairSrc(s, sk.id, hc);   // 染めを始めておく（できあがるまでは null ＝立ち絵のまま。次の呼び出しから染め済みを返す）
+  return null;
 }
 // 胸ゆれ: 立ち絵(src)に対応する領域を探す（衣装ごとの立ち絵/攻撃絵 → CHEST_SWAY の座標）
 let _chestMap = null;

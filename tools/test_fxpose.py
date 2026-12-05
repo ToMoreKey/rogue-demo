@@ -30,6 +30,22 @@ with sync_playwright() as pw:
       return o; }""")
     for k, n in [('hasRow', 'ポーズのボタンがある'), ('hit', 'ルビィの被弾の絵に切り替わる'), ('win', '勝利の絵に切り替わる'), ('idle', '通常に戻る'), ('chloe', 'キャラを変えて、そのキャラの絵が出る'), ('noart', '絵がまだ無いキャラは、その旨を表示')]:
         check(n, r[k], r)
+    # 衣装の着せ替え（セーブは変えない）
+    o2 = pg.evaluate("""() => { const R = window.__rogue, G = R.G; G.p.gacha = undefined; R.ACTS.fxDbgPoseChar({ id: 'ruby' }); const o = {}; const img = () => document.querySelector('#fxd-spr-player img.sprite-img') || document.querySelector('#fxd-spr-player img');
+      const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'), btns = [...document.querySelectorAll('[data-act="fxDbgPoseOutfit"]')].map(x => x.textContent.trim());
+      o.btns = btns; o.hasSail = btns.some(x => /セーラー服 5\\/5/.test(x)); o.base5 = btns.some(x => /^基本 5\\/5/.test(x)); o.swim0 = btns.some(x => /パレオ水着 5\\/5/.test(x));
+      R.ACTS.fxDbgPoseOutfit({ v: '3' }); o.idle3 = img().getAttribute('src') === sk.tiers[3].img;
+      R.ACTS.fxDbgPose({ v: 'hit' }); o.hit3 = img().getAttribute('src') === R.OUTFIT_FRAMES.t3_ruby.hit;
+      R.ACTS.fxDbgPoseOutfit({ v: 'sailor' }); R.ACTS.fxDbgPose({ v: 'win' }); o.winSail = img().getAttribute('src') === R.OUTFIT_FRAMES.sailor_ruby.win;
+      const svP = R.OUTFIT_FRAMES.paleo_ruby; delete R.OUTFIT_FRAMES.paleo_ruby; R.ACTS.fxDbgPoseOutfit({ v: 'paleo' }); R.ACTS.fxDbgPose({ v: 'hit' }); o.noArt = /まだ無い/.test(document.querySelector('#fxd-pose-label').textContent) && img().getAttribute('src') === R.OUTFIT_IMG.paleo_ruby.img; R.OUTFIT_FRAMES.paleo_ruby = svP;
+      R.ACTS.fxDbgPoseOutfit({ v: '0' }); R.ACTS.fxDbgPose({ v: 'hit' }); o.base = img().getAttribute('src') === R.CHAR_FRAMES.ruby.hit;
+      o.saveSame = G.p.gacha === undefined;
+      G.p.gacha = { outfit: { ruby: 5 } }; R.ACTS.fxDbgPoseOutfit({ v: 'cur' }); R.ACTS.fxDbgPose({ v: 'hit' }); o.cur = img().getAttribute('src') === R.OUTFIT_FRAMES.t5_ruby.hit; o.saveSame2 = G.p.gacha.outfit.ruby === 5;
+      R.ACTS.fxDbgPoseOutfit({ v: '4' }); o.saveSame3 = G.p.gacha.outfit.ruby === 5;
+      R.ACTS.fxDbgPoseChar({ id: 'chloe' }); o.reset = [...document.querySelectorAll('[data-act="fxDbgPoseOutfit"][data-v="cur"]')].every(x => x.classList.contains('on'));
+      return o; }""")
+    for k, n in [('hasSail', '衣装のボタンに、絵の数（5/5）が出る'), ('base5', '基本衣装は5/5'), ("swim0", "パレオ水着も5/5"), ('idle3', '★3を選ぶと★3の立ち絵になる'), ('hit3', '★3の被弾の絵が出る'), ('winSail', 'セーラー服の勝利の絵が出る'), ('noArt', '絵が無い衣装は、その衣装の立ち絵のまま（基本の絵は出ない）'), ('base', '基本に戻すと基本の被弾の絵'), ('saveSame', '試しても、セーブ（衣装の選択）は変わらない'), ('cur', '「今の衣装」で実際に着ている衣装になる'), ('saveSame2', '今の衣装のセーブが変わらない'), ('saveSame3', '別の衣装を試してもセーブが変わらない'), ('reset', 'キャラを変えると「今の衣装」に戻る')]:
+        check(n, o2[k], o2)
     pg.evaluate("() => window.__rogue.ACTS.fxDbgPose({ v: 'seq' })"); pg.wait_for_timeout(1700)
     check('連続再生のあと通常に戻る', pg.evaluate("() => window.__rogue.G && document.querySelector('#fxd-pose-label') !== null"))
     check('ページエラーなし', not errs, errs)

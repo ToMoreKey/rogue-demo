@@ -41,6 +41,7 @@ JS_ORDER = [
     'assets/enemy_images.js',
     'assets/char_skins.js',
     'assets/char_frames.js',
+    'assets/outfit_frames.js',
     'assets/outfit_images.js',
     'assets/npc_portraits.js',
     'assets/scene_images.js',
@@ -118,6 +119,18 @@ DEV_CSS = ('#dev-badge{position:fixed;top:env(safe-area-inset-top,0px);right:env
            'letter-spacing:.08em;border-radius:0 0 0 8px;pointer-events:none;opacity:.92}')
 
 
+def dev_build_tag():
+    """TEST版のバッジに足す、更新の目印（コミットの短いID と 日本時間の時刻）。git が使えなければ空。"""
+    try:
+        import subprocess
+        out = subprocess.check_output(['git', '-C', ROOT, 'log', '-1', '--format=%h %ct'], stderr=subprocess.DEVNULL, text=True).split()
+        import datetime
+        t = datetime.datetime.fromtimestamp(int(out[1]), datetime.timezone(datetime.timedelta(hours=9)))
+        return ' ・ %s ・ %s' % (out[0], t.strftime('%m/%d %H:%M'))
+    except Exception:
+        return ''
+
+
 def to_dev(html):
     """本番ビルドの文字列から、テスト版ビルドを作る。置換は各1箇所を必須にする。"""
     html = sub_once(html, "const SAVE_KEY = 'rogue_test_save_v1';", "const SAVE_KEY = 'rogue_dev_save_v1';")
@@ -145,7 +158,7 @@ def to_dev(html):
     if n != 1:
         sys.exit('dev ビルド: formUrl の置換が1箇所ではありません（%d）' % n)
     html = sub_once(html, '<title>鐘鳴りのダンジョン</title>', '<title>[TEST] 鐘鳴りのダンジョン</title>')
-    html = sub_once(html, '</style>\n\n<div id="app"', DEV_CSS + '</style>\n\n<div id="dev-badge" aria-hidden="true">TEST版 ' + re.search(r"rogue-dev-(v\d+)", html).group(1) + '</div>\n<div id="app"')
+    html = sub_once(html, '</style>\n\n<div id="app"', DEV_CSS + '</style>\n\n<div id="dev-badge" aria-hidden="true">TEST版 ' + re.search(r"rogue-dev-(v\d+)", html).group(1) + dev_build_tag() + '</div>\n<div id="app"')
     return html
 
 

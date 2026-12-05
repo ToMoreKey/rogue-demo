@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: '${{ inputs.ref || github.ref }}' }
       - uses: actions/setup-node@v4
-        with: { node-version: '20' }
+        with: { node-version: '22' }
       - uses: actions/setup-java@v4
         with: { distribution: 'temurin', java-version: '21' }
       - name: Production build + www
@@ -50,8 +50,9 @@ jobs:
           p = 'native/www/index.html'
           h = open(p, encoding='utf-8').read()
           assert h.count('__UNLOCK_CODE_SECRET__') == 1, 'placeholder not found'
-          open(p, 'w', encoding='utf-8').write(h.replace('__UNLOCK_CODE_SECRET__', os.environ['UNLOCK_CODE_SECRET']))
-          print('unlock secret injected')
+          sec = os.environ['UNLOCK_CODE_SECRET'].strip()   # 登録時に混ざった前後の空白・改行を除く（make_codes.py と同じ扱い）
+          open(p, 'w', encoding='utf-8').write(h.replace('__UNLOCK_CODE_SECRET__', sec))
+          print('unlock secret injected, length =', len(sec))
           PY
           else
             echo 'UNLOCK_CODE_SECRET is empty: redeem codes stay disabled'
@@ -64,9 +65,13 @@ jobs:
           python3 - <<'PY'
           import json, os, urllib.parse
           u = os.environ.get('REMOTE_URL', '').strip()
+          p = 'native/capacitor.config.json'
+          c = json.load(open(p, encoding='utf-8'))
+          # デバッグ用APKはストア版と別アプリ扱い（同じ端末に併存でき、セーブも別）
+          c['appId'] = c['appId'] + '.test'; c['appName'] = '鐘鳴り TEST'
+          json.dump(c, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          print('test app id/name:', c['appId'], c['appName'])
           if u:
-              p = 'native/capacitor.config.json'
-              c = json.load(open(p, encoding='utf-8'))
               c['server'] = {'url': u, 'androidScheme': 'https', 'allowNavigation': [urllib.parse.urlparse(u).netloc]}
               json.dump(c, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
               print('remote url:', u)

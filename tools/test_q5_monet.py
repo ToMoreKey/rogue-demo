@@ -59,17 +59,17 @@ with sync_playwright() as pw:
     # 未購入のまま×4で保存されたセーブは、読み込み時に×2へ引き下げる
     pg.evaluate("() => { G.p.iap.speed4 = false; G.opts.speed = 4; __rogue.save(); }"); pg.goto(BASE + '?monet=mock'); pg.wait_for_timeout(700)
     check('未購入の×4は起動時に×2へ戻る', pg.evaluate("() => G.opts.speed") == 2)
-    # しずく広告: 1日3回まで、+1ずつ
+    # しずく広告: 1日2回まで、+3ずつ
     pg.evaluate("() => { G._titleUp = false; G.view='town'; __rogue.renderAll(); __rogue.ACTS.townEnter({v:'gacha'}); }")
     check('くじ画面に広告ボタンが出る', pg.locator('[data-act="monetReward"][data-kind="drops"]').count() == 1)
     for i in range(4):
         pg.evaluate("() => __rogue.monetReward('drops')"); pg.wait_for_timeout(1400)
     r = pg.evaluate("() => [G.p.gacha.drops, G.p.ads.drops, __rogue.adLeft('drops')]")
-    check('広告のしずくは+1×3回で打ち止め', r == [3, 3, 0], r)
+    check('広告のしずくは+3×2回で打ち止め', r == [6, 2, 0], r)
     # 広告スキップ購入で、見ずに受け取れる（上限は同じ）
     pg.evaluate("() => { G.p.ads.drops = 0; __rogue.ACTS.monetBuy({ id: 'adfree' }); }"); pg.wait_for_timeout(300)
     t0 = pg.evaluate("() => G.p.gacha.drops"); pg.evaluate("() => __rogue.monetReward('drops')"); pg.wait_for_timeout(150)
-    check('広告スキップ購入後は広告を見ずに即受け取れる', pg.evaluate("() => G.p.gacha.drops") == t0 + 1 and pg.locator('#mock-ad').count() == 0)
+    check('広告スキップ購入後は広告を見ずに即受け取れる', pg.evaluate("() => G.p.gacha.drops") == t0 + 3 and pg.locator('#mock-ad').count() == 0)
     # 限定ダンジョン: 使い切った日だけ回数+1（1日1回）
     pg.evaluate("() => { __rogue.ensureDaily(G.p).used = 3; __rogue.ACTS.dgTab && __rogue.ACTS.dgTab({ tab: 'daily' }); G.view='dungeon'; __rogue.renderAll(); }")
     check('回数0のとき広告ボタンが出る', pg.locator('[data-act="monetReward"][data-kind="daily"]').count() == 1)
@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     check('どちらか持っているとセットは出ない（二重払い防止）', pg.evaluate("() => !document.querySelector('#view-town [data-id=bundle]')"))
     # 日付が変われば広告回数も回復
     pg.evaluate("() => { G.p.ads.date = '2000-01-01'; __rogue.ensureIap(G.p); }")
-    check('日付が変わると広告回数が回復', pg.evaluate("() => [__rogue.adLeft('drops'), __rogue.adLeft('daily')]") == [3, 1])
+    check('日付が変わると広告回数が回復', pg.evaluate("() => [__rogue.adLeft('drops'), __rogue.adLeft('daily')]") == [2, 1])
     # 戦闘画面の速度ボタン表示
     pg.evaluate("() => { G.view='dungeon'; __rogue.renderAll(); }")
     check('ページエラーなし', not errs, errs); b.close()

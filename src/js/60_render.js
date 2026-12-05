@@ -439,7 +439,7 @@ function renderDungeonSelect() {
       <div class="dc-body">
       <p class="dc-blurb">階層は無限。10階ごとのボスを倒して祝福を選び、限界に挑むエンドレス回廊。階を進むごとに生命の薬が補給される（塔の中だけ）。</p>
       <p class="dc-info">${twUnlocked
-        ? `最高到達階 <b>${tw.best || 0}F</b>　所持コイン <b>🪙 ${fmt(tw.coins || 0)}枚</b>`
+        ? `最高到達階 <b>${tw.best || 0}F</b>　所持コイン <b>🪙 ${fmt(tw.coins || 0)}枚</b>${(() => { const g = towerNextGoal(tw.best); return `<br><span class="tw-goal">🎯 ${g.label}：<b>${g.floor}F</b>${g.reward ? `（${esc(g.reward)}）` : ''}</span>`; })()}`
         : '解放条件：魔王城以降の最終ボス（虚空の神殿・極級）をクリア'}</p>
       <div class="act" style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn primary" style="flex:1;min-width:120px" data-act="goTower" ${twUnlocked ? '' : 'disabled'}>${twUnlocked ? '挑戦する' : '🔒 未解放'}</button>
@@ -635,6 +635,120 @@ const SKILL_FX_MAP = {
   bloodOath: { cat: 'buff', tone: 'atk' },
   bloodArmor: { cat: 'buff', tone: 'atk' },
   martyrGod: { cat: 'buff', tone: 'atk' },
+  // D1 ダイン追加ルート
+  armorBreakStance: { cat: 'buff', tone: 'atk' },
+  crushArmor: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_crushArmor', color: 'gold' },
+  castleSmasher: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_castleSmasher', color: 'gold' },
+  ironPledge: { cat: 'buff', tone: 'def' },
+  shieldRipple: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_shieldRipple', color: 'gold' },
+  bastionBreaker: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_bastionBreaker', color: 'gold' },
+  counterShield: { cat: 'buff', tone: 'def' },
+  riposteFlurry: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_riposteFlurry', color: 'gold' },
+  retaliationHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_retaliationHammer', color: 'gold' },
+  indestructibleVow: { cat: 'buff', tone: 'def' },
+  fortressRetort: { cat: 'buff', tone: 'def' },
+  eternalGuardian: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_eternalGuardian', color: 'gold' },
+  // D2 ステラ追加ルート
+  swordAuraCycle: { cat: 'buff', tone: 'atk' },
+  stackStance: { cat: 'buff', tone: 'atk' },
+  swordChain: { cat: 'buff', tone: 'atk' },
+  auraAwaken: { cat: 'buff', tone: 'atk' },
+  assaultStance: { cat: 'buff', tone: 'atk' },
+  mightStance: { cat: 'buff', tone: 'atk' },
+  mightRoar: { cat: 'buff', tone: 'atk' },
+  swordGodAura: { cat: 'buff', tone: 'atk' },
+  midnightSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_midnightSlash', color: 'gold' },
+  thousandBlades: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_thousandBlades', color: 'gold' },
+  swordSaint: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_swordSaint', color: 'gold' },
+  auraSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_auraSlash', color: 'gold' },
+  swordAuraBurst: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_swordAuraBurst', color: 'gold' },
+  shuraFlurry: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_shuraFlurry', color: 'gold' },
+  manySwords: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_manySwords', color: 'gold' },
+  warGodPeak: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_warGodPeak', color: 'gold' },
+  swordGodSlash: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_swordGodSlash', color: 'gold' },
+  heavenSwordBurst: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_heavenSwordBurst', color: 'gold' },
+  // D2 クロエ追加ルート
+  sharpenFocus: { cat: 'buff', tone: 'atk' },
+  shadowDodge: { cat: 'buff', tone: 'atk' },
+  poisonCoat: { cat: 'buff', tone: 'atk' },
+  swiftChainStance: { cat: 'buff', tone: 'atk' },
+  voidStance: { cat: 'buff', tone: 'atk' },
+  numbingVenom: { cat: 'buff', tone: 'atk' },
+  chainBlade: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_chainBlade', color: 'dark' },
+  critStorm: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_critStorm', color: 'dark' },
+  afterimageSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_afterimageSlash', color: 'dark' },
+  phantomDance: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_phantomDance', color: 'dark' },
+  venomSlash: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_venomSlash', color: 'dark' },
+  deathVenom: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_deathVenom', color: 'dark' },
+  assassinFlurry: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_assassinFlurry', color: 'dark' },
+  shadowThousand: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_shadowThousand', color: 'dark' },
+  shadowClone: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_shadowClone', color: 'dark' },
+  voidBlade: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_voidBlade', color: 'dark' },
+  paralysisSlash: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_paralysisSlash', color: 'dark' },
+  shadowBind: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_shadowBind', color: 'dark' },
+  // D2 リオ追加ルート
+  aimWeak: { cat: 'buff', tone: 'atk' },
+  hideStance: { cat: 'buff', tone: 'atk' },
+  elementalArrows: { cat: 'buff', tone: 'atk' },
+  hunterEye: { cat: 'buff', tone: 'atk' },
+  huntAmbushStance: { cat: 'buff', tone: 'atk' },
+  triElementStance: { cat: 'buff', tone: 'atk' },
+  vitalArrow: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_vitalArrow', color: 'wind' },
+  piercingTruth: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_piercingTruth', color: 'wind' },
+  preemptArrow: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_preemptArrow', color: 'wind' },
+  sureFirst: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_sureFirst', color: 'wind' },
+  tricolorVolley: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_tricolorVolley', color: 'wind' },
+  rainbowBow: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_rainbowBow', color: 'wind' },
+  executionArrow: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_executionArrow', color: 'wind' },
+  judgmentShot: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_judgmentShot', color: 'wind' },
+  surpriseShot: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_surpriseShot', color: 'wind' },
+  oneShotKill: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_oneShotKill', color: 'wind' },
+  tricolorStorm: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_tricolorStorm', color: 'wind' },
+  rainbowFinale: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_rainbowFinale', color: 'wind' },
+  // D2 ルビィ追加ルート
+  manaBarrier: { cat: 'buff', tone: 'def' },
+  azureBarrier: { cat: 'buff', tone: 'def' },
+  manaFocus: { cat: 'buff', tone: 'atk' },
+  manaAbsorb: { cat: 'buff', tone: 'atk' },
+  abyssBarrier: { cat: 'buff', tone: 'def' },
+  magicDefense: { cat: 'buff', tone: 'def' },
+  absoluteWard: { cat: 'buff', tone: 'def' },
+  mageSurge: { cat: 'buff', tone: 'atk' },
+  manaReflux: { cat: 'buff', tone: 'atk' },
+  manaCannon: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_manaCannon', color: 'dark' },
+  manaRelease: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_manaRelease', color: 'dark' },
+  starSea: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_starSea', color: 'dark' },
+  drainArrow: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_drainArrow', color: 'dark' },
+  manaBackflow: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_manaBackflow', color: 'dark' },
+  mageFullBurst: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_mageFullBurst', color: 'dark' },
+  endMagicCannon: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_endMagicCannon', color: 'dark' },
+  drainBarrage: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_drainBarrage', color: 'dark' },
+  manaTide: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_manaTide', color: 'dark' },
+  // D2 シリア追加ルート
+  reflectBless: { cat: 'buff', tone: 'def' },
+  guardPrayer: { cat: 'buff', tone: 'def' },
+  holyShieldGuard: { cat: 'buff', tone: 'def' },
+  holyReflection: { cat: 'buff', tone: 'def' },
+  mirrorSanctuary: { cat: 'buff', tone: 'def' },
+  divineMirrorRetribution: { cat: 'buff', tone: 'def' },
+  holyShieldPrayer: { cat: 'buff', tone: 'def' },
+  blessChain: { cat: 'buff', tone: 'atk' },
+  heavenShieldRing: { cat: 'buff', tone: 'atk' },
+  mirrorStrike: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_mirrorStrike', color: 'gold' },
+  holyMirrorJudgment: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_holyMirrorJudgment', color: 'gold' },
+  shieldBurst: { cat: 'slash', proc: true, tier: 'T2', rank: 2, durMs: 480, nodes: 5, span: 102, sig: 'slash_t2_shieldBurst', color: 'gold' },
+  judgmentShield: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_judgmentShield', color: 'gold' },
+  sanctuaryHammer: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_sanctuaryHammer', color: 'gold' },
+  shieldBreakLight: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_shieldBreakLight', color: 'gold' },
+  heavenPenaltyShield: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_heavenPenaltyShield', color: 'gold' },
+  holyVerdictHammer: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_holyVerdictHammer', color: 'gold' },
+  godShieldMiracle: { cat: 'heal', tier: 'H3', rank: 3, durMs: 600, nodes: 7, span: 112, sig: 'heal_h3_divine_shield' },
+  siegeStance: { cat: 'buff', tone: 'atk' },
+  siegeHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_siegeHammer', color: 'gold' },
+  skyCollapse: { cat: 'slash', proc: true, tier: 'T4', rank: 4, durMs: 700, nodes: 8, span: 136, sig: 'slash_t4_skyCollapse', color: 'gold' },
+  steelResolve: { cat: 'buff', tone: 'def' },
+  reverseHammer: { cat: 'slash', proc: true, tier: 'T3', rank: 3, durMs: 580, nodes: 6, span: 118, sig: 'slash_t3_reverseHammer', color: 'gold' },
+  absoluteRampart: { cat: 'buff', tone: 'def' },
   counterStance: { cat: 'buff', tone: 'atk' },
   steelSpirit: { cat: 'buff', tone: 'def' },
   unyieldingWill: { cat: 'buff', tone: 'def' },
@@ -649,7 +763,7 @@ const SKILL_FX_MAP = {
 };
 const FX_MAX_NODES = 12;
 const _battleFxCtx = { cleanupTimer: null, rageBurstTimer: null };
-const _fxDbgState = { speed: 1, raged: false, buff: 'none', enemy: 'mob', cleanupTimer: null, rageBurstTimer: null, pchar: null, pose: 'idle', poseTimers: [] };
+const _fxDbgState = { speed: 1, raged: false, buff: 'none', enemy: 'mob', cleanupTimer: null, rageBurstTimer: null, pchar: null, pout: null, pose: 'idle', poseTimers: [] };
 
 function isFxEnabled() {
   return !(G && G.opts && G.opts.fx === false);
@@ -1109,6 +1223,13 @@ function playSkillFx(id, hitCount, target) {
       for (let i = 0; i < 4; i++) {
         addNode('fx-a-rise fx-side-player', leafSvg, `width:18px;height:18px;--sx:${lxs[i]}px;--sy:20px;--ex:${-lxs[i]}px;--ey:-34px;animation-delay:${i * 30}ms`);
       }
+    } else if (sig === 'heal_h3_divine_shield') {
+      // 神盾の奇跡 (H3, 7 nodes, 112px): 二重の光の盾輪と、舞い上がる光
+      addNode('fx-a-ring fx-side-player sig-godShieldMiracle', '', box(112, 'border-radius:50%;border:3px solid #cfe0ff;box-shadow:0 0 16px #8fb0ff'));
+      addNode('fx-a-ring fx-side-player', '', box(80, `border-radius:50%;border:3px solid #fff3b8;animation-delay:${Math.round(dur * 0.15)}ms`));
+      addNode('fx-heal-glow fx-side-player', '', box(60));
+      const xs = [-26, -9, 9, 26];
+      for (let i = 0; i < 4; i++) addNode('fx-heal-mote fx-side-player', '', `--hx:${xs[i]}px;animation-delay:${i * 24}ms`);
     } else if (sig === 'heal_h2_vital_column') {
       // フルヒール (H2, 6 nodes, 98px): 縦の大きな緑の光柱が勇者を包む＋光輪＋粒4
       addNode('fx-a-pillar fx-side-player sig-fullheal', '', 'width:56px;height:112px;background:linear-gradient(180deg,rgba(120,255,180,.15),rgba(88,201,138,.72),rgba(180,255,210,.2));border-radius:28px;box-shadow:0 0 16px #58c98a');
@@ -1295,10 +1416,11 @@ function renderBattle() {
   { const box = $('#spr-player'), k = ((G.p && G.p.skin) || 'ruby') + ':' + ((G.p && G.p.armor && G.p.armor.star) || 1) + ':' + cosKey(G.p);
     if (!box.innerHTML || box.dataset.k !== k) { box.innerHTML = getPlayerSVG() + cosOverlayHtml(); box.dataset.k = k; }
     poseSync(); }
-  const stTxt = run.guard > 0 ? `鉄壁 あと${run.guard}回` : (run.queued ? `予約：${SK[run.queued].name}` : '');
-  $('#b-status').innerHTML = run.tower
+  const stTxt = run.queued ? `予約：${SK[run.queued].name}` : '';
+  { const br = $('#buff-row'); if (br) { const h = buffChipsHtml(run, en); if (br.dataset.k !== h) { br.dataset.k = h; br.innerHTML = h; } } }
+  $('#b-status').innerHTML = (run.tower
     ? `${esc(stTxt)} <button class="btn small" data-act="towerBlessList">✨祝福(${run.tower.blessings.length})</button>`
-    : stTxt;
+    : esc(stTxt));
   document.querySelectorAll('.speed .btn').forEach(b => { const v = Number(b.dataset.v), lk = speedLocked(v); b.classList.toggle('on', v === G.opts.speed); b.classList.toggle('locked', lk); b.textContent = (lk ? '🔒' : '') + '×' + v; });
   const pb = $('#btn-pause'); if (pb) { pb.innerHTML = G.paused ? PLAY_SVG : PAUSE_SVG; pb.classList.toggle('on', !!G.paused); pb.setAttribute('aria-pressed', String(!!G.paused)); pb.setAttribute('aria-label', G.paused ? '再開' : '一時停止'); }
   const as = $('#btn-autoskill'); as.innerHTML = `スキル自動<small>${{ on: 'ON', boss: 'ボスのみ', off: 'OFF' }[G.opts.skillMode] || 'ON'}</small>`; as.classList.toggle('on', G.opts.skillMode !== 'off');
@@ -1307,7 +1429,7 @@ function renderBattle() {
   bm.textContent = `魔力の薬 ×${potCount('mp')}`; bm.disabled = potCount('mp') <= 0;
   const slots = p.equippedSkills || [null, null, null];
   const ctMap = run.skillCt || {};
-  const key = slots.map(id => id + (id ? (ctMap[id] || 0) : 0) + (id && SK[id] && p.mp >= skillMpCost(p, SK[id]) ? 1 : 0)).join(',') + '|' + (p.passiveSkills && p.passiveSkills.mage10 ? 1 : 0);
+  const key = slots.map(id => id + (id ? (ctMap[id] || 0) : 0) + (id && SK[id] && p.mp >= skillMpCost(p, SK[id]) ? 1 : 0) + (id && genBlocked(run, id) ? 'b' : '')).join(',') + '|' + (p.passiveSkills && p.passiveSkills.mage10 ? 1 : 0);
   if (key !== run.skKey) {
     run.skKey = key;
     const hasAny = slots.some(id => !!id);
@@ -1317,9 +1439,9 @@ function renderBattle() {
       $('#skill-row').innerHTML = slots.map((id, i) => {
         if (!id || !SK[id]) return `<span class="skill" style="opacity:.35;cursor:default">─ S${i+1}<small>空き</small></span>`;
         const s = SK[id]; const ct = ctMap[id] || 0; const mpCost = skillMpCost(p, s);
-        const usable = ct === 0 && p.mp >= mpCost;
+        const blocked = genBlocked(run, id), usable = ct === 0 && p.mp >= mpCost && !blocked;
         return `<span class="skill ${usable ? '' : 'disabled'}" style="opacity:${usable ? 1 : 0.5};cursor:default">
-          ${s.name}<small>${ct > 0 ? `CT:${ct}` : `MP:${mpCost}`}</small>
+          ${s.name}<small>${ct > 0 ? `CT:${ct}` : blocked ? '効果中' : `MP:${mpCost}`}</small>
         </span>`;
       }).join('');
     }
@@ -1567,178 +1689,422 @@ function itemCard(it, o = {}) {
     ${o.actions ? `<div class="it-act"><button class="btn small" data-act="equip" data-id="${it.id}">装備する</button><button class="btn small ${it.locked ? 'on' : ''}" data-act="lock" data-id="${it.id}" aria-pressed="${it.locked}">${it.locked ? 'ロック中' : 'ロック'}</button></div>` : ''}
   </div>`;
 }
-// ルート比較（表示のみ。SPや習得状態は変えない）
-function routeCompareHtml(baseId) {
-  const p = G.p, trees = getCharTrees(p.skin), base = trees.find(t => t.id === baseId);
-  const routes = trees.filter(t => t.base === baseId && t.route);
+// 分岐スキルの選択（左右で道を見比べて決定。決定は「先頭スキルの習得」まで行う）
+function branchPickHtml() {
+  const bp = G._brPick; if (!bp) return '';
+  const p = G.p, trees = getCharTrees(p.skin), base = trees.find(t => t.id === bp.base);
+  const routes = trees.filter(t => t.base === bp.base && t.route);
   if (!base || !routes.length) return '';
-  const pts = p.skillPts, picked = routes.find(r => (pts[r.id] || 0) > 0);
+  const n = routes.length, i = ((bp.i % n) + n) % n, rt = routes[i];
+  const picked = routes.find(r => (p.skillPts[r.id] || 0) > 0);
   const kinds = { atk: '攻撃', buff: '強化', heal: '回復' };
-  const cards = routes.map(r => {
-    const mine = picked && picked.id === r.id;
-    const cnt = {}; r.milestones.forEach(m => { const k = SK[m.id] ? SK[m.id].type : 'pas'; cnt[k] = (cnt[k] || 0) + 1; });
-    const sum = Object.keys(cnt).map(k => `${kinds[k] || 'パッシブ'}${cnt[k]}`).join('・');
-    const ms = r.milestones.map(m => `<li><b>SP${m.sp}</b> ${esc(m.name)}${SK[m.id] ? ` <button class="btn small" style="font-size:10px;padding:1px 6px" data-act="skillPreview" data-id="${m.id}" data-from="route" data-tree="${baseId}">▶見る</button>` : ''}<br><span class="sub">${esc(m.desc)}${SK[m.id] ? `（MP${skillMpCost(p, SK[m.id])} CT${SK[m.id].ct}）` : ''}</span></li>`).join('');
-    return `<div class="rc-card${mine ? ' on' : ''}" style="--tc:${r.color}">
-      <div class="rc-head"><span class="st-icon">${r.icon}</span><b>${esc(r.name.split('：')[1] || r.name)}</b>${mine ? '<span class="badge rec">選択中</span>' : ''}</div>
-      <p class="sub" style="margin:2px 0 6px">${esc(r.desc)}</p>
-      <ul class="rc-ms">${ms}</ul>
-      <div class="rc-foot">習得できるもの：<b>${esc(sum)}</b>（SP${r.maxSp}で完走）</div>
-    </div>`;
-  }).join('');
-  const pickedNote = picked ? `現在は「${esc(picked.name.split('：')[1] || picked.name)}」を選択中です。` : `${base.maxSp}SPまで進めたあと、どれか1つに振ると確定します。`;
-  return `<h2 class="win" id="m-title">🧭 ルート比較：${esc(base.name)}</h2>
-    <p class="sub" style="margin:0">${esc(pickedNote)}別のルートに変えるには、ルートのリセット（${fmt(skillResetCost(p))}G）でSPを戻して選び直します。ここでは何も消費しません。</p>
-    <div class="rc-grid">${cards}</div>
-    <div class="act" style="grid-template-columns:1fr"><button class="btn primary" data-act="closeRouteCompare">閉じる</button></div>`;
+  const short = r => r.name.replace(/^[^：]+：/, '').replace(/ルート$/, '');
+  const ms = rt.milestones.map(m => { const sk = SK[m.id]; return `<div class="br-sk"><div><b>${esc(m.name)}</b><span class="br-tag">${sk ? (kinds[sk.type] || '') : 'パッシブ'}</span><span class="br-meta">SP${m.sp}${sk ? ` ・ MP${skillMpCost(p, sk)} ・ CT${sk.ct}` : ''}</span>${sk ? `<button class="btn small br-pv" data-act="skillPreview" data-id="${m.id}">▶見る</button>` : ''}</div><p>${esc(m.desc)}</p></div>`; }).join('');
+  const dots = routes.map((r, k) => `<button class="br-dot${k === i ? ' on' : ''}${picked && picked.id === r.id ? ' mine' : ''}" style="--c:${r.color}" data-act="brSel" data-i="${k}" aria-label="${esc(short(r))}の道">${r.icon}</button>`).join('');
+  const first = rt.milestones[0];
+  let note, btn;
+  if (picked) {
+    note = `選択中：${esc(short(picked))}の道（見るだけ）。道を変えるにはリセット（ゴールド消費）が必要です。`;
+    btn = picked.id === rt.id ? '<button class="btn primary" disabled>選択中の道</button>' : '<button class="btn primary" disabled>この道は選べません</button>';
+  } else {
+    const open = rt.unlockWhen(p), need = Math.max(0, first.sp - (p.skillPts[rt.id] || 0));
+    note = `決定すると「${esc(first.name)}」（SP${first.sp}）を習得します。道を変えるにはリセット（ゴールド消費）が必要です。`;
+    if (!open) { note = esc(typeof rt.lockNote === 'function' ? rt.lockNote(p) : '分岐の手前まで進めると選べます') + '。見るだけです。'; btn = '<button class="btn primary" disabled>まだ選べません</button>'; }
+    else if (p.sp < need) btn = `<button class="btn primary" disabled>SPがあと${need - p.sp}必要</button>`;
+    else btn = '<button class="btn primary" data-act="brGo" data-tree="' + rt.id + '">この道を進む</button>';
+  }
+  return `<h2 class="win" id="m-title">あなたの選ぶ道を選択してください</h2>
+    <div class="br-car" id="br-car" style="--c:${rt.color}">
+      <div class="br-slide"><div class="br-hd"><span class="br-ic">${rt.icon}</span><span class="br-nm">${esc(short(rt))}の道</span><span class="br-cnt">${i + 1} / ${n}</span></div>
+        <div class="br-desc">${esc(rt.desc)}</div>${ms}</div>
+      <button class="br-arr l" data-act="brMove" data-d="-1" aria-label="前の道">◀</button><button class="br-arr r" data-act="brMove" data-d="1" aria-label="次の道">▶</button>
+    </div>
+    <div class="br-dots">${dots}</div>
+    <p class="sub br-note">${note}</p>
+    <div class="act"><button class="btn" data-act="closeTowerModal">やめる</button>${btn}</div>`;
 }
-function openRouteCompare(baseId) {
-  const h = routeCompareHtml(baseId); if (!h) return;
+function renderBranchPick() {
+  const h = branchPickHtml(); if (!h) return;
   $('#m-sheet').innerHTML = h; $('#modal').hidden = false; G.modalOpen = true;
+  const car = $('#br-car'); if (!car) return;
+  let sx = null;
+  car.addEventListener('pointerdown', e => { sx = e.clientX; });
+  car.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 40) ACTS.brMove({ d: dx < 0 ? 1 : -1 }); });
+  car.addEventListener('pointercancel', () => { sx = null; });
+}
+function openBranchPick(baseId) {
+  const p = G.p, routes = getCharTrees(p.skin).filter(t => t.base === baseId && t.route);
+  if (!routes.length) return;
+  const k = routes.findIndex(r => (p.skillPts[r.id] || 0) > 0);
+  G._brPick = { base: baseId, i: k >= 0 ? k : 0 };
+  renderBranchPick();
+}
+
+function ngNodeIcon(ms) {
+  if (!ms || !ms.id || !SK[ms.id]) return '💡';
+  const sk = SK[ms.id], nm = sk.name || '', id = ms.id;
+  if (sk.type === 'heal') return '💚';
+  if (sk.type === 'buff') return /盾|壁|要塞|守り|結界|不滅|不動/.test(nm) ? '🛡️' : '✨';
+  if (/炎|火|ブレイズ|メテオ|バーン|爆/.test(nm)) return '🔥';
+  if (/雷|サンダー|電/.test(nm)) return '⚡';
+  if (/氷|ブリザード|零度|凍/.test(nm)) return '❄️';
+  if (/矢|射|弓|スナイプ|rain|Arrow|Shot|Volley/i.test(nm + id)) return '🏹';
+  if (/星|ノヴァ|流星|宇宙|終焉/.test(nm)) return '🌠';
+  if (/槌|砕|スマッシュ|クラッシュ/.test(nm)) return '🔨';
+  if (/闇|影|暗殺|奇襲/.test(nm)) return '🗡️';
+  return '⚔️';
 }
 
 function renderSkillTrees(p) {
   const pts = p.skillPts || {};
   const passives = p.passiveSkills || {};
-
-  const treeCard = (tree) => {
-    const cur = pts[tree.id] || 0;
-    const isUnlocked = tree.unlockWhen(p);
-    let cap = tree.maxSp;
-    if (tree.stage2When && !tree.stage2When(p)) cap = Math.min(cap, 10);
-    else if (tree.stage3When && !tree.stage3When(p)) cap = Math.min(cap, 20);
-    const isFull = cur >= cap;
-    const resetKey = 'resetTree_' + tree.id;
-    const resetArming = !!G[resetKey];
-
-    if (!isUnlocked) {
-      return `<div class="skill-tree locked-tree">
-        <div class="st-header">
-          <span class="st-icon">${tree.icon}</span>
-          <div class="st-info">
-            <span class="st-name">${tree.name}</span>
-            <span class="st-lock-note">🔒 ${esc(typeof tree.lockNote === 'function' ? tree.lockNote(p) : tree.desc)}</span>${tree.route ? `<span class="sub">${esc(tree.desc)}</span>` : ''}
-          </div>
-        </div>
-      </div>`;
-    }
-
-    // プログレスバー
-    const pct = Math.min(100, Math.round(cur / tree.maxSp * 100));
-    const spLeft = p.sp;
-
-    // マイルストーン表示（横ロードマップ＋選んだスキルの詳細）
-    const msN = tree.milestones.length;
-    const msState = ms => (cur >= ms.sp ? 'done' : 'lock');
-    const nextIdx = tree.milestones.findIndex(m => cur < m.sp);
-    const defIdx = nextIdx >= 0 ? nextIdx : msN - 1;
-    const selIdx = (G._stSel && Number.isInteger(G._stSel[tree.id]) && G._stSel[tree.id] >= 0 && G._stSel[tree.id] < msN) ? G._stSel[tree.id] : defIdx;
-    const typeOf = ms => ms.id && SK[ms.id] ? SK[ms.id].type : 'pas';
-    const TY = { atk: ['攻撃', '⚔️', 't-atk'], buff: ['強化', '🛡️', 't-buf'], heal: ['回復', '💚', 't-heal'], pas: ['パッシブ', '💡', 't-pas'] };
-    const reachedLast = tree.milestones.reduce((a, m, i) => (cur >= m.sp ? i : a), -1);
-    const nodes = tree.milestones.map((ms, i) => {
-      const ty = TY[typeOf(ms)] || TY.pas;
-      const cls = ['st-nd', msState(ms) === 'done' ? 'done' : '', i === nextIdx ? 'next' : '', i === selIdx ? 'sel' : ''].filter(Boolean).join(' ');
-      return `<div class="st-col"><button class="${cls}" data-act="stSel" data-tree="${tree.id}" data-i="${i}" aria-pressed="${i === selIdx}" aria-label="SP${ms.sp} ${esc(ms.name)}"><span>${msState(ms) === 'done' ? '✓' : ty[1]}</span></button><small class="st-sp${i === nextIdx ? ' nx' : ''}">SP${ms.sp}</small></div>`;
-    }).join('');
-    const road = `<div class="st-road" style="--n:${msN}"><i class="st-fill" style="width:${reachedLast < 0 ? 0 : Math.round(reachedLast * 1000 / msN) / 10}%"></i>${nodes}</div>`;
-    const dm = tree.milestones[selIdx], dty = TY[typeOf(dm)] || TY.pas, dSk = dm.id && SK[dm.id];
-    const dLearned = dm.id ? !!p.skills[dm.id] : (dm.passive ? !!passives[dm.passive] : false);
-    const dStat = cur >= dm.sp ? (dLearned ? '<span class="st-ok">✓ 習得済み</span>' : '<span class="st-ok">習得可能</span>')
-      : (dm.sp > cap ? '<span class="st-lk">🔒 上限の解放が必要</span>' : `<span class="st-goal">${selIdx === nextIdx ? '次の目標・' : ''}あと${dm.sp - cur}SP</span>`);
-    const msHtml = `${road}<div class="st-detail" style="--sel:${nextIdx === selIdx ? 'var(--accent)' : 'var(--tc)'}">
-      <div class="st-dn"><b>${esc(dm.name)}</b><span class="tag ${dty[2]}">${dty[0]}</span></div>
-      <div class="st-dd">${dm.desc}${dSk ? ` <small>MP${skillMpCost(p, dSk)} CT${dSk.ct}T</small>` : ''}</div>
-      <div class="st-dr">${dStat}${dSk ? `<button class="btn small st-pv" data-act="skillPreview" data-id="${dm.id}" aria-label="${esc(dm.name)}の効果を見る">▶ 効果を見る</button>` : ''}</div>
-    </div>`;
-
-    // SP割り振りボタン
-    const canAdd1 = !isFull && spLeft >= 1;
-    const canAdd5 = !isFull && spLeft >= 5 && cur + 5 <= cap;
-    const canAddAll = !isFull && spLeft >= 1;
-    const remaining = Math.min(spLeft, cap - cur);
-
-    const nextMs = tree.milestones.find(m => cur < m.sp);
-    let nextHtml = '';
-    if (nextMs && nextMs.sp <= cap) {
-      const base = playerPower(p), keep = pts[tree.id];
-      let dp = 0;
-      const o = { sk: p.skills, ps: p.passiveSkills, eq: p.equippedSkills.slice() };
-      try { pts[tree.id] = nextMs.sp; syncActiveCharState(p); dp = playerPower(p) - base; }
-      finally { pts[tree.id] = keep; p.skills = o.sk; p.passiveSkills = o.ps; for (let i = 0; i < 3; i++) p.equippedSkills[i] = o.eq[i]; }
-      nextHtml = `<div class="st-next">次の習得：<b>SP${nextMs.sp}</b>「${esc(nextMs.name)}」（あと${nextMs.sp - cur}SP）${dp > 0 ? `<span class="pw-up-chip">戦闘力 ▲+${fmt(dp)}</span>` : ''}</div>`;
-    } else if (nextMs) {
-      nextHtml = `<div class="st-next">次の習得：「${esc(nextMs.name)}」は上限の解放が必要です</div>`;
-    } else nextHtml = '<div class="st-next done">✔ このツリーは全て習得済み</div>';
-
-    return `<div class="skill-tree" style="--tc:${tree.color}">
-      <div class="st-header">
-        <span class="st-icon">${tree.icon}</span>
-        <div class="st-info">
-          <span class="st-name">${tree.name}</span>
-          <span class="st-desc">${tree.desc}${tree.stage2When && !tree.stage2When(p) ? `<br><span class="sub">🔒 ${tree.stage2Desc}</span>` : (tree.stage3When && !tree.stage3When(p) ? `<br><span class="sub">🔒 ${tree.stage3Desc}</span>` : '')}</span>
-        </div>
-        <div class="st-pts">${cur}<span>/${tree.maxSp}</span></div>
-      </div>
-      ${nextHtml}
-      ${msHtml}
-      <div class="st-actions">
-        ${getCharTrees(p.skin).some(t => t.base === tree.id && t.route) ? `<button class="btn small" data-act="routeCompare" data-tree="${tree.id}">🧭 ルートを比較</button>` : ''}
-        ${(G.tutorial && !G.tutorial.done && G.tutorial.step === 41 && tree.id === getCharTutorialTarget(p.skin).treeId) ? `<button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="${getCharTutorialTarget(p.skin).spReq}" data-tut="1">まとめて振る (+${getCharTutorialTarget(p.skin).spReq})</button>` : ''}
-        <button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="1" ${canAdd1 ? '' : 'disabled'}>+1 SP</button>
-        <button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="5" ${canAdd5 ? '' : 'disabled'}>+5 SP</button>
-        <button class="btn small" data-act="spAlloc" data-tree="${tree.id}" data-amount="${remaining}" ${canAddAll && remaining > 1 ? '' : 'disabled'}>全て割り振る (+${remaining})</button>
-        ${cur > 0 ? `<button class="btn small danger" data-act="spAllocReset" data-tree="${tree.id}">${resetArming ? `⚠️ もう一度押すとリセット (${fmt(skillResetCost(p))}G)` : `リセット (${fmt(skillResetCost(p))}G)`}</button>` : ''}
-      </div>
-    </div>`;
-  };
-
   const charTrees = getCharTrees(p && p.skin);
   const cMeta = CHAR_CLASS_META[(p && p.skin) || 'ruby'] || CHAR_CLASS_META.stella;
-  const baseTrees = [charTrees[0]];
-  const evoTrees = charTrees.slice(1);
-  const unlockedEvo = evoTrees.filter(t => t.unlockWhen(p));
-  const lockedEvo = evoTrees.filter(t => !t.unlockWhen(p));
+  const skinObj = CHAR_SKINS.find(s => s.id === ((p && p.skin) || 'ruby')) || CHAR_SKINS[0];
+  const skinImg = skinObj ? skinFrames(skinObj).img : '';
 
-  const cc = p.chars[p.skin], nb = buildCount(p), maxB = BUILD_MAX;
-  const inRun = !!G.run;
+  const baseList = charTrees.filter(t => !t.route);
+  const groups = baseList.map(b => ({
+    base: b,
+    routes: charTrees.filter(t => t.base === b.id && t.route)
+  }));
+
+  const tab = (G._ngTab && (G._ngTab === 'all' || baseList.some(b => b.id === G._ngTab))) ? G._ngTab : 'all';
+  const showNames = typeof G._ngNames === 'boolean' ? G._ngNames : (tab !== 'all');
+  const treeCap = (tr) => {
+    let cap = tr.maxSp;
+    if (tr.stage2When && !tr.stage2When(p)) cap = Math.min(cap, 10);
+    else if (tr.stage3When && !tr.stage3When(p)) cap = Math.min(cap, 20);
+    return cap;
+  };
+  const isRouteExcl = (tr) => !!(tr.route && charTrees.some(o => o.base === tr.base && o.route && o.id !== tr.id && (pts[o.id] || 0) > 0));
+
+  // Build graph nodes & edges dynamically from charTrees
+  const W = 352;
+  const nodes = [];
+  const edges = [];
+  const labels = [];
+  const laneFooters = [];
+  const forks = [];
+  const activeGroups = tab === 'all' ? groups : groups.filter(g => g.base.id === tab);
+  const colXs = tab === 'all' ? [62, 194, 308] : [176];
+  const rootPos = { x: W / 2, y: 30 };
+  let maxY = 120;
+
+  activeGroups.forEach((g, gi) => {
+    const cx = colXs[gi] ?? 176;
+    const b = g.base;
+    const bCur = pts[b.id] || 0;
+    const bOpen = b.unlockWhen(p);
+    const bCap = treeCap(b);
+    const y0 = 78;
+    const dy = tab === 'all' ? 36 : 48;
+    let prevId = 'root';
+    let bNextFound = false;
+
+    b.milestones.forEach((ms, mi) => {
+      const nid = `${b.id}:${mi}`;
+      const y = y0 + mi * dy;
+      const done = bCur >= ms.sp;
+      let state = 'lock';
+      if (done) state = 'done';
+      else if (bOpen && ms.sp <= bCap && !bNextFound) { state = 'next'; bNextFound = true; }
+      nodes.push({ nid, tree: b, ms, mi, x: cx, y, state, icon: ngNodeIcon(ms), big: ms.sp >= 15 || !ms.id });
+      edges.push({ from: prevId, to: nid, state });
+      prevId = nid;
+      if (y > maxY) maxY = y;
+    });
+
+    const splitY = y0 + Math.max(0, b.milestones.length - 1) * dy;
+    const splitId = b.milestones.length ? `${b.id}:${b.milestones.length - 1}` : 'root';
+
+    if (g.routes.length) {
+      // 分岐は「分岐点」1つにまとめる。道は専用モーダル（分岐スキルの選択）で選び、選んだ道だけを下に並べる
+      const rt0 = g.routes[0], at = rt0.at || (b.milestones.length ? b.milestones[b.milestones.length - 1].sp : 0);
+      const activeRt = g.routes.find(rt => (pts[rt.id] || 0) > 0) || null;
+      const ready = bCur >= at && bOpen;
+      const forkY = splitY + (tab === 'all' ? 34 : 46);
+      const forkId = `${b.id}:fork`;
+      forks.push({ id: forkId, base: b, x: cx, y: forkY, rt: activeRt, ready, count: g.routes.length });
+      edges.push({ from: splitId, to: forkId, state: activeRt ? 'done' : (ready ? 'next' : 'lock') });
+      if (forkY > maxY) maxY = forkY;
+      if (activeRt) {
+        const rDy = tab === 'all' ? 38 : 48, rY0 = forkY + (tab === 'all' ? 44 : 56);
+        const rCur = pts[activeRt.id] || 0, rOpen = activeRt.unlockWhen(p), rCap = treeCap(activeRt);
+        let rPrev = forkId, rNextFound = false;
+        activeRt.milestones.forEach((ms, mi) => {
+          const nid = `${activeRt.id}:${mi}`;
+          const y = rY0 + mi * rDy;
+          const done = rCur >= ms.sp;
+          let state = 'lock';
+          if (done) state = 'done';
+          else if (rOpen && ms.sp <= rCap && !rNextFound) { state = 'next'; rNextFound = true; }
+          nodes.push({ nid, tree: activeRt, ms, mi, x: cx, y, state, icon: ngNodeIcon(ms), big: mi === activeRt.milestones.length - 1 });
+          edges.push({ from: rPrev, to: nid, state });
+          rPrev = nid;
+          if (y > maxY) maxY = y;
+        });
+      }
+    }
+
+    const totalCur = g.routes.length ? treeTotal(p, p.skin, b.id) : bCur;
+    const activeRt = g.routes.find(rt => (pts[rt.id] || 0) > 0);
+    const subTxt = !bOpen ? '条件未達' : (activeRt ? `${activeRt.name.replace(/^[^：]+：/, '')} ${totalCur}/30` : `${totalCur}/30 SP`);
+    laneFooters.push({ x: cx, icon: b.icon, name: b.name, sub: subTxt, open: bOpen });
+  });
+
+  const canvasH = maxY + (tab === 'all' ? 54 : 36);
+  const posOf = id => id === 'root' ? rootPos : (nodes.find(n => n.nid === id) || forks.find(f => f.id === id) || rootPos);
+
+  // Determine selected node
+  const tutOn = !!(G.tutorial && !G.tutorial.done && G.tutorial.step === 41);
+  const tutTgt = tutOn ? getCharTutorialTarget(p.skin) : null;
+  let selNode = null;
+  if (G._ngSel) selNode = nodes.find(n => n.tree.id === G._ngSel.tree && n.mi === G._ngSel.i) || null;
+  if (!selNode && tutTgt) selNode = nodes.find(n => n.tree.id === tutTgt.treeId && n.ms.id === tutTgt.skillId) || null;
+  if (!selNode) selNode = nodes.find(n => n.state === 'next') || nodes[0];
+
+  const edgeColor = st => st === 'done' ? '#d9f036' : (st === 'next' ? '#78b7ff' : (st === 'excl' ? '#543d44' : '#465066'));
+  const svgPaths = edges.map(e => {
+    const p1 = posOf(e.from), p2 = posOf(e.to);
+    const dash = e.state === 'next' ? ' stroke-dasharray="4 3"' : '';
+    const w = e.state === 'done' ? 2.6 : (e.state === 'next' ? 2.1 : 1.5);
+    return `<path d="M${p1.x},${p1.y} L${p2.x},${p2.y}" stroke="${edgeColor(e.state)}" stroke-width="${w}" fill="none"${dash}/>`;
+  }).join('');
+
+  const nodeHtml = nodes.map(n => {
+    const isSel = selNode && selNode.nid === n.nid;
+    const sz = tab === 'all' ? (n.big ? 'xs' : 'xxs') : (n.big ? 'lg' : 'sm');
+    const cls = ['ng-nd', sz, n.state, isSel ? 'sel' : ''].filter(Boolean).join(' ');
+    const lx = (n.x / W * 100).toFixed(2);
+    const lbl = showNames ? `<span class="ng-nl">${esc(n.ms.name)}<small>(${n.ms.sp})</small></span>` : '';
+    return `<button class="${cls}" style="left:${lx}%;top:${n.y}px" data-act="stSel" data-tree="${n.tree.id}" data-i="${n.mi}" aria-label="${esc(n.tree.name)} SP${n.ms.sp} ${esc(n.ms.name)}"><span>${n.icon}</span>${lbl}</button>`;
+  }).join('');
+
+  const forkHtml = forks.map(f => {
+    const rt = f.rt, short = rt ? rt.name.replace(/^[^：]+：/, '').replace(/ルート$/, '') : '';
+    const txt = tab === 'all' ? (rt ? `${rt.icon} ${esc(short)}` : '🧭 道を選ぶ') : (rt ? `${rt.icon} 選択中：${esc(short)}の道 ›` : '🧭 分岐スキルの選択');
+    const cls = ['ng-fork', rt ? 'chosen' : (f.ready ? 'ready' : 'wait'), tab === 'all' ? 'sm' : 'lg'].join(' ');
+    const st = rt ? ` style="left:${(f.x / W * 100).toFixed(2)}%;top:${f.y}px;--fc:${rt.color}"` : ` style="left:${(f.x / W * 100).toFixed(2)}%;top:${f.y}px"`;
+    return `<button class="${cls}"${st} data-act="ngBranch" data-tree="${f.base.id}" aria-label="${esc(f.base.name)}の分岐スキルの選択">${txt}</button>`;
+  }).join('');
+  const lblHtml = labels.map(l => `<span class="ng-rtag ${l.state}" style="left:${(l.x / W * 100).toFixed(2)}%;top:${l.y}px">${esc(l.text)}</span>`).join('');
+  const footerHtml = tab === 'all' ? laneFooters.map((lf, idx) => `<div class="ng-lf" style="left:${(colXs[idx] / W * 100).toFixed(2)}%"><b>${lf.icon} ${esc(lf.name)}</b><small>${esc(lf.sub)}</small></div>`).join('') : '';
+
+  // Top mode tabs
+  const modeTabs = `<div class="ng-tabs" role="tablist">
+    <button class="ng-tab${tab === 'all' ? ' on' : ''}" data-act="ngTab" data-tab="all">🌐 全体</button>
+    ${groups.map(g => {
+      const b = g.base, cur = g.routes.length ? treeTotal(p, p.skin, b.id) : (pts[b.id] || 0);
+      const open = b.unlockWhen(p);
+      return `<button class="ng-tab${tab === b.id ? ' on' : ''}" data-act="ngTab" data-tab="${b.id}">${b.icon} ${esc(b.name.replace(/枠$/, ''))} ${open ? cur : '🔒'}</button>`;
+    }).join('')}
+  </div>`;
+
+  // Detail card for selected node
+  let detailHtml = '';
+  if (selNode) {
+    const tr = selNode.tree, dm = selNode.ms, cur = pts[tr.id] || 0, cap = treeCap(tr);
+    const open = tr.unlockWhen(p), excl = isRouteExcl(tr);
+    const dSk = dm.id && SK[dm.id];
+    const TY = { atk: ['攻撃', 't-atk'], buff: ['強化', 't-buf'], heal: ['回復', 't-heal'], pas: ['パッシブ', 't-pas'] };
+    const dty = TY[dSk ? dSk.type : 'pas'] || TY.pas;
+    const dLearned = dm.id ? !!p.skills[dm.id] : (dm.passive ? !!passives[dm.passive] : false);
+    const need = Math.max(0, dm.sp - cur);
+
+    // Combat power delta preview (without mutating saved state)
+    let dpHtml = '';
+    if (open && !excl && cur < dm.sp && dm.sp <= cap) {
+      const basePw = playerPower(p), keep = pts[tr.id];
+      const o = { sk: p.skills, ps: p.passiveSkills, eq: p.equippedSkills.slice() };
+      try { pts[tr.id] = dm.sp; syncActiveCharState(p); const dp = playerPower(p) - basePw; if (dp > 0) dpHtml = `<span class="pw-up-chip">戦闘力 ▲+${fmt(dp)}</span>`; }
+      finally { pts[tr.id] = keep; p.skills = o.sk; p.passiveSkills = o.ps; for (let i = 0; i < 3; i++) p.equippedSkills[i] = o.eq[i]; }
+    }
+
+    let statusHtml = '';
+    if (dLearned || cur >= dm.sp) {
+      statusHtml = '<span class="st-ok">✓ 習得済み</span>';
+    } else if (!open) {
+      const lkMsg = typeof tr.lockNote === 'function' ? tr.lockNote(p) : tr.desc;
+      statusHtml = `<span class="st-lock-note">🔒 ${esc(lkMsg)}</span>`;
+    } else if (dm.sp > cap) {
+      const stgMsg = (cap === 10 && tr.stage2Desc) || (cap === 20 && tr.stage3Desc) || '上限の解放が必要';
+      statusHtml = `<span class="st-lock-note">🔒 ${esc(stgMsg)}</span>`;
+    } else {
+      statusHtml = `<span class="st-goal">あと ${need} SP（${cur}/${dm.sp}）</span>`;
+    }
+
+    const can1 = open && !excl && cur < cap && p.sp >= 1;
+    const canNeed = open && !excl && need > 0 && dm.sp <= cap && p.sp >= need;
+    const isTutBtn = tutOn && tutTgt && tr.id === tutTgt.treeId;
+    const eqIdx = dm.id ? (p.equippedSkills || []).indexOf(dm.id) : -1;
+    const eqBtns = (dLearned && dSk) ? `<div class="ng-eq">セット: ${[0, 1, 2].map(s => `<button class="btn small${eqIdx === s ? ' on' : ''}" data-act="equipSkill" data-id="${dm.id}" data-slot="${s}">S${s + 1}</button>`).join('')}</div>` : '';
+
+    detailHtml = `<div class="st-detail ng-detail">
+      <div class="ng-dh">
+        <div class="ng-dt"><span class="ng-di">${selNode.icon}</span><b>${esc(dm.name)}</b><span class="tag ${dty[1]}">${dty[0]}</span></div>
+        <span class="st-name ng-trname">${esc(tr.name)}</span>
+      </div>
+      <div class="st-next">${dLearned ? '✓ 習得済み' : `次の習得：<b>SP${dm.sp}</b>「${esc(dm.name)}」`} ${dpHtml}</div>
+      <div class="st-dd">${esc(dm.desc)}${dSk ? ` <small>MP${skillMpCost(p, dSk)} / CT${dSk.ct}T</small>` : ''}</div>
+      <div class="ng-ds">${statusHtml}${dSk ? `<button class="btn small st-pv" data-act="skillPreview" data-id="${dm.id}" aria-label="${esc(dm.name)}の効果を見る">▶ 効果を見る</button>` : ''}</div>
+      <div class="ng-da">
+        <button class="btn small" data-act="spAlloc" data-tree="${tr.id}" data-amount="1" ${can1 ? '' : 'disabled'}>+1 SP</button>
+        ${need > 1 ? `<button class="btn small primary" data-act="spAlloc" data-tree="${tr.id}" data-amount="${need}" ${canNeed ? '' : 'disabled'}${isTutBtn ? ' data-tut="1"' : ''}>習得まで振る (+${need})</button>` : (isTutBtn ? `<button class="btn small primary" data-act="spAlloc" data-tree="${tr.id}" data-amount="${tutTgt.spReq}" data-tut="1">まとめて振る (+${tutTgt.spReq})</button>` : '')}
+        ${groups.some(g => g.base.id === (tr.base || tr.id) && g.routes.length) ? (() => { const bid = tr.base || tr.id, g0 = groups.find(g => g.base.id === bid), done0 = g0.routes.some(rt => (pts[rt.id] || 0) > 0); return `<button class="btn small${!done0 && (pts[bid] || 0) >= (g0.routes[0].at || 0) ? ' primary' : ''}" data-act="ngBranch" data-tree="${bid}">🧭 ${done0 ? '分岐を見る' : '分岐スキルの選択'}</button>`; })() : ''}
+      </div>
+      ${eqBtns}
+    </div>`;
+  }
+
+  // Build switcher & reset drawer
+  const cc = p.chars[p.skin], nb = buildCount(p), maxB = BUILD_MAX, inRun = !!G.run;
   const buildTabs = Array.from({ length: maxB }, (_, i) => {
     if (i >= nb) return `<button class="bd-tab locked" disabled>🔒<small>未購入</small></button>`;
     const on = i === cc.activeBuild;
     return `<button class="bd-tab${on ? ' on' : ''}" aria-pressed="${on}" data-act="switchBuild" data-i="${i}" ${on || inRun ? 'disabled' : ''}>${esc(cc.builds[i].name)}<small>SP ${spentSp(cc.builds[i].skillPts)}使用</small></button>`;
   }).join('');
-  const ai = allResetInfo(p), arm = !!G.resetAllArm;
   const buildPanel = `<div class="bd-wrap">
     <div class="bd-tabs" role="group" aria-label="ビルド">${buildTabs}</div>
     <div class="bd-edit"><input id="build-name" maxlength="8" value="${esc(cc.builds[cc.activeBuild].name)}" aria-label="ビルド名"><button class="btn small" data-act="renameBuild">名前変更</button></div>
-    <p class="sub" style="margin:4px 0 0">${nb < maxB ? 'ビルド枠はショップの「ビルドの書」で増やせます。' : ''}ビルドの切り替えは街でのみ可能で無料です。SPは全ビルド共通のプールを使い、切り替え時に差分が増減します。${inRun ? '<b>（攻略中は切り替え不可）</b>' : ''}</p>
-    <button class="btn small danger" style="margin-top:8px" data-act="resetAllTrees" ${ai.trees ? '' : 'disabled'}>${arm ? `⚠️ もう一度押すと全ツリーをリセット（${fmt(ai.cost)}G／SP+${ai.sp}）` : `全ツリーをリセット（${fmt(ai.cost)}G／SP+${ai.sp}）`}</button>
+    <p class="sub" style="margin:4px 0 0">${nb < maxB ? 'ビルド枠はショップの「ビルドの書」で増やせます。' : ''}ビルドの切り替えは街でのみ可能で無料です。SPは全ビルド共通プールを使用。${inRun ? '<b>（攻略中は切り替え不可）</b>' : ''}</p>
   </div>`;
+
+  const selTree = selNode ? selNode.tree : charTrees[0];
+  const selCur = pts[selTree.id] || 0;
+  const ai = allResetInfo(p), armAll = !!G.resetAllArm, armOne = !!G['resetTree_' + selTree.id];
+  const resetDrawer = G._ngResetOpen ? `<div class="ng-rbox">
+    <div class="ng-rrow">
+      ${selCur > 0 ? `<button class="btn small danger" data-act="spAllocReset" data-tree="${selTree.id}">${armOne ? `⚠️ もう一度押すと「${esc(selTree.name)}」リセット (${fmt(skillResetCost(p))}G)` : `「${esc(selTree.name)}」のみリセット (${fmt(skillResetCost(p))}G)`}</button>` : `<span class="sub">選択中の枠に振られたSPはありません</span>`}
+      <button class="btn small danger" data-act="resetAllTrees" ${ai.trees ? '' : 'disabled'}>${armAll ? `⚠️ もう一度押すと全初期化（${fmt(ai.cost)}G／SP+${ai.sp}）` : `全スキルを初期化（${fmt(ai.cost)}G／SP+${ai.sp}）`}</button>
+    </div>
+  </div>` : '';
+
+  // Route metadata summary for accessibility & route comparison
+  const routeNoteHtml = charTrees.filter(t => t.route).map(rt => {
+    const excl = isRouteExcl(rt);
+    return `<span class="st-name" style="display:none">${esc(rt.name)}</span>${excl ? '<span class="st-lock-note" style="display:none">別のルートを選んでいるため、このルートは取れません</span>' : ''}`;
+  }).join('');
+
+  const isOpen = !!G._ngOpen;
+  const openSummaryHtml = `<div class="ng-summary">
+    <div class="ng-sum-row">
+      <div class="ng-sp">▲ 残りSP: <b>${p.sp}</b></div>
+      ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugSp">SP+100</button>' : ''}
+    </div>
+    <div class="ng-sum-lanes">${laneFooters.map(lf => `<div class="ng-sum-chip${lf.open ? '' : ' lk'}"><b>${lf.icon} ${esc(lf.name)}</b><small>${esc(lf.sub)}</small></div>`).join('')}</div>
+    <button class="btn primary ng-open-btn" data-act="ngOpen"${tutOn && !isOpen ? ' data-tut="1"' : ''}>🌳 スキルツリーを開く</button>
+  </div>`;
+
+  const fsOverlayHtml = isOpen ? `<div class="ng-fs" role="dialog" aria-label="スキルツリー">
+    <div class="ng-bar">
+      <div class="ng-sp">▲ SP: <b>${p.sp}</b></div>
+      <div class="ng-ctrls">
+        ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugSp">SP+100</button>' : ''}
+        <button class="btn small${showNames ? ' on' : ''}" data-act="ngNames">名前表示</button>
+        <button class="btn small${G._ngResetOpen ? ' on' : ''}" data-act="ngResetToggle">リセット</button>
+        <button class="btn small" data-act="ngClose" aria-label="スキルツリーを閉じる">✕ 閉じる</button>
+      </div>
+    </div>
+    ${resetDrawer}
+    ${modeTabs}
+    <div class="ng-canvas${tab === 'all' ? ' all' : ' focus'}">
+      <div class="ng-scroll" style="height:${canvasH}px">
+        ${tab === 'all' ? '<div class="ng-lanes"><div></div><div></div><div></div></div>' : ''}
+        <svg class="ng-svg" viewBox="0 0 ${W} ${canvasH}" preserveAspectRatio="none">${svgPaths}</svg>
+        <div class="ng-crest" style="left:50%;top:${rootPos.y}px">${skinImg ? `<img src="${skinImg}" alt="${esc(cMeta.name)}">` : cMeta.name}</div>
+        ${lblHtml}
+        ${forkHtml}
+        ${nodeHtml}
+        ${footerHtml}
+      </div>
+    </div>
+    ${detailHtml}
+  </div>` : '';
+
   return `<div class="panel" id="skill-trees-panel">
     <h2>スキル枠（${esc(cMeta.name)}・${esc(cMeta.job)}）</h2>
     ${buildPanel}
-    <p class="sub">SP（全キャラ共通プール）を現在のキャラの枠に割り振ると自動でスキルを習得します。<br>各ツリーは途中から<b>2〜3つのルートに分かれ、1つしか進められません</b>（リセットで選び直せます）。<br>残りSP: <b style="color:var(--accent)">${p.sp}</b></p>
-    ${IS_DEV_BUILD ? '<p style="margin:4px 0"><button class="btn small" data-act="debugSp">テスト用：SPを+100</button></p>' : ''}
-    <div class="st-grid">${baseTrees.map(treeCard).join('')}</div>
-    ${unlockedEvo.length ? `<div style="margin-top:12px"><p class="sub" style="margin:0 0 8px">── 進化枠（解放済み）──</p><div class="st-grid">${unlockedEvo.map(treeCard).join('')}</div></div>` : ''}
-    ${lockedEvo.length ? `<div style="margin-top:12px"><p class="sub" style="margin:0 0 8px">── 進化枠（未解放）──</p><div class="st-grid locked-trees">${lockedEvo.map(treeCard).join('')}</div></div>` : ''}
+    ${openSummaryHtml}
+    ${!isOpen ? detailHtml : ''}
+    ${fsOverlayHtml}
+    <p class="sub" style="margin:6px 0 0;font-size:10px">各ツリーは途中から<b>2〜3つのルートに分かれ、1つしか進められません</b>（リセットで選び直せます）。${routeNoteHtml}</p>
   </div>`;
+}
+
+const SK_CATS = [{ id: 'atk', label: '⚔️ 攻撃' }, { id: 'buff', label: '✨ 強化' }, { id: 'heal', label: '💚 回復' }];
+function skillPickCat(p, slot) {
+  // 開いたときのカテゴリ: チュートリアル中はその対象スキル／いまそのスロットにあるスキル／習得済みのある最初の種類
+  const learned = SK_ORDER.filter(id => p.skills[id] && SK[id]);
+  const eq = (p.equippedSkills || [])[slot];
+  let want = null;
+  if (G.tutorial && !G.tutorial.done) { const t = getCharTutorialTarget(p.skin); if (t && SK[t.skillId]) want = SK[t.skillId].type; }
+  if (!want && eq && SK[eq]) want = SK[eq].type;
+  if (want && SK_CATS.some(c => c.id === want)) return want;
+  const first = SK_CATS.find(c => learned.some(id => SK[id].type === c.id));
+  return first ? first.id : 'atk';
+}
+function skillPickHtml() {
+  const sp = G._skPick; if (!sp) return '';
+  const p = G.p, slots = p.equippedSkills || [null, null, null], slot = sp.slot;
+  const learned = SK_ORDER.filter(id => p.skills[id] && SK[id]);
+  if (!sp.cat) sp.cat = skillPickCat(p, slot);
+  const cnt = c => learned.filter(id => SK[id].type === c).length;
+  const tabs = renderSubTabs(SK_CATS.map(c => ({ id: c.id, label: `${c.label} ${cnt(c.id)}` })), sp.cat, 'skPickCat', 'スキルの種類');
+  const list = learned.filter(id => SK[id].type === sp.cat);
+  const rows = learned.length === 0
+    ? '<p class="empty">スキルをまだ習得していません。スキル枠にSPを割り振りましょう。</p>'
+    : list.length === 0 ? '<p class="empty">この種類のスキルはまだ習得していません。</p>'
+    : list.map(id => {
+      const s = SK[id], eq = slots.indexOf(id), here = eq === slot;
+      const btn = here
+        ? `<button class="btn small" data-act="unequipSkill" data-slot="${slot}">外す</button>`
+        : `<button class="btn small primary" data-act="equipSkill" data-id="${id}" data-slot="${slot}">${eq >= 0 ? 'ここに移す' : 'セットする'}</button>`;
+      // 構え系バフ: このスロットに入れたとき、他スロットの構え系と同時に使えるか
+      let cmp = '';
+      if (s.type === 'buff' && s.gen) {
+        const others = slots.filter((x, i) => i !== slot && x && x !== id && SK[x] && SK[x].type === 'buff' && SK[x].gen).map(x => SK[x].name);
+        cmp = others.length
+          ? `<div class="sk-cmp bad">⚠ 「${others.map(esc).join('」「')}」と同時に使えません</div>`
+          : `<div class="sk-cmp ok">✓ 今の装備と同時に使えます</div>`;
+      }
+      return `<div class="sk-list-item ${eq >= 0 ? 'equipped' : ''}">
+        <div style="flex:1;min-width:0">
+          <div class="sk-list-name">${esc(s.name)}${eq >= 0 ? ` <span style="font-size:10px;color:var(--accent)">▶ ${here ? 'このスロットにセット中' : `スロット${eq + 1}`}</span>` : ''}</div>
+          <div class="sk-list-meta"><span class="mp">MP ${skillMpCost(p, s)}</span><span class="ct">CT ${s.ct}T</span><span>${esc(s.desc)}</span></div>
+          ${cmp}
+        </div>
+        <div class="sk-equip-btns"><button class="btn small" data-act="skillPreview" data-id="${id}">▶見る</button>${btn}</div>
+      </div>`;
+    }).join('');
+  return `<h2 class="win" id="m-title">スロット${slot + 1}にセットするスキル</h2>
+    ${tabs}
+    <div class="sk-list">${rows}</div>
+    <div class="act"><button class="btn" data-act="closeTowerModal" style="grid-column:1/-1">閉じる</button></div>`;
+}
+function renderSkillPick() {
+  const h = skillPickHtml(); if (!h) return;
+  const sh = $('#m-sheet'); sh.innerHTML = h; sh.classList.add('skfs');
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+function openSkillPick(slot) {
+  G._skPick = { slot: Math.max(0, Math.min(2, Number(slot) || 0)) };
+  renderSkillPick();
+  if (G.tutorial && !G.tutorial.done) setTimeout(renderTutorial, 60);
 }
 
 function renderSkillSlots(p) {
   const slots = p.equippedSkills || [null, null, null];
-  const learnedIds = SK_ORDER.filter(id => p.skills[id]);
 
-  // スロット表示
   const slotHtml = slots.map((id, i) => {
-    if (!id || !SK[id]) return `<div class="sk-slot">
+    if (!id || !SK[id]) return `<div class="sk-slot sk-slot-tap" data-act="openSkillPick" data-slot="${i}" role="button" tabindex="0" aria-label="スロット${i + 1}にスキルをセットする">
       <div class="sk-slot-num">スロット${i + 1}</div>
-      <div class="sk-slot-empty">空き</div>
+      <div class="sk-slot-empty">＋ セットする</div>
     </div>`;
     const s = SK[id];
-    return `<div class="sk-slot filled">
+    return `<div class="sk-slot sk-slot-tap filled" data-act="openSkillPick" data-slot="${i}" role="button" tabindex="0" aria-label="スロット${i + 1}のスキルを変更する">
       <div class="sk-slot-num">スロット${i + 1}</div>
-      <div class="sk-slot-name">${s.name}</div>
+      <div class="sk-slot-name">${esc(s.name)}</div>
       <div class="sk-slot-mp">MP ${skillMpCost(p, s)}</div>
       <div class="sk-slot-ct">CT ${s.ct}T</div>
       <div class="sk-slot-desc">${esc(s.desc)}</div>
@@ -1746,31 +2112,11 @@ function renderSkillSlots(p) {
     </div>`;
   }).join('');
 
-  // 習得済みスキル一覧
-  const listHtml = learnedIds.length === 0
-    ? '<p class="empty">スキルをまだ習得していません。スキル枠にSPを割り振りましょう。</p>'
-    : learnedIds.map(id => {
-      const s = SK[id];
-      const eqSlot = slots.indexOf(id);
-      const isEquipped = eqSlot >= 0;
-      const equipBtns = [0, 1, 2].map(i =>
-        `<button class="btn small" style="font-size:10px;padding:2px 8px" data-act="equipSkill" data-id="${id}" data-slot="${i}" ${slots[i] === id ? 'disabled' : ''}>${isEquipped && eqSlot === i ? '装備中' : `S${i + 1}`}</button>`
-      ).join('');
-      return `<div class="sk-list-item ${isEquipped ? 'equipped' : ''}">
-        <div style="flex:1;min-width:0">
-          <div class="sk-list-name">${s.name}${isEquipped ? ` <span style="font-size:10px;color:var(--accent)">▶ S${eqSlot + 1}</span>` : ''}</div>
-          <div class="sk-list-meta"><span class="mp">MP ${skillMpCost(p, s)}</span><span class="ct">CT ${s.ct}T</span><span>${s.desc}</span></div>
-        </div>
-        <div class="sk-equip-btns"><button class="btn small" style="font-size:10px;padding:2px 8px" data-act="skillPreview" data-id="${id}">▶見る</button>${equipBtns}</div>
-      </div>`;
-    }).join('');
-
   return `<div class="panel skill-slots-panel">
     <h2>スキルセット</h2>
-    <p class="sub">戦闘中は装備したスキルが自動発動します。<br>クールタイム（CT）経過後に再発動します。</p>
+    <p class="sub">戦闘中は装備したスキルが自動発動します。<br>クールタイム（CT）経過後に再発動します。<br>スロットをタップすると、習得済みスキルの一覧からセットできます。</p>
+    ${(() => { const c = genConflictNames(p); return c.length ? `<p class="sk-warn" role="alert">⚠ 「${c.map(esc).join('」と「')}」は同時に使えません（構え系バフは1つだけ効きます）。効果中は後のスキルが使われません。</p>` : ''; })()}
     <div class="slot-grid">${slotHtml}</div>
-    <h3 style="font-size:13px;color:var(--muted);margin:8px 0 6px">習得済みスキル</h3>
-    <div class="sk-list">${listHtml}</div>
   </div>`;
 }
 
@@ -1846,6 +2192,31 @@ function titleModalHtml() {
 function openTitleModal() { G._titleModal = true; G._charModal = false; $('#m-sheet').innerHTML = titleModalHtml(); $('#modal').hidden = false; G.modalOpen = true; }
 function refreshTitleModal() { if (G._titleModal) $('#m-sheet').innerHTML = titleModalHtml(); }
 
+// 戦闘中のバフ・状態の残りターン（自分のバフ＝色つき、敵の状態＝灰色）。数字は「あと何ターン（敵に攻撃されるたび1減る）」
+function buffList(run, en) {
+  const L = [], add = (nm, n, tone, unit) => { if (n > 0) L.push({ nm, n: Math.ceil(n), tone, unit: unit || 'ターン' }); };
+  if (!run) return L;
+  add('鉄壁', run.guard, 'def'); add('マジックシールド', run.magicShield, 'def');
+  add(run.defBuffNm || '防御UP', run.defBuff, 'def');
+  add('バーサーク', run.berserk, 'atk'); add('鬼神の構え', run.warGod, 'atk'); add('修羅の構え', run.shura, 'atk'); add('鬼神降臨', run.kishin, 'atk');
+  add('英雄の覚醒', run.awaken, 'all'); add('勇者の光臨', run.advent, 'all'); add('全能力UP', run.heroDef, 'all');
+  if (run.gen && run.gen.turns > 0) { const g = run.gen; add(g.nm || 'バフ', g.turns, g.allMult > 1 ? 'all' : (g.atkMult > 1 || g.stackAtk || g.defToAtk ? 'atk' : 'def')); }
+  add(run.regenNm || '再生', run.regenTurns, 'def');
+  add('バリア', run.barrier, 'def', '回');
+  if (run.reflectX && run.reflectX.t > 0) add('反射', run.reflectX.t, 'def');
+  if (en) {
+    if (en.atkDown && en.atkDown.t > 0) add('敵の攻撃ダウン', en.atkDown.t, 'foe');
+    if (en.poison && en.poison.t > 0) add('敵に毒・炎', en.poison.t, 'foe');
+    if (run.frozen > 0) add('敵が行動不能', run.frozen, 'foe');
+  }
+  return L;
+}
+function buffChipsHtml(run, en) {
+  const L = buffList(run, en);
+  if (!L.length) return '';
+  const chip = b => `<span class="bchip ${b.tone}"><span class="bn">${esc(b.nm)}</span><b class="bt">${b.n}${b.unit === '回' ? '回' : ''}</b></span>`;
+  return `<span class="bh">残りターン</span>${L.map(chip).join('')}`;
+}
 function renderStatus() {
   const p = G.p;
   const tab = ['hero', 'gear', 'skill', 'mastery', 'data'].includes(G.statusTab) ? G.statusTab : 'hero';
@@ -1944,6 +2315,7 @@ function renderStatus() {
           ${isNativeApp() ? '<button class="btn small" data-act="shellDialog">📲 アプリ本体を更新する</button>' : ''}
           <button class="btn small" data-act="openStoryList">物語を見返す</button>
           <button class="btn small" data-act="openCredits">クレジット</button>
+          <button class="btn small" data-act="openPrivacy">プライバシーポリシー</button>
         </div>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245" id="sound-panel">
@@ -2169,13 +2541,25 @@ function openTowerShopModal() {
   const p = G.p, tw = p.tower || { best: 0, coins: 0, titles: [], title: null };
   $('#m-sheet').innerHTML = `
     <h2 id="m-title">🪙 回廊コイン交換所</h2>
-    <p class="sub" style="margin:0 0 10px">所持コイン：<b>🪙 ${fmt(tw.coins || 0)}枚</b>　／　最高到達階：<b>${tw.best || 0}F</b></p>
+    <p class="sub" style="margin:0 0 10px">${esc((CHAR_SKINS.find(x => x.id === (p.skin || 'ruby')) || CHAR_SKINS[0]).name)}の所持コイン：<b>🪙 ${fmt(tw.coins || 0)}枚</b>　／　最高到達階：<b>${tw.best || 0}F</b></p>
     <p class="slot-t">★8 神話装備（倍率 6.0）</p>
     <div style="display:grid;gap:8px;margin-bottom:12px">${TOWER_SHOP.map(it => `
       <div class="item r4" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <div><div><b class="rc">${esc(PREFIX[4] + gearBaseName(it.slot, it.star, G.p.skin))}</b></div><div class="sub">${esc(it.desc)}</div></div>
         <button class="btn primary small" data-act="buyTowerShop" data-id="${it.id}" ${(tw.coins || 0) >= it.price ? '' : 'disabled'}>🪙 ${it.price}</button>
       </div>`).join('')}</div>
+    <p class="slot-t">塔の準備品（買うと次の塔ランで使う）</p>
+    <div style="display:grid;gap:8px;margin-bottom:12px">${['pack', 'book'].map(k => { const it = TOWER_PREP[k], have = tw[k === 'pack' ? 'packs' : 'book'] || 0, full = have >= it.maxStock;
+      return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div><b>${esc(it.name)}</b> <span class="badge">所持 ${have}／${it.maxStock}</span></div><div class="sub">${esc(it.desc)}</div></div>
+        <button class="btn small" data-act="buyTowerPrep" data-id="${k}" ${!full && (tw.coins || 0) >= it.price ? '' : 'disabled'}>${full ? '上限' : '🪙 ' + it.price}</button>
+      </div>`; }).join('')}</div>
+    <p class="slot-t">護符（塔の中だけ有効・このキャラの分）</p>
+    <div style="display:grid;gap:8px;margin-bottom:12px">${['def', 'atk'].map(k => { const am = TOWER_AMULETS[k], lv = tw[k === 'def' ? 'amDef' : 'amAtk'] || 0, max = lv >= am.prices.length;
+      return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div><b>${esc(am.name)}</b> <span class="badge">Lv ${lv}／${am.prices.length}</span></div><div class="sub">${esc(am.desc)}（いま ${k === 'def' ? '−' : '+'}${Math.round(am.per * lv * 100)}%）</div></div>
+        <button class="btn small" data-act="buyTowerAmulet" data-id="${k}" ${!max && (tw.coins || 0) >= am.prices[lv] ? '' : 'disabled'}>${max ? '最大' : '🪙 ' + am.prices[lv]}</button>
+      </div>`; }).join('')}</div>
     <p class="slot-t">称号（ステータス画面に表示）</p>
     <div style="display:grid;gap:6px;max-height:36vh;overflow:auto;margin-bottom:10px">${TOWER_TITLES.map(t => {
       const owned = (tw.titles || []).includes(t.id);
@@ -2288,7 +2672,7 @@ function renderRankingModal(res) {
 
     const row2 = document.createElement('div');
     row2.className = 'rk-row';
-    const canManual = !!(tw.rankOptIn && tw.nick && (tw.best || 0) >= 1 && (tw.best || 0) > (tw.sentBest || 0));
+    const canManual = !!(tw.rankOptIn && tw.nick && towerBestAll(G.p) >= 1 && towerBestAll(G.p) > (tw.sentBest || 0));
     const btnSend = document.createElement('button');
     btnSend.className = 'btn small'; btnSend.dataset.act = 'manualRankSubmit';
     btnSend.textContent = '今の最高記録を送信';
@@ -2644,7 +3028,7 @@ function fxPreviewStop() {
 function renderFxPreviewArena() {
   const arena = $('#fxp-arena'), nm = $('#fxp-ename'), sprE = $('#fxp-spr-enemy'), sprP = $('#fxp-spr-player');
   if (!arena || !nm || !sprE || !sprP) return;
-  const isBoss = _fxPv.enemy === 'boss', dId = isBoss ? 'O' : 'A';
+  const isBoss = _fxPv.enemy === 'boss', dId = 'A';   // ボスもダンジョンAのもの（終盤のボスはネタバレになるため）
   const dObj = dungeonOf(dId) || DUNGEONS[0];
   arena.style.setProperty('--a1', dObj.a1); arena.style.setProperty('--a2', dObj.a2);
   const base = isBoss ? dObj.boss : dObj.mobs[0];
@@ -2725,7 +3109,7 @@ function renderFxDebugArena() {
     bossFilter: raged ? 'hue-rotate(140deg) saturate(1.6)' : ''
   };
   sprE.innerHTML = enemyArt(fakeEn, dId);
-  { const sk = fxDbgPoseSkin(); sprP.innerHTML = sk ? skinArt(sk) : getPlayerSVG(); _fxDbgState.pose = 'idle'; }
+  { const sk = fxDbgPoseSkin(); sprP.innerHTML = sk ? fxDbgWithOutfit(sk, () => skinArt(sk)) : getPlayerSVG(); _fxDbgState.pose = 'idle'; }
   nm.textContent = fakeEn.name;
   arena.classList.toggle('rage-active', raged);
   fe.classList.toggle('rage-aura', raged);
@@ -2735,12 +3119,33 @@ function renderFxDebugArena() {
 // ---- エフェクト確認：戦闘ポーズ（基本衣装の追加フレーム）を見る ----
 const FXD_POSES = [['idle', '通常'], ['wind', '構え'], ['atk', '攻撃'], ['follow', '余韻'], ['hit', '被弾'], ['win', '勝利'], ['pinch', 'ピンチ']];
 function fxDbgPoseSkin() { return CHAR_SKINS.find(x => x.id === (_fxDbgState.pchar || (G.p && G.p.skin) || 'ruby')) || CHAR_SKINS[0]; }
+// エフェクト確認用: 選んだ衣装（_fxDbgState.pout: null=今着ている衣装 / 0=基本 / 3〜5=★の装い / 文字列=特別衣装）で一時的に描く。セーブは変えない
+function fxDbgWithOutfit(sk, fn) {
+  const o = _fxDbgState.pout; if (o === null || o === undefined || !G.p) return fn();
+  const had = G.p.gacha, g = had || (G.p.gacha = {}), hadO = g.outfit, oo = g.outfit = Object.assign({}, hadO || {});
+  oo[sk.id] = o;
+  try { return fn(); } finally { if (had) { if (hadO === undefined) delete g.outfit; else g.outfit = hadO; } else delete G.p.gacha; }
+}
+// 衣装の選択肢: [値, 表示名, 立ち絵があるか]。着ていない衣装も試せる（持っているかは見ない）
+function fxDbgOutfitList(sk) {
+  const l = [[0, '基本']];
+  [3, 4, 5].forEach(t => { if (sk.tiers && sk.tiers[t]) l.push([t, tierName(sk, t)]); });
+  (typeof OUTFIT_SPECIAL !== 'undefined' ? OUTFIT_SPECIAL : []).forEach(x => { if (OUTFIT_IMG[x.key + '_' + sk.id]) l.push([x.key, x.name]); });
+  return l;
+}
+// その衣装の追加フレームの数（5枚中）
+function fxDbgFrameCount(sk, v) {
+  const t = v === 0 ? (typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id]) : (typeof OUTFIT_FRAMES !== 'undefined' && OUTFIT_FRAMES[(typeof v === 'number' ? 't' + v : v) + '_' + sk.id]);
+  return t ? ['wind', 'follow', 'hit', 'win', 'pinch'].filter(n => t[n]).length : 0;
+}
 function fxDbgPoseArt(sk, name) {
-  const fr = skinFrames(sk) || {};
-  if (name === 'idle') return { src: fr.img, has: true };
-  if (name === 'atk') return { src: fr.atk || fr.img, has: !!fr.atk };
-  const s = typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id] && CHAR_FRAMES[sk.id][name];
-  return { src: s || fr.img, has: !!s };
+  return fxDbgWithOutfit(sk, () => {
+    const fr = skinFrames(sk) || {};
+    if (name === 'idle') return { src: fr.img, has: true };
+    if (name === 'atk') return { src: fr.atk || fr.img, has: !!fr.atk };
+    const s = extraFrame(sk, name);
+    return { src: s || fr.img, has: !!s };
+  });
 }
 function fxDbgPoseSet(name) {
   const sk = fxDbgPoseSkin(), im = $('#fxd-spr-player img.sprite-img') || $('#fxd-spr-player img'); if (!im) return;
@@ -2786,11 +3191,16 @@ function renderFxDebugControls() {
       ${['stella', 'ruby', 'silia', 'chloe', 'dain', 'rio'].map(id => { const sk = CHAR_SKINS.find(x => x.id === id); const has = !!(typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[id]); return sk ? `<button class="btn small ${fxDbgPoseSkin().id === id ? 'on' : ''}" data-act="fxDbgPoseChar" data-id="${id}">${esc(sk.name)}${has ? '' : '△'}</button>` : ''; }).join('')}
     </div>
     <div class="fxd-row">
+      <span class="fxd-lbl">衣装</span>
+      <button class="btn small ${_fxDbgState.pout === null ? 'on' : ''}" data-act="fxDbgPoseOutfit" data-v="cur">今の衣装</button>
+      ${fxDbgOutfitList(fxDbgPoseSkin()).map(([v, nm]) => `<button class="btn small ${_fxDbgState.pout === v ? 'on' : ''}" data-act="fxDbgPoseOutfit" data-v="${v}">${esc(nm)} ${fxDbgFrameCount(fxDbgPoseSkin(), v)}/5</button>`).join('')}
+    </div>
+    <div class="fxd-row">
       <span class="fxd-lbl">ポーズ</span>
       ${FXD_POSES.map(([k, lbl]) => `<button class="btn small ${_fxDbgState.pose === k ? 'on' : ''}" data-act="fxDbgPose" data-v="${k}">${lbl}</button>`).join('')}
       <button class="btn small" data-act="fxDbgPose" data-v="seq">▶ 構え→攻撃→余韻</button>
     </div>
-    <p class="sub" id="fxd-pose-label" style="margin:2px 0 0;font-size:11px">基本の衣装の絵です。△は追加ポーズがまだ無いキャラ。</p>`;
+    <p class="sub" id="fxd-pose-label" style="margin:2px 0 0;font-size:11px">衣装のボタンの数字は、追加ポーズの絵の数（5枚中）。着ていない衣装も試せます（セーブは変わりません）。△は追加ポーズがまだ無いキャラ。</p>`;
 }
 function openFxDebugModal() {
   if (!IS_DEV_BUILD) return;
@@ -2912,24 +3322,27 @@ function launchWith(label, fn, kind) {
 function launchModalHtml() {
   const p = G.p, a = autoCfg(), li = G._launchInfo || {}, m = G.opts.skillMode, isTower = li.kind === 'tower', nopot = li.kind === 'weekly' && (() => { const wm = weeklyMod(); return !!(wm && wm.id === 'nopot'); })();
   const seg = [['on', 'ON', '常に使う'], ['boss', 'ボスのみ', 'ボス・強敵だけ'], ['off', 'OFF', '使わない']].map(([k, n, s]) => `<button class="seg-b ${m === k ? 'on' : ''}" aria-pressed="${m === k}" data-act="launchSkill" data-m="${k}">${n}<small>${s}</small></button>`).join('');
-  const pot = (k, name, cfg, lab) => `<div class="row lp-row"><span>${name} ×${p.potions[k] || 0} / ${POTION_CAP}<small class="sub lp-sub">${nopot ? 'この週課では薬が使えません' : `${lab} ${cfg.at}%以下で自動使用`}</small></span><button class="btn small lp-btn ${cfg.on ? 'on' : ''}" data-act="launchPot" data-k="${k}" aria-pressed="${cfg.on}" ${nopot || (!isTower && !(p.potions[k] > 0)) ? 'disabled' : ''}>自動使用：${cfg.on ? 'ON' : 'OFF'}</button></div>`;
-  return `<h2 id="m-title">⚔ この設定で挑戦します</h2>
-    <p style="margin:2px 0 10px"><b>${esc(li.label || '')}</b></p>
+  const pot = (k, name, cfg, lab) => `<div class="row lp-row"><span>${name} ×${p.potions[k] || 0} / ${POTION_CAP}<small class="sub lp-sub">${nopot ? 'この週課では薬が使えません' : `${lab} ${cfg.at}%以下で自動使用`}</small></span><button class="btn small lp-btn ${cfg.on ? 'on' : ''}" data-act="launchPot" data-k="${k}" aria-pressed="${cfg.on}" ${nopot ? 'disabled' : ''}>自動使用：${cfg.on ? 'ON' : 'OFF'}</button></div>`;
+  return `<div class="lp-wrap"><h2 id="m-title">⚔ この設定で挑戦します</h2>
+    <p style="margin:0 0 4px"><b>${esc(li.label || '')}</b></p>
     <p class="slot-t" style="margin:0 0 6px">スキルの自動発動</p>
     <div class="seg" style="grid-template-columns:repeat(3,1fr)">${seg}</div>
-    <p class="sub" style="margin:6px 0 12px;font-size:12px">「ボスのみ」だと、ザコ戦では MP を温存して、ボスでスキルを使えます。</p>
+    <p class="sub" style="margin:4px 0 8px;font-size:12px">「ボスのみ」だと、ザコ戦では MP を温存します。</p>
+    <p class="slot-t" style="margin:0 0 6px">戦闘の速さ</p>
+    <div class="seg" style="grid-template-columns:repeat(3,1fr);margin:0 0 12px">${[1, 2, 4].map(v => `<button class="seg-b ${G.opts.speed === v ? 'on' : ''}" aria-pressed="${G.opts.speed === v}" data-act="launchSpeed" data-v="${v}">${speedLocked(v) ? '🔒' : ''}×${v}</button>`).join('')}</div>
     <p class="slot-t" style="margin:0 0 6px">持ち物</p>
     <div style="display:grid;gap:8px;margin:0 0 ${isTower ? 6 : 12}px">${pot('hp', '生命の薬', a.potHp, 'HP')}${pot('mp', '魔力の薬', a.potMp, 'MP')}</div>
     ${isTower ? `<p class="sub" style="margin:0 0 12px;font-size:12px">塔では、階を進むごとに生命の薬 +${TOWER_CFG.supplyHp}・魔力の薬 +${TOWER_CFG.supplyMp} が補給されます（塔の中だけ・上限なし）。補給ぶんから先に使います。序盤は自動使用を OFF にして、薬を貯めておくこともできます。</p>` : ''}
     <label class="sub" style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><input type="checkbox" data-act="launchSkip" ${G.opts.skipLaunchConfirm ? 'checked' : ''}> 次回から確認しない（「データ・設定」で戻せます）</label>
-    <div class="act"><button class="btn" data-act="launchCancel">やめる</button><button class="btn primary" data-act="launchGo" id="m-launch-go">挑戦する</button></div>`;
+    <div class="act"><button class="btn" data-act="launchCancel">やめる</button><button class="btn primary" data-act="launchGo" id="m-launch-go">挑戦する</button></div></div>`;
 }
 function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
 function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
 function closeModal() {
   if (G._charSelectOpen) return;
+  G._brPick = null; G._skPick = null;
   G._charModal = false; G._titleModal = false; G._skinPick = null; G._slideIdx = null;
-  { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
+  { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon', 'skfs'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
   if ($('#fxp-arena')) fxPreviewStop();
   if ($('#fxd-arena')) {
     _fxDbgState.raged = false;
@@ -3066,7 +3479,7 @@ function renderHelp() {
     </div></div>
     <div class="help-skill-step"><div class="help-skill-num">2</div><div>
       <b>スキルセットに装備</b>
-      <p class="sub" style="margin:4px 0 0">習得しただけでは使われません。「スキルセット」のスロット（S1〜S3）に装備して初めて、戦闘で自動発動します。同時に装備できるのは3つまで。</p>
+      <p class="sub" style="margin:4px 0 0">習得しただけでは使われません。「スキルセット」のスロット（タップして一覧から選択）に装備して初めて、戦闘で自動発動します。同時に装備できるのは3つまで。</p>
     </div></div>
     <div class="help-skill-step"><div class="help-skill-num">3</div><div>
       <b>戦闘中は自動で発動</b>
@@ -3138,7 +3551,7 @@ function renderHelp() {
       ${row('日替わりダンジョン', '「鐘の試練」のクリア報酬（1日3回）')}
       ${row('初踏破', '各ダンジョンを初めてクリアした難易度（初級〜上級）ごと')}
       ${row('実績・目標', '実績の初達成、「はじめの目標」の達成')}
-      ${monetAdsOn() ? row('広告（任意）', 'くじ画面で広告を見ると +1（1日3回まで）。「広告スキップ」を購入すると、広告を見ずに受け取れる') : ''}
+      ${monetAdsOn() ? row('広告（任意）', 'くじ画面で広告を見ると +3（1日2回まで）。「広告スキップ」を購入すると、広告を見ずに受け取れる') : ''}
     </div>
   </div>
   <div class="panel">

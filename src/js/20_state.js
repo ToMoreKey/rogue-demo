@@ -27,6 +27,8 @@ function towerEff(run) {
   if (!run || !run.tower || !run.tower.blessings) return r;
   const tens = Math.floor((run.floor || 1) / 10);
   let atkP = 0, defP = 0, hpP = 0, mpP = 0, dmgP = 0, takenP = 0;
+  { const tw = (typeof G !== 'undefined' && G.p && G.p.tower) || null;   // 護符（そのキャラの分・塔の中だけ）
+    if (tw) { takenP -= TOWER_AMULETS.def.per * Math.min(tw.amDef || 0, TOWER_AMULETS.def.prices.length); dmgP += TOWER_AMULETS.atk.per * Math.min(tw.amAtk || 0, TOWER_AMULETS.atk.prices.length); } }
   for (const id of run.tower.blessings) {
     const b = TOWER_BLESSINGS.find(x => x.id === id);
     if (!b || !b.eff) continue;
@@ -157,7 +159,7 @@ const bestGearItem = (p, slot) => {
   }
   return best;
 };
-const skillMpCost = (p, s) => (!s || !s.mp) ? 0 : Math.max(1, Math.round(s.mp * (p && p.passiveSkills ? passiveBonus(p).mpCostMult : 1)));
+const skillMpCost = (p, s) => (!s || !s.mp) ? 0 : Math.max(1, Math.round(s.mp * (p && p.passiveSkills ? passiveBonus(p).mpCostMult : 1) * (G.run && G.run.gen && G.run.gen.turns > 0 && G.run.gen.mpCostMult ? G.run.gen.mpCostMult : 1)));
 const playerAtk = p => Math.round((baseAtk(p) + weaponAtk(p.weapon)) * (p.passiveSkills ? passiveBonus(p).atkMult : 1) * (p.mastery ? masteryBonus(p).atkMult : 1) * (G.run && G.run.tower ? towerEff(G.run).atkMult : 1));
 const playerDef = p => Math.round((baseDef(p) + armorDef(p.armor)) * (p.mastery ? masteryBonus(p).defMult : 1) * (G.run && G.run.tower ? towerEff(G.run).defMult : 1));
 // 総合戦力（UI表示用）: 攻撃力＋防御力＋最大HP/8＋最大MP/20。装備・Lv・スキル・極意の強化が一目でわかる指標（戦闘計算には使わない）
@@ -229,7 +231,7 @@ function makeDefaultChars() {
     const sp = {};
     for (const t of trees) sp[t.id] = 0;
     const eq = [null, null, null];
-    out[cid] = { skillPts: sp, equippedSkills: eq, activeBuild: 0, builds: [{ name: 'ビルド1', skillPts: sp, equippedSkills: eq }] };
+    out[cid] = { lv: 1, exp: 0, sp: 3, tower: { best: 0, coins: 0, totalCoins: 0 }, skillPts: sp, equippedSkills: eq, activeBuild: 0, builds: [{ name: 'ビルド1', skillPts: sp, equippedSkills: eq }] };
   }
   return out;
 }
@@ -244,7 +246,46 @@ function spentSp(pts) { let n = 0; for (const v of Object.values(pts || {})) n +
 function starterGear(p) {
   return { weapon: mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 }), armor: mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 }), bag: [] };
 }
+
+/* --- キャラ別のレベル・経験値・SP・塔コイン・塔の最高階 ---
+   いま使っているキャラの値は p.lv / p.exp / p.sp / p.tower.best・coins・totalCoins に置く（従来どおり）。
+   キャラを切り替えるとき（と保存のとき）に p.chars[キャラ].lv 等へしまい、切替先の値を取り出す。 */
+function stashStats(p) {
+  const o = p && p.statOwner;
+  if (!o || !p.chars || !p.chars[o]) return;
+  const c = p.chars[o], t = p.tower || {};
+  c.lv = p.lv; c.exp = p.exp; c.sp = p.sp;
+  c.tower = { best: t.best || 0, coins: t.coins || 0, totalCoins: t.totalCoins || 0, packs: t.packs || 0, book: t.book || 0, amDef: t.amDef || 0, amAtk: t.amAtk || 0 };
+}
+function switchStats(p, cid) {
+  if (!p.chars || !p.chars[cid]) return;
+  if (!p.statOwner || !p.chars[p.statOwner]) { p.statOwner = cid; stashStats(p); return; }
+  if (p.statOwner === cid) return;
+  stashStats(p);
+  const c = p.chars[cid];
+  p.lv = c.lv; p.exp = c.exp; p.sp = c.sp;
+  p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+  p.tower.best = c.tower.best; p.tower.coins = c.tower.coins; p.tower.totalCoins = c.tower.totalCoins;
+  p.tower.packs = c.tower.packs || 0; p.tower.book = c.tower.book || 0; p.tower.amDef = c.tower.amDef || 0; p.tower.amAtk = c.tower.amAtk || 0;
+  p.statOwner = cid;
+}
+function maxLvAll(p) {
+  let m = p.lv || 1;
+  if (p.chars) for (const k of Object.keys(p.chars)) if (k !== p.statOwner && p.chars[k] && p.chars[k].lv > m) m = p.chars[k].lv;
+  return m;
+}
+function towerBestAll(p) {
+  let m = (p.tower && p.tower.best) || 0;
+  if (p.chars) for (const k of Object.keys(p.chars)) if (k !== p.statOwner && p.chars[k] && p.chars[k].tower && p.chars[k].tower.best > m) m = p.chars[k].tower.best;
+  return m;
+}
+function expCatchup(p) {
+  const gap = maxLvAll(p) - (p.lv || 1);
+  for (const [g, m] of CATCHUP) if (gap >= g) return m;
+  return 1;
+}
 function stashGear(p) {
+  stashStats(p);
   const o = p && p.gearOwner;
   if (!o || !p.chars || !p.chars[o]) return;
   const bag = Array.isArray(p.bag) ? p.bag.filter(Boolean) : [];
@@ -287,6 +328,8 @@ function syncActiveCharState(p) {
     for (const t of getCharTrees(k)) {
       if (typeof p.chars[k].skillPts[t.id] !== 'number') p.chars[k].skillPts[t.id] = 0;
     }
+    { const c = p.chars[k]; if (typeof c.lv !== 'number' || !(c.lv >= 1)) c.lv = 1; if (typeof c.exp !== 'number') c.exp = 0; if (typeof c.sp !== 'number') c.sp = 0;
+      if (!c.tower || typeof c.tower !== 'object') c.tower = { best: 0, coins: 0, totalCoins: 0 }; for (const q of ['best', 'coins', 'totalCoins']) if (typeof c.tower[q] !== 'number') c.tower[q] = 0; }
     if (!Array.isArray(p.chars[k].equippedSkills) || p.chars[k].equippedSkills.length !== 3) {
       p.chars[k].equippedSkills = [null, null, null];
     }
@@ -311,6 +354,7 @@ function syncActiveCharState(p) {
     }
   }
   switchGear(p, cid);
+  switchStats(p, cid);
   const active = p.chars[cid];
   p.skillPts = active.skillPts;
   p.equippedSkills = active.equippedSkills;
@@ -335,7 +379,7 @@ function syncActiveCharState(p) {
 function newPlayer() {
   const stones = {}; for (const st of STONES) stones[st.id] = 0;
   const chars = makeDefaultChars();
-  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', chars, v9ResetNoticePending: false, charms: 0, charClear: {}, weekly: {}, cycle: { sel: 0, marks: 0, clr: {}, bought: {} }, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
+  const p = { lv: 1, exp: 0, hp: 1, mp: 1, sp: 3, buildSlots: 0, gold: 50, bank: 0, skin: 'ruby', statOwner: 'ruby', chars, v9ResetNoticePending: false, charms: 0, charClear: {}, weekly: {}, cycle: { sel: 0, marks: 0, clr: {}, bought: {} }, weapon: null, armor: null, accs: [null, null], bag: [], bagCap: BAG_CAP, cleared: {}, part1Cleared: false, ending: false, unlockNoticeShown: false, abyssNoticeShown: false, tower: { best: 0, coins: 0, totalCoins: 0, title: null, titles: [], nick: '', rankOptIn: false, sentBest: 0 }, abyss: { best: 0, cleared: {} }, mastery: {}, dex: { enemies: {}, items: { weapon_1: true, armor_1: true }, rewards: {} }, ach: {}, pendingAchCoins: 0, achStats: { totalGold: 0, blessings: 0, noDmgBoss: false }, skills: {}, skillPts: chars.ruby.skillPts, passiveSkills: {}, equippedSkills: chars.ruby.equippedSkills, potions: { hp: 0, mp: 0 }, stones, stats: { runs: 0, clears: 0, kills: 0 }, nextId: 1 };
   p.weapon = mkItem(p, { slot: 'weapon', star: 1, rarity: 0, roll: 0.8 });
   p.armor = mkItem(p, { slot: 'armor', star: 1, rarity: 0, roll: 0.8 });
   switchGear(p, p.skin);   // 全キャラの初期装備を用意

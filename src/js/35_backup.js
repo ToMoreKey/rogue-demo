@@ -52,6 +52,12 @@ async function streamTransform(bytes, ctor) {
   const ab = await new Response(cs.readable).arrayBuffer();
   return new Uint8Array(ab);
 }
+/* 署名: 書き出したセーブを書き換えると、読み込みで弾く（簡単な改ざん対策。鍵はアプリ内にあるので完全な防止ではない） */
+const SAVE_SIGN_KEY = 'kane-save|7f3c9a2e5b1d48c6e0a97d34|';
+function saveSignature(exportedAt, data) {
+  const bin = unescape(encodeURIComponent(SAVE_SIGN_KEY + exportedAt + '|' + data));   // UTF-8のバイト列にしてからハッシュ
+  return sha256Bytes(bin).slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join('');
+}
 function buildSavePayload() {
   let raw = null;
   try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
@@ -64,12 +70,14 @@ function buildSavePayload() {
     const parsed = JSON.parse(raw);
     sv = Number(parsed && parsed.v) || 1;
   } catch (e) {}
+  const exportedAt = new Date().toISOString();
   return {
     app: 'rogue-demo',
     kind: 'save',
     saveVersion: sv,
-    exportedAt: new Date().toISOString(),
-    data: raw
+    exportedAt,
+    data: raw,
+    sig: saveSignature(exportedAt, raw)
   };
 }
 async function encodeSaveCode(payload) {
@@ -139,6 +147,11 @@ async function decodeAndValidateSaveInput(inputStr) {
   }
   if (!obj || typeof obj !== 'object' || obj.app !== 'rogue-demo' || obj.kind !== 'save') {
     return { ok: false, error: 'このアプリ（rogue-demo）のセーブデータではありません。' };
+  }
+  if (!(IS_DEV_BUILD && obj.sig === undefined)) {   // TEST版だけ、署名なしの古い書き出しも読める
+    if (typeof obj.data !== 'string' || typeof obj.sig !== 'string' || obj.sig !== saveSignature(String(obj.exportedAt), obj.data)) {
+      return { ok: false, error: 'このアプリで書き出したデータではないか、内容が書き換えられています（署名が一致しません）。' };
+    }
   }
   const sv = Number(obj.saveVersion);
   if (!Number.isInteger(sv) || sv < 1) {
