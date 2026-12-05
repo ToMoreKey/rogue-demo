@@ -18,9 +18,11 @@ with sync_playwright() as pw:
     g = lambda best: ev(f"() => __rogue.towerNextGoal({best})")
     check('0F→10F', g(0)['floor'] == 10 and g(0)['label'] == '次の目標')
     check('100F→150F 称号+コイン', g(100)['floor'] == 150 and '雲を裂く者' in g(100)['reward'] and '150枚' in g(100)['reward'], str(g(100)))
-    check('150F→200F 称号+コイン', g(150)['floor'] == 200 and '天蓋の果てを見た者' in g(150)['reward'] and '250枚' in g(150)['reward'], str(g(150)))
+    check('150F→160F 称号', g(150)['floor'] == 160 and '雲海を渡る者' in g(150)['reward'], str(g(150)))
+    check('160F→180F 称号', g(160)['floor'] == 180 and '天蓋の深層の住人' in g(160)['reward'], str(g(160)))
+    check('180F→200F 称号+コイン', g(180)['floor'] == 200 and '天蓋の果てを見た者' in g(180)['reward'] and '250枚' in g(180)['reward'], str(g(180)))
     check('200F以降は50F刻みの次の節目', g(200) == {'floor': 250, 'label': '次の節目', 'reward': ''} or (g(200)['floor'] == 250 and g(200)['label'] == '次の節目'), str(g(200)))
-    check('172F→200F', g(172)['floor'] == 200)
+    check('172F→180F／181F→200F', g(172)['floor'] == 180 and g(181)['floor'] == 200)
     check('225F→250F', g(225)['floor'] == 250 and g(250)['floor'] == 300)
     # 称号・実績
     ev("() => { const p = G.p; p.ending = true; p.tower.best = 150; p.tower.coins = 0; }")

@@ -69,9 +69,21 @@ const TOWER_SHOP = [
   { id: 'mythic_w8', kind: 'mythic', slot: 'weapon', star: 8, name: '神話の魔王殺しの神剣', desc: '★8 神話レア武器（基礎ATK190 × 6.0）', price: 600 },
   { id: 'mythic_a8', kind: 'mythic', slot: 'armor',  star: 8, name: '神話の機神の鎧',       desc: '★8 神話レア防具（基礎DEF95 × 6.0）',  price: 600 }
 ];
+// 塔の準備品・護符（コインはキャラごと。買ったぶんも、そのキャラの持ち分）
+const TOWER_PREP = {
+  pack: { name: '補給パック', price: 100, maxStock: 3, hp: 8, mp: 4,
+          desc: '次の塔ランの開始時に、生命の薬 +8・魔力の薬 +4 を持っていく（最大3個までためられる）' },
+  book: { name: '祝福の予約', price: 250, maxStock: 1,
+          desc: '次の塔ランの開始時に、祝福を3択から1つ選べる（1個までためられる）' }
+};
+// 護符：塔の中だけ有効。Lv1〜5（キャラ別）
+const TOWER_AMULETS = {
+  def: { name: '守りの護符', per: 0.02, desc: '塔の中だけ、受けるダメージ −2%／Lv', prices: [400, 700, 1100, 1700, 2600] },
+  atk: { name: '力の護符',   per: 0.03, desc: '塔の中だけ、与えるダメージ +3%／Lv', prices: [400, 700, 1100, 1700, 2600] }
+};
 
 // 塔カードの「次の目標」に出す節目の階（200F以降は50階刻みで「次の節目」だけ出す）
-const TOWER_GOAL_FLOORS = [10, 20, 30, 50, 75, 100, 150, 200];
+const TOWER_GOAL_FLOORS = [10, 20, 30, 50, 75, 100, 150, 160, 180, 200];
 function towerNextGoal(best) {
   best = best || 0;
   const f = TOWER_GOAL_FLOORS.find(x => x > best);
@@ -101,6 +113,8 @@ const TOWER_TITLES = [
   { id: 't_f75',  name: '星界の征服者',   desc: '天蓋の塔 75階到達で獲得',  floor: 75 },
   { id: 't_f100', name: '天を衝く者',     desc: '天蓋の塔 100階到達で獲得', floor: 100 },
   { id: 't_f150', name: '雲を裂く者',     desc: '天蓋の塔 150階到達で獲得', floor: 150 },
+  { id: 't_f160', name: '雲海を渡る者',   desc: '天蓋の塔 160階到達で獲得', floor: 160 },
+  { id: 't_f180', name: '天蓋の深層の住人', desc: '天蓋の塔 180階到達で獲得', floor: 180 },
   { id: 't_f200', name: '天蓋の果てを見た者', desc: '天蓋の塔 200階到達で獲得', floor: 200 },
   { id: 't_c1',   name: '黄金の収集家',   desc: '交換所で獲得',             price: 200 },
   { id: 't_c2',   name: '神話の担い手',   desc: '交換所で獲得',             price: 400 },
@@ -108,6 +122,9 @@ const TOWER_TITLES = [
   { id: 't_c4',   name: '無限の求道者',   desc: '交換所で獲得',             price: 1100 },
   { id: 't_c5',   name: '終焉を超えし者', desc: '交換所で獲得',             price: 1600 },
   { id: 't_c6',   name: '天蓋の守護神',   desc: '交換所で獲得',             price: 2400 },
+  { id: 't_c7',   name: '鐘鳴りの超越者', desc: '交換所で獲得',             price: 3500 },
+  { id: 't_c8',   name: '天蓋の主',       desc: '交換所で獲得',             price: 5000 },
+  { id: 't_c9',   name: '果てなき塔の伝説', desc: '交換所で獲得',           price: 8000 },
   { id: 't_dex_en', name: '図鑑博士',     desc: '敵図鑑を全コンプリートで獲得' },
   { id: 't_dex_it', name: '蒐集家',       desc: '装備図鑑を全コンプリートで獲得' },
   { id: 'a_part1',   name: '魔王殺し',       desc: '実績「魔王殺し」で獲得' },

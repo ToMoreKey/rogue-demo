@@ -560,7 +560,7 @@ function buildSpec() {
 敵防御 = 基礎防御 × S^0.98</div>
   <p class="note">敵の攻撃と防御は、HPよりずっと速く強くなります。深い階の敵に、通常のダメージ式で攻撃が通らなくなるのは、この差が原因です。</p>
   <div class="tablewrap"><table><tr><th>階帯</th><th>出る敵</th></tr>${bands}</table></div>
-  <ul class="note"><li>10階ごとにボス。50階ごとは終焉神ニヒル。</li><li>5階・15階…は節目の強敵（祝福を2択）。ボス撃破後は3択。</li><li>1階進むごとに、生命の薬が${T.cfg.supplyHp}個、魔力の薬が${T.cfg.supplyMp}個、塔の中だけ補給されます。</li></ul></div>
+  <ul class="note"><li>10階ごとにボス。50階ごとは終焉神ニヒル。</li><li>5階・15階…は節目の強敵（祝福を2択）。ボス撃破後は3択。</li><li>1階進むごとに、生命の薬が${T.cfg.supplyHp}個、魔力の薬が${T.cfg.supplyMp}個、塔の中だけ補給されます。</li><li>回廊コインの交換所（コインはキャラ別）：補給パック（${T.prep.pack.price}枚・最大${T.prep.pack.maxStock}個・開始時に生命+${T.prep.pack.hp}／魔力+${T.prep.pack.mp}）、祝福の予約（${T.prep.book.price}枚・開始時に祝福を3択）、守りの護符（被ダメ−${Math.round(T.amulets.def.per*100)}%／Lv・Lv${T.amulets.def.prices.length}まで・${T.amulets.def.prices.join('/')}枚）、力の護符（与ダメ+${Math.round(T.amulets.atk.per*100)}%／Lv・同価格）。護符は塔の中だけ有効。</li></ul></div>
   <h2>回復・防御まわり</h2>
   <div class="card"><ul class="note" style="margin:0;padding-left:18px">
    <li>生命の薬 = 最大HPの30%を回復。魔力の薬 = 最大MPの50%を回復。</li>

@@ -226,6 +226,8 @@ function load() {
         best: num(s.tower.best, 0),
         coins: num(s.tower.coins, 0),
         totalCoins: num(s.tower.totalCoins, 0),
+        packs: num(s.tower.packs, 0, 0, TOWER_PREP.pack.maxStock), book: num(s.tower.book, 0, 0, TOWER_PREP.book.maxStock),
+        amDef: num(s.tower.amDef, 0, 0, TOWER_AMULETS.def.prices.length), amAtk: num(s.tower.amAtk, 0, 0, TOWER_AMULETS.atk.prices.length),
         title: s.tower.title && ts.includes(s.tower.title) ? s.tower.title : null,
         titles: ts,
         nick: typeof s.tower.nick === 'string' ? s.tower.nick.slice(0, RANKING_CFG.nameMax) : '',
@@ -295,7 +297,7 @@ function load() {
           }
         }
         { const c = p.chars[cid]; c.lv = num(sc.lv, 1, 1, LV_CAP); c.exp = num(sc.exp, 0); c.sp = num(sc.sp, 0);
-          const st = sc.tower && typeof sc.tower === 'object' ? sc.tower : {}; c.tower = { best: num(st.best, 0), coins: num(st.coins, 0), totalCoins: num(st.totalCoins, 0) }; }
+          const st = sc.tower && typeof sc.tower === 'object' ? sc.tower : {}; c.tower = { best: num(st.best, 0), coins: num(st.coins, 0), totalCoins: num(st.totalCoins, 0), packs: num(st.packs, 0, 0, TOWER_PREP.pack.maxStock), book: num(st.book, 0, 0, TOWER_PREP.book.maxStock), amDef: num(st.amDef, 0, 0, TOWER_AMULETS.def.prices.length), amAtk: num(st.amAtk, 0, 0, TOWER_AMULETS.atk.prices.length) }; }
         if (Array.isArray(sc.equippedSkills)) {
           for (let i = 0; i < 3; i++) {
             const sid = sc.equippedSkills[i];

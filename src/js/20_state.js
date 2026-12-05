@@ -27,6 +27,8 @@ function towerEff(run) {
   if (!run || !run.tower || !run.tower.blessings) return r;
   const tens = Math.floor((run.floor || 1) / 10);
   let atkP = 0, defP = 0, hpP = 0, mpP = 0, dmgP = 0, takenP = 0;
+  { const tw = (typeof G !== 'undefined' && G.p && G.p.tower) || null;   // 護符（そのキャラの分・塔の中だけ）
+    if (tw) { takenP -= TOWER_AMULETS.def.per * Math.min(tw.amDef || 0, TOWER_AMULETS.def.prices.length); dmgP += TOWER_AMULETS.atk.per * Math.min(tw.amAtk || 0, TOWER_AMULETS.atk.prices.length); } }
   for (const id of run.tower.blessings) {
     const b = TOWER_BLESSINGS.find(x => x.id === id);
     if (!b || !b.eff) continue;
@@ -253,7 +255,7 @@ function stashStats(p) {
   if (!o || !p.chars || !p.chars[o]) return;
   const c = p.chars[o], t = p.tower || {};
   c.lv = p.lv; c.exp = p.exp; c.sp = p.sp;
-  c.tower = { best: t.best || 0, coins: t.coins || 0, totalCoins: t.totalCoins || 0 };
+  c.tower = { best: t.best || 0, coins: t.coins || 0, totalCoins: t.totalCoins || 0, packs: t.packs || 0, book: t.book || 0, amDef: t.amDef || 0, amAtk: t.amAtk || 0 };
 }
 function switchStats(p, cid) {
   if (!p.chars || !p.chars[cid]) return;
@@ -264,6 +266,7 @@ function switchStats(p, cid) {
   p.lv = c.lv; p.exp = c.exp; p.sp = c.sp;
   p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
   p.tower.best = c.tower.best; p.tower.coins = c.tower.coins; p.tower.totalCoins = c.tower.totalCoins;
+  p.tower.packs = c.tower.packs || 0; p.tower.book = c.tower.book || 0; p.tower.amDef = c.tower.amDef || 0; p.tower.amAtk = c.tower.amAtk || 0;
   p.statOwner = cid;
 }
 function maxLvAll(p) {

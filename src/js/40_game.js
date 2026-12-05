@@ -197,7 +197,19 @@ function startTowerRun() {
   G.view = 'dungeon';
   $('#log').innerHTML = '';
   addLog('無限回廊「天蓋の塔」に突入した！', 'l-sys');
-  renderAll(); ensureLoop();
+  // 交換所で買った準備品（そのキャラの分）を使う
+  { const tw = G.p.tower = G.p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] }, sp = G.run.tower.supply;
+    const n = Math.min(TOWER_PREP.pack.maxStock, Math.max(0, tw.packs || 0));
+    if (n > 0) { sp.hp += TOWER_PREP.pack.hp * n; sp.mp += TOWER_PREP.pack.mp * n; tw.packs -= n; addLog(`補給パック×${n}を使った！（生命の薬 +${TOWER_PREP.pack.hp * n}・魔力の薬 +${TOWER_PREP.pack.mp * n}）`, 'l-good'); }
+    if ((tw.book || 0) > 0) {
+      const ch = rollTowerBlessings([], 3);
+      if (ch.length) { tw.book--; G.run.tower.pendingChoice = ch; G.run.phase = 'bless'; addLog('祝福の予約を使った！祝福を1つ選ぼう。', 'l-good'); }
+    }
+    if (n > 0 || G.run.tower.pendingChoice) save();
+  }
+  renderAll();
+  if (G.run.tower.pendingChoice && !G.headless) openBlessModal();
+  ensureLoop();
 }
 
 function startAbyssRun(lv) {
@@ -442,8 +454,8 @@ function useSkillEffect(id) {
     addLog(`${s.name}！ HPが${p.hp - before}回復した。`, 'l-good'); popDamage('player', `+${p.hp - before}`, 'heal');
     if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'heal' && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 加護の層（回復するたび）
     if (s.mpFull) { const mb = p.mp; p.mp = maxMp(p); if (p.mp > mb) addLog(`MPが${p.mp - mb}回復した。`, 'l-good'); }
-    if (s.defTurns) { run.defBuff = s.defTurns; run.defBuffMult = s.defMult || 1.5; addLog(`${s.defTurns}ターン防御力${run.defBuffMult}倍！`, 'l-good'); }
-    if (s.regen) { run.regenTurns = s.regen; run.regenPct = s.regenPct || s.pct; }
+    if (s.defTurns) { run.defBuff = s.defTurns; run.defBuffMult = s.defMult || 1.5; run.defBuffNm = s.name; addLog(`${s.defTurns}ターン防御力${run.defBuffMult}倍！`, 'l-good'); }
+    if (s.regen) { run.regenTurns = s.regen; run.regenPct = s.regenPct || s.pct; run.regenNm = s.name; }
     if (s.barrier) { run.barrier = (run.barrier || 0) + s.barrier; addLog(`バリアを${s.barrier}回張った！`, 'l-good'); }
     barrierOnAct();
     return true;
@@ -452,7 +464,7 @@ function useSkillEffect(id) {
     Sound.play('buff');
     if (s.gen) {
       const prevG = run.gen && run.gen.turns > 0 ? run.gen : null;
-      run.gen = Object.assign({}, s.gen); if (run.gen.stackAtk) run.gen.stk = 0;
+      run.gen = Object.assign({}, s.gen); run.gen.nm = s.name; if (run.gen.stackAtk) run.gen.stk = 0;
       if (run.gen.recast) run.gen.rcs = prevG && prevG.recast ? Math.min(run.gen.recast.max, (prevG.rcs || 0) + 1) : 0;   // 重ねがけ（効果中に重ね構えを撃ち直すと重なる）
       const parts = [];
       const g = s.gen;

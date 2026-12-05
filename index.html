@@ -414,6 +414,9 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 .fnum{min-height:1.25em;line-height:1.25;font-family:var(--font-display);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .pop{position:absolute;left:50%;top:6%;transform:translateX(-50%);font-family:var(--font-display);font-size:22px;pointer-events:none;text-shadow:0 1px 0 #000,0 0 6px #000;animation:pop .85s ease-out forwards;z-index:3;white-space:nowrap}
 .pop.dmg{color:#fff} .pop.crit{color:var(--accent);font-size:28px} .pop.heal{color:var(--good)} .pop.bad{color:var(--bad)}
+.bchips{display:inline-flex;flex-wrap:wrap;gap:3px;justify-content:center;vertical-align:middle}
+.bchip{padding:1px 6px;border-radius:9px;font-size:11px;line-height:1.5;border:1px solid var(--line,#556);background:rgba(20,22,40,.82);color:#fff;white-space:nowrap}
+.bchip.atk{border-color:#ff9b5a;color:#ffd0a8}.bchip.def{border-color:#5ab4ff;color:#bfe3ff}.bchip.all{border-color:#ffd45a;color:#ffe9a6}.bchip.foe{border-color:#9aa;color:#cdd}
 .b-status{min-height:20px;margin-top:8px;font-size:12px;color:var(--muted);text-align:center;font-family:var(--font-display)}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes lunge{0%{transform:translateX(0)}40%{transform:translateX(16px) scale(1.04)}100%{transform:translateX(0)}}
@@ -2988,9 +2991,21 @@ const TOWER_SHOP = [
   { id: 'mythic_w8', kind: 'mythic', slot: 'weapon', star: 8, name: '神話の魔王殺しの神剣', desc: '★8 神話レア武器（基礎ATK190 × 6.0）', price: 600 },
   { id: 'mythic_a8', kind: 'mythic', slot: 'armor',  star: 8, name: '神話の機神の鎧',       desc: '★8 神話レア防具（基礎DEF95 × 6.0）',  price: 600 }
 ];
+// 塔の準備品・護符（コインはキャラごと。買ったぶんも、そのキャラの持ち分）
+const TOWER_PREP = {
+  pack: { name: '補給パック', price: 100, maxStock: 3, hp: 8, mp: 4,
+          desc: '次の塔ランの開始時に、生命の薬 +8・魔力の薬 +4 を持っていく（最大3個までためられる）' },
+  book: { name: '祝福の予約', price: 250, maxStock: 1,
+          desc: '次の塔ランの開始時に、祝福を3択から1つ選べる（1個までためられる）' }
+};
+// 護符：塔の中だけ有効。Lv1〜5（キャラ別）
+const TOWER_AMULETS = {
+  def: { name: '守りの護符', per: 0.02, desc: '塔の中だけ、受けるダメージ −2%／Lv', prices: [400, 700, 1100, 1700, 2600] },
+  atk: { name: '力の護符',   per: 0.03, desc: '塔の中だけ、与えるダメージ +3%／Lv', prices: [400, 700, 1100, 1700, 2600] }
+};
 
 // 塔カードの「次の目標」に出す節目の階（200F以降は50階刻みで「次の節目」だけ出す）
-const TOWER_GOAL_FLOORS = [10, 20, 30, 50, 75, 100, 150, 200];
+const TOWER_GOAL_FLOORS = [10, 20, 30, 50, 75, 100, 150, 160, 180, 200];
 function towerNextGoal(best) {
   best = best || 0;
   const f = TOWER_GOAL_FLOORS.find(x => x > best);
@@ -3020,6 +3035,8 @@ const TOWER_TITLES = [
   { id: 't_f75',  name: '星界の征服者',   desc: '天蓋の塔 75階到達で獲得',  floor: 75 },
   { id: 't_f100', name: '天を衝く者',     desc: '天蓋の塔 100階到達で獲得', floor: 100 },
   { id: 't_f150', name: '雲を裂く者',     desc: '天蓋の塔 150階到達で獲得', floor: 150 },
+  { id: 't_f160', name: '雲海を渡る者',   desc: '天蓋の塔 160階到達で獲得', floor: 160 },
+  { id: 't_f180', name: '天蓋の深層の住人', desc: '天蓋の塔 180階到達で獲得', floor: 180 },
   { id: 't_f200', name: '天蓋の果てを見た者', desc: '天蓋の塔 200階到達で獲得', floor: 200 },
   { id: 't_c1',   name: '黄金の収集家',   desc: '交換所で獲得',             price: 200 },
   { id: 't_c2',   name: '神話の担い手',   desc: '交換所で獲得',             price: 400 },
@@ -3027,6 +3044,9 @@ const TOWER_TITLES = [
   { id: 't_c4',   name: '無限の求道者',   desc: '交換所で獲得',             price: 1100 },
   { id: 't_c5',   name: '終焉を超えし者', desc: '交換所で獲得',             price: 1600 },
   { id: 't_c6',   name: '天蓋の守護神',   desc: '交換所で獲得',             price: 2400 },
+  { id: 't_c7',   name: '鐘鳴りの超越者', desc: '交換所で獲得',             price: 3500 },
+  { id: 't_c8',   name: '天蓋の主',       desc: '交換所で獲得',             price: 5000 },
+  { id: 't_c9',   name: '果てなき塔の伝説', desc: '交換所で獲得',           price: 8000 },
   { id: 't_dex_en', name: '図鑑博士',     desc: '敵図鑑を全コンプリートで獲得' },
   { id: 't_dex_it', name: '蒐集家',       desc: '装備図鑑を全コンプリートで獲得' },
   { id: 'a_part1',   name: '魔王殺し',       desc: '実績「魔王殺し」で獲得' },
@@ -4458,6 +4478,8 @@ function towerEff(run) {
   if (!run || !run.tower || !run.tower.blessings) return r;
   const tens = Math.floor((run.floor || 1) / 10);
   let atkP = 0, defP = 0, hpP = 0, mpP = 0, dmgP = 0, takenP = 0;
+  { const tw = (typeof G !== 'undefined' && G.p && G.p.tower) || null;   // 護符（そのキャラの分・塔の中だけ）
+    if (tw) { takenP -= TOWER_AMULETS.def.per * Math.min(tw.amDef || 0, TOWER_AMULETS.def.prices.length); dmgP += TOWER_AMULETS.atk.per * Math.min(tw.amAtk || 0, TOWER_AMULETS.atk.prices.length); } }
   for (const id of run.tower.blessings) {
     const b = TOWER_BLESSINGS.find(x => x.id === id);
     if (!b || !b.eff) continue;
@@ -4684,7 +4706,7 @@ function stashStats(p) {
   if (!o || !p.chars || !p.chars[o]) return;
   const c = p.chars[o], t = p.tower || {};
   c.lv = p.lv; c.exp = p.exp; c.sp = p.sp;
-  c.tower = { best: t.best || 0, coins: t.coins || 0, totalCoins: t.totalCoins || 0 };
+  c.tower = { best: t.best || 0, coins: t.coins || 0, totalCoins: t.totalCoins || 0, packs: t.packs || 0, book: t.book || 0, amDef: t.amDef || 0, amAtk: t.amAtk || 0 };
 }
 function switchStats(p, cid) {
   if (!p.chars || !p.chars[cid]) return;
@@ -4695,6 +4717,7 @@ function switchStats(p, cid) {
   p.lv = c.lv; p.exp = c.exp; p.sp = c.sp;
   p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
   p.tower.best = c.tower.best; p.tower.coins = c.tower.coins; p.tower.totalCoins = c.tower.totalCoins;
+  p.tower.packs = c.tower.packs || 0; p.tower.book = c.tower.book || 0; p.tower.amDef = c.tower.amDef || 0; p.tower.amAtk = c.tower.amAtk || 0;
   p.statOwner = cid;
 }
 function maxLvAll(p) {
@@ -5134,6 +5157,8 @@ function load() {
         best: num(s.tower.best, 0),
         coins: num(s.tower.coins, 0),
         totalCoins: num(s.tower.totalCoins, 0),
+        packs: num(s.tower.packs, 0, 0, TOWER_PREP.pack.maxStock), book: num(s.tower.book, 0, 0, TOWER_PREP.book.maxStock),
+        amDef: num(s.tower.amDef, 0, 0, TOWER_AMULETS.def.prices.length), amAtk: num(s.tower.amAtk, 0, 0, TOWER_AMULETS.atk.prices.length),
         title: s.tower.title && ts.includes(s.tower.title) ? s.tower.title : null,
         titles: ts,
         nick: typeof s.tower.nick === 'string' ? s.tower.nick.slice(0, RANKING_CFG.nameMax) : '',
@@ -5203,7 +5228,7 @@ function load() {
           }
         }
         { const c = p.chars[cid]; c.lv = num(sc.lv, 1, 1, LV_CAP); c.exp = num(sc.exp, 0); c.sp = num(sc.sp, 0);
-          const st = sc.tower && typeof sc.tower === 'object' ? sc.tower : {}; c.tower = { best: num(st.best, 0), coins: num(st.coins, 0), totalCoins: num(st.totalCoins, 0) }; }
+          const st = sc.tower && typeof sc.tower === 'object' ? sc.tower : {}; c.tower = { best: num(st.best, 0), coins: num(st.coins, 0), totalCoins: num(st.totalCoins, 0), packs: num(st.packs, 0, 0, TOWER_PREP.pack.maxStock), book: num(st.book, 0, 0, TOWER_PREP.book.maxStock), amDef: num(st.amDef, 0, 0, TOWER_AMULETS.def.prices.length), amAtk: num(st.amAtk, 0, 0, TOWER_AMULETS.atk.prices.length) }; }
         if (Array.isArray(sc.equippedSkills)) {
           for (let i = 0; i < 3; i++) {
             const sid = sc.equippedSkills[i];
@@ -6487,7 +6512,19 @@ function startTowerRun() {
   G.view = 'dungeon';
   $('#log').innerHTML = '';
   addLog('無限回廊「天蓋の塔」に突入した！', 'l-sys');
-  renderAll(); ensureLoop();
+  // 交換所で買った準備品（そのキャラの分）を使う
+  { const tw = G.p.tower = G.p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] }, sp = G.run.tower.supply;
+    const n = Math.min(TOWER_PREP.pack.maxStock, Math.max(0, tw.packs || 0));
+    if (n > 0) { sp.hp += TOWER_PREP.pack.hp * n; sp.mp += TOWER_PREP.pack.mp * n; tw.packs -= n; addLog(`補給パック×${n}を使った！（生命の薬 +${TOWER_PREP.pack.hp * n}・魔力の薬 +${TOWER_PREP.pack.mp * n}）`, 'l-good'); }
+    if ((tw.book || 0) > 0) {
+      const ch = rollTowerBlessings([], 3);
+      if (ch.length) { tw.book--; G.run.tower.pendingChoice = ch; G.run.phase = 'bless'; addLog('祝福の予約を使った！祝福を1つ選ぼう。', 'l-good'); }
+    }
+    if (n > 0 || G.run.tower.pendingChoice) save();
+  }
+  renderAll();
+  if (G.run.tower.pendingChoice && !G.headless) openBlessModal();
+  ensureLoop();
 }
 
 function startAbyssRun(lv) {
@@ -6732,8 +6769,8 @@ function useSkillEffect(id) {
     addLog(`${s.name}！ HPが${p.hp - before}回復した。`, 'l-good'); popDamage('player', `+${p.hp - before}`, 'heal');
     if (run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'heal' && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 加護の層（回復するたび）
     if (s.mpFull) { const mb = p.mp; p.mp = maxMp(p); if (p.mp > mb) addLog(`MPが${p.mp - mb}回復した。`, 'l-good'); }
-    if (s.defTurns) { run.defBuff = s.defTurns; run.defBuffMult = s.defMult || 1.5; addLog(`${s.defTurns}ターン防御力${run.defBuffMult}倍！`, 'l-good'); }
-    if (s.regen) { run.regenTurns = s.regen; run.regenPct = s.regenPct || s.pct; }
+    if (s.defTurns) { run.defBuff = s.defTurns; run.defBuffMult = s.defMult || 1.5; run.defBuffNm = s.name; addLog(`${s.defTurns}ターン防御力${run.defBuffMult}倍！`, 'l-good'); }
+    if (s.regen) { run.regenTurns = s.regen; run.regenPct = s.regenPct || s.pct; run.regenNm = s.name; }
     if (s.barrier) { run.barrier = (run.barrier || 0) + s.barrier; addLog(`バリアを${s.barrier}回張った！`, 'l-good'); }
     barrierOnAct();
     return true;
@@ -6742,7 +6779,7 @@ function useSkillEffect(id) {
     Sound.play('buff');
     if (s.gen) {
       const prevG = run.gen && run.gen.turns > 0 ? run.gen : null;
-      run.gen = Object.assign({}, s.gen); if (run.gen.stackAtk) run.gen.stk = 0;
+      run.gen = Object.assign({}, s.gen); run.gen.nm = s.name; if (run.gen.stackAtk) run.gen.stk = 0;
       if (run.gen.recast) run.gen.rcs = prevG && prevG.recast ? Math.min(run.gen.recast.max, (prevG.rcs || 0) + 1) : 0;   // 重ねがけ（効果中に重ね構えを撃ち直すと重なる）
       const parts = [];
       const g = s.gen;
@@ -8376,6 +8413,25 @@ const ACTS = {
     toast(`称号「${t.name}」を獲得した！`);
     openTowerShopModal();
   },
+  buyTowerPrep(d) {
+    const p = G.p, it = TOWER_PREP[d.id], key = d.id === 'pack' ? 'packs' : 'book';
+    if (!it || !p.ending) return;
+    p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    if ((p.tower[key] || 0) >= it.maxStock) { toast(`${it.name}は${it.maxStock}個までです`); return; }
+    if (p.tower.coins < it.price) { toast('回廊コインが足りません'); return; }
+    p.tower.coins -= it.price; p.tower[key] = (p.tower[key] || 0) + 1;
+    save(); toast(`${it.name}を手に入れた！（次の塔ランで使う）`); openTowerShopModal();
+  },
+  buyTowerAmulet(d) {
+    const p = G.p, am = TOWER_AMULETS[d.id], key = d.id === 'def' ? 'amDef' : 'amAtk';
+    if (!am || !p.ending) return;
+    p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    const lv = p.tower[key] || 0;
+    if (lv >= am.prices.length) return;
+    if (p.tower.coins < am.prices[lv]) { toast('回廊コインが足りません'); return; }
+    p.tower.coins -= am.prices[lv]; p.tower[key] = lv + 1;
+    save(); toast(`${am.name}がLv${lv + 1}になった！`); openTowerShopModal();
+  },
   masteryUp(d) {
     const p = G.p, item = MASTERY_LIST.find(x => x.id === d.id);
     if (!item) return;
@@ -9987,10 +10043,11 @@ function renderBattle() {
   { const box = $('#spr-player'), k = ((G.p && G.p.skin) || 'ruby') + ':' + ((G.p && G.p.armor && G.p.armor.star) || 1) + ':' + cosKey(G.p);
     if (!box.innerHTML || box.dataset.k !== k) { box.innerHTML = getPlayerSVG() + cosOverlayHtml(); box.dataset.k = k; }
     poseSync(); }
-  const stTxt = run.guard > 0 ? `鉄壁 あと${run.guard}回` : (run.queued ? `予約：${SK[run.queued].name}` : '');
-  $('#b-status').innerHTML = run.tower
+  const stTxt = run.queued ? `予約：${SK[run.queued].name}` : '';
+  const chips = buffChipsHtml(run, en);
+  $('#b-status').innerHTML = (chips ? chips + ' ' : '') + (run.tower
     ? `${esc(stTxt)} <button class="btn small" data-act="towerBlessList">✨祝福(${run.tower.blessings.length})</button>`
-    : stTxt;
+    : esc(stTxt));
   document.querySelectorAll('.speed .btn').forEach(b => { const v = Number(b.dataset.v), lk = speedLocked(v); b.classList.toggle('on', v === G.opts.speed); b.classList.toggle('locked', lk); b.textContent = (lk ? '🔒' : '') + '×' + v; });
   const pb = $('#btn-pause'); if (pb) { pb.innerHTML = G.paused ? PLAY_SVG : PAUSE_SVG; pb.classList.toggle('on', !!G.paused); pb.setAttribute('aria-pressed', String(!!G.paused)); pb.setAttribute('aria-label', G.paused ? '再開' : '一時停止'); }
   const as = $('#btn-autoskill'); as.innerHTML = `スキル自動<small>${{ on: 'ON', boss: 'ボスのみ', off: 'OFF' }[G.opts.skillMode] || 'ON'}</small>`; as.classList.toggle('on', G.opts.skillMode !== 'off');
@@ -10752,6 +10809,29 @@ function titleModalHtml() {
 function openTitleModal() { G._titleModal = true; G._charModal = false; $('#m-sheet').innerHTML = titleModalHtml(); $('#modal').hidden = false; G.modalOpen = true; }
 function refreshTitleModal() { if (G._titleModal) $('#m-sheet').innerHTML = titleModalHtml(); }
 
+// 戦闘中のバフ・状態の残りターン（自分のバフ＝色つき、敵の状態＝灰色）。数字は「あと何ターン（敵に攻撃されるたび1減る）」
+function buffList(run, en) {
+  const L = [], add = (nm, n, tone, unit) => { if (n > 0) L.push({ nm, n: Math.ceil(n), tone, unit: unit || 'ターン' }); };
+  if (!run) return L;
+  add('鉄壁', run.guard, 'def'); add('マジックシールド', run.magicShield, 'def');
+  add(run.defBuffNm || '防御UP', run.defBuff, 'def');
+  add('バーサーク', run.berserk, 'atk'); add('鬼神の構え', run.warGod, 'atk'); add('修羅の構え', run.shura, 'atk'); add('鬼神降臨', run.kishin, 'atk');
+  add('英雄の覚醒', run.awaken, 'all'); add('勇者の光臨', run.advent, 'all'); add('全能力UP', run.heroDef, 'all');
+  if (run.gen && run.gen.turns > 0) { const g = run.gen; add(g.nm || 'バフ', g.turns, g.allMult > 1 ? 'all' : (g.atkMult > 1 || g.stackAtk || g.defToAtk ? 'atk' : 'def')); }
+  add(run.regenNm || '再生', run.regenTurns, 'def');
+  add('バリア', run.barrier, 'def', '回');
+  if (run.reflectX && run.reflectX.t > 0) add('反射', run.reflectX.t, 'def');
+  if (en) {
+    if (en.atkDown && en.atkDown.t > 0) add('敵の攻撃ダウン', en.atkDown.t, 'foe');
+    if (en.poison && en.poison.t > 0) add('敵に毒・炎', en.poison.t, 'foe');
+    if (run.frozen > 0) add('敵が行動不能', run.frozen, 'foe');
+  }
+  return L;
+}
+function buffChipsHtml(run, en) {
+  const L = buffList(run, en);
+  return L.length ? `<span class="bchips">${L.map(b => `<span class="bchip ${b.tone}">${esc(b.nm)} あと${b.n}${b.unit}</span>`).join('')}</span>` : '';
+}
 function renderStatus() {
   const p = G.p;
   const tab = ['hero', 'gear', 'skill', 'mastery', 'data'].includes(G.statusTab) ? G.statusTab : 'hero';
@@ -11076,13 +11156,25 @@ function openTowerShopModal() {
   const p = G.p, tw = p.tower || { best: 0, coins: 0, titles: [], title: null };
   $('#m-sheet').innerHTML = `
     <h2 id="m-title">🪙 回廊コイン交換所</h2>
-    <p class="sub" style="margin:0 0 10px">所持コイン：<b>🪙 ${fmt(tw.coins || 0)}枚</b>　／　最高到達階：<b>${tw.best || 0}F</b></p>
+    <p class="sub" style="margin:0 0 10px">${esc((CHAR_SKINS.find(x => x.id === (p.skin || 'ruby')) || CHAR_SKINS[0]).name)}の所持コイン：<b>🪙 ${fmt(tw.coins || 0)}枚</b>　／　最高到達階：<b>${tw.best || 0}F</b></p>
     <p class="slot-t">★8 神話装備（倍率 6.0）</p>
     <div style="display:grid;gap:8px;margin-bottom:12px">${TOWER_SHOP.map(it => `
       <div class="item r4" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <div><div><b class="rc">${esc(PREFIX[4] + gearBaseName(it.slot, it.star, G.p.skin))}</b></div><div class="sub">${esc(it.desc)}</div></div>
         <button class="btn primary small" data-act="buyTowerShop" data-id="${it.id}" ${(tw.coins || 0) >= it.price ? '' : 'disabled'}>🪙 ${it.price}</button>
       </div>`).join('')}</div>
+    <p class="slot-t">塔の準備品（買うと次の塔ランで使う）</p>
+    <div style="display:grid;gap:8px;margin-bottom:12px">${['pack', 'book'].map(k => { const it = TOWER_PREP[k], have = tw[k === 'pack' ? 'packs' : 'book'] || 0, full = have >= it.maxStock;
+      return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div><b>${esc(it.name)}</b> <span class="badge">所持 ${have}／${it.maxStock}</span></div><div class="sub">${esc(it.desc)}</div></div>
+        <button class="btn small" data-act="buyTowerPrep" data-id="${k}" ${!full && (tw.coins || 0) >= it.price ? '' : 'disabled'}>${full ? '上限' : '🪙 ' + it.price}</button>
+      </div>`; }).join('')}</div>
+    <p class="slot-t">護符（塔の中だけ有効・このキャラの分）</p>
+    <div style="display:grid;gap:8px;margin-bottom:12px">${['def', 'atk'].map(k => { const am = TOWER_AMULETS[k], lv = tw[k === 'def' ? 'amDef' : 'amAtk'] || 0, max = lv >= am.prices.length;
+      return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div><b>${esc(am.name)}</b> <span class="badge">Lv ${lv}／${am.prices.length}</span></div><div class="sub">${esc(am.desc)}（いま ${k === 'def' ? '−' : '+'}${Math.round(am.per * lv * 100)}%）</div></div>
+        <button class="btn small" data-act="buyTowerAmulet" data-id="${k}" ${!max && (tw.coins || 0) >= am.prices[lv] ? '' : 'disabled'}>${max ? '最大' : '🪙 ' + am.prices[lv]}</button>
+      </div>`; }).join('')}</div>
     <p class="slot-t">称号（ステータス画面に表示）</p>
     <div style="display:grid;gap:6px;max-height:36vh;overflow:auto;margin-bottom:10px">${TOWER_TITLES.map(t => {
       const owned = (tw.titles || []).includes(t.id);

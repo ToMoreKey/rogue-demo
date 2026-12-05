@@ -1416,10 +1416,11 @@ function renderBattle() {
   { const box = $('#spr-player'), k = ((G.p && G.p.skin) || 'ruby') + ':' + ((G.p && G.p.armor && G.p.armor.star) || 1) + ':' + cosKey(G.p);
     if (!box.innerHTML || box.dataset.k !== k) { box.innerHTML = getPlayerSVG() + cosOverlayHtml(); box.dataset.k = k; }
     poseSync(); }
-  const stTxt = run.guard > 0 ? `鉄壁 あと${run.guard}回` : (run.queued ? `予約：${SK[run.queued].name}` : '');
-  $('#b-status').innerHTML = run.tower
+  const stTxt = run.queued ? `予約：${SK[run.queued].name}` : '';
+  const chips = buffChipsHtml(run, en);
+  $('#b-status').innerHTML = (chips ? chips + ' ' : '') + (run.tower
     ? `${esc(stTxt)} <button class="btn small" data-act="towerBlessList">✨祝福(${run.tower.blessings.length})</button>`
-    : stTxt;
+    : esc(stTxt));
   document.querySelectorAll('.speed .btn').forEach(b => { const v = Number(b.dataset.v), lk = speedLocked(v); b.classList.toggle('on', v === G.opts.speed); b.classList.toggle('locked', lk); b.textContent = (lk ? '🔒' : '') + '×' + v; });
   const pb = $('#btn-pause'); if (pb) { pb.innerHTML = G.paused ? PLAY_SVG : PAUSE_SVG; pb.classList.toggle('on', !!G.paused); pb.setAttribute('aria-pressed', String(!!G.paused)); pb.setAttribute('aria-label', G.paused ? '再開' : '一時停止'); }
   const as = $('#btn-autoskill'); as.innerHTML = `スキル自動<small>${{ on: 'ON', boss: 'ボスのみ', off: 'OFF' }[G.opts.skillMode] || 'ON'}</small>`; as.classList.toggle('on', G.opts.skillMode !== 'off');
@@ -2181,6 +2182,29 @@ function titleModalHtml() {
 function openTitleModal() { G._titleModal = true; G._charModal = false; $('#m-sheet').innerHTML = titleModalHtml(); $('#modal').hidden = false; G.modalOpen = true; }
 function refreshTitleModal() { if (G._titleModal) $('#m-sheet').innerHTML = titleModalHtml(); }
 
+// 戦闘中のバフ・状態の残りターン（自分のバフ＝色つき、敵の状態＝灰色）。数字は「あと何ターン（敵に攻撃されるたび1減る）」
+function buffList(run, en) {
+  const L = [], add = (nm, n, tone, unit) => { if (n > 0) L.push({ nm, n: Math.ceil(n), tone, unit: unit || 'ターン' }); };
+  if (!run) return L;
+  add('鉄壁', run.guard, 'def'); add('マジックシールド', run.magicShield, 'def');
+  add(run.defBuffNm || '防御UP', run.defBuff, 'def');
+  add('バーサーク', run.berserk, 'atk'); add('鬼神の構え', run.warGod, 'atk'); add('修羅の構え', run.shura, 'atk'); add('鬼神降臨', run.kishin, 'atk');
+  add('英雄の覚醒', run.awaken, 'all'); add('勇者の光臨', run.advent, 'all'); add('全能力UP', run.heroDef, 'all');
+  if (run.gen && run.gen.turns > 0) { const g = run.gen; add(g.nm || 'バフ', g.turns, g.allMult > 1 ? 'all' : (g.atkMult > 1 || g.stackAtk || g.defToAtk ? 'atk' : 'def')); }
+  add(run.regenNm || '再生', run.regenTurns, 'def');
+  add('バリア', run.barrier, 'def', '回');
+  if (run.reflectX && run.reflectX.t > 0) add('反射', run.reflectX.t, 'def');
+  if (en) {
+    if (en.atkDown && en.atkDown.t > 0) add('敵の攻撃ダウン', en.atkDown.t, 'foe');
+    if (en.poison && en.poison.t > 0) add('敵に毒・炎', en.poison.t, 'foe');
+    if (run.frozen > 0) add('敵が行動不能', run.frozen, 'foe');
+  }
+  return L;
+}
+function buffChipsHtml(run, en) {
+  const L = buffList(run, en);
+  return L.length ? `<span class="bchips">${L.map(b => `<span class="bchip ${b.tone}">${esc(b.nm)} あと${b.n}${b.unit}</span>`).join('')}</span>` : '';
+}
 function renderStatus() {
   const p = G.p;
   const tab = ['hero', 'gear', 'skill', 'mastery', 'data'].includes(G.statusTab) ? G.statusTab : 'hero';
@@ -2505,13 +2529,25 @@ function openTowerShopModal() {
   const p = G.p, tw = p.tower || { best: 0, coins: 0, titles: [], title: null };
   $('#m-sheet').innerHTML = `
     <h2 id="m-title">🪙 回廊コイン交換所</h2>
-    <p class="sub" style="margin:0 0 10px">所持コイン：<b>🪙 ${fmt(tw.coins || 0)}枚</b>　／　最高到達階：<b>${tw.best || 0}F</b></p>
+    <p class="sub" style="margin:0 0 10px">${esc((CHAR_SKINS.find(x => x.id === (p.skin || 'ruby')) || CHAR_SKINS[0]).name)}の所持コイン：<b>🪙 ${fmt(tw.coins || 0)}枚</b>　／　最高到達階：<b>${tw.best || 0}F</b></p>
     <p class="slot-t">★8 神話装備（倍率 6.0）</p>
     <div style="display:grid;gap:8px;margin-bottom:12px">${TOWER_SHOP.map(it => `
       <div class="item r4" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <div><div><b class="rc">${esc(PREFIX[4] + gearBaseName(it.slot, it.star, G.p.skin))}</b></div><div class="sub">${esc(it.desc)}</div></div>
         <button class="btn primary small" data-act="buyTowerShop" data-id="${it.id}" ${(tw.coins || 0) >= it.price ? '' : 'disabled'}>🪙 ${it.price}</button>
       </div>`).join('')}</div>
+    <p class="slot-t">塔の準備品（買うと次の塔ランで使う）</p>
+    <div style="display:grid;gap:8px;margin-bottom:12px">${['pack', 'book'].map(k => { const it = TOWER_PREP[k], have = tw[k === 'pack' ? 'packs' : 'book'] || 0, full = have >= it.maxStock;
+      return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div><b>${esc(it.name)}</b> <span class="badge">所持 ${have}／${it.maxStock}</span></div><div class="sub">${esc(it.desc)}</div></div>
+        <button class="btn small" data-act="buyTowerPrep" data-id="${k}" ${!full && (tw.coins || 0) >= it.price ? '' : 'disabled'}>${full ? '上限' : '🪙 ' + it.price}</button>
+      </div>`; }).join('')}</div>
+    <p class="slot-t">護符（塔の中だけ有効・このキャラの分）</p>
+    <div style="display:grid;gap:8px;margin-bottom:12px">${['def', 'atk'].map(k => { const am = TOWER_AMULETS[k], lv = tw[k === 'def' ? 'amDef' : 'amAtk'] || 0, max = lv >= am.prices.length;
+      return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div><b>${esc(am.name)}</b> <span class="badge">Lv ${lv}／${am.prices.length}</span></div><div class="sub">${esc(am.desc)}（いま ${k === 'def' ? '−' : '+'}${Math.round(am.per * lv * 100)}%）</div></div>
+        <button class="btn small" data-act="buyTowerAmulet" data-id="${k}" ${!max && (tw.coins || 0) >= am.prices[lv] ? '' : 'disabled'}>${max ? '最大' : '🪙 ' + am.prices[lv]}</button>
+      </div>`; }).join('')}</div>
     <p class="slot-t">称号（ステータス画面に表示）</p>
     <div style="display:grid;gap:6px;max-height:36vh;overflow:auto;margin-bottom:10px">${TOWER_TITLES.map(t => {
       const owned = (tw.titles || []).includes(t.id);

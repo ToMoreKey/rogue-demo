@@ -685,6 +685,25 @@ const ACTS = {
     toast(`称号「${t.name}」を獲得した！`);
     openTowerShopModal();
   },
+  buyTowerPrep(d) {
+    const p = G.p, it = TOWER_PREP[d.id], key = d.id === 'pack' ? 'packs' : 'book';
+    if (!it || !p.ending) return;
+    p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    if ((p.tower[key] || 0) >= it.maxStock) { toast(`${it.name}は${it.maxStock}個までです`); return; }
+    if (p.tower.coins < it.price) { toast('回廊コインが足りません'); return; }
+    p.tower.coins -= it.price; p.tower[key] = (p.tower[key] || 0) + 1;
+    save(); toast(`${it.name}を手に入れた！（次の塔ランで使う）`); openTowerShopModal();
+  },
+  buyTowerAmulet(d) {
+    const p = G.p, am = TOWER_AMULETS[d.id], key = d.id === 'def' ? 'amDef' : 'amAtk';
+    if (!am || !p.ending) return;
+    p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    const lv = p.tower[key] || 0;
+    if (lv >= am.prices.length) return;
+    if (p.tower.coins < am.prices[lv]) { toast('回廊コインが足りません'); return; }
+    p.tower.coins -= am.prices[lv]; p.tower[key] = lv + 1;
+    save(); toast(`${am.name}がLv${lv + 1}になった！`); openTowerShopModal();
+  },
   masteryUp(d) {
     const p = G.p, item = MASTERY_LIST.find(x => x.id === d.id);
     if (!item) return;
