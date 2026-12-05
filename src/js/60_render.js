@@ -2031,20 +2031,53 @@ function renderSkillTrees(p) {
   </div>`;
 }
 
+function skillPickHtml() {
+  const sp = G._skPick; if (!sp) return '';
+  const p = G.p, slots = p.equippedSkills || [null, null, null], slot = sp.slot;
+  const learned = SK_ORDER.filter(id => p.skills[id] && SK[id]);
+  const rows = learned.length === 0
+    ? '<p class="empty">スキルをまだ習得していません。スキル枠にSPを割り振りましょう。</p>'
+    : learned.map(id => {
+      const s = SK[id], eq = slots.indexOf(id), here = eq === slot;
+      const btn = here
+        ? `<button class="btn small" data-act="unequipSkill" data-slot="${slot}">外す</button>`
+        : `<button class="btn small primary" data-act="equipSkill" data-id="${id}" data-slot="${slot}">${eq >= 0 ? 'ここに移す' : 'セットする'}</button>`;
+      return `<div class="sk-list-item ${eq >= 0 ? 'equipped' : ''}">
+        <div style="flex:1;min-width:0">
+          <div class="sk-list-name">${esc(s.name)}${eq >= 0 ? ` <span style="font-size:10px;color:var(--accent)">▶ ${here ? 'このスロットにセット中' : `スロット${eq + 1}`}</span>` : ''}</div>
+          <div class="sk-list-meta"><span class="mp">MP ${skillMpCost(p, s)}</span><span class="ct">CT ${s.ct}T</span><span>${esc(s.desc)}</span></div>
+        </div>
+        <div class="sk-equip-btns"><button class="btn small" data-act="skillPreview" data-id="${id}">▶見る</button>${btn}</div>
+      </div>`;
+    }).join('');
+  return `<h2 class="win" id="m-title">スロット${slot + 1}にセットするスキル</h2>
+    <p class="sub" style="margin:0">習得済みのスキルから選んでください。</p>
+    <div class="sk-list">${rows}</div>
+    <div class="act"><button class="btn" data-act="closeTowerModal" style="grid-column:1/-1">閉じる</button></div>`;
+}
+function renderSkillPick() {
+  const h = skillPickHtml(); if (!h) return;
+  const sh = $('#m-sheet'); sh.innerHTML = h; sh.classList.add('skfs');
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+function openSkillPick(slot) {
+  G._skPick = { slot: Math.max(0, Math.min(2, Number(slot) || 0)) };
+  renderSkillPick();
+  if (G.tutorial && !G.tutorial.done) setTimeout(renderTutorial, 60);
+}
+
 function renderSkillSlots(p) {
   const slots = p.equippedSkills || [null, null, null];
-  const learnedIds = SK_ORDER.filter(id => p.skills[id]);
 
-  // スロット表示
   const slotHtml = slots.map((id, i) => {
-    if (!id || !SK[id]) return `<div class="sk-slot">
+    if (!id || !SK[id]) return `<div class="sk-slot sk-slot-tap" data-act="openSkillPick" data-slot="${i}" role="button" tabindex="0" aria-label="スロット${i + 1}にスキルをセットする">
       <div class="sk-slot-num">スロット${i + 1}</div>
-      <div class="sk-slot-empty">空き</div>
+      <div class="sk-slot-empty">＋ セットする</div>
     </div>`;
     const s = SK[id];
-    return `<div class="sk-slot filled">
+    return `<div class="sk-slot sk-slot-tap filled" data-act="openSkillPick" data-slot="${i}" role="button" tabindex="0" aria-label="スロット${i + 1}のスキルを変更する">
       <div class="sk-slot-num">スロット${i + 1}</div>
-      <div class="sk-slot-name">${s.name}</div>
+      <div class="sk-slot-name">${esc(s.name)}</div>
       <div class="sk-slot-mp">MP ${skillMpCost(p, s)}</div>
       <div class="sk-slot-ct">CT ${s.ct}T</div>
       <div class="sk-slot-desc">${esc(s.desc)}</div>
@@ -2052,31 +2085,10 @@ function renderSkillSlots(p) {
     </div>`;
   }).join('');
 
-  // 習得済みスキル一覧
-  const listHtml = learnedIds.length === 0
-    ? '<p class="empty">スキルをまだ習得していません。スキル枠にSPを割り振りましょう。</p>'
-    : learnedIds.map(id => {
-      const s = SK[id];
-      const eqSlot = slots.indexOf(id);
-      const isEquipped = eqSlot >= 0;
-      const equipBtns = [0, 1, 2].map(i =>
-        `<button class="btn small" style="font-size:10px;padding:2px 8px" data-act="equipSkill" data-id="${id}" data-slot="${i}" ${slots[i] === id ? 'disabled' : ''}>${isEquipped && eqSlot === i ? '装備中' : `S${i + 1}`}</button>`
-      ).join('');
-      return `<div class="sk-list-item ${isEquipped ? 'equipped' : ''}">
-        <div style="flex:1;min-width:0">
-          <div class="sk-list-name">${s.name}${isEquipped ? ` <span style="font-size:10px;color:var(--accent)">▶ S${eqSlot + 1}</span>` : ''}</div>
-          <div class="sk-list-meta"><span class="mp">MP ${skillMpCost(p, s)}</span><span class="ct">CT ${s.ct}T</span><span>${s.desc}</span></div>
-        </div>
-        <div class="sk-equip-btns"><button class="btn small" style="font-size:10px;padding:2px 8px" data-act="skillPreview" data-id="${id}">▶見る</button>${equipBtns}</div>
-      </div>`;
-    }).join('');
-
   return `<div class="panel skill-slots-panel">
     <h2>スキルセット</h2>
-    <p class="sub">戦闘中は装備したスキルが自動発動します。<br>クールタイム（CT）経過後に再発動します。</p>
+    <p class="sub">戦闘中は装備したスキルが自動発動します。<br>クールタイム（CT）経過後に再発動します。<br>スロットをタップすると、習得済みスキルの一覧からセットできます。</p>
     <div class="slot-grid">${slotHtml}</div>
-    <h3 style="font-size:13px;color:var(--muted);margin:8px 0 6px">習得済みスキル</h3>
-    <div class="sk-list">${listHtml}</div>
   </div>`;
 }
 
@@ -3263,9 +3275,9 @@ function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
 function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
 function closeModal() {
   if (G._charSelectOpen) return;
-  G._brPick = null;
+  G._brPick = null; G._skPick = null;
   G._charModal = false; G._titleModal = false; G._skinPick = null; G._slideIdx = null;
-  { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
+  { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon', 'skfs'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
   if ($('#fxp-arena')) fxPreviewStop();
   if ($('#fxd-arena')) {
     _fxDbgState.raged = false;
@@ -3402,7 +3414,7 @@ function renderHelp() {
     </div></div>
     <div class="help-skill-step"><div class="help-skill-num">2</div><div>
       <b>スキルセットに装備</b>
-      <p class="sub" style="margin:4px 0 0">習得しただけでは使われません。「スキルセット」のスロット（S1〜S3）に装備して初めて、戦闘で自動発動します。同時に装備できるのは3つまで。</p>
+      <p class="sub" style="margin:4px 0 0">習得しただけでは使われません。「スキルセット」のスロット（タップして一覧から選択）に装備して初めて、戦闘で自動発動します。同時に装備できるのは3つまで。</p>
     </div></div>
     <div class="help-skill-step"><div class="help-skill-num">3</div><div>
       <b>戦闘中は自動で発動</b>

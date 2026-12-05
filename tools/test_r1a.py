@@ -294,6 +294,7 @@ with sync_playwright() as pw:
             // step 5 に進めて装備ボタンを押す
             G.tutorial.step = 5;
             R.renderAll();
+            const op = document.querySelector('[data-act="openSkillPick"][data-slot="0"]'); if (op) op.click();
             const eqBtn = document.querySelector(`[data-act="equipSkill"][data-id="${tgt.skillId}"]:not([disabled])`);
             if (eqBtn) eqBtn.click();
             const equipped = G.p.equippedSkills.includes(tgt.skillId);

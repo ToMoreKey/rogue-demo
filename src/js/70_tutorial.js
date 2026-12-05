@@ -67,7 +67,7 @@ const TUT_MSGS = {
   3:  { ex: 'surprise', body: 'あっ、HPが半分を切りました！<br>無理は禁物です。<br><b>撤退</b> を押して、街へ帰りましょう！', place: 'above' },
   4:  { ex: 'joy',      body: 'ナイス判断です！<br>次は下の <b>ステータス</b> タブで、スキルを覚えましょう。', place: 'above' },
   41: { ex: 'normal',   body: '<b>生命枠</b> の「まとめて振る」を押して、<b>ヒール</b> を覚えましょう！', place: 'below' },
-  5:  { ex: 'normal',   body: '覚えた <b>ヒール</b> のS1〜S3を押して、スロットにセットしましょう！', place: 'below' },
+  5:  { ex: 'normal',   body: '覚えた <b>ヒール</b> を、スロット1にセットしましょう！<br>枠をタップして一覧から選びます。', place: 'below' },
   6:  { ex: 'joy',      body: 'これで準備OKです！<br>スキルは戦闘で自動発動しますよ。<br>困ったら <b>ヘルプ</b> を見てくださいね。', place: 'above' },
   66: { ex: 'joy',      body: 'いってらっしゃい！', place: 'above' },   // 6 のあとに別ウィンドウで出す
 };
@@ -84,7 +84,7 @@ function getTutMsg(step) {
   if (step === 5) {
     return {
       ex: 'normal',
-      body: `覚えた <b>${esc(tgt.skillName)}</b> のS1〜S3を押して、<br>スロットにセットしましょう！`,
+      body: `覚えた <b>${esc(tgt.skillName)}</b> を、スロット1にセットしましょう！<br>枠をタップして一覧から選びます。`,
       place: 'below'
     };
   }
@@ -107,7 +107,7 @@ function tutAllowClick(step, b) {
     case 3:  return act === 'retreat';
     case 4:  return act === 'nav' && v === 'status';
     case 41: return (act === 'spAlloc' && tree === tgt.treeId) || act === 'ngOpen' || (act === 'statusTab' && b.dataset.tab === 'skill');
-    case 5:  return (act === 'equipSkill' && id === tgt.skillId) || (act === 'nav' && v === 'status') || (act === 'statusTab' && b.dataset.tab === 'skill');
+    case 5:  return (act === 'equipSkill' && id === tgt.skillId) || (act === 'openSkillPick' && b.dataset.slot === '0') || (act === 'nav' && v === 'status') || (act === 'statusTab' && b.dataset.tab === 'skill');
     case 6:  return act === 'nav' && v === 'help';
     default: return false;
   }
@@ -146,7 +146,7 @@ function tutGetTarget(step) {
     case 3:  return document.querySelector('[data-act="retreat"]');
     case 4:  return document.getElementById('nav-status');
     case 41: return document.querySelector(`[data-act="spAlloc"][data-tree="${tgt.treeId}"][data-tut="1"]`) || document.querySelector('[data-act="ngOpen"][data-tut="1"]') || document.querySelector(`[data-act="spAlloc"][data-tree="${tgt.treeId}"][data-amount="1"]`);
-    case 5:  return document.querySelector(`[data-act="equipSkill"][data-id="${tgt.skillId}"]:not([disabled])`);
+    case 5:  return document.querySelector(`[data-act="equipSkill"][data-id="${tgt.skillId}"]:not([disabled])`) || document.querySelector('[data-act="openSkillPick"][data-slot="0"]');
     case 6:  return document.getElementById('nav-help');
     default: return null;
   }

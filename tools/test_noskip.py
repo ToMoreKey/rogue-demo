@@ -56,6 +56,8 @@ with sync_playwright() as pw:
     click('[data-act="spAlloc"][data-tree="life"][data-tut="1"]')
     pg.wait_for_timeout(800)
     check('step5（スキル装備）へ進む', pg.evaluate('() => G.tutorial.step') == 5, pg.evaluate('() => [G.tutorial.step, !!G.p.skills.heal]'))
+    click('[data-act="openSkillPick"][data-slot="0"]')
+    pg.wait_for_timeout(300)
     click('[data-act="equipSkill"][data-id="heal"]:not([disabled])')
     pg.wait_for_timeout(800)
     check('step6（完了メッセージ）へ進む', pg.evaluate('() => G.tutorial.step') == 6)

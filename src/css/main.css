@@ -1279,3 +1279,9 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .ng-ds{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
 .ng-da{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .ng-eq{display:flex;align-items:center;gap:5px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:var(--muted)}
+
+.sk-slot-tap{cursor:pointer}.sk-slot-tap:active{filter:brightness(1.2)}
+.sk-slot:not(.filled) .sk-slot-empty{color:var(--accent);font-weight:700;border:1px dashed var(--accent);border-radius:6px;min-height:44px}
+#m-sheet.skfs{max-width:none;width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;border:0;align-content:start;padding-top:max(18px,env(safe-area-inset-top))}
+#m-sheet.skfs .sk-list{display:grid;gap:8px;align-content:start}
+#m-sheet.skfs .sk-equip-btns{flex-direction:column;align-items:stretch}

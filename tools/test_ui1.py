@@ -144,6 +144,7 @@ with sync_playwright() as pw:
     pg.click('[data-act="spAlloc"][data-tree="sword"][data-amount="1"]')
     pg.click('[data-act="spAlloc"][data-tree="sword"][data-amount="1"]')
     pg.click('[data-act="spAlloc"][data-tree="sword"][data-amount="1"]')
+    pg.click('[data-act="openSkillPick"][data-slot="0"]')
     pg.click('[data-act="equipSkill"][data-id="strike"][data-slot="0"]')
     eq0 = pg.evaluate('() => G.p.equippedSkills[0]')
     # mastery: 極意強化 & 図鑑モーダル開閉後も mastery タブ保持

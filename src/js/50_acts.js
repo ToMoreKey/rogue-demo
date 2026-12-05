@@ -313,6 +313,7 @@ const ACTS = {
     // 既に別スロットに装備中なら外す
     for (let i = 0; i < 3; i++) if (p.equippedSkills[i] === id) p.equippedSkills[i] = null;
     p.equippedSkills[slot] = id;
+    if (G._skPick) closeModal();
     if (p.chars && p.chars[p.skin]) p.chars[p.skin].equippedSkills = p.equippedSkills;
     save(); renderStatus();
     toast(`スロット${slot + 1}に「${SK[id].name}」をセットした`);
@@ -330,10 +331,12 @@ const ACTS = {
     if (slot < 0 || slot > 2) return;
     const name = p.equippedSkills[slot] ? SK[p.equippedSkills[slot]]?.name : '';
     p.equippedSkills[slot] = null;
+    if (G._skPick) closeModal();
     if (p.chars && p.chars[p.skin]) p.chars[p.skin].equippedSkills = p.equippedSkills;
     save(); renderStatus();
     if (name) toast(`スロット${slot + 1}から「${name}」を外した`);
   },
+  openSkillPick(d) { openSkillPick(d.slot); },
   goLearnSkill() { G.view = 'status'; G.statusTab = 'skill'; renderAll(); },
   charSlide(d) { const t = $('#sl-track'); if (!t) return; const cur = G._slideIdx || 0; charSlideTo(d && d.i !== undefined ? +d.i : cur + (+d.d || 0), true); },
   openCharModal() { openCharModal(); },
@@ -647,7 +650,8 @@ const ACTS = {
   },
   pickBless(d) { pickBlessing(d.id); },
   towerBlessList() { openBlessListModal(); },
-  closeTowerModal() { if (G._brPick && $('#fxp-arena')) { fxPreviewStop(); renderBranchPick(); return; } closeModal(); },
+  closeTowerModal() { if (G._brPick && $('#fxp-arena')) { fxPreviewStop(); renderBranchPick(); return; }
+    if (G._skPick && $('#fxp-arena')) { fxPreviewStop(); renderSkillPick(); return; } closeModal(); },
   openRecovery() { openRecoveryModal(G._saveBlocked ? 'セーブデータを読み込めませんでした。' : ''); },
   recoverRestore(d) { recoveryRestore(Number(d.idx)); },
   recoverNew() { recoveryNew(); },
