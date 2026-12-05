@@ -2031,13 +2031,30 @@ function renderSkillTrees(p) {
   </div>`;
 }
 
+const SK_CATS = [{ id: 'atk', label: '⚔️ 攻撃' }, { id: 'buff', label: '✨ 強化' }, { id: 'heal', label: '💚 回復' }];
+function skillPickCat(p, slot) {
+  // 開いたときのカテゴリ: チュートリアル中はその対象スキル／いまそのスロットにあるスキル／習得済みのある最初の種類
+  const learned = SK_ORDER.filter(id => p.skills[id] && SK[id]);
+  const eq = (p.equippedSkills || [])[slot];
+  let want = null;
+  if (G.tutorial && !G.tutorial.done) { const t = getCharTutorialTarget(p.skin); if (t && SK[t.skillId]) want = SK[t.skillId].type; }
+  if (!want && eq && SK[eq]) want = SK[eq].type;
+  if (want && SK_CATS.some(c => c.id === want)) return want;
+  const first = SK_CATS.find(c => learned.some(id => SK[id].type === c.id));
+  return first ? first.id : 'atk';
+}
 function skillPickHtml() {
   const sp = G._skPick; if (!sp) return '';
   const p = G.p, slots = p.equippedSkills || [null, null, null], slot = sp.slot;
   const learned = SK_ORDER.filter(id => p.skills[id] && SK[id]);
+  if (!sp.cat) sp.cat = skillPickCat(p, slot);
+  const cnt = c => learned.filter(id => SK[id].type === c).length;
+  const tabs = renderSubTabs(SK_CATS.map(c => ({ id: c.id, label: `${c.label} ${cnt(c.id)}` })), sp.cat, 'skPickCat', 'スキルの種類');
+  const list = learned.filter(id => SK[id].type === sp.cat);
   const rows = learned.length === 0
     ? '<p class="empty">スキルをまだ習得していません。スキル枠にSPを割り振りましょう。</p>'
-    : learned.map(id => {
+    : list.length === 0 ? '<p class="empty">この種類のスキルはまだ習得していません。</p>'
+    : list.map(id => {
       const s = SK[id], eq = slots.indexOf(id), here = eq === slot;
       const btn = here
         ? `<button class="btn small" data-act="unequipSkill" data-slot="${slot}">外す</button>`
@@ -2051,7 +2068,7 @@ function skillPickHtml() {
       </div>`;
     }).join('');
   return `<h2 class="win" id="m-title">スロット${slot + 1}にセットするスキル</h2>
-    <p class="sub" style="margin:0">習得済みのスキルから選んでください。</p>
+    ${tabs}
     <div class="sk-list">${rows}</div>
     <div class="act"><button class="btn" data-act="closeTowerModal" style="grid-column:1/-1">閉じる</button></div>`;
 }

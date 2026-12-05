@@ -107,7 +107,7 @@ function tutAllowClick(step, b) {
     case 3:  return act === 'retreat';
     case 4:  return act === 'nav' && v === 'status';
     case 41: return (act === 'spAlloc' && tree === tgt.treeId) || act === 'ngOpen' || (act === 'statusTab' && b.dataset.tab === 'skill');
-    case 5:  return (act === 'equipSkill' && id === tgt.skillId) || (act === 'openSkillPick' && b.dataset.slot === '0') || (act === 'nav' && v === 'status') || (act === 'statusTab' && b.dataset.tab === 'skill');
+    case 5:  return (act === 'equipSkill' && id === tgt.skillId) || (act === 'openSkillPick' && b.dataset.slot === '0') || act === 'skPickCat' || (act === 'nav' && v === 'status') || (act === 'statusTab' && b.dataset.tab === 'skill');
     case 6:  return act === 'nav' && v === 'help';
     default: return false;
   }

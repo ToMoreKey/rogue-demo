@@ -337,6 +337,7 @@ const ACTS = {
     if (name) toast(`スロット${slot + 1}から「${name}」を外した`);
   },
   openSkillPick(d) { openSkillPick(d.slot); },
+  skPickCat(d) { if (G._skPick && d && d.tab) { G._skPick.cat = d.tab; renderSkillPick(); } },
   goLearnSkill() { G.view = 'status'; G.statusTab = 'skill'; renderAll(); },
   charSlide(d) { const t = $('#sl-track'); if (!t) return; const cur = G._slideIdx || 0; charSlideTo(d && d.i !== undefined ? +d.i : cur + (+d.d || 0), true); },
   openCharModal() { openCharModal(); },

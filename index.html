@@ -1299,6 +1299,7 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 #m-sheet.skfs{max-width:none;width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;border:0;align-content:start;padding-top:max(18px,env(safe-area-inset-top))}
 #m-sheet.skfs .sk-list{display:grid;gap:8px;align-content:start}
 #m-sheet.skfs .sk-equip-btns{flex-direction:column;align-items:stretch}
+#m-sheet.skfs .st-tabs{grid-template-columns:repeat(3,1fr);background:var(--panel);top:calc(-1 * max(18px,env(safe-area-inset-top)))}
 </style>
 
 <div id="app" class="wrap">
@@ -7959,6 +7960,7 @@ const ACTS = {
     if (name) toast(`スロット${slot + 1}から「${name}」を外した`);
   },
   openSkillPick(d) { openSkillPick(d.slot); },
+  skPickCat(d) { if (G._skPick && d && d.tab) { G._skPick.cat = d.tab; renderSkillPick(); } },
   goLearnSkill() { G.view = 'status'; G.statusTab = 'skill'; renderAll(); },
   charSlide(d) { const t = $('#sl-track'); if (!t) return; const cur = G._slideIdx || 0; charSlideTo(d && d.i !== undefined ? +d.i : cur + (+d.d || 0), true); },
   openCharModal() { openCharModal(); },
@@ -10531,13 +10533,30 @@ function renderSkillTrees(p) {
   </div>`;
 }
 
+const SK_CATS = [{ id: 'atk', label: '⚔️ 攻撃' }, { id: 'buff', label: '✨ 強化' }, { id: 'heal', label: '💚 回復' }];
+function skillPickCat(p, slot) {
+  // 開いたときのカテゴリ: チュートリアル中はその対象スキル／いまそのスロットにあるスキル／習得済みのある最初の種類
+  const learned = SK_ORDER.filter(id => p.skills[id] && SK[id]);
+  const eq = (p.equippedSkills || [])[slot];
+  let want = null;
+  if (G.tutorial && !G.tutorial.done) { const t = getCharTutorialTarget(p.skin); if (t && SK[t.skillId]) want = SK[t.skillId].type; }
+  if (!want && eq && SK[eq]) want = SK[eq].type;
+  if (want && SK_CATS.some(c => c.id === want)) return want;
+  const first = SK_CATS.find(c => learned.some(id => SK[id].type === c.id));
+  return first ? first.id : 'atk';
+}
 function skillPickHtml() {
   const sp = G._skPick; if (!sp) return '';
   const p = G.p, slots = p.equippedSkills || [null, null, null], slot = sp.slot;
   const learned = SK_ORDER.filter(id => p.skills[id] && SK[id]);
+  if (!sp.cat) sp.cat = skillPickCat(p, slot);
+  const cnt = c => learned.filter(id => SK[id].type === c).length;
+  const tabs = renderSubTabs(SK_CATS.map(c => ({ id: c.id, label: `${c.label} ${cnt(c.id)}` })), sp.cat, 'skPickCat', 'スキルの種類');
+  const list = learned.filter(id => SK[id].type === sp.cat);
   const rows = learned.length === 0
     ? '<p class="empty">スキルをまだ習得していません。スキル枠にSPを割り振りましょう。</p>'
-    : learned.map(id => {
+    : list.length === 0 ? '<p class="empty">この種類のスキルはまだ習得していません。</p>'
+    : list.map(id => {
       const s = SK[id], eq = slots.indexOf(id), here = eq === slot;
       const btn = here
         ? `<button class="btn small" data-act="unequipSkill" data-slot="${slot}">外す</button>`
@@ -10551,7 +10570,7 @@ function skillPickHtml() {
       </div>`;
     }).join('');
   return `<h2 class="win" id="m-title">スロット${slot + 1}にセットするスキル</h2>
-    <p class="sub" style="margin:0">習得済みのスキルから選んでください。</p>
+    ${tabs}
     <div class="sk-list">${rows}</div>
     <div class="act"><button class="btn" data-act="closeTowerModal" style="grid-column:1/-1">閉じる</button></div>`;
 }
@@ -14518,7 +14537,7 @@ function tutAllowClick(step, b) {
     case 3:  return act === 'retreat';
     case 4:  return act === 'nav' && v === 'status';
     case 41: return (act === 'spAlloc' && tree === tgt.treeId) || act === 'ngOpen' || (act === 'statusTab' && b.dataset.tab === 'skill');
-    case 5:  return (act === 'equipSkill' && id === tgt.skillId) || (act === 'openSkillPick' && b.dataset.slot === '0') || (act === 'nav' && v === 'status') || (act === 'statusTab' && b.dataset.tab === 'skill');
+    case 5:  return (act === 'equipSkill' && id === tgt.skillId) || (act === 'openSkillPick' && b.dataset.slot === '0') || act === 'skPickCat' || (act === 'nav' && v === 'status') || (act === 'statusTab' && b.dataset.tab === 'skill');
     case 6:  return act === 'nav' && v === 'help';
     default: return false;
   }
