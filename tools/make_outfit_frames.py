@@ -117,6 +117,7 @@ def build(manifest, preview=None):
         ix0, ix1, iy0, iy1 = bbox(idle)
         idle_h, idle_bottom = iy1 - iy0 + 1, iy1
         clean = frames.get('_clean', False)
+        ref_in = frames.get('_ref_h')
         holes = frames.get('_holes', False)   # True または 最小面積(px)。白い服が大きい衣装は面積を大きくして、弓の内側だけ消す
         scl = frames.get('_scale', {}) if isinstance(frames.get('_scale'), dict) else {}   # コマ別の倍率補正（小さく出たコマを大きく等）
         own = frames.get('_own', []) if isinstance(frames.get('_own'), list) else []
@@ -126,7 +127,9 @@ def build(manifest, preview=None):
         std = [bbox(m) for n, (_, m) in data.items() if n != 'pinch']
         hs = sorted(b[3] - b[2] + 1 for b in std)
         bs = sorted(b[3] for b in std)
-        ref_h, ref_bottom = hs[len(hs) // 2], bs[len(bs) // 2]
+        rf = ref_in   # pinch だけを足すとき: 元の一式から出た基準の高さ(元絵px)を直接渡す
+        if hs: ref_h, ref_bottom = hs[len(hs) // 2], bs[len(bs) // 2]
+        else: ref_h, ref_bottom = rf, 0
         s = idle_h / ref_h
         out[key] = {}
         for n in NAMES:
