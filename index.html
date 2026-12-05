@@ -428,6 +428,9 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 @keyframes lunge{0%{transform:translateX(0)}40%{transform:translateX(16px) scale(1.04)}100%{transform:translateX(0)}}
 @keyframes hit{0%{transform:translateX(0)}30%{transform:translateX(-5px);filter:brightness(2.2)}60%{transform:translateX(4px)}100%{transform:translateX(0)}}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,8px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px)}}
+.sk-cmp{margin-top:3px;font-size:11px}
+.sk-cmp.bad{color:#f0c674}
+.sk-cmp.ok{color:#7fd69a}
 .sk-warn{margin:6px 0;padding:6px 8px;border:1px solid #d9a441;border-radius:6px;background:rgba(217,164,65,.14);color:#f0c674;font-size:12px;line-height:1.5}
 .skill-wrap{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
 .skill-row{display:grid;grid-template-columns:repeat(3,76px);gap:6px;flex:none}
@@ -10712,10 +10715,19 @@ function skillPickHtml() {
       const btn = here
         ? `<button class="btn small" data-act="unequipSkill" data-slot="${slot}">外す</button>`
         : `<button class="btn small primary" data-act="equipSkill" data-id="${id}" data-slot="${slot}">${eq >= 0 ? 'ここに移す' : 'セットする'}</button>`;
+      // 構え系バフ: このスロットに入れたとき、他スロットの構え系と同時に使えるか
+      let cmp = '';
+      if (s.type === 'buff' && s.gen) {
+        const others = slots.filter((x, i) => i !== slot && x && x !== id && SK[x] && SK[x].type === 'buff' && SK[x].gen).map(x => SK[x].name);
+        cmp = others.length
+          ? `<div class="sk-cmp bad">⚠ 「${others.map(esc).join('」「')}」と同時に使えません</div>`
+          : `<div class="sk-cmp ok">✓ 今の装備と同時に使えます</div>`;
+      }
       return `<div class="sk-list-item ${eq >= 0 ? 'equipped' : ''}">
         <div style="flex:1;min-width:0">
           <div class="sk-list-name">${esc(s.name)}${eq >= 0 ? ` <span style="font-size:10px;color:var(--accent)">▶ ${here ? 'このスロットにセット中' : `スロット${eq + 1}`}</span>` : ''}</div>
           <div class="sk-list-meta"><span class="mp">MP ${skillMpCost(p, s)}</span><span class="ct">CT ${s.ct}T</span><span>${esc(s.desc)}</span></div>
+          ${cmp}
         </div>
         <div class="sk-equip-btns"><button class="btn small" data-act="skillPreview" data-id="${id}">▶見る</button>${btn}</div>
       </div>`;
@@ -14991,7 +15003,7 @@ window.__rogue = {
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
   maxHp, maxMp, playerAtk, playerDef, armorDef, skillMpCost, expNeed, renderAll, renderBattle, renderEnemy, save, load, equipBest, newPlayer, usePotion, scaleOf,
   COS_SLOTS, RETIRED_DYE_IDS, smithRerollQuality, rerollQualityCost, showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isReducedMotion, openFxDebugModal, fxDebugTarget,
-  playerAct, enemyAct, useSkillEffect, genBuffMult, genBlocked, genConflictNames, canUse, renderSkillSlots, statSnap, playerPower, powerRank, powerVerdict, refPower, powerAfterimage, POWER_RANKS, openModal, dropsHtml, growthHtml, sceneUri, SCENE_ACCENT, weaponAtk,
+  playerAct, enemyAct, useSkillEffect, genBuffMult, genBlocked, genConflictNames, canUse, renderSkillSlots, skillPickHtml, statSnap, playerPower, powerRank, powerVerdict, refPower, powerAfterimage, POWER_RANKS, openModal, dropsHtml, growthHtml, sceneUri, SCENE_ACCENT, weaponAtk,
   setHeadless(v) { G.headless = !!v; },
   setRng(f) { rng = f || Math.random; },
   noTimer(v) { G.noTimer = !!v; ensureLoop(); },

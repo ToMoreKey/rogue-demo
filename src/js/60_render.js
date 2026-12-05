@@ -2060,10 +2060,19 @@ function skillPickHtml() {
       const btn = here
         ? `<button class="btn small" data-act="unequipSkill" data-slot="${slot}">外す</button>`
         : `<button class="btn small primary" data-act="equipSkill" data-id="${id}" data-slot="${slot}">${eq >= 0 ? 'ここに移す' : 'セットする'}</button>`;
+      // 構え系バフ: このスロットに入れたとき、他スロットの構え系と同時に使えるか
+      let cmp = '';
+      if (s.type === 'buff' && s.gen) {
+        const others = slots.filter((x, i) => i !== slot && x && x !== id && SK[x] && SK[x].type === 'buff' && SK[x].gen).map(x => SK[x].name);
+        cmp = others.length
+          ? `<div class="sk-cmp bad">⚠ 「${others.map(esc).join('」「')}」と同時に使えません</div>`
+          : `<div class="sk-cmp ok">✓ 今の装備と同時に使えます</div>`;
+      }
       return `<div class="sk-list-item ${eq >= 0 ? 'equipped' : ''}">
         <div style="flex:1;min-width:0">
           <div class="sk-list-name">${esc(s.name)}${eq >= 0 ? ` <span style="font-size:10px;color:var(--accent)">▶ ${here ? 'このスロットにセット中' : `スロット${eq + 1}`}</span>` : ''}</div>
           <div class="sk-list-meta"><span class="mp">MP ${skillMpCost(p, s)}</span><span class="ct">CT ${s.ct}T</span><span>${esc(s.desc)}</span></div>
+          ${cmp}
         </div>
         <div class="sk-equip-btns"><button class="btn small" data-act="skillPreview" data-id="${id}">▶見る</button>${btn}</div>
       </div>`;
