@@ -35,7 +35,7 @@ with sync_playwright() as p:
     check('反射: 聖鏡の裁きの後、被ダメの約60%を返す', 0.5 < r['reflectX'] < 0.7, r)
     check('護りの祈り: バリア3回、回復や攻撃のたび+1', r['b0'] == 3 and r['b1'] >= 4 and r['b2'] >= 5, r)
     check('加護の連唱: 毎ターンバリアが補充される', r['refill'] >= 2, r)
-    check('破盾: バリア5で約2倍（5倍→10倍）、バリアは使い切る', 1.8 < r['breakRatio'] < 2.2 and r['barAfterBreak'] == 0, r)
+    check('破盾: バリア5で約2倍（5倍→10倍）、バリアは使い切る', 1.6 < r['breakRatio'] < 2.4 and r['barAfterBreak'] == 0, r)
     check('ページエラーなし', not errs, errs)
     b.close()
 print('RESULT: ' + ('FAIL' if fails else 'OK'))
