@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     check('別キャラは独立(Lv1/コイン0)で開始', r['s']['lv'] == 1 and r['s']['coins'] == 0 and r['s']['best'] == 0, r)
     check('戻ると元の値が復元', r['back'] == {'lv':50,'exp':7,'sp':20,'coins':33,'best':12}, r)
     check('maxLvAll/towerBestAll', r['max'] == 50 and r['tb'] == 12, r)
-    r = ev("""() => { const R=__rogue,p=G.p,f=g=>{p.lv=60-g;return R.expCatchup(p)}; return [f(0),f(9),f(10),f(19),f(20),f(39),f(40),f(69)]; }""")
+    r = ev("""() => { const R=__rogue,p=G.p,f=g=>{p.chars.stella.lv=140;p.lv=140-g;return R.expCatchup(p)}; return [f(0),f(9),f(10),f(19),f(20),f(39),f(40),f(69)]; }""")
     check('倍率テーブル', r == [1,1,1.5,1.5,2,2,3,3], r)
     r = ev("""() => { const R=__rogue,p=G.p; p.lv=140-70; p.chars.ruby.lv=140; p.statOwner='stella'; return R.expCatchup(p); }""")
     check('差70で×4', r == 4, r)
