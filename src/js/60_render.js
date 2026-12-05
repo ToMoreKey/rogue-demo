@@ -1429,7 +1429,7 @@ function renderBattle() {
   bm.textContent = `魔力の薬 ×${potCount('mp')}`; bm.disabled = potCount('mp') <= 0;
   const slots = p.equippedSkills || [null, null, null];
   const ctMap = run.skillCt || {};
-  const key = slots.map(id => id + (id ? (ctMap[id] || 0) : 0) + (id && SK[id] && p.mp >= skillMpCost(p, SK[id]) ? 1 : 0)).join(',') + '|' + (p.passiveSkills && p.passiveSkills.mage10 ? 1 : 0);
+  const key = slots.map(id => id + (id ? (ctMap[id] || 0) : 0) + (id && SK[id] && p.mp >= skillMpCost(p, SK[id]) ? 1 : 0) + (id && genBlocked(run, id) ? 'b' : '')).join(',') + '|' + (p.passiveSkills && p.passiveSkills.mage10 ? 1 : 0);
   if (key !== run.skKey) {
     run.skKey = key;
     const hasAny = slots.some(id => !!id);
@@ -1439,9 +1439,9 @@ function renderBattle() {
       $('#skill-row').innerHTML = slots.map((id, i) => {
         if (!id || !SK[id]) return `<span class="skill" style="opacity:.35;cursor:default">─ S${i+1}<small>空き</small></span>`;
         const s = SK[id]; const ct = ctMap[id] || 0; const mpCost = skillMpCost(p, s);
-        const usable = ct === 0 && p.mp >= mpCost;
+        const blocked = genBlocked(run, id), usable = ct === 0 && p.mp >= mpCost && !blocked;
         return `<span class="skill ${usable ? '' : 'disabled'}" style="opacity:${usable ? 1 : 0.5};cursor:default">
-          ${s.name}<small>${ct > 0 ? `CT:${ct}` : `MP:${mpCost}`}</small>
+          ${s.name}<small>${ct > 0 ? `CT:${ct}` : blocked ? '効果中' : `MP:${mpCost}`}</small>
         </span>`;
       }).join('');
     }
@@ -2106,6 +2106,7 @@ function renderSkillSlots(p) {
   return `<div class="panel skill-slots-panel">
     <h2>スキルセット</h2>
     <p class="sub">戦闘中は装備したスキルが自動発動します。<br>クールタイム（CT）経過後に再発動します。<br>スロットをタップすると、習得済みスキルの一覧からセットできます。</p>
+    ${(() => { const c = genConflictNames(p); return c.length ? `<p class="sk-warn" role="alert">⚠ 「${c.map(esc).join('」と「')}」は同時に使えません（構え系バフは1つだけ効きます）。効果中は後のスキルが使われません。</p>` : ''; })()}
     <div class="slot-grid">${slotHtml}</div>
   </div>`;
 }

@@ -318,6 +318,7 @@ const ACTS = {
     if (p.chars && p.chars[p.skin]) p.chars[p.skin].equippedSkills = p.equippedSkills;
     save(); renderStatus();
     toast(`スロット${slot + 1}に「${SK[id].name}」をセットした`);
+    { const c = genConflictNames(p); if (c.length && c.includes(SK[id].name)) setTimeout(() => toast(`⚠ ${c.join('と')}は同時に使えません`), 1200); }
     // チュートリアル step 5: 現キャラの初期スキルをスロットに装備したら完了
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 5) {
       const tutTgt = getCharTutorialTarget(p.skin);

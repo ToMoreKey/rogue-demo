@@ -414,6 +414,7 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 @keyframes lunge{0%{transform:translateX(0)}40%{transform:translateX(16px) scale(1.04)}100%{transform:translateX(0)}}
 @keyframes hit{0%{transform:translateX(0)}30%{transform:translateX(-5px);filter:brightness(2.2)}60%{transform:translateX(4px)}100%{transform:translateX(0)}}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,8px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px)}}
+.sk-warn{margin:6px 0;padding:6px 8px;border:1px solid #d9a441;border-radius:6px;background:rgba(217,164,65,.14);color:#f0c674;font-size:12px;line-height:1.5}
 .skill-wrap{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
 .skill-row{display:grid;grid-template-columns:repeat(3,76px);gap:6px;flex:none}
 .skill-row .empty{grid-column:1/-1}

@@ -382,12 +382,24 @@ function barrierOnAct() {   // シリア: 回復や攻撃のたびバリア+1（
   const run = G.run, g = run && run.gen;
   if (g && g.turns > 0 && g.barrierOnAct) run.barrier = Math.min(g.barrierOnAct.max, (run.barrier || 0) + 1);
 }
+// 構え系バフ（SK.gen）は同時に1つだけ。効果中は別の構え系を使わない（重ねがけ可能なものは自分自身だけ撃ち直せる）
+function genBlocked(run, id) {
+  const s = SK[id], g = run && run.gen;
+  if (!s || s.type !== 'buff' || !s.gen || !g || !(g.turns > 0)) return false;
+  return !(s.gen.recast && g.nm === s.name);
+}
+// 装備中に「同時に使えない」構え系バフが2つ以上あるとき、その名前を返す
+function genConflictNames(p) {
+  const L = (p.equippedSkills || []).filter(id => id && SK[id] && SK[id].type === 'buff' && SK[id].gen);
+  return L.length >= 2 ? L.map(id => SK[id].name) : [];
+}
 function canUse(id) {
   const p = G.p, run = G.run;
   if (id === 'attack') return true;
   if (!p.skills[id]) return false;
   if (p.mp < skillMpCost(p, SK[id])) return false;
   if (run && (run.skillCt[id] || 0) > 0) return false;
+  if (genBlocked(run, id)) return false;
   return true;
 }
 // HPを払うスキル（SK.hpCost）は、HPが設定の下限を下回っているときは使わない

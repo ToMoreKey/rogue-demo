@@ -428,6 +428,7 @@ input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:
 @keyframes lunge{0%{transform:translateX(0)}40%{transform:translateX(16px) scale(1.04)}100%{transform:translateX(0)}}
 @keyframes hit{0%{transform:translateX(0)}30%{transform:translateX(-5px);filter:brightness(2.2)}60%{transform:translateX(4px)}100%{transform:translateX(0)}}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,8px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px)}}
+.sk-warn{margin:6px 0;padding:6px 8px;border:1px solid #d9a441;border-radius:6px;background:rgba(217,164,65,.14);color:#f0c674;font-size:12px;line-height:1.5}
 .skill-wrap{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
 .skill-row{display:grid;grid-template-columns:repeat(3,76px);gap:6px;flex:none}
 .skill-row .empty{grid-column:1/-1}
@@ -6708,12 +6709,24 @@ function barrierOnAct() {   // シリア: 回復や攻撃のたびバリア+1（
   const run = G.run, g = run && run.gen;
   if (g && g.turns > 0 && g.barrierOnAct) run.barrier = Math.min(g.barrierOnAct.max, (run.barrier || 0) + 1);
 }
+// 構え系バフ（SK.gen）は同時に1つだけ。効果中は別の構え系を使わない（重ねがけ可能なものは自分自身だけ撃ち直せる）
+function genBlocked(run, id) {
+  const s = SK[id], g = run && run.gen;
+  if (!s || s.type !== 'buff' || !s.gen || !g || !(g.turns > 0)) return false;
+  return !(s.gen.recast && g.nm === s.name);
+}
+// 装備中に「同時に使えない」構え系バフが2つ以上あるとき、その名前を返す
+function genConflictNames(p) {
+  const L = (p.equippedSkills || []).filter(id => id && SK[id] && SK[id].type === 'buff' && SK[id].gen);
+  return L.length >= 2 ? L.map(id => SK[id].name) : [];
+}
 function canUse(id) {
   const p = G.p, run = G.run;
   if (id === 'attack') return true;
   if (!p.skills[id]) return false;
   if (p.mp < skillMpCost(p, SK[id])) return false;
   if (run && (run.skillCt[id] || 0) > 0) return false;
+  if (genBlocked(run, id)) return false;
   return true;
 }
 // HPを払うスキル（SK.hpCost）は、HPが設定の下限を下回っているときは使わない
@@ -8057,6 +8070,7 @@ const ACTS = {
     if (p.chars && p.chars[p.skin]) p.chars[p.skin].equippedSkills = p.equippedSkills;
     save(); renderStatus();
     toast(`スロット${slot + 1}に「${SK[id].name}」をセットした`);
+    { const c = genConflictNames(p); if (c.length && c.includes(SK[id].name)) setTimeout(() => toast(`⚠ ${c.join('と')}は同時に使えません`), 1200); }
     // チュートリアル step 5: 現キャラの初期スキルをスロットに装備したら完了
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 5) {
       const tutTgt = getCharTutorialTarget(p.skin);
@@ -10067,7 +10081,7 @@ function renderBattle() {
   bm.textContent = `魔力の薬 ×${potCount('mp')}`; bm.disabled = potCount('mp') <= 0;
   const slots = p.equippedSkills || [null, null, null];
   const ctMap = run.skillCt || {};
-  const key = slots.map(id => id + (id ? (ctMap[id] || 0) : 0) + (id && SK[id] && p.mp >= skillMpCost(p, SK[id]) ? 1 : 0)).join(',') + '|' + (p.passiveSkills && p.passiveSkills.mage10 ? 1 : 0);
+  const key = slots.map(id => id + (id ? (ctMap[id] || 0) : 0) + (id && SK[id] && p.mp >= skillMpCost(p, SK[id]) ? 1 : 0) + (id && genBlocked(run, id) ? 'b' : '')).join(',') + '|' + (p.passiveSkills && p.passiveSkills.mage10 ? 1 : 0);
   if (key !== run.skKey) {
     run.skKey = key;
     const hasAny = slots.some(id => !!id);
@@ -10077,9 +10091,9 @@ function renderBattle() {
       $('#skill-row').innerHTML = slots.map((id, i) => {
         if (!id || !SK[id]) return `<span class="skill" style="opacity:.35;cursor:default">─ S${i+1}<small>空き</small></span>`;
         const s = SK[id]; const ct = ctMap[id] || 0; const mpCost = skillMpCost(p, s);
-        const usable = ct === 0 && p.mp >= mpCost;
+        const blocked = genBlocked(run, id), usable = ct === 0 && p.mp >= mpCost && !blocked;
         return `<span class="skill ${usable ? '' : 'disabled'}" style="opacity:${usable ? 1 : 0.5};cursor:default">
-          ${s.name}<small>${ct > 0 ? `CT:${ct}` : `MP:${mpCost}`}</small>
+          ${s.name}<small>${ct > 0 ? `CT:${ct}` : blocked ? '効果中' : `MP:${mpCost}`}</small>
         </span>`;
       }).join('');
     }
@@ -10744,6 +10758,7 @@ function renderSkillSlots(p) {
   return `<div class="panel skill-slots-panel">
     <h2>スキルセット</h2>
     <p class="sub">戦闘中は装備したスキルが自動発動します。<br>クールタイム（CT）経過後に再発動します。<br>スロットをタップすると、習得済みスキルの一覧からセットできます。</p>
+    ${(() => { const c = genConflictNames(p); return c.length ? `<p class="sk-warn" role="alert">⚠ 「${c.map(esc).join('」と「')}」は同時に使えません（構え系バフは1つだけ効きます）。効果中は後のスキルが使われません。</p>` : ''; })()}
     <div class="slot-grid">${slotHtml}</div>
   </div>`;
 }
@@ -14976,7 +14991,7 @@ window.__rogue = {
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
   maxHp, maxMp, playerAtk, playerDef, armorDef, skillMpCost, expNeed, renderAll, renderBattle, renderEnemy, save, load, equipBest, newPlayer, usePotion, scaleOf,
   COS_SLOTS, RETIRED_DYE_IDS, smithRerollQuality, rerollQualityCost, showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isReducedMotion, openFxDebugModal, fxDebugTarget,
-  playerAct, enemyAct, useSkillEffect, genBuffMult, statSnap, playerPower, powerRank, powerVerdict, refPower, powerAfterimage, POWER_RANKS, openModal, dropsHtml, growthHtml, sceneUri, SCENE_ACCENT, weaponAtk,
+  playerAct, enemyAct, useSkillEffect, genBuffMult, genBlocked, genConflictNames, canUse, renderSkillSlots, statSnap, playerPower, powerRank, powerVerdict, refPower, powerAfterimage, POWER_RANKS, openModal, dropsHtml, growthHtml, sceneUri, SCENE_ACCENT, weaponAtk,
   setHeadless(v) { G.headless = !!v; },
   setRng(f) { rng = f || Math.random; },
   noTimer(v) { G.noTimer = !!v; ensureLoop(); },
