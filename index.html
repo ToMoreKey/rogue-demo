@@ -10190,14 +10190,14 @@ function branchPickHtml() {
   const short = r => r.name.replace(/^[^：]+：/, '').replace(/ルート$/, '');
   const ms = rt.milestones.map(m => { const sk = SK[m.id]; return `<div class="br-sk"><div><b>${esc(m.name)}</b><span class="br-tag">${sk ? (kinds[sk.type] || '') : 'パッシブ'}</span><span class="br-meta">SP${m.sp}${sk ? ` ・ MP${skillMpCost(p, sk)} ・ CT${sk.ct}` : ''}</span>${sk ? `<button class="btn small br-pv" data-act="skillPreview" data-id="${m.id}">▶見る</button>` : ''}</div><p>${esc(m.desc)}</p></div>`; }).join('');
   const dots = routes.map((r, k) => `<button class="br-dot${k === i ? ' on' : ''}${picked && picked.id === r.id ? ' mine' : ''}" style="--c:${r.color}" data-act="brSel" data-i="${k}" aria-label="${esc(short(r))}の道">${r.icon}</button>`).join('');
-  const first = rt.milestones[0], cost = skillResetCost(p);
+  const first = rt.milestones[0];
   let note, btn;
   if (picked) {
-    note = `選択中：${esc(short(picked))}の道（見るだけ）。道を変えるにはリセット（${fmt(cost)}G）が必要です。`;
+    note = `選択中：${esc(short(picked))}の道（見るだけ）。道を変えるにはリセット（ゴールド消費）が必要です。`;
     btn = picked.id === rt.id ? '<button class="btn primary" disabled>選択中の道</button>' : '<button class="btn primary" disabled>この道は選べません</button>';
   } else {
     const open = rt.unlockWhen(p), need = Math.max(0, first.sp - (p.skillPts[rt.id] || 0));
-    note = `決定すると「${esc(first.name)}」（SP${first.sp}）を習得します。道を変えるにはリセット（${fmt(cost)}G）が必要です。`;
+    note = `決定すると「${esc(first.name)}」（SP${first.sp}）を習得します。道を変えるにはリセット（ゴールド消費）が必要です。`;
     if (!open) { note = esc(typeof rt.lockNote === 'function' ? rt.lockNote(p) : '分岐の手前まで進めると選べます') + '。見るだけです。'; btn = '<button class="btn primary" disabled>まだ選べません</button>'; }
     else if (p.sp < need) btn = `<button class="btn primary" disabled>SPがあと${need - p.sp}必要</button>`;
     else btn = '<button class="btn primary" data-act="brGo" data-tree="' + rt.id + '">この道を進む</button>';

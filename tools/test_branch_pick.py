@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     r = ev("""() => ({ t: document.querySelector('#m-title')?.textContent, dots: document.querySelectorAll('.br-dot').length,
       sk: document.querySelectorAll('.br-sk').length, go: !!document.querySelector('[data-act=brGo]'), note: document.querySelector('.br-note').textContent })""")
     check('タイトルと6ドット・3スキル・決定ボタン', r['t'] == 'あなたの選ぶ道を選択してください' and r['dots'] == 6 and r['sk'] == 3 and r['go'], r)
-    check('リセット費用(G)が表示される', 'G' in r['note'], r)
+    check('リセットはゴールド消費と表示', 'リセット（ゴールド消費）' in r['note'], r)
     n0 = ev("() => document.querySelector('.br-nm').textContent")
     ev("() => __rogue.ACTS.brMove({d:1})")
     n1 = ev("() => document.querySelector('.br-nm').textContent")
