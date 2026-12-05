@@ -48,7 +48,7 @@ def bbox(a):
     return xs.min(), xs.max(), ys.min(), ys.max()
 
 
-def matte(path, key, clean=False, holes=False):
+def matte(path, key, clean=False, holes=False, seeds=None):
     """白背景のRGB画像 → (RGB(背景を近い色で埋めた), fg mask)"""
     rgb = np.asarray(Image.open(path).convert('RGB')).astype(np.int32)
     mn = rgb.min(axis=2)
@@ -69,6 +69,14 @@ def matte(path, key, clean=False, holes=False):
             for k, s in enumerate(sizes, 1):
                 if s >= minsz:
                     bg |= ndi.binary_dilation(lab2 == k, iterations=2) & (mn >= 185)
+    # seeds: 白い服が大きい衣装向け。弓の内側など消したい白の位置 [[行,列],...] を指定（その近く(80px)に重心がある囲まれた白だけを消す）
+    if seeds:
+        pure = mn >= 246
+        lab3, n3 = ndi.label(pure & ~bg)
+        for k in range(1, n3 + 1):
+            cy, cx = ndi.center_of_mass(lab3 == k)
+            if (lab3 == k).sum() >= 600 and any((cy - r) ** 2 + (cx - c) ** 2 < 80 ** 2 for r, c in seeds):
+                bg |= ndi.binary_dilation(lab3 == k, iterations=2) & (mn >= 185)
     fg = ~bg
     # 地面の影・砂ぼこり・ひび（Geminiが勝手に描くもの）を、明るい灰茶色の画素＋小さな孤立片として除く（暗い鎧の衣装向け）
     if clean:
@@ -112,8 +120,9 @@ def build(manifest, preview=None):
         holes = frames.get('_holes', False)   # True または 最小面積(px)。白い服が大きい衣装は面積を大きくして、弓の内側だけ消す
         scl = frames.get('_scale', {}) if isinstance(frames.get('_scale'), dict) else {}   # コマ別の倍率補正（小さく出たコマを大きく等）
         own = frames.get('_own', []) if isinstance(frames.get('_own'), list) else []
+        hat = frames.get('_holes_at', {}) if isinstance(frames.get('_holes_at'), dict) else {}
         frames = {n: p for n, p in frames.items() if n in NAMES}
-        data = {n: matte(p, key, bool(clean), holes) for n, p in frames.items()}
+        data = {n: matte(p, key, bool(clean), holes, hat.get(n)) for n, p in frames.items() if n in NAMES}
         std = [bbox(m) for n, (_, m) in data.items() if n != 'pinch']
         hs = sorted(b[3] - b[2] + 1 for b in std)
         bs = sorted(b[3] for b in std)
