@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     pg.screenshot(path='/tmp/claude-0/login_lulu.png')
     pg.locator('[data-act="loginClaim"]').click(); pg.wait_for_timeout(300)
     d = pg.evaluate("() => G.p.gacha.drops")
-    check('1日目 +2しずく', d == 2, d)
+    check('1日目 +10しずく', d == 10, d)
     pg.goto(URL + '?login=1'); pg.wait_for_timeout(1800)
     check('同日2回目は出ない', pg.locator('[data-act="loginClaim"]').count() == 0)
     # ガチャ画面

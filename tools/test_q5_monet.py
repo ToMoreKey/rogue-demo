@@ -65,11 +65,11 @@ with sync_playwright() as pw:
     for i in range(4):
         pg.evaluate("() => __rogue.monetReward('drops')"); pg.wait_for_timeout(1400)
     r = pg.evaluate("() => [G.p.gacha.drops, G.p.ads.drops, __rogue.adLeft('drops')]")
-    check('広告のしずくは+3×2回で打ち止め', r == [6, 2, 0], r)
+    check('広告のしずくは+10×2回で打ち止め', r == [20, 2, 0], r)
     # 広告スキップ購入で、見ずに受け取れる（上限は同じ）
     pg.evaluate("() => { G.p.ads.drops = 0; __rogue.ACTS.monetBuy({ id: 'adfree' }); }"); pg.wait_for_timeout(300)
     t0 = pg.evaluate("() => G.p.gacha.drops"); pg.evaluate("() => __rogue.monetReward('drops')"); pg.wait_for_timeout(150)
-    check('広告スキップ購入後は広告を見ずに即受け取れる', pg.evaluate("() => G.p.gacha.drops") == t0 + 3 and pg.locator('#mock-ad').count() == 0)
+    check('広告スキップ購入後は広告を見ずに即受け取れる', pg.evaluate("() => G.p.gacha.drops") == t0 + 10 and pg.locator('#mock-ad').count() == 0)
     # 限定ダンジョン: 使い切った日だけ回数+1（1日1回）
     pg.evaluate("() => { __rogue.ensureDaily(G.p).used = 3; __rogue.ACTS.dgTab && __rogue.ACTS.dgTab({ tab: 'daily' }); G.view='dungeon'; __rogue.renderAll(); }")
     check('回数0のとき広告ボタンが出る', pg.locator('[data-act="monetReward"][data-kind="daily"]').count() == 1)

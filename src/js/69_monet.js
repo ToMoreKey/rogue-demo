@@ -10,7 +10,7 @@ const MONET_PRODUCTS = [
   { id: 'bundle', name: 'お得セット', icon: '🎁', desc: '4倍速＋広告スキップのセット（買い切り）' }
 ];
 const BUNDLE_INCLUDES = ['speed4', 'adfree'];
-const AD_CFG = { dropsPerDay: 2, dropsReward: 3, dailyPerDay: 1, charmPerDay: 2 };
+const AD_CFG = { dropsPerDay: 2, dropsReward: 10, dailyPerDay: 1, charmPerDay: 2 };
 const monetProduct = id => MONET_PRODUCTS.find(x => x.id === id);
 function monetMode() {
   try { if (IS_DEV_BUILD && /[?&]monet=mock\b/.test(location.search)) return 'mock'; } catch (e) {}   // テスト版のみ。本番ビルドでは無視する
