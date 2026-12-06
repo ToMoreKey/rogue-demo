@@ -145,9 +145,9 @@ function renderFacility(fac) {
     content = `
       <h2>宿屋「満月亭」</h2>
       <p class="sub">MPを無料で全回復します。</p>
-      <button class="btn primary" id="btn-inn" data-act="inn" ${p.mp >= maxMp(p) ? 'disabled' : ''}>泊まる（無料）</button>
+      <button class="btn primary" id="btn-inn" data-act="inn">泊まる（無料）</button>
       <label class="sub" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" id="inn-cg-skip" data-act="innCgSkip" ${G.opts.skipCg ? 'checked' : ''}> 1枚絵の表示スキップ</label>
-      <p class="sub" style="margin:4px 0 0;font-size:11.5px">初めて泊まったときの1枚絵を出しません。チェックを入れても、図鑑のCGには解放されます。</p>`;
+      <p class="sub" style="margin:4px 0 0;font-size:11.5px">チェックを外しておくと、泊まるたびに起き上がる1枚絵が出ます。チェックを入れても、初めて泊まったときに図鑑のCGには解放されます。</p>`;
   } else if (fac === 'shop') {
     const shopPills = RARITY.slice(0, 4).map((r, i) => {
       const n = p.bag.filter(it => it.rarity === i && !it.locked).length;

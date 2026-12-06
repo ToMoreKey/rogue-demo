@@ -60,11 +60,14 @@ const ACTS = {
     if (d.v === 'range') { const app = $('#app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); }
   },
   townBack() { G.townView = 'plaza'; renderTown(); },
-  inn() { const p = G.p; if (p.mp >= maxMp(p)) { toast('MPはすでに満タンです'); return; } p.mp = maxMp(p); save(); toast('ぐっすり眠った。MPが全回復した！'); renderAll();
-    if (STORY.INN_WAKE && !storySkip() && !storySeen(p, 'INN_WAKE_' + p.skin)) {
-      if (G.opts.skipCg) { p.story = p.story || { seen: {} }; p.story.seen['INN_WAKE_' + p.skin] = true; save(); }   // 表示スキップでも、CGギャラリーには解放する
-      else setTimeout(() => playStory('INN_WAKE', { seenId: 'INN_WAKE_' + p.skin }), 350);
-    }   // キャラごとの初回の宿泊だけ、起き上がる絵とひとこと（CGギャラリーに解放）
+  inn() {
+    const p = G.p, full = p.mp >= maxMp(p);
+    p.mp = maxMp(p); save(); toast(full ? 'ぐっすり眠った。（MPはすでに満タン）' : 'ぐっすり眠った。MPが全回復した！'); renderAll();
+    if (!STORY.INN_WAKE || storySkip()) return;
+    const sid = 'INN_WAKE_' + p.skin;
+    if (G.opts.skipCg) {   // 表示スキップでも、初回はCGギャラリーに解放する
+      if (!storySeen(p, sid)) { p.story = p.story || { seen: {} }; p.story.seen[sid] = true; save(); }
+    } else setTimeout(() => playStory('INN_WAKE', { seenId: sid }), 350);   // チェックなしなら、泊まるたびに起き上がる絵とひとこと（初回でCGギャラリーに解放）
   },
   sell: sellBag,
   shopToggle(d) { const i = Number(d.i); G.shopSel[i] = !G.shopSel[i]; save(); renderTown(); },
