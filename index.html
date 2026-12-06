@@ -890,8 +890,9 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .stv-chara.left{justify-content:flex-start}.stv-chara.right{justify-content:flex-end}
 .stv-chara img{max-height:100%;width:auto;max-width:62%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6));animation:stvin .28s ease-out}
 .stv-hero{image-rendering:pixelated;height:78%;width:auto}
-.stv-chara.wake{height:min(58vh,520px);justify-content:center;padding:0 12px}
-.stv-chara.wake img.stv-wake{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.stv-chara.wake{height:auto;flex:1 1 auto;min-height:0;max-height:none;margin-bottom:26px;justify-content:center;align-items:center;padding:0 12px}
+#story-screen.wakecg .stv-bg{filter:blur(7px) brightness(.4)}
+.stv-chara.wake img.stv-wake{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
 @keyframes stvin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* 右向きの絵（ルル・ミレイ・ノア）を、左にいる主人公の方へ向ける。scale は transform と別なので登場アニメと干渉しない */
 #story-screen[data-sp="guide"] .stv-npc,#story-screen[data-sp="inn"] .stv-npc,#story-screen[data-sp="bank"] .stv-npc{scale:-1 1}
@@ -13422,6 +13423,7 @@ function playStory(id, opts) {
     if (wakeImg) img = `<img class="stv-wake" src="${wakeImg}" alt="" draggable="false">`;   // 宿屋の起き上がり絵（なければ立ち絵で代用）
     else if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
     else if (NPC_PNG[sp]) img = `<img class="stv-npc" src="${NPC_PNG[sp][line.ex && NPC_PNG[sp][line.ex] ? line.ex : 'normal']}" alt="" draggable="false">`;
+    el.classList.toggle('wakecg', !!wakeImg);   // CG表示中は背景をぼかして暗くする
     $s('#stv-chara').innerHTML = img; $s('#stv-chara').className = 'stv-chara ' + (wakeImg ? 'wake' : sp === 'hero' ? 'left' : 'right');
     full = storyLineText(line, heroId); phrases = storyPhrases(full);
     $s('#stv-box').classList.toggle('narr', sp === 'narr');
