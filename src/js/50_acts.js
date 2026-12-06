@@ -60,7 +60,9 @@ const ACTS = {
     if (d.v === 'range') { const app = $('#app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); }
   },
   townBack() { G.townView = 'plaza'; renderTown(); },
-  inn() { const p = G.p; if (p.mp >= maxMp(p)) { toast('MPはすでに満タンです'); return; } p.mp = maxMp(p); save(); toast('ぐっすり眠った。MPが全回復した！'); renderAll(); },
+  inn() { const p = G.p; if (p.mp >= maxMp(p)) { toast('MPはすでに満タンです'); return; } p.mp = maxMp(p); save(); toast('ぐっすり眠った。MPが全回復した！'); renderAll();
+    if (STORY.INN_WAKE && !storySkip() && !storySeen(p, 'INN_WAKE')) setTimeout(() => playStory('INN_WAKE'), 350);   // 初回の宿泊だけ、起き上がる絵とひとこと
+  },
   sell: sellBag,
   shopToggle(d) { const i = Number(d.i); G.shopSel[i] = !G.shopSel[i]; save(); renderTown(); },
   dep() { bankMove('dep', false); }, wd() { bankMove('wd', false); },

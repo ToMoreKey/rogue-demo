@@ -117,9 +117,11 @@ function playStory(id, opts) {
       }
     }
     let img = '';
-    if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
+    const wakeImg = line.wake && typeof INN_WAKE !== 'undefined' && INN_WAKE[heroId];
+    if (wakeImg) img = `<img class="stv-wake" src="${wakeImg}" alt="" draggable="false">`;   // 宿屋の起き上がり絵（なければ立ち絵で代用）
+    else if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
     else if (NPC_PNG[sp]) img = `<img class="stv-npc" src="${NPC_PNG[sp][line.ex && NPC_PNG[sp][line.ex] ? line.ex : 'normal']}" alt="" draggable="false">`;
-    $s('#stv-chara').innerHTML = img; $s('#stv-chara').className = 'stv-chara ' + (sp === 'hero' ? 'left' : 'right');
+    $s('#stv-chara').innerHTML = img; $s('#stv-chara').className = 'stv-chara ' + (wakeImg ? 'wake' : sp === 'hero' ? 'left' : 'right');
     full = storyLineText(line, heroId); phrases = storyPhrases(full);
     $s('#stv-box').classList.toggle('narr', sp === 'narr');
     $s('#stv-next').style.visibility = 'hidden';
