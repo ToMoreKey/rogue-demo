@@ -10546,7 +10546,7 @@ function renderSkillTrees(p) {
   let selNode = null;
   if (G._ngSel) selNode = nodes.find(n => n.tree.id === G._ngSel.tree && n.mi === G._ngSel.i) || null;
   if (!selNode && tutTgt) selNode = nodes.find(n => n.tree.id === tutTgt.treeId && n.ms.id === tutTgt.skillId) || null;
-  if (!selNode) selNode = nodes.find(n => n.state === 'next') || nodes[0];
+  if (!selNode) selNode = nodes.find(n => n.state === 'next') || null; // 全習得済みなら詳細カードは出さない（先頭ノードの誤表示を防ぐ）
 
   const edgeColor = st => st === 'done' ? '#d9f036' : (st === 'next' ? '#78b7ff' : (st === 'excl' ? '#543d44' : '#465066'));
   const svgPaths = edges.map(e => {
