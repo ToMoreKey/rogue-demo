@@ -891,6 +891,8 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .stv-chara img{max-height:100%;width:auto;max-width:62%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6));animation:stvin .28s ease-out}
 .stv-hero{image-rendering:pixelated;height:78%;width:auto}
 @keyframes stvin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* 右向きの絵（ルル・ミレイ・ノア）を、左にいる主人公の方へ向ける。scale は transform と別なので登場アニメと干渉しない */
+#story-screen[data-sp="guide"] .stv-npc,#story-screen[data-sp="inn"] .stv-npc,#story-screen[data-sp="bank"] .stv-npc{scale:-1 1}
 .stv-box{position:relative;z-index:2;margin:0 max(12px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right));padding:14px 16px 18px;min-height:112px;background:rgba(12,15,26,.88);border:1px solid #3a4259;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .stv-box.narr .stv-text{color:#dfe3f0}
 .stv-name{position:absolute;left:14px;top:-14px;padding:3px 12px;font:900 13px var(--font-display);letter-spacing:.12em;color:#2b1a04;background:#e9b43c;border-radius:999px}
