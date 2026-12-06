@@ -2776,12 +2776,12 @@ function openDexModal(tab = 'enemies') {
     const cats = [...new Set(CG_LIST.map(c => c.cat))];
     body = `<div class="dex-gh"><span class="sub">解放 <b>${cgSeenCount}${' / '}${CG_LIST.length}</b></span></div>
       ${dexBar(cgSeenCount, CG_LIST.length, 'CG')}
-      <div class="dex-hint">解放したCGをタップすると大きく見られます。宿屋の朝は、そのキャラで初めて宿屋に泊まると解放されます。</div>
+      <div class="dex-hint">解放したCGをタップすると大きく見られます。未解放のCGには、解放の条件が書いてあります。</div>
       <div class="dex-scroll">${cats.map(cat => `<div class="dex-grp"><div class="dex-gh"><b>${esc(cat)}</b></div>
-        <div class="cg-grid">${CG_LIST.filter(c => c.cat === cat).map(c => { const ok = c.seen(p), src = ok ? c.src() : '';
-          return `<button class="cg-card${ok ? '' : ' lock'}" ${ok ? `data-act="cgView" data-id="${c.id}"` : 'disabled'} aria-label="${ok ? esc(c.title + ' ' + c.sub()) : '未解放'}">
-            ${ok && src ? `<img src="${src}" alt="" draggable="false">` : `<div class="cg-q">${ok ? '🖼️' : '？'}</div>`}
-            <span class="cg-nm">${ok ? esc(c.sub()) : '？？？'}</span></button>`; }).join('')}</div></div>`).join('')}</div>`;
+        <div class="cg-grid">${CG_LIST.filter(c => c.cat === cat).map(c => { const ok = c.seen(p), src = ok ? c.src() : '', view = ok && src;
+          return `<button class="cg-card${ok ? '' : ' lock'}" ${view ? `data-act="cgView" data-id="${c.id}"` : 'disabled'} aria-label="${ok ? esc(c.title + ' ' + c.sub()) : '未解放'}">
+            ${view ? `<img src="${src}" alt="" draggable="false">` : `<div class="cg-q">${ok ? '🖼️' : '？'}</div>`}
+            <span class="cg-nm">${ok ? esc(c.sub()) + (src ? '' : '（準備中）') : '？？？'}</span>${ok ? '' : `<span class="cg-hint">${esc(c.hint || '')}</span>`}</button>`; }).join('')}</div></div>`).join('')}</div>`;
   } else if (G.dexTab === 'ach') {
     const pend = (!p.ending && p.pendingAchCoins > 0) ? ` <span class="sub">（保留コイン: 🪙${fmt(p.pendingAchCoins)}枚 / クリア後付与）</span>` : '';
     body = `<div class="dex-gh"><span class="sub">達成 <b>${achTotal} / ${ACHIEVEMENTS.length}</b>${pend}</span></div>
