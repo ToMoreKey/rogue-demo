@@ -64,9 +64,28 @@ function gachaPull(n, genre) {
 }
 
 // ---------- 見た目への反映 ----------
-const WING_PATH = 'M50 34 C 34 2, 6 4, 0 26 C 10 22, 16 28, 13 38 C 23 33, 29 40, 25 50 C 37 44, 43 51, 50 42 Z';
-const BAT_PATH = 'M50 34 L12 4 L20 22 L2 30 L16 38 L8 54 L30 44 L40 58 Z';
+// 翼: 付け根(右端)から3枚の羽根が扇状に広がる。奥→手前で明るくなる層構造
+const WING_FEATHERS = ['M100 38 C78 6 34 0 2 12 C26 22 50 30 100 44 Z', 'M100 44 C74 28 34 32 4 50 C32 54 62 54 100 52 Z', 'M100 50 C78 46 42 58 16 80 C48 74 76 66 100 58 Z'];
+const BAT_FEATHERS = ['M100 30 L70 4 L52 18 L30 2 L16 22 L2 20 L18 40 C50 40 80 36 100 34 Z', 'M100 36 L60 40 L40 56 L26 48 L18 66 C50 62 80 50 100 42 Z'];
+const BAT_RIBS = 'M100 32 L52 18 M100 34 L30 2 M100 35 L16 22 M100 40 L40 56 M100 41 L26 48';
 const BELL_PATH = 'M50 6 C 44 6 42 10 42 14 C 30 18 26 30 26 44 L 18 56 L 82 56 L 74 44 C 74 30 70 18 58 14 C 58 10 56 6 50 6 Z M 42 60 A 8 8 0 0 0 58 60 Z';
+const COS_STAR_PATH = 'M50 4 L61 38 L96 38 L67 58 L78 92 L50 71 L22 92 L33 58 L4 38 L39 38 Z';
+const COS_AURA_KIND = { c_aura_fire: 'fire', c_aura_ice: 'ice', c_aura_thunder: 'thunder', c_aura_wind: 'wind', c_aura_moon: 'moon', c_aura_stardust: 'star', c_aura_rainbow: 'rainbow', c_aura_snow: 'snow', c_aura_fly: 'fly', c_aura_petal: 'petal' };
+function cosWingHtml(back, side) {
+  const col = back.col, bat = !!back.bat, F = bat ? BAT_FEATHERS : WING_FEATHERS, n = F.length;
+  const shades = ['color-mix(in srgb,' + col + ' 62%,#000)', 'color-mix(in srgb,' + col + ' 86%,#000)', col];
+  const paths = F.map((d, i) => `<path d="${d}" fill="${shades[Math.min(i + (3 - n), 2)]}" stroke="rgba(20,20,40,.5)" stroke-width="1.2" stroke-linejoin="round"/>`).join('');
+  const hi = bat ? `<path d="${BAT_RIBS}" stroke="rgba(0,0,0,.45)" stroke-width="1.4" fill="none"/>` : `<path d="M96 39 C74 14 38 6 8 14" stroke="rgba(255,255,255,.55)" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  return `<div class="cos-wing ${side}${back.glow ? ' glow' : ''}" style="--wc:${col};--ws:${back.size || 1};--fl:${side === 'l' ? 1 : -1}"><svg viewBox="0 0 100 84">${paths}${hi}</svg></div>`;
+}
+function cosAuraDots(kind, n, cols) {
+  let dots = '';
+  for (let i = 0; i < n; i++) {
+    const sz = 3 + (i * 5) % 4, x = 6 + (i * 83) % 86, d = 1.8 + (i * 7) % 5 / 2, w = -(i * 0.43), sw = ((i * 37) % 9) - 4;
+    dots += `<b style="--x:${x}%;--d:${d.toFixed(2)}s;--w:${w.toFixed(2)}s;--c:${cols[i % cols.length]};--s:${sz}px;--sw:${sw * 5}px;--r:${(i * 47) % 360}deg;--ty:${8 + (i * 29) % 70}%"></b>`;
+  }
+  return `<div class="cos-dots k-${kind}">${dots}</div>`;
+}
 function cosOverlayHtml(p) {
   p = p || G.p; if (!p || !p.gacha) return '';
   const eq = p.gacha.eq || {}, parts = [];
@@ -74,22 +93,28 @@ function cosOverlayHtml(p) {
   if (back) {
     const col = back.col;
     if (back.fx === 'wing') {
-      const sz = back.size || 1, path = back.bat ? BAT_PATH : WING_PATH;
-      const w = (side) => `<svg class="cos-wing ${side}${back.glow ? ' glow' : ''}" viewBox="0 0 100 62" style="--wc:${col};--ws:${sz}"><path d="${path}" fill="${col}" stroke="rgba(20,20,40,.55)" stroke-width="1.6"/></svg>`;
-      parts.push(`<div class="cos-back">${w('l')}${w('r')}</div>`);
+      parts.push(`<div class="cos-back">${cosWingHtml(back, 'l')}${cosWingHtml(back, 'r')}</div>`);
+      if (back.glow) parts.push(cosAuraDots('ember', 7, [col, '#fff2b0']));
     } else if (back.fx === 'halo') parts.push(`<i class="cos-halo" style="--hc:${col}"></i>`);
-    else if (back.fx === 'bell') parts.push(`<div class="cos-bell${back.big ? ' big' : ''}" style="--bc:${col}"><svg viewBox="0 0 100 70"><path d="${BELL_PATH}" fill="${col}" opacity=".85" stroke="rgba(60,30,0,.5)" stroke-width="1.5"/></svg></div>`);
+    else if (back.fx === 'bell') parts.push(`<div class="cos-bell${back.big ? ' big' : ''}" style="--bc:${col}"><i class="cos-rays"></i><svg viewBox="0 0 100 70"><path d="${BELL_PATH}" fill="${col}" opacity=".9" stroke="rgba(60,30,0,.5)" stroke-width="1.5"/><path d="M36 22 C30 30 30 40 32 50" stroke="rgba(255,255,255,.6)" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>`);
   }
   if (floor) {
     if (floor.fx === 'ring') parts.push(`<i class="cos-ring" style="--fc:${floor.col}"></i>`);
-    else if (floor.fx === 'circle') parts.push(`<i class="cos-circle${floor.big ? ' big' : ''}" style="--fc:${floor.col}"></i>`);
+    else if (floor.fx === 'circle') {
+      const big = !!floor.big;
+      const tri = (r, rot) => { const pts = [0, 1, 2].map(k => { const a = (rot + k * 120) * Math.PI / 180; return (50 + r * Math.cos(a)).toFixed(1) + ',' + (50 + r * Math.sin(a)).toFixed(1); }).join(' '); return `<polygon points="${pts}"/>`; };
+      const ticks = Array.from({ length: big ? 24 : 16 }, (_, k) => { const a = k * (big ? 15 : 22.5) * Math.PI / 180, r1 = 46, r2 = k % 2 ? 48.5 : 50; return `<line x1="${(50 + r1 * Math.cos(a)).toFixed(1)}" y1="${(50 + r1 * Math.sin(a)).toFixed(1)}" x2="${(50 + r2 * Math.cos(a)).toFixed(1)}" y2="${(50 + r2 * Math.sin(a)).toFixed(1)}"/>`; }).join('');
+      parts.push(`<div class="cos-circle${big ? ' big' : ''}" style="--fc:${floor.col}"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.1"><g class="o"><circle cx="50" cy="50" r="48"/><circle cx="50" cy="50" r="43" stroke-dasharray="3 2.4"/>${ticks}</g><g class="i">${tri(36, -90)}${tri(36, -30)}<circle cx="50" cy="50" r="14"/>${big ? `<circle cx="50" cy="50" r="24" stroke-dasharray="1.5 2.5"/>` : ''}</g></svg></div>`);
+    }
   }
   if (aura) {
+    const kind = COS_AURA_KIND[aura.id] || (aura.fx === 'rainbow' ? 'rainbow' : 'dots');
     const n = aura.many ? 16 : 9, cols = aura.fx === 'rainbow' ? ['#ff6a7a', '#ffb347', '#ffe27a', '#8be05a', '#6ac0ff', '#b48cff'] : [aura.dots || aura.col];
-    if (aura.fx === 'glow') parts.push(`<i class="cos-glow" style="--gc:${aura.col}"></i>`);
+    if (aura.fx === 'glow') parts.push(`<i class="cos-glow k-${kind}" style="--gc:${aura.col}"></i>`);
     if (aura.fx === 'rainbow') parts.push('<i class="cos-glow rainbow"></i>');
-    let dots = ''; for (let i = 0; i < n; i++) dots += `<b style="--x:${(8 + (i * 83) % 84)}%;--d:${(1.8 + (i * 7) % 5 / 2).toFixed(2)}s;--w:${(-(i * 0.43)).toFixed(2)}s;--c:${cols[i % cols.length]}"></b>`;
-    parts.push(`<div class="cos-dots">${dots}</div>`);
+    if (kind === 'thunder') parts.push(`<svg class="cos-bolt a" viewBox="0 0 30 80"><path d="M20 2 L6 36 L16 36 L8 78 L26 28 L16 28 Z" fill="${aura.dots}"/></svg><svg class="cos-bolt b" viewBox="0 0 30 80"><path d="M20 2 L6 36 L16 36 L8 78 L26 28 L16 28 Z" fill="${aura.dots}"/></svg>`);
+    if (kind === 'moon') parts.push('<i class="cos-veil"></i>');
+    parts.push(cosAuraDots(kind, n, cols));
   }
   return parts.length ? `<div class="cos-ov" aria-hidden="true">${parts.join('')}</div>` : '';
 }
