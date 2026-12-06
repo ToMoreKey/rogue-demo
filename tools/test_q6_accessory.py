@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     check('旧セーブ（accsなし）でも読める', pg.evaluate("() => Array.isArray(G.p.accs) && G.p.accs.length === 2"))
     # 鍛冶屋
     r = pg.evaluate("""() => { const R = __rogue, p = G.p; const it = { id: p.nextId++, slot: 'acc', kind: 'hp', star: 3, rarity: 1, roll: 0.9, prop: null, props: [], locked: false };
-      p.bag.push(it); p.gold = 1e6; p.stones.stone_nov = 1; R.smithUpgrade(it.id); const up = it.star;
+      p.bag.push(it); p.gold = 1e6; for (let k = 0; k < 60 && it.star < 4; k++) { it.star = 3; p.stones.stone_nov = 1; R.smithUpgrade(it.id); } const up = it.star;  // 強化には失敗確率があるので成功するまで繰り返す
       const it9 = { id: p.nextId++, slot: 'acc', kind: 'hp', star: 9, rarity: 4, roll: 1, prop: null, props: [], locked: false }; p.bag.push(it9);
       const g0 = p.gold; R.smithReforge(it9.id); return [up, it9.props.length, p.gold === g0]; }""")
     check('鍛冶屋で★強化できる・再鍛造は不可', r == [4, 0, True], r)
