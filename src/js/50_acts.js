@@ -74,7 +74,8 @@ const ACTS = {
     if (d.d === 'B' && G.p) (G.p.goalFlags = G.p.goalFlags || {}).tryB = true;
     // チュートリアル step 1: ダンジョンA novice を選んだら step 2 へ
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 1) {
-      if (d.d === 'A' && G.sel['A'] === 'novice') {
+      if (d.d === 'A') {
+        if (G.sel['A'] !== 'novice') { G._tutPrevSelA = G.sel['A']; G.sel['A'] = 'novice'; }   // 選択中が初級以外でも、チュートリアルは初級に潜る（再視聴で詰まらないように）
         // ヒール取得に必要なSPを保証（生命枠3SP必要）
         if (G.p.sp < 3) G.p.sp = 3;
         startRun(d.d, G.sel[d.d]);
