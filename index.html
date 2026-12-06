@@ -4532,7 +4532,7 @@ function spriteSVG(shape, pal) {
 let _tutorialState = null;
 const G = {
   p: null, view: 'town', run: null, last: null, modalOpen: false, noTimer: false, headless: false,
-  opts: { speed: 1, autoSkill: true, skillMode: 'on', skipLaunchConfirm: false, autoEquip: false, auto: { healAt: 80, potHp: { on: false, at: 40 }, potMp: { on: false, at: 20 }, minHp: 50 } },
+  opts: { speed: 1, autoSkill: true, skillMode: 'on', skipLaunchConfirm: false, skipCg: false, autoEquip: false, auto: { healAt: 80, potHp: { on: false, at: 40 }, potMp: { on: false, at: 20 }, minHp: 50 } },
   sel: Object.fromEntries(DUNGEONS.map(d => [d.id, DIFFS[0].id])),
   shopSel: [true, true, true, false],
   autoSellRarity: 2,   // -1=売却しない 0=コモン以下 1=アンコモン以下 2=レア以下 3=全て
@@ -5411,7 +5411,7 @@ function load() {
     G.p = p;
     if (migrated || !s.ach) checkAchievements(null, true);
     if (p.ending && p.pendingAchCoins > 0) flushPendingAchCoins(p, true);
-    if (d.opts) { G.opts.auto = autoSanitize(d.opts.auto); G.opts.speed = [1, 2, 4].includes(d.opts.speed) ? d.opts.speed : 1; G.opts.skillMode = ['on', 'boss', 'off'].includes(d.opts.skillMode) ? d.opts.skillMode : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; G.opts.skipLaunchConfirm = d.opts.skipLaunchConfirm === true; /* 旧「スキル自動」のOFFは戦闘に効いていなかったため、旧値は引き継がない */ G.opts.autoEquipV2 = d.opts.autoEquipV2 === true; G.opts.autoEquip = d.opts.autoEquipV2 === true && d.opts.autoEquip === true; /* 旧版は既定ONだったため、V2以前の保存値は手動装備(OFF)に移行 */ if (typeof d.opts.fx === 'boolean') G.opts.fx = d.opts.fx; else delete G.opts.fx; if (typeof d.opts.se === 'boolean') G.opts.se = d.opts.se; else delete G.opts.se; if (typeof d.opts.bgm === 'boolean') G.opts.bgm = d.opts.bgm; else delete G.opts.bgm; for (const k of ['seVol', 'bgmVol']) { if ([0, 1, 2].includes(d.opts[k])) G.opts[k] = d.opts[k]; else delete G.opts[k]; } }
+    if (d.opts) { G.opts.auto = autoSanitize(d.opts.auto); G.opts.speed = [1, 2, 4].includes(d.opts.speed) ? d.opts.speed : 1; G.opts.skillMode = ['on', 'boss', 'off'].includes(d.opts.skillMode) ? d.opts.skillMode : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; G.opts.skipLaunchConfirm = d.opts.skipLaunchConfirm === true; G.opts.skipCg = d.opts.skipCg === true; /* 旧「スキル自動」のOFFは戦闘に効いていなかったため、旧値は引き継がない */ G.opts.autoEquipV2 = d.opts.autoEquipV2 === true; G.opts.autoEquip = d.opts.autoEquipV2 === true && d.opts.autoEquip === true; /* 旧版は既定ONだったため、V2以前の保存値は手動装備(OFF)に移行 */ if (typeof d.opts.fx === 'boolean') G.opts.fx = d.opts.fx; else delete G.opts.fx; if (typeof d.opts.se === 'boolean') G.opts.se = d.opts.se; else delete G.opts.se; if (typeof d.opts.bgm === 'boolean') G.opts.bgm = d.opts.bgm; else delete G.opts.bgm; for (const k of ['seVol', 'bgmVol']) { if ([0, 1, 2].includes(d.opts[k])) G.opts[k] = d.opts[k]; else delete G.opts[k]; } }
     if (d.sel) for (const dg of DUNGEONS) {
       const df = diffOf(d.sel[dg.id]);
       if (df && isDiffUnlocked(p, dg, df)) G.sel[dg.id] = df.id;
@@ -7879,7 +7879,10 @@ const ACTS = {
   },
   townBack() { G.townView = 'plaza'; renderTown(); },
   inn() { const p = G.p; if (p.mp >= maxMp(p)) { toast('MPはすでに満タンです'); return; } p.mp = maxMp(p); save(); toast('ぐっすり眠った。MPが全回復した！'); renderAll();
-    if (STORY.INN_WAKE && !storySkip() && !storySeen(p, 'INN_WAKE_' + p.skin)) setTimeout(() => playStory('INN_WAKE', { seenId: 'INN_WAKE_' + p.skin }), 350);   // キャラごとの初回の宿泊だけ、起き上がる絵とひとこと（CGギャラリーに解放）
+    if (STORY.INN_WAKE && !storySkip() && !storySeen(p, 'INN_WAKE_' + p.skin)) {
+      if (G.opts.skipCg) { p.story = p.story || { seen: {} }; p.story.seen['INN_WAKE_' + p.skin] = true; save(); }   // 表示スキップでも、CGギャラリーには解放する
+      else setTimeout(() => playStory('INN_WAKE', { seenId: 'INN_WAKE_' + p.skin }), 350);
+    }   // キャラごとの初回の宿泊だけ、起き上がる絵とひとこと（CGギャラリーに解放）
   },
   sell: sellBag,
   shopToggle(d) { const i = Number(d.i); G.shopSel[i] = !G.shopSel[i]; save(); renderTown(); },
@@ -7948,6 +7951,7 @@ const ACTS = {
   launchSkill(d) { setSkillMode(d.m); refreshLaunchModal(); },
   launchPot(d) { const a = G.opts.auto = autoSanitize(G.opts.auto); a[d.k === 'hp' ? 'potHp' : 'potMp'].on = !a[d.k === 'hp' ? 'potHp' : 'potMp'].on; save(); refreshLaunchModal(); },
   launchSpeed(d) { const v = Number(d.v); if (![1, 2, 4].includes(v)) return; if (speedLocked(v)) { G._pendingLaunch = null; openMonetShop(); return; } G.opts.speed = v; save(); refreshLaunchModal(); },
+  innCgSkip() { G.opts.skipCg = !G.opts.skipCg; save(); },
   launchSkip() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); refreshLaunchModal(); },
   launchConfirmTog() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); renderStatus(); },
   launchGo() { const fn = G._pendingLaunch; G._pendingLaunch = null; closeModal(); if (fn) fn(); },
@@ -8867,7 +8871,9 @@ function renderFacility(fac) {
     content = `
       <h2>宿屋「満月亭」</h2>
       <p class="sub">MPを無料で全回復します。</p>
-      <button class="btn primary" id="btn-inn" data-act="inn" ${p.mp >= maxMp(p) ? 'disabled' : ''}>泊まる（無料）</button>`;
+      <button class="btn primary" id="btn-inn" data-act="inn" ${p.mp >= maxMp(p) ? 'disabled' : ''}>泊まる（無料）</button>
+      <label class="sub" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" id="inn-cg-skip" data-act="innCgSkip" ${G.opts.skipCg ? 'checked' : ''}> 1枚絵の表示スキップ</label>
+      <p class="sub" style="margin:4px 0 0;font-size:11.5px">初めて泊まったときの1枚絵を出しません。チェックを入れても、図鑑のCGには解放されます。</p>`;
   } else if (fac === 'shop') {
     const shopPills = RARITY.slice(0, 4).map((r, i) => {
       const n = p.bag.filter(it => it.rarity === i && !it.locked).length;

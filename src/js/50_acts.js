@@ -61,7 +61,10 @@ const ACTS = {
   },
   townBack() { G.townView = 'plaza'; renderTown(); },
   inn() { const p = G.p; if (p.mp >= maxMp(p)) { toast('MPはすでに満タンです'); return; } p.mp = maxMp(p); save(); toast('ぐっすり眠った。MPが全回復した！'); renderAll();
-    if (STORY.INN_WAKE && !storySkip() && !storySeen(p, 'INN_WAKE_' + p.skin)) setTimeout(() => playStory('INN_WAKE', { seenId: 'INN_WAKE_' + p.skin }), 350);   // キャラごとの初回の宿泊だけ、起き上がる絵とひとこと（CGギャラリーに解放）
+    if (STORY.INN_WAKE && !storySkip() && !storySeen(p, 'INN_WAKE_' + p.skin)) {
+      if (G.opts.skipCg) { p.story = p.story || { seen: {} }; p.story.seen['INN_WAKE_' + p.skin] = true; save(); }   // 表示スキップでも、CGギャラリーには解放する
+      else setTimeout(() => playStory('INN_WAKE', { seenId: 'INN_WAKE_' + p.skin }), 350);
+    }   // キャラごとの初回の宿泊だけ、起き上がる絵とひとこと（CGギャラリーに解放）
   },
   sell: sellBag,
   shopToggle(d) { const i = Number(d.i); G.shopSel[i] = !G.shopSel[i]; save(); renderTown(); },
@@ -130,6 +133,7 @@ const ACTS = {
   launchSkill(d) { setSkillMode(d.m); refreshLaunchModal(); },
   launchPot(d) { const a = G.opts.auto = autoSanitize(G.opts.auto); a[d.k === 'hp' ? 'potHp' : 'potMp'].on = !a[d.k === 'hp' ? 'potHp' : 'potMp'].on; save(); refreshLaunchModal(); },
   launchSpeed(d) { const v = Number(d.v); if (![1, 2, 4].includes(v)) return; if (speedLocked(v)) { G._pendingLaunch = null; openMonetShop(); return; } G.opts.speed = v; save(); refreshLaunchModal(); },
+  innCgSkip() { G.opts.skipCg = !G.opts.skipCg; save(); },
   launchSkip() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); refreshLaunchModal(); },
   launchConfirmTog() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); renderStatus(); },
   launchGo() { const fn = G._pendingLaunch; G._pendingLaunch = null; closeModal(); if (fn) fn(); },
