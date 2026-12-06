@@ -8232,6 +8232,10 @@ const ACTS = {
     // 初期化したらタイトルへ戻る（起動直後と同じ。裏でキャラ選択が待っていて、「はじめる」でプロローグ→キャラ選択へ進む）
     try { showTitle(true); } catch (e) {}
   },
+  debugDrops() {   // テスト用: 鐘のしずくを100個もらう（TEST版のみ）
+    if (!IS_DEV_BUILD) return;
+    ensureGacha(G.p).drops += 100; save(); renderAll(); toast('💧 鐘のしずく +100（テスト用）');
+  },
   debugAdReset() {
     if (!IS_DEV_BUILD) return;
     const a = ensureIap(G.p).ads; a.drops = 0; a.charm = 0; a.daily = 0; save(); renderAll(); toast('広告の回数をリセットしました');
@@ -13675,6 +13679,7 @@ function renderGachaFacility(p) {
       <button class="btn primary" style="flex:1;min-width:120px" data-act="gachaPull" data-n="10" ${g.drops >= GACHA_CFG.costTen ? '' : 'disabled'}>10連（💧${GACHA_CFG.costTen}）</button></div>
     ${adButtonHtml('drops')}
     ${IS_DEV_BUILD && monetAdsOn() ? '<button class="btn small wide" data-act="debugAdReset">テスト用：広告の回数をリセット</button>' : ''}
+    ${IS_DEV_BUILD ? '<button class="btn small wide" data-act="debugDrops">テスト用：鐘のしずく +100</button>' : ''}
     <button class="btn wide gc-coll" data-act="gachaCollection">📖 景品一覧・着せ替え<small>集めた景品 ${total} / ${all}</small></button>
     <details class="gc-det"><summary>${gr.name}くじの提供割合・天井</summary>${gachaRatesHtml(gk)}</details>
     <p class="sub" style="margin:10px 0 0"><b>しずくの集め方</b>：ログインボーナス／実績の初達成／ダンジョンの初踏破／はじめの目標／日替わりダンジョン</p>`;

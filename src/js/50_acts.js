@@ -414,6 +414,10 @@ const ACTS = {
     // 初期化したらタイトルへ戻る（起動直後と同じ。裏でキャラ選択が待っていて、「はじめる」でプロローグ→キャラ選択へ進む）
     try { showTitle(true); } catch (e) {}
   },
+  debugDrops() {   // テスト用: 鐘のしずくを100個もらう（TEST版のみ）
+    if (!IS_DEV_BUILD) return;
+    ensureGacha(G.p).drops += 100; save(); renderAll(); toast('💧 鐘のしずく +100（テスト用）');
+  },
   debugAdReset() {
     if (!IS_DEV_BUILD) return;
     const a = ensureIap(G.p).ads; a.drops = 0; a.charm = 0; a.daily = 0; save(); renderAll(); toast('広告の回数をリセットしました');
