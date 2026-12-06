@@ -876,7 +876,12 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .stv-chara.left{justify-content:flex-start}.stv-chara.right{justify-content:flex-end}
 .stv-chara img{max-height:100%;width:auto;max-width:62%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6));animation:stvin .28s ease-out}
 .stv-hero{image-rendering:pixelated;height:78%;width:auto}
+.stv-chara.wake{height:auto;flex:1 1 auto;min-height:0;max-height:none;margin-bottom:26px;justify-content:center;align-items:center;padding:0 12px}
+#story-screen.wakecg .stv-bg{filter:blur(7px) brightness(.4)}
+.stv-chara.wake img.stv-wake{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
 @keyframes stvin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* 右向きの絵（ルル・ミレイ・ノア）を、左にいる主人公の方へ向ける。scale は transform と別なので登場アニメと干渉しない */
+#story-screen[data-sp="guide"] .stv-npc,#story-screen[data-sp="inn"] .stv-npc,#story-screen[data-sp="bank"] .stv-npc{scale:-1 1}
 .stv-box{position:relative;z-index:2;margin:0 max(12px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right));padding:14px 16px 18px;min-height:112px;background:rgba(12,15,26,.88);border:1px solid #3a4259;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .stv-box.narr .stv-text{color:#dfe3f0}
 .stv-name{position:absolute;left:14px;top:-14px;padding:3px 12px;font:900 13px var(--font-display);letter-spacing:.12em;color:#2b1a04;background:#e9b43c;border-radius:999px}
@@ -899,6 +904,7 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .tut-text{font-size:14px;line-height:1.65;color:#f1f3fa}
 /* チュートリアルの会話枠だけ: 決めた改行のまま収める（ログインボーナス等の同クラスには効かせない） */
 .tut-bubble .tut-lulu-img{width:60px;height:80px}
+.tut-bubble.lulu .tut-lulu-img{scale:-1 1}   /* チュートリアルのルルを左向きに */
 .tut-bubble .tut-text{white-space:nowrap}
 .tut-text b{display:inline;margin:0;font-family:inherit;color:#ffd77a}
 @keyframes tutlulu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -1330,3 +1336,15 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 #m-sheet.skfs .sk-list{display:grid;gap:8px;align-content:start}
 #m-sheet.skfs .sk-equip-btns{flex-direction:column;align-items:stretch}
 #m-sheet.skfs .st-tabs{grid-template-columns:repeat(3,1fr);background:var(--panel);top:calc(-1 * max(18px,env(safe-area-inset-top)))}
+
+/* CGギャラリー */
+.cg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cg-card{position:relative;display:grid;gap:4px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:6px;color:inherit;font:inherit;text-align:center;cursor:pointer;min-width:0}
+.cg-card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;display:block}
+.cg-card.lock{cursor:default;opacity:.6}
+.cg-q{aspect-ratio:16/9;display:grid;place-items:center;font-size:28px;color:var(--muted,#8a93a8);background:rgba(255,255,255,.05);border-radius:4px}
+.cg-nm{font-size:12px}
+#cg-viewer{position:fixed;inset:0;z-index:9700;background:rgba(5,6,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));cursor:pointer;animation:stvin .25s ease-out}
+#cg-viewer img{max-width:100%;max-height:70vh;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.6)}
+.cg-cap{max-width:560px;text-align:center;color:#f1f3fa;display:flex;flex-direction:column;align-items:center;gap:8px}.cg-cap p{margin:6px 0;line-height:1.7;font-size:14px}
+.cg-hint{font-size:10.5px;line-height:1.4;color:var(--muted,#8a93a8)}

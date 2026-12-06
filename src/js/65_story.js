@@ -41,7 +41,7 @@ function queueRouteStory(p, tree) {
   const id = 'RT_' + p.skin + '_' + tree.route;
   if (STORY[id] && !storySeen(p, id)) {
     (G._storyQueue = G._storyQueue || []).push(id);
-    setTimeout(() => { if (!G._storyUp && G._storyQueue && G._storyQueue.length && !G.run) playStory(G._storyQueue.shift()); }, 500);
+    setTimeout(() => { if (!G._storyUp && G._storyQueue && G._storyQueue.length && !G.run) playStoryEntry(G._storyQueue.shift()); }, 500);
   }
 }
 function storyLineText(line, heroId) {
@@ -67,9 +67,11 @@ function storyPhrases(text) {
     return out.join('') === text ? out : null;
   } catch (e) { return null; }
 }
+// キューには 'ID' か、主人公を指定する 'ID@キャラ' を入れられる（くじで衣装を手に入れたキャラが主役の場面用）
+function playStoryEntry(e) { const [id, hero] = String(e).split('@'); playStory(id, hero ? { hero, seenId: 'CGS_' + id + '_' + hero } : undefined); }
 function playStory(id, opts) {
   const sc = STORY[id]; if (!sc || document.querySelector('#story-screen:not(.out)')) return;
-  const p = G.p, heroId = (p && p.skin && CHAR_META_OK(p.skin)) ? p.skin : 'ruby';
+  const p = G.p, heroId = (opts && opts.hero && CHAR_META_OK(opts.hero)) ? opts.hero : ((p && p.skin && CHAR_META_OK(p.skin)) ? p.skin : 'ruby');
   const heroMeta = CHAR_CLASS_META[heroId] || { name: '主人公' };
   const heroSkin = CHAR_SKINS.find(s => s.id === heroId);
   const el = document.createElement('div');
@@ -117,9 +119,12 @@ function playStory(id, opts) {
       }
     }
     let img = '';
-    if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
+    const wakeImg = line.wake ? (typeof INN_WAKE !== 'undefined' && INN_WAKE[heroId]) : (line.cg && typeof CG_IMG !== 'undefined' && CG_IMG[line.cg + '_' + heroId]);   // 宿屋の起き上がり絵 / 衣装のCG
+    if (wakeImg) img = `<img class="stv-wake" src="${wakeImg}" alt="" draggable="false">`;   // 宿屋の起き上がり絵（なければ立ち絵で代用）
+    else if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
     else if (NPC_PNG[sp]) img = `<img class="stv-npc" src="${NPC_PNG[sp][line.ex && NPC_PNG[sp][line.ex] ? line.ex : 'normal']}" alt="" draggable="false">`;
-    $s('#stv-chara').innerHTML = img; $s('#stv-chara').className = 'stv-chara ' + (sp === 'hero' ? 'left' : 'right');
+    el.classList.toggle('wakecg', !!wakeImg);   // CG表示中は背景をぼかして暗くする
+    $s('#stv-chara').innerHTML = img; $s('#stv-chara').className = 'stv-chara ' + (wakeImg ? 'wake' : sp === 'hero' ? 'left' : 'right');
     full = storyLineText(line, heroId); phrases = storyPhrases(full);
     $s('#stv-box').classList.toggle('narr', sp === 'narr');
     $s('#stv-next').style.visibility = 'hidden';
@@ -132,12 +137,12 @@ function playStory(id, opts) {
     if (done) return; done = true;
     if (typing) { clearInterval(typing); typing = null; }
     document.removeEventListener('keydown', onKey, true);
-    if (p) { p.story = p.story || { seen: {} }; p.story.seen[id] = true; try { save(); } catch (e) {} }
+    if (p) { p.story = p.story || { seen: {} }; p.story.seen[(opts && opts.seenId) || id] = true; try { save(); } catch (e) {} }
     G._storyUp = false;
     el.classList.add('out'); setTimeout(() => { try { el.remove(); } catch (e) {} }, 300);
     try { if (prevFocus && prevFocus.focus) prevFocus.focus(); } catch (e) {}
     if (opts && opts.onEnd) opts.onEnd();
-    if (G._storyQueue && G._storyQueue.length) { const nx = G._storyQueue.shift(); setTimeout(() => playStory(nx), 350); }
+    if (G._storyQueue && G._storyQueue.length) { const nx = G._storyQueue.shift(); setTimeout(() => playStoryEntry(nx), 350); }
     else if (typeof renderAll === 'function') renderAll();
   }
   function next() {

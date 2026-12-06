@@ -60,7 +60,15 @@ const ACTS = {
     if (d.v === 'range') { const app = $('#app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); }
   },
   townBack() { G.townView = 'plaza'; renderTown(); },
-  inn() { const p = G.p; if (p.mp >= maxMp(p)) { toast('MPはすでに満タンです'); return; } p.mp = maxMp(p); save(); toast('ぐっすり眠った。MPが全回復した！'); renderAll(); },
+  inn() {
+    const p = G.p, full = p.mp >= maxMp(p);
+    p.mp = maxMp(p); save(); toast(full ? 'ぐっすり眠った。（MPはすでに満タン）' : 'ぐっすり眠った。MPが全回復した！'); renderAll();
+    if (!STORY.INN_WAKE || storySkip()) return;
+    const sid = 'INN_WAKE_' + p.skin;
+    if (G.opts.skipCg) {   // 表示スキップでも、初回はCGギャラリーに解放する
+      if (!storySeen(p, sid)) { p.story = p.story || { seen: {} }; p.story.seen[sid] = true; save(); }
+    } else setTimeout(() => playStory('INN_WAKE', { seenId: sid }), 350);   // チェックなしなら、泊まるたびに起き上がる絵とひとこと（初回でCGギャラリーに解放）
+  },
   sell: sellBag,
   shopToggle(d) { const i = Number(d.i); G.shopSel[i] = !G.shopSel[i]; save(); renderTown(); },
   dep() { bankMove('dep', false); }, wd() { bankMove('wd', false); },
@@ -74,7 +82,8 @@ const ACTS = {
     if (d.d === 'B' && G.p) (G.p.goalFlags = G.p.goalFlags || {}).tryB = true;
     // チュートリアル step 1: ダンジョンA novice を選んだら step 2 へ
     if (G.tutorial && !G.tutorial.done && G.tutorial.step === 1) {
-      if (d.d === 'A' && G.sel['A'] === 'novice') {
+      if (d.d === 'A') {
+        if (G.sel['A'] !== 'novice') { G._tutPrevSelA = G.sel['A']; G.sel['A'] = 'novice'; }   // 選択中が初級以外でも、チュートリアルは初級に潜る（再視聴で詰まらないように）
         // ヒール取得に必要なSPを保証（生命枠3SP必要）
         if (G.p.sp < 3) G.p.sp = 3;
         startRun(d.d, G.sel[d.d]);
@@ -127,6 +136,7 @@ const ACTS = {
   launchSkill(d) { setSkillMode(d.m); refreshLaunchModal(); },
   launchPot(d) { const a = G.opts.auto = autoSanitize(G.opts.auto); a[d.k === 'hp' ? 'potHp' : 'potMp'].on = !a[d.k === 'hp' ? 'potHp' : 'potMp'].on; save(); refreshLaunchModal(); },
   launchSpeed(d) { const v = Number(d.v); if (![1, 2, 4].includes(v)) return; if (speedLocked(v)) { G._pendingLaunch = null; openMonetShop(); return; } G.opts.speed = v; save(); refreshLaunchModal(); },
+  innCgSkip() { G.opts.skipCg = !G.opts.skipCg; save(); },
   launchSkip() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); refreshLaunchModal(); },
   launchConfirmTog() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); renderStatus(); },
   launchGo() { const fn = G._pendingLaunch; G._pendingLaunch = null; closeModal(); if (fn) fn(); },
@@ -404,6 +414,10 @@ const ACTS = {
     // 初期化したらタイトルへ戻る（起動直後と同じ。裏でキャラ選択が待っていて、「はじめる」でプロローグ→キャラ選択へ進む）
     try { showTitle(true); } catch (e) {}
   },
+  debugDrops() {   // テスト用: 鐘のしずくを100個もらう（TEST版のみ）
+    if (!IS_DEV_BUILD) return;
+    ensureGacha(G.p).drops += 100; save(); renderAll(); toast('💧 鐘のしずく +100（テスト用）');
+  },
   debugAdReset() {
     if (!IS_DEV_BUILD) return;
     const a = ensureIap(G.p).ads; a.drops = 0; a.charm = 0; a.daily = 0; save(); renderAll(); toast('広告の回数をリセットしました');
@@ -519,7 +533,7 @@ const ACTS = {
   openPrivacy() { openPrivacyPolicy(); },
   toTitle() { if (G.run) { toast('探索中はタイトルに戻れません'); return; } try { closeModal(); } catch (e) {} showTitle(true); },
   gachaGenre(d) { if (GACHA_GENRES.some(x => x.k === d.g)) { G.gcGenre = d.g; renderTown(); } },
-  gachaPull(d) { const res = gachaPull(Number(d.n) === 10 ? 10 : 1, G.gcGenre); if (res) { renderTown(); renderHUD && renderHUD(); openGachaResult(res); } },
+  gachaPull(d) { const res = gachaPull(Number(d.n) === 10 ? 10 : 1, G.gcGenre); if (res) { renderTown(); renderHUD && renderHUD(); openGachaResult(res); queueOutfitStories(res); } },
   gachaEquip(d) { const g = ensureGacha(G.p); if (!COS_SLOTS.some(s => s.k === d.slot)) return; if (!d.id) g.eq[d.slot] = null; else if (g.owned['cos:' + d.id] && cosById(d.id) && cosById(d.id).slot === d.slot) g.eq[d.slot] = d.id; save(); renderTown(); },
   gachaCollection() { G._gc = null; openGachaCollection('cos'); },
   gcTab(d) { openGachaCollection(d.tab); },
@@ -599,6 +613,7 @@ const ACTS = {
   openDex() { openDexModal(G.dexTab || 'enemies'); },
   openAch() { openDexModal('ach'); },
   dexFilter(d) { G.dexFilter = d.v; openDexModal(G.dexTab || 'enemies'); },
+  cgView(d) { openCgViewer(d && d.id); },
   dexTab(d) { openDexModal(d.tab || 'enemies'); },
   equipStatusTitle(d) {
     const p = G.p;

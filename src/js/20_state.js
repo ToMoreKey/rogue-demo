@@ -3,7 +3,7 @@
 let _tutorialState = null;
 const G = {
   p: null, view: 'town', run: null, last: null, modalOpen: false, noTimer: false, headless: false,
-  opts: { speed: 1, autoSkill: true, skillMode: 'on', skipLaunchConfirm: false, autoEquip: false, auto: { healAt: 80, potHp: { on: false, at: 40 }, potMp: { on: false, at: 20 }, minHp: 50 } },
+  opts: { speed: 1, autoSkill: true, skillMode: 'on', skipLaunchConfirm: false, skipCg: false, autoEquip: false, auto: { healAt: 80, potHp: { on: false, at: 40 }, potMp: { on: false, at: 20 }, minHp: 50 } },
   sel: Object.fromEntries(DUNGEONS.map(d => [d.id, DIFFS[0].id])),
   shopSel: [true, true, true, false],
   autoSellRarity: 2,   // -1=売却しない 0=コモン以下 1=アンコモン以下 2=レア以下 3=全て

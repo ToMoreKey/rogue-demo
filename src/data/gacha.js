@@ -103,6 +103,6 @@ COSMETICS.forEach(c => GACHA_POOL.cos[c.rar].push({ type: 'cos', id: c.id, name:
 GACHA_TITLES.forEach(t => GACHA_POOL.title[t.rar].push({ type: 'title', id: t.id, name: t.name }));
 DEX_FRAMES.forEach(f => GACHA_POOL.frame[f.rar].push({ type: 'frame', id: f.id, name: f.name }));
 // ログインボーナス（7日周期）
-const LOGIN_REWARDS = [2, 2, 3, 2, 3, 3, 8];
+const LOGIN_REWARDS = [10, 10, 10, 10, 10, 10, 30];
 // 初踏破でもらえるしずく（難易度ごと）
 const FIRST_CLEAR_DROPS = { novice: 1, mid: 2, high: 3 };

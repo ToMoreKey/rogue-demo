@@ -43,6 +43,7 @@ function tutStartAfterCharSelect() {
 }
 
 function tutDone() {
+  if (G._tutPrevSelA) { G.sel['A'] = G._tutPrevSelA; G._tutPrevSelA = null; }   // チュートリアルで一時的に変えたダンジョン選択を戻す
   G.tutorial = { step: 6, done: true };
   try { localStorage.setItem(TUT_SAVE_KEY, '1'); } catch (e) {}
   if (G._charSelectOpen) { G._charSelectOpen = false; closeModal(); }
