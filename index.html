@@ -915,6 +915,7 @@ body.lowhp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .tut-text{font-size:14px;line-height:1.65;color:#f1f3fa}
 /* チュートリアルの会話枠だけ: 決めた改行のまま収める（ログインボーナス等の同クラスには効かせない） */
 .tut-bubble .tut-lulu-img{width:60px;height:80px}
+.tut-bubble.lulu .tut-lulu-img{scale:-1 1}   /* チュートリアルのルルを左向きに */
 .tut-bubble .tut-text{white-space:nowrap}
 .tut-text b{display:inline;margin:0;font-family:inherit;color:#ffd77a}
 @keyframes tutlulu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
