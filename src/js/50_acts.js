@@ -533,7 +533,7 @@ const ACTS = {
   openPrivacy() { openPrivacyPolicy(); },
   toTitle() { if (G.run) { toast('探索中はタイトルに戻れません'); return; } try { closeModal(); } catch (e) {} showTitle(true); },
   gachaGenre(d) { if (GACHA_GENRES.some(x => x.k === d.g)) { G.gcGenre = d.g; renderTown(); } },
-  gachaPull(d) { const res = gachaPull(Number(d.n) === 10 ? 10 : 1, G.gcGenre); if (res) { renderTown(); renderHUD && renderHUD(); openGachaResult(res); } },
+  gachaPull(d) { const res = gachaPull(Number(d.n) === 10 ? 10 : 1, G.gcGenre); if (res) { renderTown(); renderHUD && renderHUD(); openGachaResult(res); queueOutfitStories(res); } },
   gachaEquip(d) { const g = ensureGacha(G.p); if (!COS_SLOTS.some(s => s.k === d.slot)) return; if (!d.id) g.eq[d.slot] = null; else if (g.owned['cos:' + d.id] && cosById(d.id) && cosById(d.id).slot === d.slot) g.eq[d.slot] = d.id; save(); renderTown(); },
   gachaCollection() { G._gc = null; openGachaCollection('cos'); },
   gcTab(d) { openGachaCollection(d.tab); },

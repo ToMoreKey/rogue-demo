@@ -2861,10 +2861,11 @@ function openDexModal(tab = 'enemies') {
 function openCgViewer(id) {
   const c = CG_LIST.find(x => x.id === id), p = G.p; if (!c || !c.seen(p)) return;
   const el = document.createElement('div'); el.id = 'cg-viewer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', c.title + ' ' + c.sub());
-  el.innerHTML = `<img src="${c.src()}" alt="" draggable="false"><div class="cg-cap"><b>${esc(c.title)}・${esc(c.sub())}</b>${c.line ? `<p>${esc(c.line()).replace(/\n/g, '<br>')}</p>` : ''}<span class="sub">タップで閉じる</span></div>`;
+  el.innerHTML = `<img src="${c.src()}" alt="" draggable="false"><div class="cg-cap"><b>${esc(c.title)}・${esc(c.sub())}</b>${c.line ? `<p>${esc(c.line()).replace(/\n/g, '<br>')}</p>` : ''}${c.story && STORY[c.story] ? `<button class="btn small" id="cg-story" type="button">📖 物語を見る</button>` : ''}<span class="sub">タップで閉じる</span></div>`;
   const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   el.addEventListener('click', close); document.addEventListener('keydown', onKey, true);
+  const sb = el.querySelector('#cg-story'); if (sb) sb.addEventListener('click', ev => { ev.stopPropagation(); close(); closeModal(); setTimeout(() => playStory(c.story, { hero: c.hero }), 250); });   // 図鑑を閉じて、その場面を見返す（既読の記録は変えない）
   document.body.appendChild(el);
 }
 
@@ -3375,7 +3376,7 @@ function closeModal() {
     clearAllBattleFx(fxDebugTarget());
   }
   $('#modal').hidden = true; G.modalOpen = false; ensureLoop();
-  if (G._storyQueue && G._storyQueue.length && !G._storyUp) setTimeout(() => { if (!G._storyUp && !G.modalOpen && G._storyQueue.length) playStory(G._storyQueue.shift()); }, 300);
+  if (G._storyQueue && G._storyQueue.length && !G._storyUp) setTimeout(() => { if (!G._storyUp && !G.modalOpen && G._storyQueue.length) playStoryEntry(G._storyQueue.shift()); }, 300);
 }
 
 /* ================= render: help ================= */

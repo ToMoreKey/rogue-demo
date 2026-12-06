@@ -258,7 +258,7 @@ function gachaRevealSkip() {
 function openGachaResult(res) {
   const best = res.reduce((m, r) => Math.max(m, r.rar), 0), q0 = GACHA_RARITY[best], reveal = !gachaRevealSkip();
   const rows = res.map((r, i) => {
-    const q = GACHA_RARITY[r.rar], tp = r.it.type === 'cos' ? 'おまけ装備' : r.it.type === 'title' ? '称号' : '図鑑の飾り';
+    const q = GACHA_RARITY[r.rar], tp = r.it.type === 'cos' ? 'おまけ装備' : r.it.type === 'title' ? '称号' : r.it.type === 'outfit' ? '衣装' : '図鑑の飾り';
     return `<div class="gc-res r${r.rar}" style="border-color:${q.color};--i:${i}"><b style="color:${q.color}">${q.name}</b><span>${esc(r.it.name)}<small> ${tp}</small></span>${r.isNew ? '<em>NEW</em>' : `<small class="sub">ダブり +💧${r.refund}</small>`}</div>`;
   }).join('');
   const sparks = best >= 2 ? Array.from({ length: best === 3 ? 18 : 10 }, (_, i) => `<b style="--a:${i * (360 / (best === 3 ? 18 : 10))}deg;--d:${(i % 4) * 0.08}s"></b>`).join('') : '';
@@ -270,6 +270,20 @@ function openGachaResult(res) {
     const ms = best === 3 ? 2300 : best === 2 ? 1700 : 1300;
     G._gcRvT = setTimeout(gachaRevealEnd, ms);
     if (best >= 2) setTimeout(() => { try { Sound.play(best === 3 ? 'win' : 'levelup'); } catch (e) {} }, ms - 600);
+  }
+}
+// 衣装CGに対応する衣装を初めて手に入れたら、その場面（短い物語＋1枚絵）を、くじの結果を閉じたあとに再生する
+const OUTFIT_CG_STORY = { swim: 'CG_SEA', paleo: 'CG_SEA', yukata: 'CG_FEST', jinbei: 'CG_FEST', sailor: 'CG_SCHOOL', blazer: 'CG_SCHOOL', gakuran: 'CG_SCHOOL' };
+function queueOutfitStories(res) {
+  const p = G.p; if (!p || storySkip()) return;
+  for (const r of res) {
+    if (!r.isNew || r.it.type !== 'outfit') continue;
+    const o = OUTFITS.find(x => x.id === r.it.id); if (!o) continue;
+    const sid = OUTFIT_CG_STORY[o.tier]; if (!sid || !STORY[sid]) continue;
+    const key = sid + '@' + o.skin;
+    if (storySeen(p, 'CGS_' + sid + '_' + o.skin)) continue;
+    G._storyQueue = G._storyQueue || [];
+    if (!G._storyQueue.includes(key)) G._storyQueue.push(key);
   }
 }
 function gachaRevealEnd() {

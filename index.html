@@ -1360,7 +1360,7 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .cg-nm{font-size:12px}
 #cg-viewer{position:fixed;inset:0;z-index:9700;background:rgba(5,6,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));cursor:pointer;animation:stvin .25s ease-out}
 #cg-viewer img{max-width:100%;max-height:70vh;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.6)}
-.cg-cap{max-width:560px;text-align:center;color:#f1f3fa}.cg-cap p{margin:6px 0;line-height:1.7;font-size:14px}
+.cg-cap{max-width:560px;text-align:center;color:#f1f3fa;display:flex;flex-direction:column;align-items:center;gap:8px}.cg-cap p{margin:6px 0;line-height:1.7;font-size:14px}
 .cg-hint{font-size:10.5px;line-height:1.4;color:var(--muted,#8a93a8)}
 </style>
 
@@ -3611,6 +3611,42 @@ const STORY = {
       dain: '……ふぅ、よく寝た。\n体の芯まで軽くなったぞ。',
       rio: 'ふわぁ〜っ、よく寝たぁ！\n今日も元気いっぱいだよ！' } }
   ] },
+  // くじで衣装を手に入れたキャラが主役の、短い場面（CG: sea_<キャラ>）
+  CG_SEA: { title: 'ひとやすみ・海辺', bg: 'none', lines: [
+    { sp: 'narr', t: '里の外れにある、静かな海辺。\n波の音が、鐘の音のようにやさしく響いている。' },
+    { sp: 'hero', cg: 'sea', t: {
+      ruby: 'わあ、海！\nちょっとだけなら、いいよね？',
+      stella: 'ふふっ、冷たい！\n思いきり遊んじゃおう！',
+      silia: '夕日がきれい……。\n鐘の音と波の音が、重なって聞こえます。',
+      chloe: 'うみーっ！\nねえ見て見て、競走しよ！',
+      dain: '……できた。\n我ながら、いい城だ。',
+      rio: 'よーし、あの波まで競走だ！\n負けないぞ！' } },
+    { sp: 'narr', t: 'つかの間の休息。\n明日からの冒険のために、今日は思いきり遊んだ。' }
+  ] },
+  // くじで衣装を手に入れたキャラが主役の、短い場面（CG: fest_<キャラ>）
+  CG_FEST: { title: 'ひとやすみ・夏祭り', bg: 'none', lines: [
+    { sp: 'narr', t: '夜の里に提灯が灯り、\n夏祭りの笛と太鼓が響いている。' },
+    { sp: 'hero', cg: 'fest', t: {
+      ruby: 'わたあめ、ふわふわ！\nあまーい！',
+      stella: 'よし、次こそ金魚を……！\n集中、集中……！',
+      silia: '花火……きれいですね。\nこの景色を、ずっと覚えていたいです。',
+      chloe: 'りんご飴、いただきっ！\n次はどの屋台にしよっかな？',
+      dain: '……うまい。\n祭りの飯は、どうしてこうも旨いんだ。',
+      rio: 'よーし、狙うぞ……！\nあの景品、絶対取る！' } },
+    { sp: 'narr', t: '鐘の音も、今夜はどこか楽しげに聞こえた。' }
+  ] },
+  // くじで衣装を手に入れたキャラが主役の、短い場面（CG: school_<キャラ>）
+  CG_SCHOOL: { title: 'ひとやすみ・放課後', bg: 'none', lines: [
+    { sp: 'narr', t: '夕焼けに染まる、放課後のひととき。\nいつもの冒険とは違う、静かな時間が流れる。' },
+    { sp: 'hero', cg: 'school', t: {
+      ruby: 'この本、続きが気になっちゃって……。\nあ、もうこんな時間？',
+      stella: 'んーっ！\nたまには、こういう時間もいいな。',
+      silia: '先生になった気分です。\nふふ、皆さんには内緒ですよ。',
+      chloe: 'ここ、風が気持ちいいんだよね。\nひとり占めはもったいないかな。',
+      dain: '……この机、どうにも小さいな。\nまあ、悪くない。',
+      rio: 'おーい！こっちこっち！\nいっしょに帰ろー！' } },
+    { sp: 'narr', t: 'ほんの少し、冒険を忘れる夕暮れだった。' }
+  ] },
   // プロローグ（新規プレイでタイトルの後、キャラ選択の前に再生。主人公未選択なので地の文のみ）。bg=行ごとの背景 / omen=災いの強調（赤く暗転）
   PRO: { title: 'プロローグ', bg: 'none', lines: [
     { sp: 'narr', t: '――百年前。' },
@@ -5379,7 +5415,7 @@ function load() {
       p.rangeLast[String(k).slice(0, 24)] = o;
     }
     p.goalFlags = {}; if (s.goalFlags && typeof s.goalFlags === 'object') { if (s.goalFlags.equip) p.goalFlags.equip = true; if (s.goalFlags.tryB) p.goalFlags.tryB = true; }
-    p.story = { seen: {} }; if (s.story && s.story.seen && typeof s.story.seen === 'object') for (const k of Object.keys(s.story.seen)) if (s.story.seen[k] && (STORY[k] || /^INN_WAKE_(ruby|stella|silia|chloe|dain|rio)$/.test(k))) p.story.seen[k] = true;   // INN_WAKE_<キャラ>はCGの解放記録
+    p.story = { seen: {} }; if (s.story && s.story.seen && typeof s.story.seen === 'object') for (const k of Object.keys(s.story.seen)) if (s.story.seen[k] && (STORY[k] || /^(INN_WAKE|CGS_CG_SEA|CGS_CG_FEST|CGS_CG_SCHOOL)_(ruby|stella|silia|chloe|dain|rio)$/.test(k))) p.story.seen[k] = true;   // INN_WAKE_<キャラ>はCGの解放記録
     p.gacha = { drops: num(s.gacha && s.gacha.drops, 0, 0, 999999), pity: 0, pities: {}, total: num(s.gacha && s.gacha.total, 0, 0, 999999), owned: {}, eq: {}, frame: null };
     for (const gr of GACHA_GENRES) p.gacha.pities[gr.k] = num(s.gacha && s.gacha.pities && s.gacha.pities[gr.k], num(s.gacha && s.gacha.pity, 0, 0, 999), 0, 999);   // 旧セーブの共通天井は各ジャンルに引き継ぐ
     if (s.gacha && typeof s.gacha === 'object') {
@@ -8351,7 +8387,7 @@ const ACTS = {
   openPrivacy() { openPrivacyPolicy(); },
   toTitle() { if (G.run) { toast('探索中はタイトルに戻れません'); return; } try { closeModal(); } catch (e) {} showTitle(true); },
   gachaGenre(d) { if (GACHA_GENRES.some(x => x.k === d.g)) { G.gcGenre = d.g; renderTown(); } },
-  gachaPull(d) { const res = gachaPull(Number(d.n) === 10 ? 10 : 1, G.gcGenre); if (res) { renderTown(); renderHUD && renderHUD(); openGachaResult(res); } },
+  gachaPull(d) { const res = gachaPull(Number(d.n) === 10 ? 10 : 1, G.gcGenre); if (res) { renderTown(); renderHUD && renderHUD(); openGachaResult(res); queueOutfitStories(res); } },
   gachaEquip(d) { const g = ensureGacha(G.p); if (!COS_SLOTS.some(s => s.k === d.slot)) return; if (!d.id) g.eq[d.slot] = null; else if (g.owned['cos:' + d.id] && cosById(d.id) && cosById(d.id).slot === d.slot) g.eq[d.slot] = d.id; save(); renderTown(); },
   gachaCollection() { G._gc = null; openGachaCollection('cos'); },
   gcTab(d) { openGachaCollection(d.tab); },
@@ -11594,10 +11630,11 @@ function openDexModal(tab = 'enemies') {
 function openCgViewer(id) {
   const c = CG_LIST.find(x => x.id === id), p = G.p; if (!c || !c.seen(p)) return;
   const el = document.createElement('div'); el.id = 'cg-viewer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', c.title + ' ' + c.sub());
-  el.innerHTML = `<img src="${c.src()}" alt="" draggable="false"><div class="cg-cap"><b>${esc(c.title)}・${esc(c.sub())}</b>${c.line ? `<p>${esc(c.line()).replace(/\n/g, '<br>')}</p>` : ''}<span class="sub">タップで閉じる</span></div>`;
+  el.innerHTML = `<img src="${c.src()}" alt="" draggable="false"><div class="cg-cap"><b>${esc(c.title)}・${esc(c.sub())}</b>${c.line ? `<p>${esc(c.line()).replace(/\n/g, '<br>')}</p>` : ''}${c.story && STORY[c.story] ? `<button class="btn small" id="cg-story" type="button">📖 物語を見る</button>` : ''}<span class="sub">タップで閉じる</span></div>`;
   const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   el.addEventListener('click', close); document.addEventListener('keydown', onKey, true);
+  const sb = el.querySelector('#cg-story'); if (sb) sb.addEventListener('click', ev => { ev.stopPropagation(); close(); closeModal(); setTimeout(() => playStory(c.story, { hero: c.hero }), 250); });   // 図鑑を閉じて、その場面を見返す（既読の記録は変えない）
   document.body.appendChild(el);
 }
 
@@ -12108,7 +12145,7 @@ function closeModal() {
     clearAllBattleFx(fxDebugTarget());
   }
   $('#modal').hidden = true; G.modalOpen = false; ensureLoop();
-  if (G._storyQueue && G._storyQueue.length && !G._storyUp) setTimeout(() => { if (!G._storyUp && !G.modalOpen && G._storyQueue.length) playStory(G._storyQueue.shift()); }, 300);
+  if (G._storyQueue && G._storyQueue.length && !G._storyUp) setTimeout(() => { if (!G._storyUp && !G.modalOpen && G._storyQueue.length) playStoryEntry(G._storyQueue.shift()); }, 300);
 }
 
 /* ================= render: help ================= */
@@ -13356,7 +13393,7 @@ function queueRouteStory(p, tree) {
   const id = 'RT_' + p.skin + '_' + tree.route;
   if (STORY[id] && !storySeen(p, id)) {
     (G._storyQueue = G._storyQueue || []).push(id);
-    setTimeout(() => { if (!G._storyUp && G._storyQueue && G._storyQueue.length && !G.run) playStory(G._storyQueue.shift()); }, 500);
+    setTimeout(() => { if (!G._storyUp && G._storyQueue && G._storyQueue.length && !G.run) playStoryEntry(G._storyQueue.shift()); }, 500);
   }
 }
 function storyLineText(line, heroId) {
@@ -13382,9 +13419,11 @@ function storyPhrases(text) {
     return out.join('') === text ? out : null;
   } catch (e) { return null; }
 }
+// キューには 'ID' か、主人公を指定する 'ID@キャラ' を入れられる（くじで衣装を手に入れたキャラが主役の場面用）
+function playStoryEntry(e) { const [id, hero] = String(e).split('@'); playStory(id, hero ? { hero, seenId: 'CGS_' + id + '_' + hero } : undefined); }
 function playStory(id, opts) {
   const sc = STORY[id]; if (!sc || document.querySelector('#story-screen:not(.out)')) return;
-  const p = G.p, heroId = (p && p.skin && CHAR_META_OK(p.skin)) ? p.skin : 'ruby';
+  const p = G.p, heroId = (opts && opts.hero && CHAR_META_OK(opts.hero)) ? opts.hero : ((p && p.skin && CHAR_META_OK(p.skin)) ? p.skin : 'ruby');
   const heroMeta = CHAR_CLASS_META[heroId] || { name: '主人公' };
   const heroSkin = CHAR_SKINS.find(s => s.id === heroId);
   const el = document.createElement('div');
@@ -13432,7 +13471,7 @@ function playStory(id, opts) {
       }
     }
     let img = '';
-    const wakeImg = line.wake && typeof INN_WAKE !== 'undefined' && INN_WAKE[heroId];
+    const wakeImg = line.wake ? (typeof INN_WAKE !== 'undefined' && INN_WAKE[heroId]) : (line.cg && typeof CG_IMG !== 'undefined' && CG_IMG[line.cg + '_' + heroId]);   // 宿屋の起き上がり絵 / 衣装のCG
     if (wakeImg) img = `<img class="stv-wake" src="${wakeImg}" alt="" draggable="false">`;   // 宿屋の起き上がり絵（なければ立ち絵で代用）
     else if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
     else if (NPC_PNG[sp]) img = `<img class="stv-npc" src="${NPC_PNG[sp][line.ex && NPC_PNG[sp][line.ex] ? line.ex : 'normal']}" alt="" draggable="false">`;
@@ -13455,7 +13494,7 @@ function playStory(id, opts) {
     el.classList.add('out'); setTimeout(() => { try { el.remove(); } catch (e) {} }, 300);
     try { if (prevFocus && prevFocus.focus) prevFocus.focus(); } catch (e) {}
     if (opts && opts.onEnd) opts.onEnd();
-    if (G._storyQueue && G._storyQueue.length) { const nx = G._storyQueue.shift(); setTimeout(() => playStory(nx), 350); }
+    if (G._storyQueue && G._storyQueue.length) { const nx = G._storyQueue.shift(); setTimeout(() => playStoryEntry(nx), 350); }
     else if (typeof renderAll === 'function') renderAll();
   }
   function next() {
@@ -13512,17 +13551,17 @@ const CG_LIST = [
   { id: 'village_all', cat: '里のみんな', title: '福音の里のみんな', sub: () => 'ルル・ミレイ・トト・ガンド・ノア',
     src: () => CG_IMG.village_all || '', seen: p => storySeen(p, 'EPI'), hint: '物語「終」（虚空の神殿 極級クリア後の後日談）を見る' },
   ...CG_CHARS.map(cid => ({
-    id: 'sea_' + cid, cat: '海辺の衣装', title: '海辺', sub: () => cgName(cid),
+    id: 'sea_' + cid, story: 'CG_SEA', hero: cid, cat: '海辺の衣装', title: '海辺', sub: () => cgName(cid),
     src: () => CG_IMG['sea_' + cid] || '',
     seen: p => cgOwn(p, cid, ['swim', 'paleo']), hint: cgName(cid) + (CG_MALE[cid] ? 'の水着' : 'の水着かパレオ水着') + 'を入手（福音のくじ）'
   })),
   ...CG_CHARS.map(cid => ({
-    id: 'fest_' + cid, cat: '夏祭りの衣装', title: '夏祭り', sub: () => cgName(cid),
+    id: 'fest_' + cid, story: 'CG_FEST', hero: cid, cat: '夏祭りの衣装', title: '夏祭り', sub: () => cgName(cid),
     src: () => CG_IMG['fest_' + cid] || '',
     seen: p => cgOwn(p, cid, CG_MALE[cid] ? ['jinbei'] : ['yukata']), hint: cgName(cid) + 'の' + (CG_MALE[cid] ? '甚平' : '和風水着') + 'を入手（福音のくじ）'
   })),
   ...CG_CHARS.map(cid => ({
-    id: 'school_' + cid, cat: '放課後の衣装', title: '放課後', sub: () => cgName(cid),
+    id: 'school_' + cid, story: 'CG_SCHOOL', hero: cid, cat: '放課後の衣装', title: '放課後', sub: () => cgName(cid),
     src: () => CG_IMG['school_' + cid] || '',
     seen: p => cgOwn(p, cid, CG_MALE[cid] ? ['gakuran'] : ['sailor', 'blazer']), hint: cgName(cid) + 'の' + (CG_MALE[cid] ? '学ラン' : 'セーラー服かブレザー') + 'を入手（福音のくじ）'
   }))
@@ -13787,7 +13826,7 @@ function gachaRevealSkip() {
 function openGachaResult(res) {
   const best = res.reduce((m, r) => Math.max(m, r.rar), 0), q0 = GACHA_RARITY[best], reveal = !gachaRevealSkip();
   const rows = res.map((r, i) => {
-    const q = GACHA_RARITY[r.rar], tp = r.it.type === 'cos' ? 'おまけ装備' : r.it.type === 'title' ? '称号' : '図鑑の飾り';
+    const q = GACHA_RARITY[r.rar], tp = r.it.type === 'cos' ? 'おまけ装備' : r.it.type === 'title' ? '称号' : r.it.type === 'outfit' ? '衣装' : '図鑑の飾り';
     return `<div class="gc-res r${r.rar}" style="border-color:${q.color};--i:${i}"><b style="color:${q.color}">${q.name}</b><span>${esc(r.it.name)}<small> ${tp}</small></span>${r.isNew ? '<em>NEW</em>' : `<small class="sub">ダブり +💧${r.refund}</small>`}</div>`;
   }).join('');
   const sparks = best >= 2 ? Array.from({ length: best === 3 ? 18 : 10 }, (_, i) => `<b style="--a:${i * (360 / (best === 3 ? 18 : 10))}deg;--d:${(i % 4) * 0.08}s"></b>`).join('') : '';
@@ -13799,6 +13838,20 @@ function openGachaResult(res) {
     const ms = best === 3 ? 2300 : best === 2 ? 1700 : 1300;
     G._gcRvT = setTimeout(gachaRevealEnd, ms);
     if (best >= 2) setTimeout(() => { try { Sound.play(best === 3 ? 'win' : 'levelup'); } catch (e) {} }, ms - 600);
+  }
+}
+// 衣装CGに対応する衣装を初めて手に入れたら、その場面（短い物語＋1枚絵）を、くじの結果を閉じたあとに再生する
+const OUTFIT_CG_STORY = { swim: 'CG_SEA', paleo: 'CG_SEA', yukata: 'CG_FEST', jinbei: 'CG_FEST', sailor: 'CG_SCHOOL', blazer: 'CG_SCHOOL', gakuran: 'CG_SCHOOL' };
+function queueOutfitStories(res) {
+  const p = G.p; if (!p || storySkip()) return;
+  for (const r of res) {
+    if (!r.isNew || r.it.type !== 'outfit') continue;
+    const o = OUTFITS.find(x => x.id === r.it.id); if (!o) continue;
+    const sid = OUTFIT_CG_STORY[o.tier]; if (!sid || !STORY[sid]) continue;
+    const key = sid + '@' + o.skin;
+    if (storySeen(p, 'CGS_' + sid + '_' + o.skin)) continue;
+    G._storyQueue = G._storyQueue || [];
+    if (!G._storyQueue.includes(key)) G._storyQueue.push(key);
   }
 }
 function gachaRevealEnd() {
