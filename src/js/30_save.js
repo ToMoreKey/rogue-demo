@@ -370,7 +370,7 @@ function load() {
       p.rangeLast[String(k).slice(0, 24)] = o;
     }
     p.goalFlags = {}; if (s.goalFlags && typeof s.goalFlags === 'object') { if (s.goalFlags.equip) p.goalFlags.equip = true; if (s.goalFlags.tryB) p.goalFlags.tryB = true; }
-    p.story = { seen: {} }; if (s.story && s.story.seen && typeof s.story.seen === 'object') for (const k of Object.keys(STORY)) if (s.story.seen[k]) p.story.seen[k] = true;
+    p.story = { seen: {} }; if (s.story && s.story.seen && typeof s.story.seen === 'object') for (const k of Object.keys(s.story.seen)) if (s.story.seen[k] && (STORY[k] || /^INN_WAKE_(ruby|stella|silia|chloe|dain|rio)$/.test(k))) p.story.seen[k] = true;   // INN_WAKE_<キャラ>はCGの解放記録
     p.gacha = { drops: num(s.gacha && s.gacha.drops, 0, 0, 999999), pity: 0, pities: {}, total: num(s.gacha && s.gacha.total, 0, 0, 999999), owned: {}, eq: {}, frame: null };
     for (const gr of GACHA_GENRES) p.gacha.pities[gr.k] = num(s.gacha && s.gacha.pities && s.gacha.pities[gr.k], num(s.gacha && s.gacha.pity, 0, 0, 999), 0, 999);   // 旧セーブの共通天井は各ジャンルに引き継ぐ
     if (s.gacha && typeof s.gacha === 'object') {

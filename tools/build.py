@@ -67,6 +67,7 @@ JS_ORDER = [
     'js/63_npcs.js',
     'js/64_title.js',
     'js/65_story.js',
+    'data/cg.js',
     'js/66_gacha.js',
     'js/67_daily.js',
     'js/68_hair.js',

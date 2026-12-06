@@ -2722,7 +2722,7 @@ function dexBar(done, total, label) {
   return `<div class="dex-prog"><div class="dex-bar"><i style="width:${pct}%"></i></div><span>${label ? esc(label) + ' ' : ''}${done}/${total}（${pct}%）</span></div>`;
 }
 function openDexModal(tab = 'enemies') {
-  G.dexTab = tab === 'items' ? 'items' : tab === 'ach' ? 'ach' : 'enemies';
+  G.dexTab = tab === 'items' ? 'items' : tab === 'ach' ? 'ach' : tab === 'cg' ? 'cg' : 'enemies';
   const p = G.p, dex = (p && p.dex) || { enemies: {}, items: {}, rewards: {} };
   const enMap = dex.enemies || {}, itMap = dex.items || {}, achMap = (p && p.ach) || {};
   const groups = dexEnemyGroups();
@@ -2735,6 +2735,7 @@ function openDexModal(tab = 'enemies') {
     for (const st of DEX_MYTHICS) itemKeys.push({ key: `${sl}_m${st}`, slot: sl, star: st, mythic: true, hkey: `m${st}` });
   }
   const gotTotal = itemKeys.filter(x => itMap[x.key]).length;
+  const cgSeenCount = CG_LIST.filter(c => c.seen(p)).length;
   const fl = G.dexFilter === 'todo' || G.dexFilter === 'done' ? G.dexFilter : 'all';
   const keep = got => fl === 'all' || (fl === 'done' ? got : !got);
   const fresh = (p && p.dexNew) || { e: {}, i: {}, a: {} };
@@ -2771,6 +2772,16 @@ function openDexModal(tab = 'enemies') {
           }).join('')}</div>
         </div>`;
       }).join('')}</div>`;
+  } else if (G.dexTab === 'cg') {
+    const cats = [...new Set(CG_LIST.map(c => c.cat))];
+    body = `<div class="dex-gh"><span class="sub">解放 <b>${cgSeenCount}${' / '}${CG_LIST.length}</b></span></div>
+      ${dexBar(cgSeenCount, CG_LIST.length, 'CG')}
+      <div class="dex-hint">解放したCGをタップすると大きく見られます。宿屋の朝は、そのキャラで初めて宿屋に泊まると解放されます。</div>
+      <div class="dex-scroll">${cats.map(cat => `<div class="dex-grp"><div class="dex-gh"><b>${esc(cat)}</b></div>
+        <div class="cg-grid">${CG_LIST.filter(c => c.cat === cat).map(c => { const ok = c.seen(p), src = ok ? c.src() : '';
+          return `<button class="cg-card${ok ? '' : ' lock'}" ${ok ? `data-act="cgView" data-id="${c.id}"` : 'disabled'} aria-label="${ok ? esc(c.title + ' ' + c.sub()) : '未解放'}">
+            ${ok && src ? `<img src="${src}" alt="" draggable="false">` : `<div class="cg-q">${ok ? '🖼️' : '？'}</div>`}
+            <span class="cg-nm">${ok ? esc(c.sub()) : '？？？'}</span></button>`; }).join('')}</div></div>`).join('')}</div>`;
   } else if (G.dexTab === 'ach') {
     const pend = (!p.ending && p.pendingAchCoins > 0) ? ` <span class="sub">（保留コイン: 🪙${fmt(p.pendingAchCoins)}枚 / クリア後付与）</span>` : '';
     body = `<div class="dex-gh"><span class="sub">達成 <b>${achTotal} / ${ACHIEVEMENTS.length}</b>${pend}</span></div>
@@ -2833,6 +2844,7 @@ function openDexModal(tab = 'enemies') {
     <div class="dex-tabs">
       <button class="btn small ${G.dexTab === 'enemies' ? 'primary' : ''}" data-act="dexTab" data-tab="enemies">敵図鑑（${seenTotal}/${allEnemies.length}）${Object.keys(fresh.e || {}).length && G.dexTab !== 'enemies' ? '<i class="st-dot"></i>' : ''}</button>
       <button class="btn small ${G.dexTab === 'items' ? 'primary' : ''}" data-act="dexTab" data-tab="items">装備図鑑（${gotTotal}/${itemKeys.length}）${Object.keys(fresh.i || {}).length && G.dexTab !== 'items' ? '<i class="st-dot"></i>' : ''}</button>
+      <button class="btn small ${G.dexTab === 'cg' ? 'primary' : ''}" data-act="dexTab" data-tab="cg">CG（${cgSeenCount}/${CG_LIST.length}）</button>
       <button class="btn small ${G.dexTab === 'ach' ? 'primary' : ''}" data-act="dexTab" data-tab="ach">実績（${achTotal}/${ACHIEVEMENTS.length}）${Object.keys(fresh.a || {}).length && G.dexTab !== 'ach' ? '<i class="st-dot"></i>' : ''}</button>
     </div>
     ${body}
@@ -2840,7 +2852,18 @@ function openDexModal(tab = 'enemies') {
   { const fr = DEX_FRAMES.find(f => p && p.gacha && f.id === p.gacha.frame), sh = $('#m-sheet'); sh.classList.toggle('dxon', !!fr); if (fr) { sh.style.setProperty('--dxb', fr.bd); sh.style.setProperty('--dxg', fr.glow); sh.style.setProperty('--dxbg', fr.bg); } }
   $('#modal').hidden = false; G.modalOpen = true;
   // 見た時点でNEWを消す（このタブ分）。ステータスのドットも更新
-  if (p && p.dexNew) { const k = G.dexTab === 'enemies' ? 'e' : G.dexTab === 'items' ? 'i' : 'a'; if (Object.keys(p.dexNew[k] || {}).length) { p.dexNew[k] = {}; save(); if (G.view === 'status') renderStatus(); } }
+  if (p && p.dexNew) { const k = G.dexTab === 'enemies' ? 'e' : G.dexTab === 'items' ? 'i' : G.dexTab === 'cg' ? 'x' : 'a'; if (Object.keys(p.dexNew[k] || {}).length) { p.dexNew[k] = {}; save(); if (G.view === 'status') renderStatus(); } }
+}
+
+// CGを大きく見る（タップで閉じる）
+function openCgViewer(id) {
+  const c = CG_LIST.find(x => x.id === id), p = G.p; if (!c || !c.seen(p)) return;
+  const el = document.createElement('div'); el.id = 'cg-viewer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', c.title + ' ' + c.sub());
+  el.innerHTML = `<img src="${c.src()}" alt="" draggable="false"><div class="cg-cap"><b>${esc(c.title)}・${esc(c.sub())}</b>${c.line ? `<p>${esc(c.line()).replace(/\n/g, '<br>')}</p>` : ''}<span class="sub">タップで閉じる</span></div>`;
+  const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  el.addEventListener('click', close); document.addEventListener('keydown', onKey, true);
+  document.body.appendChild(el);
 }
 
 function openUnlockNoticeModal() {

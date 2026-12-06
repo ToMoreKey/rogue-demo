@@ -61,7 +61,7 @@ const ACTS = {
   },
   townBack() { G.townView = 'plaza'; renderTown(); },
   inn() { const p = G.p; if (p.mp >= maxMp(p)) { toast('MPはすでに満タンです'); return; } p.mp = maxMp(p); save(); toast('ぐっすり眠った。MPが全回復した！'); renderAll();
-    if (STORY.INN_WAKE && !storySkip() && !storySeen(p, 'INN_WAKE')) setTimeout(() => playStory('INN_WAKE'), 350);   // 初回の宿泊だけ、起き上がる絵とひとこと
+    if (STORY.INN_WAKE && !storySkip() && !storySeen(p, 'INN_WAKE_' + p.skin)) setTimeout(() => playStory('INN_WAKE', { seenId: 'INN_WAKE_' + p.skin }), 350);   // キャラごとの初回の宿泊だけ、起き上がる絵とひとこと（CGギャラリーに解放）
   },
   sell: sellBag,
   shopToggle(d) { const i = Number(d.i); G.shopSel[i] = !G.shopSel[i]; save(); renderTown(); },
@@ -602,6 +602,7 @@ const ACTS = {
   openDex() { openDexModal(G.dexTab || 'enemies'); },
   openAch() { openDexModal('ach'); },
   dexFilter(d) { G.dexFilter = d.v; openDexModal(G.dexTab || 'enemies'); },
+  cgView(d) { openCgViewer(d && d.id); },
   dexTab(d) { openDexModal(d.tab || 'enemies'); },
   equipStatusTitle(d) {
     const p = G.p;

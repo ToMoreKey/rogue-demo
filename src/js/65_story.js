@@ -134,7 +134,7 @@ function playStory(id, opts) {
     if (done) return; done = true;
     if (typing) { clearInterval(typing); typing = null; }
     document.removeEventListener('keydown', onKey, true);
-    if (p) { p.story = p.story || { seen: {} }; p.story.seen[id] = true; try { save(); } catch (e) {} }
+    if (p) { p.story = p.story || { seen: {} }; p.story.seen[(opts && opts.seenId) || id] = true; try { save(); } catch (e) {} }
     G._storyUp = false;
     el.classList.add('out'); setTimeout(() => { try { el.remove(); } catch (e) {} }, 300);
     try { if (prevFocus && prevFocus.focus) prevFocus.focus(); } catch (e) {}
