@@ -12206,7 +12206,7 @@ function renderHelp() {
     </div>
   </div>
   <div class="panel">
-    <h2>🧑‍🤝‍🧑 4人のキャラクター</h2>
+    <h2>🧑‍🤝‍🧑 ${CHAR_IDS.length}人のキャラクター</h2>
     <div class="help-table">
       ${CHAR_IDS.map(cid => { const m = CHAR_CLASS_META[cid]; return row(esc(m.name), esc(m.job)); }).join('')}
     </div>
