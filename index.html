@@ -642,6 +642,7 @@ body[data-view="help"]{--h1:#ffd05a;--h2:#4fd08a;--h3:#5aa6ee}
 
 /* 装備タブ：武器/防具の切り替えと、切り替え前後の比較 */
 .gs-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.gs-row.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.gs-row.four .gs-btn{padding:8px 2px}.gs-row.four .gs-nm{font-size:13px}
 .gs-btn{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:10px;cursor:pointer;background:rgba(255,255,255,.04);border:2px solid var(--line);color:var(--muted);min-width:0}
 .gs-btn.on{border-color:var(--h1,#e8dc9b);color:var(--fg);background:linear-gradient(160deg,color-mix(in srgb,var(--h1,#e8dc9b) 32%,transparent),rgba(20,26,60,.7));box-shadow:0 0 14px color-mix(in srgb,var(--h1,#e8dc9b) 45%,transparent)}
 .gs-ic{font-size:24px;line-height:1}.gs-nm{font-weight:800;font-size:14px}.gs-btn small{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -8015,7 +8016,20 @@ const ACTS = {
       }, 600);
     }
   },
-  gearSlot(d) { G.gearSlot = d.slot === 'armor' ? 'armor' : d.slot === 'acc' ? 'acc' : 'weapon'; renderStatus(); },
+  gearSlot(d) { G.gearSlot = d.slot === 'armor' ? 'armor' : d.slot === 'acc' ? 'acc' : d.slot === 'look' ? 'look' : 'weapon'; renderStatus(); },
+  // 見た目（装備欄）: 入手済みの衣装・おまけ装備だけを、その場で切り替える
+  lookOutfit(d) {
+    const p = G.p, g = ensureGacha(p), t = /^\d+$/.test(String(d.tier)) ? Number(d.tier) : String(d.tier || '');
+    if (!CHAR_SKINS.some(h => h.id === p.skin)) return;
+    if (t && (!outfitValid(p.skin, t) || !g.owned['outfit:o_' + p.skin + '_' + t])) { toast('未入手の衣装です'); return; }
+    g.outfit[p.skin] = t; save(); renderAll();
+  },
+  lookCos(d) {
+    const g = ensureGacha(G.p); if (!COS_SLOTS.some(s => s.k === d.slot)) return;
+    if (!d.id) g.eq[d.slot] = null;
+    else if (g.owned['cos:' + d.id] && cosById(d.id) && cosById(d.id).slot === d.slot) g.eq[d.slot] = d.id; else { toast('未入手のおまけ装備です'); return; }
+    save(); renderAll();
+  },
   equip(d) {
     const p = G.p, it = p.bag.find(x => x.id === Number(d.id)); if (!it) return;
     p.bag = p.bag.filter(x => x !== it);
@@ -10408,8 +10422,33 @@ function swapCmpHtml(it) {
     <div class="swp-row to"><span class="swp-l">後</span><span class="swp-c">${esc(itemName(it))}</span><b>${fmt(v1)}</b><b>${fmt(a.pw)}</b></div>
     <div class="swp-v">${ar} ${dp > 0 ? '強くなる' : dp < 0 ? '弱くなる' : '変化なし'}${dp ? `（戦闘力 ${dp > 0 ? '+' : '−'}${fmt(Math.abs(dp))}）` : ''}</div></div>`;
 }
+// 見た目（衣装・おまけ装備）。入手済みのものだけをここで切り替える（試着つきの画面は福音のくじ側）
+function lookSummary(p) {
+  const g = ensureGacha(p), sk = CHAR_SKINS.find(x => x.id === p.skin) || CHAR_SKINS[0];
+  const n = COS_SLOTS.filter(c => g.eq[c.k]).length;
+  return skinLook(sk) + (n ? ` ＋${n}` : '');
+}
+function lookPanelHtml(p) {
+  const g = ensureGacha(p), sk = CHAR_SKINS.find(x => x.id === p.skin) || CHAR_SKINS[0], cur = skinSel(sk);
+  const outs = OUTFITS.filter(o => o.skin === sk.id), ownO = outs.filter(o => g.owned['outfit:' + o.id]);
+  const oCards = ownO.map(o => gcItemCard('outfit', o.id, o.label, o.rar, true, cur === o.tier, 'lookOutfit', `data-tier="${o.tier}"`)).join('');
+  const base = `<button class="gc-card none${!cur ? ' on' : ''}" style="--qc:#9aa7b4" data-act="lookOutfit" data-tier="0" aria-pressed="${!cur}"><span class="gc-n">基本の装い</span></button>`;
+  const cosBody = COS_SLOTS.map(sl => {
+    const own = COSMETICS.filter(c => c.slot === sl.k && g.owned['cos:' + c.id]);
+    const cards = own.map(c => gcItemCard('cos', c.id, c.name, c.rar, true, g.eq[sl.k] === c.id, 'lookCos', `data-slot="${sl.k}" data-id="${c.id}"`)).join('');
+    return `<div class="gc-slot"><b>${sl.name}</b><div class="gc-grid"><button class="gc-card none${!g.eq[sl.k] ? ' on' : ''}" style="--qc:#9aa7b4" data-act="lookCos" data-slot="${sl.k}" data-id="" aria-pressed="${!g.eq[sl.k]}"><span class="gc-n">なし</span></button>${cards}</div></div>`;
+  }).join('');
+  const missO = outs.length - ownO.length, missC = COSMETICS.filter(c => !g.owned['cos:' + c.id]).length;
+  return `<p class="slot-t" style="margin-top:12px">いまの見た目</p>
+    <div class="gc-prev"><div class="gc-stage big">${heroWithCos(sk, 'width:130px;height:130px')}</div>
+      <div class="gc-prev-r"><small class="sub">衣装：<b>${esc(skinLook(sk))}</b><br>見た目は戦闘の強さに関係しません。</small></div></div>
+    <div class="gc-slot"><b>衣装（${esc(sk.name)}）</b><div class="gc-grid">${base}${oCards}</div></div>
+    ${cosBody}
+    <p class="sub" style="margin:8px 0">${missO + missC > 0 ? `未入手の衣装 ${missO} 点・おまけ装備 ${missC} 点は、福音のくじで集められます。` : 'すべて集めています。'}</p>
+    <div class="row"><button class="btn small" data-act="gachaCollection">📖 試着つきの着せ替え画面を開く</button></div>`;
+}
 function gearSlotPanels(p) {
-  const slot = G.gearSlot === 'armor' ? 'armor' : G.gearSlot === 'acc' ? 'acc' : 'weapon', isW = slot === 'weapon', isA = slot === 'acc';
+  const slot = G.gearSlot === 'armor' ? 'armor' : G.gearSlot === 'acc' ? 'acc' : G.gearSlot === 'look' ? 'look' : 'weapon', isW = slot === 'weapon', isA = slot === 'acc';
   p.accs = Array.isArray(p.accs) ? p.accs : [null, null];
   const cur = isA ? null : p[slot];
   // 直前の表示から装備が変わっていたら「いま装備中」カードを光らせる（強化＝緑、弱体化＝赤）
@@ -10418,11 +10457,13 @@ function gearSlotPanels(p) {
   if (prev && prev.id !== (cur ? cur.id : 0)) fx = sc >= prev.score ? ' swap-up' : ' swap-down';
   seen[slot] = { id: cur ? cur.id : 0, score: sc };
   for (const s2 of ['weapon', 'armor']) if (!seen[s2]) seen[s2] = { id: p[s2] ? p[s2].id : 0, score: gearScore(p[s2]) };
-  const slotBtn = (s, ic, nm) => { const it = s === 'acc' ? null : p[s]; return `<button class="gs-btn${slot === s ? ' on' : ''}" data-act="gearSlot" data-slot="${s}" aria-pressed="${slot === s}"><span class="gs-ic">${ic}</span><span class="gs-nm">${nm}</span><small>${s === 'acc' ? (accList(p).length + ' / ' + ACC_SLOTS + ' 装備中') : it ? esc(itemName(it)) : '装備なし'}</small></button>`; };
+  const slotBtn = (s, ic, nm) => { const it = (s === 'acc' || s === 'look') ? null : p[s]; return `<button class="gs-btn${slot === s ? ' on' : ''}" data-act="gearSlot" data-slot="${s}" aria-pressed="${slot === s}"><span class="gs-ic">${ic}</span><span class="gs-nm">${nm}</span><small>${s === 'look' ? esc(lookSummary(p)) : s === 'acc' ? (accList(p).length + ' / ' + ACC_SLOTS + ' 装備中') : it ? esc(itemName(it)) : '装備なし'}</small></button>`; };
+  if (slot === 'look') return `<div class="panel"><h2>${esc((CHAR_SKINS.find(x => x.id === p.skin) || {}).name || '勇者')}の装備</h2>
+      <div class="gs-row four" role="group" aria-label="装備の種類">${slotBtn('weapon', '⚔️', '武器')}${slotBtn('armor', '🛡️', '防具')}${slotBtn('acc', '💍', 'アクセ')}${slotBtn('look', '👗', '見た目')}</div>${lookPanelHtml(p)}</div>`;
   const cands = p.bag.filter(it => it.slot === slot).sort((a, b) => gearScore(b) - gearScore(a));
   const other = p.bag.filter(it => it.slot !== slot).length, nm0 = isA ? 'アクセサリー' : isW ? '武器' : '防具';
   const eqPanel = `<div class="panel"><h2>${esc((CHAR_SKINS.find(x => x.id === p.skin) || {}).name || '勇者')}の装備</h2>
-      <div class="gs-row" role="group" aria-label="装備の種類">${slotBtn('weapon', '⚔️', '武器')}${slotBtn('armor', '🛡️', '防具')}${slotBtn('acc', '💍', 'アクセ')}</div>
+      <div class="gs-row four" role="group" aria-label="装備の種類">${slotBtn('weapon', '⚔️', '武器')}${slotBtn('armor', '🛡️', '防具')}${slotBtn('acc', '💍', 'アクセ')}${slotBtn('look', '👗', '見た目')}</div>
       ${isA ? `<p class="slot-t" style="margin-top:12px">いま装備中のアクセサリー（${ACC_SLOTS}枠）</p><p class="sub" style="margin:0 0 6px">獲得EXP・ゴールド・ドロップ率は重複せず、<br>効果の高い1個だけ有効（最大+20%）。<br>EXP・ゴールドは極意との合計で最大1.5倍。</p>${(() => { const b = accBonus(p), t = ['hp:最大HP', 'mp:最大MP', 'gold:ゴールド', 'exp:EXP', 'drop:装備ドロップ率'].map(s => s.split(':')).filter(([k]) => b[k] > 0).map(([k, n]) => `${n} +${Math.round(b[k] * 1000) / 10}%`); return `<p class="sub" style="margin:0 0 6px">効果の合計：${t.length ? t.join('／') : 'なし'}</p>`; })()}${[0, 1].map(i => `<div class="cur-eq"><p class="sub" style="margin:6px 0 2px">枠${i + 1}</p>${p.accs[i] ? itemCard(p.accs[i], { showRec: false }) + `<div class="it-act"><button class="btn small" data-act="unequipAcc" data-si="${i}">はずす</button></div>` : '<p class="empty">装備なし</p>'}</div>`).join('')}`
       : `<p class="slot-t" style="margin-top:12px">いま装備中の${isW ? '武器' : '防具'}</p>
       <div class="cur-eq${fx}">${cur ? itemCard(cur, { showRec: false }) : '<p class="empty">装備なし</p>'}</div>`}
@@ -12309,7 +12350,7 @@ function renderHelp() {
     <p class="sub" style="margin:0 0 8px">上部の5つのタブ（勇者／装備／スキル／極意／データ）で項目を切り替えます。</p>
     <div class="help-table">
       ${row('勇者', 'レベル・HP/MP・ATK/DEF・SPの確認、キャラの切り替え、衣装の試着、図鑑・実績・称号')}
-      ${row('装備', '装備中の武器・防具・アクセサリー（2枠）、おまかせ装備・自動装備、バッグ（ロック・拡張）、薬の使用、強化石の所持数')}
+      ${row('装備', '装備中の武器・防具・アクセサリー（2枠）、見た目（衣装・おまけ装備）の切り替え、おまかせ装備・自動装備、バッグ（ロック・拡張）、薬の使用、強化石の所持数')}
       ${row('アクセサリー', 'ダンジョンで武器・防具と同じ宝箱から出る補助装備。最大HP／最大MP／ゴールド／EXP／装備ドロップ率が上がる。鍛冶屋で★強化できる（再鍛造・装備図鑑の対象外）')}
       ${row('スキル', 'ビルド切り替え、スキルセット（S1〜S3）、スキル枠へのSP割り振り・リセット')}
       ${row('極意', '本編クリア後に解放。全キャラ共通のパッシブ（10項目・各最大Lv10）の強化とリセット')}
@@ -12337,6 +12378,7 @@ function renderHelp() {
     <ul class="help-tips" style="margin-top:10px">
       <li><b>提供割合</b>：くじ画面に表示。ジャンルごとに「天井」（一定回数でSSR確定）がある</li>
       <li><b>ダブり</b>：同じ景品が出ると、しずくが一部戻る</li>
+      <li><b>着せ替え</b>：ステータス＞装備の「見た目」で、手に入れた衣装・おまけ装備をすぐ切り替えられる（試着は「景品一覧」）</li>
     </ul>
   </div>
   <div class="panel">
