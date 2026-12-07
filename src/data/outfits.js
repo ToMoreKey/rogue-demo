@@ -9,7 +9,7 @@ const OUTFIT_SPECIAL = [
   { key: 'swim',   name: '水着',         rar: 3 },
   { key: 'towel',  name: '湯上がり',     rar: 3 },
   { key: 'paleo',  name: 'パレオ水着',   rar: 3 },
-  { key: 'yukata', name: '和風水着',     rar: 3 },
+  { key: 'yukata', name: '浴衣',     rar: 3 },
   { key: 'gakuran', name: '学ラン',      rar: 2 },   // 男性キャラ用
   { key: 'jinbei',  name: '甚平',        rar: 3 }    // 男性キャラ用
 ];

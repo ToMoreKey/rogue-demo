@@ -31,7 +31,7 @@ const CG_LIST = [
     id: 'fest_' + cid, story: 'CG_FEST', hero: cid,
     line: () => { const l = (STORY.CG_FEST.lines.find(x => x.cg) || {}); return l.t ? storyLineText(l, cid) : ''; }, cat: '夏祭りの衣装', title: '夏祭り', sub: () => cgName(cid),
     src: () => CG_IMG['fest_' + cid] || '',
-    seen: p => cgOwn(p, cid, CG_MALE[cid] ? ['jinbei'] : ['yukata']), hint: cgName(cid) + 'の' + (CG_MALE[cid] ? '甚平' : '和風水着') + 'を入手（福音のくじ）'
+    seen: p => cgOwn(p, cid, CG_MALE[cid] ? ['jinbei'] : ['yukata']), hint: cgName(cid) + 'の' + (CG_MALE[cid] ? '甚平' : '浴衣') + 'を入手（福音のくじ）'
   })),
   ...CG_CHARS.map(cid => ({
     id: 'school_' + cid, story: 'CG_SCHOOL', hero: cid,
