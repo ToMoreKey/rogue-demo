@@ -628,6 +628,7 @@ body[data-view="help"]{--h1:#ffd05a;--h2:#4fd08a;--h3:#5aa6ee}
 
 /* 装備タブ：武器/防具の切り替えと、切り替え前後の比較 */
 .gs-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.gs-row.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.gs-row.four .gs-btn{padding:8px 2px}.gs-row.four .gs-nm{font-size:13px}
 .gs-btn{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:10px;cursor:pointer;background:rgba(255,255,255,.04);border:2px solid var(--line);color:var(--muted);min-width:0}
 .gs-btn.on{border-color:var(--h1,#e8dc9b);color:var(--fg);background:linear-gradient(160deg,color-mix(in srgb,var(--h1,#e8dc9b) 32%,transparent),rgba(20,26,60,.7));box-shadow:0 0 14px color-mix(in srgb,var(--h1,#e8dc9b) 45%,transparent)}
 .gs-ic{font-size:24px;line-height:1}.gs-nm{font-weight:800;font-size:14px}.gs-btn small{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

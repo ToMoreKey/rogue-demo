@@ -26,6 +26,7 @@ SCREENS = {
     'dungeon':    "() => { G.view = 'dungeon'; R_.renderAll(); }",
     'st_hero':    "() => { G.view = 'status'; G.statusTab = 'hero'; R_.renderAll(); }",
     'st_gear':    "() => { G.view = 'status'; G.statusTab = 'gear'; G.gearSlot = 'weapon'; R_.renderAll(); }",
+    'st_look':    "() => { const g = R_.ensureGacha(G.p); g.owned['outfit:o_ruby_swim'] = true; g.owned['outfit:o_ruby_3'] = true; g.owned['cos:c_back_wing'] = true; G.view = 'status'; G.statusTab = 'gear'; G.gearSlot = 'look'; R_.renderAll(); }",
     'st_skill':   "() => { G.view = 'status'; G.statusTab = 'skill'; R_.renderAll(); }",
     'st_mastery': "() => { G.view = 'status'; G.statusTab = 'mastery'; R_.renderAll(); }",
     'st_data':    "() => { G.view = 'status'; G.statusTab = 'data'; R_.renderAll(); }",

@@ -161,7 +161,20 @@ const ACTS = {
       }, 600);
     }
   },
-  gearSlot(d) { G.gearSlot = d.slot === 'armor' ? 'armor' : d.slot === 'acc' ? 'acc' : 'weapon'; renderStatus(); },
+  gearSlot(d) { G.gearSlot = d.slot === 'armor' ? 'armor' : d.slot === 'acc' ? 'acc' : d.slot === 'look' ? 'look' : 'weapon'; renderStatus(); },
+  // 見た目（装備欄）: 入手済みの衣装・おまけ装備だけを、その場で切り替える
+  lookOutfit(d) {
+    const p = G.p, g = ensureGacha(p), t = /^\d+$/.test(String(d.tier)) ? Number(d.tier) : String(d.tier || '');
+    if (!CHAR_SKINS.some(h => h.id === p.skin)) return;
+    if (t && (!outfitValid(p.skin, t) || !g.owned['outfit:o_' + p.skin + '_' + t])) { toast('未入手の衣装です'); return; }
+    g.outfit[p.skin] = t; save(); renderAll();
+  },
+  lookCos(d) {
+    const g = ensureGacha(G.p); if (!COS_SLOTS.some(s => s.k === d.slot)) return;
+    if (!d.id) g.eq[d.slot] = null;
+    else if (g.owned['cos:' + d.id] && cosById(d.id) && cosById(d.id).slot === d.slot) g.eq[d.slot] = d.id; else { toast('未入手のおまけ装備です'); return; }
+    save(); renderAll();
+  },
   equip(d) {
     const p = G.p, it = p.bag.find(x => x.id === Number(d.id)); if (!it) return;
     p.bag = p.bag.filter(x => x !== it);
