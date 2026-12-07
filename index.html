@@ -1481,7 +1481,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SAVE_KEY = 'rogue_test_save_v1';
 // テスト版ビルドのみ true（tools/build.py の to_dev が置換）。本番では開発用の機能を出さない
 const IS_DEV_BUILD = false;
-const APP_VERSION = 'rogue-v325';
+const APP_VERSION = 'rogue-v326';
 const BACKUP_META_KEY = 'rogue_backup_meta_v1';
 const IDB_BACKUP_NAME = 'rogue_backup_db_v1';
 const BAG_CAP = 60;
@@ -3236,7 +3236,7 @@ GACHA_TITLES.forEach(t => TOWER_TITLES.push(t));
 // ジャンル別のくじ（おまけ装備 / 図鑑の飾り / 称号）。ジャンルごとに専用の景品プールと天井カウントを持つ
 const GACHA_GENRES = [
   { k: 'outfit', icon: '👘', name: '衣装', desc: '防具の見た目だった「装い」。各キャラの★3・★4・★5の衣装が出る（SR・SSRのみ）', rates: [0, 0, 85, 15], pity: 30 },
-  { k: 'cos',   icon: '👗', name: 'おまけ装備', desc: '染め・背中・足元・オーラ。キャラの見た目が変わる' },
+  { k: 'cos',   icon: '👗', name: 'おまけ装備', desc: '背中・足元・オーラ。キャラの見た目が変わる' },
   { k: 'frame', icon: '🖼️', name: '図鑑の飾り', desc: '図鑑・実績画面を飾る額縁', pity: 30 },
   { k: 'title', icon: '🏷️', name: '称号',       desc: 'ステータスの名前の横に付けられる二つ名', pity: 30 }
 ];
@@ -3699,7 +3699,7 @@ const STORY = {
   E: { title: '壁画の四つの影', lines: [
     { sp: 'narr', t: '遺跡の壁画には、鐘を囲む四つの影が\n描かれていた。\n顔はすり減って読めない。' },
     { sp: 'shop', ex: 'joy', t: 'これはすごい遺物ですよ！\n壁画の絵の具が百年前のものでして、\nしかも使われている顔料が——\nあっ、すみません、つい早口に！' },
-    { sp: 'hero', t: { ruby: '四人……。書庫の記録にも、\n「四人の鐘の使い手」\nという言葉があった。', stella: '四つの影。\nまるで、今のわたしたちみたいだ。', silia: '祈りを分け合った四人。\nこの方々が、鐘を置いたのでしょうか。', chloe: '四人組か。\nオレたちと同じ数なのは、偶然か？', dain: '四人、か。\n盾を持つ者が一人いても、いいはずだ。', rio: '四人かぁ。\nボクたちと同じ数なんて、\n運命ってやつかな？' } },
+    { sp: 'hero', t: { ruby: '四人……。書庫の記録にも、\n「四人の鐘の使い手」\nという言葉があった。', stella: '四つの影。\nまるで、今の私たちみたいだ。', silia: '祈りを分け合った四人。\nこの方々が、鐘を置いたのでしょうか。', chloe: '四人組か。\nオレたちと同じ数なのは、偶然か？', dain: '四人、か。\n盾を持つ者が一人いても、いいはずだ。', rio: '四人かぁ。\nボクたちと同じ数なんて、\n運命ってやつかな？' } },
     { sp: 'guide', ex: 'surprise', t: 'まるで今の私たちみたいですね……！\n続きが気になります！' }
   ] },
   F: { title: '水底の記録', lines: [
@@ -3759,7 +3759,7 @@ const STORY = {
   O: { title: '終焉神ニヒル', lines: [
     { sp: 'narr', t: '虚空の神殿の扉が開いた。\n底のない闇の向こうで、\n巨大な何かが目を開く。' },
     { sp: 'narr', t: '終焉神ニヒル。\n百年前、\n四人の勇者は命と引き換えにこの神を封じ、\n福音の鐘を置いた。' },
-    { sp: 'hero', t: { ruby: 'あの人たちが残したのは、鐘だけじゃない。\n「続きを頼む」という願い。', stella: '鐘守は代々、\nこの日のために鐘を守ってきたんだ。\n私たちが、終わらせる。', silia: '百年の祈りが、\nここへ私たちを導いてくれました。\n大丈夫、怖くありません。', chloe: '託されちゃったな。\n……いいぜ、百年分の決着をつけてやるよ。', dain: '百年分の想いは、俺が受け止める。\n最後まで、倒れはしない。', rio: '百年分の決着、ボクの矢で付けてやる！\nみんな、行こう！' } },
+    { sp: 'hero', t: { ruby: 'あの人たちが残したのは、鐘だけじゃない。\n「続きを頼む」という願い。', stella: '鐘守は代々、\nこの日のために鐘を守ってきたんだ。\n私たちが、終わらせる。', silia: '百年の祈りが、\nここへわたしたちを導いてくれました。\n大丈夫、怖くありません。', chloe: '託されちゃったな。\n……いいぜ、百年分の決着をつけてやるよ。', dain: '百年分の想いは、俺が受け止める。\n最後まで、倒れはしない。', rio: '百年分の決着、ボクの矢で付けてやる！\nみんな、行こう！' } },
     { sp: 'guide', ex: 'joy', t: '里の鐘が、鳴ってます。\nずっと、ずっと！\n信じてますから！ 行ってきてください！' }
   ] },
   // ---- T1: 中級の初クリアで流れる短い場面（2行） ----
@@ -9230,13 +9230,13 @@ function renderDungeonSelect() {
     }).join('');
     const curses = ABYSS_CURSES.slice(0, abLv).map(c => `<span class="badge">${esc(c.name)}</span>`).join(' ');
     return `<article class="panel dcard dc-card${abSt.ok ? '' : ' is-locked'}" style="--a1:#15081e;--a2:#07020c;--ac:${SCENE_ACCENT.Y}">
-      ${dgBanner('Y', '深', `${abSt.ok ? '' : '🔒 '}深淵ダンジョン`, '全50階固定', '')}
+      ${dgBanner('Y', '深', `${abSt.ok ? '' : '🔒 '}深淵ダンジョン`, 'エンドダンジョン', '')}
       <div class="dc-body">
       <p class="dc-blurb">全50階固定。難度ごとに呪いが累積し、最奥の深淵の主から★9神話装備が狙えるエンドダンジョン。</p>
       ${abSt.ok ? `<div class="diffs">${pills}</div>
         <p class="dc-info">難度 <b>${abLv}</b>（最高クリア: <b>${best || 'なし'}</b>）　報酬: <b>${fmt(abDiff.clearGold)}G ＋ 🪙${abDiff.coins}枚</b><br>有効な呪い（${abLv}個）: ${curses}</p>
         <button class="btn primary wide" data-act="goAbyss" ${abOk ? '' : 'disabled'}>${abOk ? `難度${abLv}に挑戦` : '🔒 未解放'}</button>`
-        : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}個）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
+        : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}か所）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
     </div></article>`;
   })();
   // タブ: 通常／日替わり／週課／鐘の巡り／目標（開いたタブの中身だけを出す。直前に開いたタブを覚えている）
@@ -11076,7 +11076,7 @@ function renderStatus() {
       <h3 class="set-h">💾 セーブ・バックアップ</h3>
       ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button>' : ''}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
-        <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
+        <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? (le ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : '　<span class="bk-warn">⚠ バックアップをおすすめします</span>') : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">
           <button class="btn small" data-act="exportSaveFile">セーブを書き出す（ファイル）</button>
           <button class="btn small" data-act="exportSaveCode">セーブを書き出す（コード）</button>
@@ -12329,7 +12329,7 @@ function renderHelp() {
     <h2>🔔 福音のくじ</h2>
     <p class="sub" style="margin:0 0 8px">街の「福音のくじ」で、<b>鐘のしずく</b>を使ってくじを引きます（1回3個・10連30個）。景品は見た目だけで、強さには影響しません。</p>
     <div class="help-table">
-      ${row('👘 衣装', 'キャラごとの衣装（SR・SSR）。試着すると立ち絵と攻撃モーションを確認できる')}
+      ${row('👘 衣装', 'キャラごとの衣装（SR・SSR）。試着すると立ち絵と攻撃モーションを確認できる。水着・浴衣・制服などは、手に入れると短い物語と1枚絵が見られる（図鑑のCGで見返せる）')}
       ${row('👗 おまけ装備', '背中・足元・オーラ。キャラの見た目が変わる')}
       ${row('🖼️ 図鑑の飾り', '図鑑・実績画面を飾る額縁')}
       ${row('🏷️ 称号', 'ステータスで名前の横に付けられる二つ名')}
@@ -12351,7 +12351,7 @@ function renderHelp() {
   </div>
   <div class="panel">
     <h2>👘 着せ替え</h2>
-    <p class="sub" style="margin:0 0 8px">ステータス＞勇者の外見変更で、手に入れた衣装・おまけ装備を設定できます。衣装は試着で立ち絵と攻撃モーションを見られます。染めは髪色が変わり、戦闘中の攻撃モーションにも反映されます。</p>
+    <p class="sub" style="margin:0 0 8px">ステータス＞勇者の外見変更で、手に入れた衣装・おまけ装備を設定できます。衣装は試着で立ち絵と攻撃モーションを見られます。</p>
   </div>`;
   const endgamePanels = `
   <div class="panel" id="help-endgame">

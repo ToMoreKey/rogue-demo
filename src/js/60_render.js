@@ -461,13 +461,13 @@ function renderDungeonSelect() {
     }).join('');
     const curses = ABYSS_CURSES.slice(0, abLv).map(c => `<span class="badge">${esc(c.name)}</span>`).join(' ');
     return `<article class="panel dcard dc-card${abSt.ok ? '' : ' is-locked'}" style="--a1:#15081e;--a2:#07020c;--ac:${SCENE_ACCENT.Y}">
-      ${dgBanner('Y', '深', `${abSt.ok ? '' : '🔒 '}深淵ダンジョン`, '全50階固定', '')}
+      ${dgBanner('Y', '深', `${abSt.ok ? '' : '🔒 '}深淵ダンジョン`, 'エンドダンジョン', '')}
       <div class="dc-body">
       <p class="dc-blurb">全50階固定。難度ごとに呪いが累積し、最奥の深淵の主から★9神話装備が狙えるエンドダンジョン。</p>
       ${abSt.ok ? `<div class="diffs">${pills}</div>
         <p class="dc-info">難度 <b>${abLv}</b>（最高クリア: <b>${best || 'なし'}</b>）　報酬: <b>${fmt(abDiff.clearGold)}G ＋ 🪙${abDiff.coins}枚</b><br>有効な呪い（${abLv}個）: ${curses}</p>
         <button class="btn primary wide" data-act="goAbyss" ${abOk ? '' : 'disabled'}>${abOk ? `難度${abLv}に挑戦` : '🔒 未解放'}</button>`
-        : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}個）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
+        : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}か所）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
     </div></article>`;
   })();
   // タブ: 通常／日替わり／週課／鐘の巡り／目標（開いたタブの中身だけを出す。直前に開いたタブを覚えている）
@@ -2307,7 +2307,7 @@ function renderStatus() {
       <h3 class="set-h">💾 セーブ・バックアップ</h3>
       ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button>' : ''}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
-        <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
+        <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? (le ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : '　<span class="bk-warn">⚠ バックアップをおすすめします</span>') : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">
           <button class="btn small" data-act="exportSaveFile">セーブを書き出す（ファイル）</button>
           <button class="btn small" data-act="exportSaveCode">セーブを書き出す（コード）</button>
@@ -3560,7 +3560,7 @@ function renderHelp() {
     <h2>🔔 福音のくじ</h2>
     <p class="sub" style="margin:0 0 8px">街の「福音のくじ」で、<b>鐘のしずく</b>を使ってくじを引きます（1回3個・10連30個）。景品は見た目だけで、強さには影響しません。</p>
     <div class="help-table">
-      ${row('👘 衣装', 'キャラごとの衣装（SR・SSR）。試着すると立ち絵と攻撃モーションを確認できる')}
+      ${row('👘 衣装', 'キャラごとの衣装（SR・SSR）。試着すると立ち絵と攻撃モーションを確認できる。水着・浴衣・制服などは、手に入れると短い物語と1枚絵が見られる（図鑑のCGで見返せる）')}
       ${row('👗 おまけ装備', '背中・足元・オーラ。キャラの見た目が変わる')}
       ${row('🖼️ 図鑑の飾り', '図鑑・実績画面を飾る額縁')}
       ${row('🏷️ 称号', 'ステータスで名前の横に付けられる二つ名')}
@@ -3582,7 +3582,7 @@ function renderHelp() {
   </div>
   <div class="panel">
     <h2>👘 着せ替え</h2>
-    <p class="sub" style="margin:0 0 8px">ステータス＞勇者の外見変更で、手に入れた衣装・おまけ装備を設定できます。衣装は試着で立ち絵と攻撃モーションを見られます。染めは髪色が変わり、戦闘中の攻撃モーションにも反映されます。</p>
+    <p class="sub" style="margin:0 0 8px">ステータス＞勇者の外見変更で、手に入れた衣装・おまけ装備を設定できます。衣装は試着で立ち絵と攻撃モーションを見られます。</p>
   </div>`;
   const endgamePanels = `
   <div class="panel" id="help-endgame">

@@ -77,7 +77,7 @@ BOT = r"""
      else if(p.weapon.prop!=='flame' && p.gold>=60000) R.smithReforge(p.weapon.id);
    }
    if(R.buyShopItem){
-     const pCap = p.lv >= 90 ? 25 : 8;
+     const pCap = Math.min(p.lv >= 90 ? 25 : 8, R.POTION_CAP || 5);   // 薬の所持上限（v273で5個）を超えて買い続けると無限ループになる
      while(p.potions.hp<pCap && p.gold>=200) R.buyShopItem('hp');
      while(p.potions.mp<pCap && p.gold>=250) R.buyShopItem('mp');
    }
@@ -301,7 +301,7 @@ BOT = r"""
    else if(L&&L.result==='defeat'){ defeats++; target.fail++; dfl.push(target.d+target.df+'@Lv'+p.lv); }
    if(runs%10===0) log.push([runs,p.lv,ticks]);
  }
- return Object.assign({mode:'loop', char:cid, done:!cells.some(c=>!c.cleared),runs,defeats,retreats,ticks,lv:G.p.lv,sp:G.p.sp,gold:G.p.gold,log:log.slice(-6), defeatList:dfl.reduce((a,x)=>{a[x]=(a[x]||0)+1;return a;},{}),
+ return Object.assign({mode:'loop', char:cid, route:RT, ending:!!G.p.ending, part1:!!G.p.part1Cleared, done:!cells.some(c=>!c.cleared),runs,defeats,retreats,ticks,lv:G.p.lv,sp:G.p.sp,gold:G.p.gold,log:log.slice(-6), defeatList:dfl.reduce((a,x)=>{a[x]=(a[x]||0)+1;return a;},{}),
    x4_min_game:Math.round(ticks*650/4/60000*10)/10, overhead_min:Math.round(runs*20/60*10)/10}, metrics());
 }
 """
@@ -324,7 +324,7 @@ args = ap.parse_args()
 HTML = os.path.abspath(args.html)
 
 with sync_playwright() as p:
-    b = p.chromium.launch(); pg = b.new_page(); errs = []
+    b = p.chromium.launch(args=['--disable-dev-shm-usage']); pg = b.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('file://' + HTML); pg.wait_for_timeout(400)
     seeds = (1,) if args.mode == 'linear' else tuple(range(1, args.seeds + 1))
