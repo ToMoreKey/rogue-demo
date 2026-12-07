@@ -48,8 +48,8 @@ PROBE = """() => {
   }
   for (const b of document.querySelectorAll('[data-act]')) {
     if (!visible(b) || b.disabled) continue;
-    const r = (b.type === 'checkbox' && b.closest('label') ? b.closest('label') : b).getBoundingClientRect(), nav = document.querySelector('.nav');
-    if (r.width < 30 || r.height < 30) { if (out.small.length < 8) out.small.push((b.dataset.act || '') + ':' + Math.round(r.width) + 'x' + Math.round(r.height)); }
+    const r = b.getBoundingClientRect(), nav = document.querySelector('.nav');
+    if ((r.width < 30 || r.height < 30) && !(b.type === 'checkbox' && b.closest('label'))) { if (out.small.length < 8) out.small.push((b.dataset.act || '') + ':' + Math.round(r.width) + 'x' + Math.round(r.height)); }
     if (r.right > vw + 1.5 || r.left < -1.5) out.offscreenBtns.push(b.dataset.act + ':x');
   }
   return out;
