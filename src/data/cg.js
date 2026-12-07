@@ -22,17 +22,20 @@ const CG_LIST = [
   { id: 'village_all', cat: '里のみんな', title: '福音の里のみんな', sub: () => 'ルル・ミレイ・トト・ガンド・ノア',
     src: () => CG_IMG.village_all || '', seen: p => storySeen(p, 'EPI'), hint: '物語「終」（虚空の神殿 極級クリア後の後日談）を見る' },
   ...CG_CHARS.map(cid => ({
-    id: 'sea_' + cid, story: 'CG_SEA', hero: cid, cat: '海辺の衣装', title: '海辺', sub: () => cgName(cid),
+    id: 'sea_' + cid, story: 'CG_SEA', hero: cid,
+    line: () => { const l = (STORY.CG_SEA.lines.find(x => x.cg) || {}); return l.t ? storyLineText(l, cid) : ''; }, cat: '海辺の衣装', title: '海辺', sub: () => cgName(cid),
     src: () => CG_IMG['sea_' + cid] || '',
     seen: p => cgOwn(p, cid, ['swim', 'paleo']), hint: cgName(cid) + (CG_MALE[cid] ? 'の水着' : 'の水着かパレオ水着') + 'を入手（福音のくじ）'
   })),
   ...CG_CHARS.map(cid => ({
-    id: 'fest_' + cid, story: 'CG_FEST', hero: cid, cat: '夏祭りの衣装', title: '夏祭り', sub: () => cgName(cid),
+    id: 'fest_' + cid, story: 'CG_FEST', hero: cid,
+    line: () => { const l = (STORY.CG_FEST.lines.find(x => x.cg) || {}); return l.t ? storyLineText(l, cid) : ''; }, cat: '夏祭りの衣装', title: '夏祭り', sub: () => cgName(cid),
     src: () => CG_IMG['fest_' + cid] || '',
     seen: p => cgOwn(p, cid, CG_MALE[cid] ? ['jinbei'] : ['yukata']), hint: cgName(cid) + 'の' + (CG_MALE[cid] ? '甚平' : '和風水着') + 'を入手（福音のくじ）'
   })),
   ...CG_CHARS.map(cid => ({
-    id: 'school_' + cid, story: 'CG_SCHOOL', hero: cid, cat: '放課後の衣装', title: '放課後', sub: () => cgName(cid),
+    id: 'school_' + cid, story: 'CG_SCHOOL', hero: cid,
+    line: () => { const l = (STORY.CG_SCHOOL.lines.find(x => x.cg) || {}); return l.t ? storyLineText(l, cid) : ''; }, cat: '放課後の衣装', title: '放課後', sub: () => cgName(cid),
     src: () => CG_IMG['school_' + cid] || '',
     seen: p => cgOwn(p, cid, CG_MALE[cid] ? ['gakuran'] : ['sailor', 'blazer']), hint: cgName(cid) + 'の' + (CG_MALE[cid] ? '学ラン' : 'セーラー服かブレザー') + 'を入手（福音のくじ）'
   }))
