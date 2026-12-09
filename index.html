@@ -2861,6 +2861,8 @@ const DIFFS = [
 ];
 
 const DUNGEON_REWARD = { A: 1, B: 1.35, C: 1.8, D: 0.45, E: 0.45, F: 0.45, G: 0.25, H: 0.25, I: 0.25, J: 0.02, K: 0.02, L: 0.02, M: 0.02, N: 0.02, O: 0.02 };
+// 通常ダンジョンD〜Oの敵ゴールド倍率（中盤の資金を軽くする。塔・深淵・日替わりは対象外）
+const DUNGEON_GOLD_MULT = { D: 6.9, E: 7.5, F: 8.1, G: 5.8, H: 5.8, I: 4.4, J: 17, K: 18, L: 19, M: 20, N: 21, O: 22 };
 const DUNGEONS = [
   { id: 'A', name: '苔むす地下墓地', blurb: '湿った石室に、眠れぬ者たちが巣くう。', pow: [0.54, 1.35, 2.9, 5.2, 8.8], a1: '#17261f', a2: '#0f1815', rec: [1, 9, 18, 30, 42], maxStar: 4, unlock: null,
     mobs: [
@@ -6748,7 +6750,7 @@ function spawnEnemy(boss, miniboss = false) {
     atk: Math.max(1, Math.round(base.atk * Sa * TUNE.atkScale * atkMult * (ae ? ae.enAtkMult : 1) * ease.atk)),
     def: Math.round(base.def * Sa * TUNE.defScale * defMult),
     exp: Math.max(1, Math.round(base.exp * S * TUNE.expScale * (run.df.expMult || 1) * (run.cycle ? CYCLE_CFG.rounds[run.cycle].expM : 1) * (run.daily ? run.daily.expM : 1) * (miniboss ? 1.5 : 1))),
-    gold: Math.max(1, Math.round(base.gold * S * TUNE.goldScale * (run.cycle ? CYCLE_CFG.rounds[run.cycle].expM : 1) * (run.daily ? run.daily.goldM : 1) * (0.8 + rnd() * 0.4) * (miniboss ? 1.5 : 1)))
+    gold: Math.max(1, Math.round(base.gold * S * TUNE.goldScale * (run.cycle ? CYCLE_CFG.rounds[run.cycle].expM : 1) * (run.daily ? run.daily.goldM : 1) * ((!run.tower && !run.abyss && !run.daily && run.d && DUNGEON_GOLD_MULT[run.d.id]) || 1) * (0.8 + rnd() * 0.4) * (miniboss ? 1.5 : 1)))
   };
   run.phase = 'battle';
   Sound.setScene(run.tower ? 'tower' : (boss ? 'boss' : 'dungeon'));
@@ -15263,6 +15265,7 @@ function boot() {
 
 window.G = G;
 window.__rogue = {
+  DUNGEON_GOLD_MULT, spawnEnemy,
   changeSkinKeep: d => { const p = G.p; if (p && p.chars && d && p.chars[d.id]) p.statOwner = d.id; ACTS.changeSkin(d); },   // テスト用: Lv・SP・塔コインを引き継いで切り替える
   stashStats, switchStats, maxLvAll, towerBestAll, expCatchup, CATCHUP,
   skinFrames, CHAR_FRAMES, OUTFIT_FRAMES, charModalHtml, openCharModal, openTitleModal, extraFrame, poseFlash, poseSync, poseIdle, playAttackMotion, hitFlash,
