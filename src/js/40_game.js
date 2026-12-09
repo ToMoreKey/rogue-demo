@@ -47,7 +47,7 @@ function genMythic9(slot) {
   const ps = rollUniqueProps(s, cnt);
   return mkItem(G.p, { slot: s, star: 9, rarity: 4, roll: Math.round((0.75 + rnd() * 0.25) * 100) / 100, props: ps });
 }
-// returns a short outcome string for the log: 'equipped' | 'bag' | 'sold'
+// returns a short outcome string for the log: 'equipped' | 'bag' | 'sold'（自動売却）| 'soldFull'（バッグ満杯で売却）
 // ダンジョン別のドロップ記録（ダンジョン選択のドロップ一覧用）。通常ダンジョンの探索中のみ
 function recDungeonDrop(key) {
   const r = G.run, p = G.p;
@@ -74,7 +74,7 @@ function receiveItem(it) {
     const sameEq = accList(p).filter(x => x.kind === it.kind);
     const weak = p.accs.every(Boolean) && sameEq.length > 0 && sameEq.every(x => gearScore(x) >= gearScore(it));
     if (G.autoSellRarity >= 0 && it.rarity <= G.autoSellRarity && !it.locked && weak) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
-    if (p.bag.length >= cap) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
+    if (p.bag.length >= cap) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'soldFull'; }
     p.bag.push(it); return 'bag';
   }
   if (G.opts.autoEquip && !hasProp(it, 'madness') && gearScore(it) > gearScore(p[slot])) {
@@ -91,7 +91,7 @@ function receiveItem(it) {
   if (G.autoSellRarity >= 0 && it.rarity <= G.autoSellRarity && !it.locked && !betterThanNow) {
     const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold';
   }
-  if (p.bag.length >= cap) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'sold'; }
+  if (p.bag.length >= cap) { const v = sellValue(it); p.gold += v; if (G.run) G.run.gold += v; it.soldFor = v; return 'soldFull'; }
   p.bag.push(it);
   return 'bag';
 }
@@ -368,7 +368,7 @@ function runEvent() {
 }
 
 function logDrop(it, out) {
-  const tail = out === 'equipped' ? '（装備した）' : out === 'sold' ? '（バッグがいっぱいで売却）' : '';
+  const tail = out === 'equipped' ? '（装備した）' : out === 'sold' ? '（自動売却）' : out === 'soldFull' ? '（バッグがいっぱいで売却）' : '';
   const stat = it.slot === 'acc' ? accText(it) : it.slot === 'weapon' ? `攻${gearPower(it)}` : `防${gearPower(it)}`;
   const ps = itemProps(it).map(k => propMeta(it.slot, k)?.name).filter(Boolean);
   addLog(`入手：${itemName(it)} ★${it.star}${ps.length ? ' ［' + ps.join('・') + '］' : ''} ${stat}${tail}`, 'l-r' + it.rarity);

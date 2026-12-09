@@ -96,7 +96,7 @@ function boot() {
 
 window.G = G;
 window.__rogue = {
-  DUNGEON_GOLD_MULT, spawnEnemy,
+  DUNGEON_GOLD_MULT, spawnEnemy, logDrop,
   changeSkinKeep: d => { const p = G.p; if (p && p.chars && d && p.chars[d.id]) p.statOwner = d.id; ACTS.changeSkin(d); },   // テスト用: Lv・SP・塔コインを引き継いで切り替える
   stashStats, switchStats, maxLvAll, towerBestAll, expCatchup, CATCHUP,
   skinFrames, CHAR_FRAMES, OUTFIT_FRAMES, charModalHtml, openCharModal, openTitleModal, extraFrame, poseFlash, poseSync, poseIdle, playAttackMotion, hitFlash,
