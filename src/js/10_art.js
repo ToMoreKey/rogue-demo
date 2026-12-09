@@ -128,6 +128,8 @@ function skinSel(sk) {
   if (typeof t === 'string' && OUTFIT_IMG[t + '_' + sk.id]) return t;
   return 0;
 }
+// 選択中の衣装の識別キー（戦闘画面などの立ち絵キャッシュが、衣装の変更で描き直されるようにする）
+function outfitKey(p) { const sk = CHAR_SKINS.find(s => s.id === ((p && p.skin) || 'ruby')); return sk ? String(skinSel(sk)) : '0'; }
 // ★の装いの段階（特別衣装・基本は0）
 function skinTier(sk) { const v = skinSel(sk); return typeof v === 'number' ? v : 0; }
 const skinLook = sk => { const v = skinSel(sk); return typeof v === 'string' ? ((OUTFIT_SPECIAL.find(x => x.key === v) || {}).name || v) : tierName(sk, v); };

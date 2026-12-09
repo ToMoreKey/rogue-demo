@@ -1415,7 +1415,7 @@ function renderBattle() {
     $('#b-ename').textContent = '探索中…'; $('#b-ehp').style.width = '0%'; $('#b-ehpn').textContent = '';
     $('#spr-enemy').innerHTML = ''; lastEnemyShape = '';
   }
-  { const box = $('#spr-player'), k = ((G.p && G.p.skin) || 'ruby') + ':' + ((G.p && G.p.armor && G.p.armor.star) || 1) + ':' + cosKey(G.p);
+  { const box = $('#spr-player'), k = ((G.p && G.p.skin) || 'ruby') + ':' + ((G.p && G.p.armor && G.p.armor.star) || 1) + ':' + cosKey(G.p) + ':' + outfitKey(G.p);
     if (!box.innerHTML || box.dataset.k !== k) { box.innerHTML = getPlayerSVG() + cosOverlayHtml(); box.dataset.k = k; }
     poseSync(); }
   const stTxt = run.queued ? `予約：${SK[run.queued].name}` : '';
