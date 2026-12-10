@@ -147,8 +147,9 @@ function renderFacility(fac) {
       <p class="sub">MPを無料で全回復します。</p>
       <button class="btn primary" id="btn-inn" data-act="inn">泊まる（無料）</button>
       <label class="sub" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" id="inn-cg-skip" data-act="innCgSkip" ${G.opts.skipCg ? 'checked' : ''}> 1枚絵の表示スキップ</label>
-      <label class="sub" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="inn-finisher" data-act="innFinisher" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」を表示</label>
-      <p class="sub" style="margin:4px 0 0;font-size:11.5px">チェックを外しておくと、泊まるたびに起き上がる1枚絵が出ます。チェックを入れても、初めて泊まったときに図鑑のCGには解放されます。</p>`;
+      <p class="sub" style="margin:4px 0 0;font-size:11.5px">チェックを外しておくと、泊まるたびに起き上がる1枚絵が出ます。チェックを入れても、初めて泊まったときに図鑑のCGには解放されます。</p>
+      <label class="sub" style="display:flex;gap:8px;align-items:center;margin:14px 0 0"><input type="checkbox" id="inn-finisher" data-act="innFinisher" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」を表示</label>
+      <p class="sub" style="margin:4px 0 0;font-size:11.5px">ボスを倒した瞬間のカットイン演出です。チェックを外すと出なくなります。演出の種類は、ステータス › 勇者 › 見た目の着せ替え で変えられます。</p>`;
   } else if (fac === 'shop') {
     const shopPills = RARITY.slice(0, 4).map((r, i) => {
       const n = p.bag.filter(it => it.rarity === i && !it.locked).length;
