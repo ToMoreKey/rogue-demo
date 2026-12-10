@@ -13,10 +13,12 @@ function finMs(def) { return Math.round((def.big ? 1150 : (def.ms || 720)) * fin
 // host: 演出を重ねる要素（既定は戦闘画面 #arena）。tx,ty: 敵の位置（%）
 // カットイン（ペルソナ風）の長さ(秒)。標準にはなし
 const FIN_CUT_S = 0.8;
+// 今の衣装のキー（★の装いは t3/t4/t5、特別衣装はそのキー、基本は 'base'）。衣装別の専用絵を引くのに使う
+function finOutfitKey(sk) { const v = skinSel(sk); return typeof v === 'number' ? (v ? 't' + v : 'base') : String(v); }
 function finCutHtml(def) {
   const sk = CHAR_SKINS.find(s => s.id === def.skin); if (!sk) return '';
   const col = (def.parts && def.parts[0] && def.parts[0].col) || '#fff', no = Number(String(def.id).split('_').pop()) || 1;
-  const dir = def.cut || ['l', 'r', 'l', 'r', 'd'][(no - 1) % 5], art = typeof FIN_ART === 'object' && FIN_ART[def.id];
+  const dir = def.cut || ['l', 'r', 'l', 'r', 'd'][(no - 1) % 5], art = typeof FIN_ART === 'object' && (FIN_ART[def.id + '__' + finOutfitKey(sk)] || FIN_ART[def.id]);
   let img = '';
   if (art) img = `<div class="fc-art" style="background-image:url('${art}')"></div>`;
   else { const fr = skinFrames(sk), u = fr.atk || fr.img; img = `<div class="fc-face" style="background-image:url('${u}')"></div>`; }
