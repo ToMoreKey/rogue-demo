@@ -53,17 +53,17 @@ with sync_playwright() as pw:
     check('基本（標準）のトドメ演出にもカットインがある', r[0] is True, r)
     check('装備した演出にはカットインがあり技名が出る', r[1] is True and '星空崩落' in (r[2] or ''), r)
     # 衣装別の専用カットイン絵（登録済みのキャラ: 10着ぶん全部が衣装ごとの絵に切り替わる）
-    for cid, only in [('ruby', None), ('stella', None), ('silia', None), ('chloe', 'yukata')]:  # only: まだ絵がない衣装
-        r = pg.evaluate("""([cid, only]) => { const R = window.__rogue, def = R.finById('fin_' + cid + '_5'), out = {};
+    for cid, only in [('ruby', None), ('stella', None), ('silia', None), ('chloe', 'yukata'), ('dain', None)]:  # only: まだ絵がない衣装
+        r = pg.evaluate("""([cid, only]) => { const KEYS = cid === 'dain' ? ['t3','t4','t5','swim','gakuran','jinbei'] : ['t3','t4','t5','sailor','blazer','nurse','towel','paleo','yukata','swim']; const R = window.__rogue, def = R.finById('fin_' + cid + '_5'), out = {};
           G.p.skin = cid; const g = R.ensureGacha(G.p);
           const url = h => (/url\\('([^']*)'\\)/.exec(h) || [])[1];
           g.outfit = g.outfit || {};
-          for (const k of ['t3','t4','t5','sailor','blazer','nurse','towel','paleo','yukata','swim']) { if (k === only) continue;
+          for (const k of KEYS) { if (k === only) continue;
             g.outfit[cid] = /^t\\d$/.test(k) ? Number(k[1]) : k;
             out[k] = url(R.finCutHtml(def)) === R.FIN_ART['fin_' + cid + '_5__' + k]; }
           g.outfit[cid] = 0; out.base0 = url(R.finCutHtml(def)) === R.FIN_ART['fin_' + cid + '_5'];
           return out; }""", [cid, only])
-        check(cid + 'の10着は衣装別の絵・基本は基本の絵', all(r.values()), r)
+        check(cid + 'の全衣装は衣装別の絵・基本は基本の絵', all(r.values()), r)
     # くじ（図鑑の試着画面）のトドメ演出プレビューも、試着中の衣装の絵を使う（保存済みの衣装は変えない）
     r = pg.evaluate("""() => { const R = window.__rogue; G.p.skin = 'ruby'; const g = R.ensureGacha(G.p); g.outfit = { ruby: 0 }; g.owned['fin:fin_ruby_5'] = 1; g.fin.ruby = 'fin_ruby_5';
       R.openGachaCollection('fin'); G._gc.outfit = { ruby: 'yukata' }; G._gc.view = 'ruby';
