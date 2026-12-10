@@ -279,7 +279,7 @@ function lookModalHtml() {
   } else {
     const fins = FINISHERS.filter(f => f.skin === sk.id), own = fins.filter(f => g.owned['fin:' + f.id]); miss = fins.length - own.length;
     body = `<div class="gc-slot"><b>${esc(sk.name)}のトドメ演出（ボス撃破の前に出ます）</b><div class="gc-grid">${none('lmFin', 'data-id=""', !g.fin[sk.id], `基本<br><small>${esc(FIN_BASIC_NAMES[sk.id] || '')}</small>`)}${own.map(f => gcItemCard('fin', f.id, f.name, f.rar, true, g.fin[sk.id] === f.id, 'lmFin', `data-id="${f.id}"`)).join('')}</div></div>
-      <label class="sub" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" data-act="innFinisher" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」を表示する</label>`;
+      <label class="sub" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" data-act="finToggle" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」を表示する</label>`;
   }
   const fr = DEX_FRAMES.find(f => f.id === g.frame), sample = fr ? `style="--dxb:${fr.bd};--dxg:${fr.glow};--dxbg:${fr.bg}"` : '';
   return `<h2 class="win" id="m-title">🎨 見た目の着せ替え</h2>

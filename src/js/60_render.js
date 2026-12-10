@@ -147,9 +147,7 @@ function renderFacility(fac) {
       <p class="sub">MPを無料で全回復します。</p>
       <button class="btn primary" id="btn-inn" data-act="inn">泊まる（無料）</button>
       <label class="sub" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" id="inn-cg-skip" data-act="innCgSkip" ${G.opts.skipCg ? 'checked' : ''}> 1枚絵の表示スキップ</label>
-      <p class="sub" style="margin:4px 0 0;font-size:11.5px">チェックを外しておくと、泊まるたびに起き上がる1枚絵が出ます。チェックを入れても、初めて泊まったときに図鑑のCGには解放されます。</p>
-      <label class="sub" style="display:flex;gap:8px;align-items:center;margin:14px 0 0"><input type="checkbox" id="inn-finisher" data-act="innFinisher" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」を表示</label>
-      <p class="sub" style="margin:4px 0 0;font-size:11.5px">ボスを倒した瞬間のカットイン演出です。チェックを外すと出なくなります。演出の種類は、ステータス › 勇者 › 見た目の着せ替え で変えられます。</p>`;
+      <p class="sub" style="margin:4px 0 0;font-size:11.5px">チェックを外しておくと、泊まるたびに起き上がる1枚絵が出ます。チェックを入れても、初めて泊まったときに図鑑のCGには解放されます。</p>`;
   } else if (fac === 'shop') {
     const shopPills = RARITY.slice(0, 4).map((r, i) => {
       const n = p.bag.filter(it => it.rarity === i && !it.locked).length;
@@ -2373,6 +2371,8 @@ function renderStatus() {
           <button class="btn small ${G.opts.fx !== false ? 'on' : ''}" data-act="fxToggle" aria-pressed="${G.opts.fx !== false}">戦闘エフェクト：${G.opts.fx !== false ? 'ON' : 'OFF'}</button>
         </div>
         <p class="sub" style="margin:6px 0 0;font-size:11px">スキル発動時のエフェクトやボス激昂時の閃光・オーラ表示を切り替えます（ダメージ数字やログは常に表示されます）。</p>
+        <label class="sub" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" id="opt-finisher" data-act="finToggle" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」（カットイン）を表示</label>
+        <p class="sub" style="margin:4px 0 0;font-size:11px">ボスを倒した瞬間のカットイン演出です。演出の種類は、ステータス › 勇者 › 見た目の着せ替え で変えられます。</p>
       </div>
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <h3 class="set-h">⚙ 自動設定（回復・薬）</h3>
@@ -3397,6 +3397,7 @@ function launchModalHtml() {
     <p class="sub" style="margin:4px 0 8px;font-size:12px">「ボスのみ」だと、ザコ戦では MP を温存します。</p>
     <p class="slot-t" style="margin:0 0 6px">戦闘の速さ</p>
     <div class="seg" style="grid-template-columns:repeat(3,1fr);margin:0 0 12px">${[1, 2, 4].map(v => `<button class="seg-b ${G.opts.speed === v ? 'on' : ''}" aria-pressed="${G.opts.speed === v}" data-act="launchSpeed" data-v="${v}">${speedLocked(v) ? '🔒' : ''}×${v}</button>`).join('')}</div>
+    <label class="sub" style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><input type="checkbox" id="lp-finisher" data-act="finToggle" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」（カットイン）を表示</label>
     <p class="slot-t" style="margin:0 0 6px">持ち物</p>
     <div style="display:grid;gap:8px;margin:0 0 ${isTower ? 6 : 12}px">${pot('hp', '生命の薬', a.potHp, 'HP')}${pot('mp', '魔力の薬', a.potMp, 'MP')}</div>
     ${isTower ? `<p class="sub" style="margin:0 0 12px;font-size:12px">塔では、階を進むごとに生命の薬 +${TOWER_CFG.supplyHp}・魔力の薬 +${TOWER_CFG.supplyMp} が補給されます（塔の中だけ・上限なし）。補給ぶんから先に使います。序盤は自動使用を OFF にして、薬を貯めておくこともできます。</p>` : ''}
