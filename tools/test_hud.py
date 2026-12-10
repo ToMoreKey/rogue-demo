@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ヘッダー: ゲーム名を出さない／G・預金はお店の中だけ／SPはHP・MPの横に枠つきで常に出る"""
+"""ヘッダー: ゲーム名を出さない／G・預金は街（広場・お店）で出る／SPはHP・MPの横に枠つきで常に出る"""
 import os
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,7 +16,8 @@ with sync_playwright() as pw:
     vis = lambda sel: pg.evaluate("(s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; }", sel)
     go('town')
     check('ゲーム名が画面に出ない（読み上げ用の非表示のみ）', pg.evaluate("() => { const h = document.querySelector('.hud h1'); const r = h.getBoundingClientRect(); return r.width <= 1 && r.height <= 1 && !document.querySelector('.brand'); }"))
-    check('街の広場ではG・預金が出ない', not vis('#h-gold') and not vis('#h-bank'))
+    check('街の広場でもG・預金が出る', vis('#h-gold') and vis('#h-bank'))
+    check('SPの右にHP・MPが並ぶ（同じ段）', pg.evaluate("() => { const r = s => document.querySelector(s).getBoundingClientRect(), a = r('#h-sp'), b = r('#h-hp'), c = r('#h-mp'); return a.right <= b.left && b.right <= c.left && Math.abs(a.top - b.top) < 20 && Math.abs(b.top - c.top) < 6; }"))
     check('SPは枠つき（chip）でHP/MPと同じ段に出る', vis('#h-sp') and pg.evaluate("() => document.querySelector('#h-sp').parentElement.classList.contains('chip')"))
     for fac in ('inn', 'shop', 'smith', 'bank'):
         go('town', fac)
