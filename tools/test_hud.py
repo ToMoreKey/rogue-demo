@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     go('town')
     check('ゲーム名が画面に出ない（読み上げ用の非表示のみ）', pg.evaluate("() => { const h = document.querySelector('.hud h1'); const r = h.getBoundingClientRect(); return r.width <= 1 && r.height <= 1 && !document.querySelector('.brand'); }"))
     check('街の広場でもG・預金が出る', vis('#h-gold') and vis('#h-bank'))
-    check('HP・MP（上段）→ SP → 預金 → G の順に並ぶ', pg.evaluate("() => { const r = s => document.querySelector(s).getBoundingClientRect(), hp = r('#h-hp'), mp = r('#h-mp'), sp = r('#h-sp'), bk = r('#h-bank'), g = r('#h-gold'); return hp.right <= mp.left + 1 && Math.abs(hp.top - mp.top) < 6 && sp.top > hp.bottom && sp.right <= bk.left && bk.right <= g.left && Math.abs(sp.top - g.top) < 8 && g.right <= innerWidth; }"))
+    check('HP → MP → SP が同じ段で左から並び、預金・Gはその下の段', pg.evaluate("() => { const r = s => document.querySelector(s).getBoundingClientRect(), hp = r('#h-hp'), mp = r('#h-mp'), sp = r('#h-sp'), bk = r('#h-bank'), g = r('#h-gold'); return hp.right <= mp.left + 1 && mp.right <= sp.left + 1 && Math.abs(hp.top - mp.top) < 6 && Math.abs(sp.bottom - mp.bottom) < 30 && bk.top > hp.bottom && bk.right <= g.left && g.right <= innerWidth && sp.right <= innerWidth; }"))
     check('SPは枠つき（chip）で出る', vis('#h-sp') and pg.evaluate("() => document.querySelector('#h-sp').parentElement.classList.contains('chip')"))
     for fac in ('inn', 'shop', 'smith', 'bank'):
         go('town', fac)
