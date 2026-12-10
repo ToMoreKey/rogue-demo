@@ -201,7 +201,7 @@ function gcFinPlay() {
   const st = G._gc, host = $('#m-sheet .gc-stage.big'); if (!st || !host) return;
   host.style.position = 'relative';
   const f = finById(st.fin[st.view]);
-  previewFinisher(f || FIN_STANDARD, host);
+  previewFinisher(f, host, st.view);
 }
 function openGachaCollection(tab, keepScroll) {
   const sh0 = $('#m-sheet'), bd0 = sh0.querySelector('.gc-body'), sc0 = keepScroll ? [sh0.scrollTop, bd0 ? bd0.scrollTop : 0] : null;
@@ -224,7 +224,7 @@ function openGachaCollection(tab, keepScroll) {
   } else if (st.tab === 'fin') {
     body = '<p class="sub" style="margin:0 0 6px">キャラごとに選べます。タップすると、その場で試し見できます（未入手でも見られます）。</p>' + CHAR_SKINS.map(h => {
       const cards = FINISHERS.filter(f => f.skin === h.id).map(f => gcItemCard('fin', f.id, f.name, f.rar, !!g.owned['fin:' + f.id], st.fin[h.id] === f.id, 'gcFin', `data-skin="${h.id}" data-id="${f.id}"`)).join('');
-      return `<div class="gc-slot"><b>${esc(h.name)}（${esc(h.job)}）</b><div class="gc-grid"><button class="gc-card none${!st.fin[h.id] ? ' on' : ''}" style="--qc:#9aa7b4" data-act="gcFin" data-skin="${h.id}" data-id=""><span class="gc-n">標準</span></button>${cards}</div></div>`;
+      return `<div class="gc-slot"><b>${esc(h.name)}（${esc(h.job)}）</b><div class="gc-grid"><button class="gc-card none${!st.fin[h.id] ? ' on' : ''}" style="--qc:#9aa7b4" data-act="gcFin" data-skin="${h.id}" data-id=""><span class="gc-n">基本<br><small>${esc(FIN_BASIC_NAMES[h.id] || '')}</small></span></button>${cards}</div></div>`;
     }).join('');
   } else if (st.tab === 'frame') {
     body = `<div class="gc-slot"><b>図鑑・実績の額縁</b><div class="gc-grid"><button class="gc-card none${!st.frame ? ' on' : ''}" style="--qc:#9aa7b4" data-act="gcFrame" data-id=""><span class="gc-n">なし</span></button>${DEX_FRAMES.map(f => gcItemCard('frame', f.id, f.name, f.rar, !!g.owned['frame:' + f.id], st.frame === f.id, 'gcFrame', `data-id="${f.id}"`)).join('')}</div></div>`;
@@ -253,6 +253,55 @@ function openGachaCollection(tab, keepScroll) {
   $('#modal').hidden = false; G.modalOpen = true;
   if (st.atk && hasAtk) gcStartLoop(pf[0], pf[1]); else clearInterval(G._gcT);
   if (sc0) { sh0.scrollTop = sc0[0]; const bd1 = sh0.querySelector('.gc-body'); if (bd1) bd1.scrollTop = sc0[1]; }   // 試着のたびにスクロールが戻らないように
+}
+// ---------- 勇者タブの「見た目の着せ替え」（入手済みのものを選んで付け替える。引くのは福音のくじ） ----------
+function lookModalHtml() {
+  const p = G.p, g = ensureGacha(p), sk = CHAR_SKINS.find(s => s.id === p.skin) || CHAR_SKINS[0], tab = G._lookTab || 'outfit', cur = skinSel(sk);
+  const cnt = {
+    outfit: OUTFITS.filter(o => o.skin === sk.id && g.owned['outfit:' + o.id]).length + '/' + OUTFITS.filter(o => o.skin === sk.id).length,
+    cos: COSMETICS.filter(c => g.owned['cos:' + c.id]).length + '/' + COSMETICS.length,
+    frame: DEX_FRAMES.filter(f => g.owned['frame:' + f.id]).length + '/' + DEX_FRAMES.length,
+    fin: (1 + FINISHERS.filter(f => f.skin === sk.id && g.owned['fin:' + f.id]).length) + '/' + (1 + FINISHERS.filter(f => f.skin === sk.id).length)
+  };
+  const tabs = [['outfit', '衣装'], ['cos', 'おまけ装備'], ['frame', '図鑑の飾り'], ['fin', 'トドメ演出']].map(([k, l]) => `<button class="seg-b ${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" data-act="lmTab" data-tab="${k}">${l}<small>${cnt[k]}</small></button>`).join('');
+  const none = (act, attrs, on, label) => `<button class="gc-card none${on ? ' on' : ''}" style="--qc:#9aa7b4" data-act="${act}" ${attrs} aria-pressed="${on}"><span class="gc-n">${label}</span></button>`;
+  let body = '', miss = 0;
+  if (tab === 'outfit') {
+    const outs = OUTFITS.filter(o => o.skin === sk.id), own = outs.filter(o => g.owned['outfit:' + o.id]); miss = outs.length - own.length;
+    body = `<div class="gc-slot"><b>衣装（${esc(sk.name)}）</b><div class="gc-grid">${none('lmOutfit', 'data-tier="0"', !cur, '基本の装い')}${own.map(o => gcItemCard('outfit', o.id, o.label, o.rar, true, cur === o.tier, 'lmOutfit', `data-tier="${o.tier}"`)).join('')}</div></div>`;
+  } else if (tab === 'cos') {
+    miss = COSMETICS.filter(c => !g.owned['cos:' + c.id]).length;
+    body = COS_SLOTS.map(sl => `<div class="gc-slot"><b>${sl.name}</b><div class="gc-grid">${none('lmCos', `data-slot="${sl.k}" data-id=""`, !g.eq[sl.k], 'なし')}${COSMETICS.filter(c => c.slot === sl.k && g.owned['cos:' + c.id]).map(c => gcItemCard('cos', c.id, c.name, c.rar, true, g.eq[sl.k] === c.id, 'lmCos', `data-slot="${sl.k}" data-id="${c.id}"`)).join('')}</div></div>`).join('');
+  } else if (tab === 'frame') {
+    miss = DEX_FRAMES.filter(f => !g.owned['frame:' + f.id]).length;
+    body = `<div class="gc-slot"><b>図鑑・実績の額縁</b><div class="gc-grid">${none('lmFrame', 'data-id=""', !g.frame, 'なし')}${DEX_FRAMES.filter(f => g.owned['frame:' + f.id]).map(f => gcItemCard('frame', f.id, f.name, f.rar, true, g.frame === f.id, 'lmFrame', `data-id="${f.id}"`)).join('')}</div></div>`;
+  } else {
+    const fins = FINISHERS.filter(f => f.skin === sk.id), own = fins.filter(f => g.owned['fin:' + f.id]); miss = fins.length - own.length;
+    body = `<div class="gc-slot"><b>${esc(sk.name)}のトドメ演出（ボス撃破の前に出ます）</b><div class="gc-grid">${none('lmFin', 'data-id=""', !g.fin[sk.id], `基本<br><small>${esc(FIN_BASIC_NAMES[sk.id] || '')}</small>`)}${own.map(f => gcItemCard('fin', f.id, f.name, f.rar, true, g.fin[sk.id] === f.id, 'lmFin', `data-id="${f.id}"`)).join('')}</div></div>
+      <label class="sub" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" data-act="innFinisher" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」を表示する</label>`;
+  }
+  const fr = DEX_FRAMES.find(f => f.id === g.frame), sample = fr ? `style="--dxb:${fr.bd};--dxg:${fr.glow};--dxbg:${fr.bg}"` : '';
+  return `<h2 class="win" id="m-title">🎨 見た目の着せ替え</h2>
+    <div class="gc-prev"><div class="gc-stage big">${heroWithCos(sk, 'width:130px;height:130px')}</div>
+      <div class="gc-prev-r"><div class="gc-frame-sample${fr ? ' on' : ''}" ${sample}>図鑑の額縁</div>
+        <button class="btn gc-atk on" data-act="lmPlay">▶ トドメ演出を見る</button>
+        <small class="sub">タップするとすぐに着替わります。見た目は戦闘の強さに関係しません。</small></div></div>
+    <div class="seg gc-tabs" role="tablist">${tabs}</div>
+    <div class="gc-body">${body}</div>
+    <p class="sub" style="margin:8px 0">${miss > 0 ? `未入手が ${miss} 点あります。福音のくじで集められます。` : 'すべて集めています。'}</p>
+    <div class="act" style="grid-template-columns:1fr 1fr"><button class="btn" data-act="gachaCollection">📖 試着つき画面</button><button class="btn" data-act="gcClose">閉じる</button></div>`;
+}
+function openLookModal(tab, keepScroll) {
+  const sh = $('#m-sheet'), bd = sh.querySelector('.gc-body'), sc = keepScroll ? [sh.scrollTop, bd ? bd.scrollTop : 0] : null;
+  if (tab) G._lookTab = tab;
+  sh.innerHTML = lookModalHtml(); G._lookModal = true;
+  $('#modal').hidden = false; G.modalOpen = true;
+  if (sc) { sh.scrollTop = sc[0]; const b2 = sh.querySelector('.gc-body'); if (b2) b2.scrollTop = sc[1]; }
+}
+function lmPlay() {
+  const p = G.p, host = $('#m-sheet .gc-stage.big'); if (!host) return;
+  host.style.position = 'relative';
+  previewFinisher(currentFinisher(), host, p.skin || 'ruby');
 }
 function openHairNoEffectModal(name, act) {
   $('#m-sheet').innerHTML = `

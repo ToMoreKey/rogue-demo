@@ -2313,6 +2313,9 @@ function renderStatus() {
         <button class="btn primary" data-act="openDex">📖 図鑑・実績${dexNewCount(p) ? ` <span class="dex-new">NEW ${dexNewCount(p)}</span>` : ''}</button>
         <button class="btn" data-act="openCharModal">🧑 キャラ変更</button>
         <button class="btn" data-act="openTitleModal">🎖 称号変更</button>
+      </div>
+      <div class="hero-btns hero-btns2">
+        <button class="btn primary" data-act="openLookModal">🎨 見た目の着せ替え<small> 衣装・おまけ・飾り・トドメ演出</small></button>
       </div></div>
     ${powerPanel}`;
   const gearPanels = gearSlotPanels(p) + `
@@ -3404,7 +3407,7 @@ function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) 
 function closeModal() {
   if (G._charSelectOpen) return;
   G._brPick = null; G._skPick = null;
-  G._charModal = false; G._titleModal = false; G._skinPick = null; G._slideIdx = null;
+  G._charModal = false; G._titleModal = false; G._lookModal = false; G._skinPick = null; G._slideIdx = null;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon', 'skfs'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
   if ($('#fxp-arena')) fxPreviewStop();
   if ($('#fxd-arena')) {

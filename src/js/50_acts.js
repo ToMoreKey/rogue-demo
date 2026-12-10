@@ -579,6 +579,17 @@ const ACTS = {
     openGachaCollection(null, true); setTimeout(() => gcFinPlay(), 40);
   },
   gcFinPlay() { gcFinPlay(); },
+  openLookModal() { G._lookTab = G._lookTab || 'outfit'; openLookModal(); },
+  lmTab(d) { openLookModal(d.tab); },
+  lmOutfit(d) { ACTS.lookOutfit(d); openLookModal(null, true); },
+  lmCos(d) { ACTS.lookCos(d); openLookModal(null, true); },
+  lmFrame(d) { ACTS.gachaFrame(d); renderAll(); openLookModal(null, true); },
+  lmFin(d) {
+    const p = G.p, g = ensureGacha(p), f = d.id ? finById(d.id) : null, sk = p.skin || 'ruby';
+    if (d.id && (!f || f.skin !== sk || !g.owned['fin:' + f.id])) { toast('未入手のトドメ演出です'); return; }
+    g.fin[sk] = d.id || null; save(); openLookModal(null, true); setTimeout(() => lmPlay(), 40);
+  },
+  lmPlay() { lmPlay(); },
   gcAtk() { const st = gcState(); st.atk = !st.atk; openGachaCollection(null, true); },
   gcReset() { G._gc = null; openGachaCollection(); },
   gcClose() { gcClose(); },

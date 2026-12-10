@@ -31,6 +31,9 @@ with sync_playwright() as pw:
     check('部品の種類が想定どおり', d['kinds'] == ['beam', 'burst', 'pierce', 'quake', 'rain', 'ring', 'slash'], d['kinds'])
     check('標準は空ID', d['std'])
     # 発動条件
+    r = pg.evaluate("() => { const R = window.__rogue; G.p.skin = 'chloe'; const d = R.currentFinisher(); return [d.id, d.skin, d.name]; }")
+    check('何も装備していなくても基本の演出（キャラ別の技名）が使われる', r == ['', 'chloe', '影の一撃'], r)
+    pg.evaluate("() => { G.p.skin = 'ruby'; }")
     r = pg.evaluate(KILL, ['boss', False]); check('ボスで発動', r['layer'] and r['blockMs'] > 1500, r)
     r = pg.evaluate(KILL, ['mini', False]); check('10階ごとのボス（ダンジョン）で発動', r['layer'], r)
     r = pg.evaluate(KILL, ['mini', True]); check('塔の中ボス(5階ごと)では出ない', not r['layer'], r)
@@ -46,8 +49,8 @@ with sync_playwright() as pw:
     check('所持していれば装備中が使われる', r[1] == 'fin_stella_3', r)
     check('他キャラの演出は装備できない', r[2] is None, r)
     # カットイン: 標準には無く、装備した演出にはある
-    r = pg.evaluate("() => { const R = window.__rogue; document.querySelectorAll('.fin-layer').forEach(n => n.remove()); R.playFinisher(R.FIN_STANDARD); const a = !!document.querySelector('.fin-cut'); document.querySelectorAll('.fin-layer').forEach(n => n.remove()); R.playFinisher(R.finById('fin_ruby_5')); return [a, !!document.querySelector('.fin-cut'), (document.querySelector('.fc-txt') || {}).textContent]; }")
-    check('標準にカットインは無い', r[0] is False, r)
+    r = pg.evaluate("() => { const R = window.__rogue; document.querySelectorAll('.fin-layer').forEach(n => n.remove()); R.playFinisher(R.currentFinisher()); const a = !!document.querySelector('.fin-cut'); document.querySelectorAll('.fin-layer').forEach(n => n.remove()); R.playFinisher(R.finById('fin_ruby_5')); return [a, !!document.querySelector('.fin-cut'), (document.querySelector('.fc-txt') || {}).textContent]; }")
+    check('基本（標準）のトドメ演出にもカットインがある', r[0] is True, r)
     check('装備した演出にはカットインがあり技名が出る', r[1] is True and '星空崩落' in (r[2] or ''), r)
     # くじで引ける・保存して復元できる
     pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); g.drops = 99999; G.run = null; for (let i = 0; i < 80; i++) R.gachaPull(10, 'fin'); }""")

@@ -1244,6 +1244,7 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .sl-dot{width:26px;height:26px;border:0;background:none;position:relative;cursor:pointer;padding:0}
 .sl-dot::after{content:"";position:absolute;left:9px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--line)}
 .sl-dot.on::after{background:var(--accent)}
+.hero-btns2{grid-template-columns:1fr!important}.hero-btns2 .btn{white-space:normal!important;line-height:1.3}.hero-btns2 .btn small{display:block;font-size:11px;opacity:.8;margin-top:2px}
 .hero-btns{grid-template-columns:repeat(3,1fr)}.hero-btns .btn{padding:8px 4px;font-size:13px;white-space:nowrap}
 @media (max-width:359px){.hero-btns{grid-template-columns:1fr 1fr}}
 
@@ -4393,7 +4394,11 @@ const outfitValid = (skinId, v) => !!v && OUTFITS.some(o => o.skin === skinId &&
    仕様は docs/spec_finisher.md。景品は見た目のみ。キャラごとに5種（N1・R2・SR1・SSR1）＋標準。
    parts: 部品の並び。slash 斬撃 / burst 放射 / rain 降り注ぐ / ring 輪 / pierce 貫き / beam 光柱 / quake 地割れ
    big: SSR。画面を暗くして技名を大きく出す */
-const FIN_STANDARD = { id: '', name: '標準', parts: [{ k: 'burst', col: '#ffffff', glyph: '✦', n: 6 }], ms: 600 };
+// 基本のトドメ演出（全キャラが最初から持っている）。キャラごとに技名が違い、カットインも出る
+const FIN_BASIC_NAMES = { ruby: '魔導の一撃', stella: '剣の一閃', silia: '聖なる祈り', chloe: '影の一撃', dain: '渾身の一撃', rio: '必中の一矢' };
+const FIN_BASIC_COL = { ruby: '#b8c8ff', stella: '#ffd45a', silia: '#fff3b0', chloe: '#c9a8ff', dain: '#ffb347', rio: '#9fffd0' };
+const FIN_STANDARD = { id: '', name: '基本', parts: [{ k: 'burst', col: '#ffffff', glyph: '✦', n: 6 }], ms: 600 };
+const finBasic = skin => ({ id: '', skin: skin || '', name: FIN_BASIC_NAMES[skin] || '会心の一撃', parts: [{ k: 'burst', col: FIN_BASIC_COL[skin] || '#ffffff', glyph: '✦', n: 7 }, { k: 'slash', col: '#ffffff', n: 1 }], ms: 620 });
 const FINISHERS = [
   // ルビィ（魔法使い）
   { id: 'fin_ruby_1', skin: 'ruby', rar: 0, name: '星屑の一撃', parts: [{ k: 'burst', col: '#ffe27a', glyph: '✦', n: 9 }] },
@@ -8546,6 +8551,17 @@ const ACTS = {
     openGachaCollection(null, true); setTimeout(() => gcFinPlay(), 40);
   },
   gcFinPlay() { gcFinPlay(); },
+  openLookModal() { G._lookTab = G._lookTab || 'outfit'; openLookModal(); },
+  lmTab(d) { openLookModal(d.tab); },
+  lmOutfit(d) { ACTS.lookOutfit(d); openLookModal(null, true); },
+  lmCos(d) { ACTS.lookCos(d); openLookModal(null, true); },
+  lmFrame(d) { ACTS.gachaFrame(d); renderAll(); openLookModal(null, true); },
+  lmFin(d) {
+    const p = G.p, g = ensureGacha(p), f = d.id ? finById(d.id) : null, sk = p.skin || 'ruby';
+    if (d.id && (!f || f.skin !== sk || !g.owned['fin:' + f.id])) { toast('未入手のトドメ演出です'); return; }
+    g.fin[sk] = d.id || null; save(); openLookModal(null, true); setTimeout(() => lmPlay(), 40);
+  },
+  lmPlay() { lmPlay(); },
   gcAtk() { const st = gcState(); st.atk = !st.atk; openGachaCollection(null, true); },
   gcReset() { G._gc = null; openGachaCollection(); },
   gcClose() { gcClose(); },
@@ -11218,6 +11234,9 @@ function renderStatus() {
         <button class="btn primary" data-act="openDex">📖 図鑑・実績${dexNewCount(p) ? ` <span class="dex-new">NEW ${dexNewCount(p)}</span>` : ''}</button>
         <button class="btn" data-act="openCharModal">🧑 キャラ変更</button>
         <button class="btn" data-act="openTitleModal">🎖 称号変更</button>
+      </div>
+      <div class="hero-btns hero-btns2">
+        <button class="btn primary" data-act="openLookModal">🎨 見た目の着せ替え<small> 衣装・おまけ・飾り・トドメ演出</small></button>
       </div></div>
     ${powerPanel}`;
   const gearPanels = gearSlotPanels(p) + `
@@ -12309,7 +12328,7 @@ function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) 
 function closeModal() {
   if (G._charSelectOpen) return;
   G._brPick = null; G._skPick = null;
-  G._charModal = false; G._titleModal = false; G._skinPick = null; G._slideIdx = null;
+  G._charModal = false; G._titleModal = false; G._lookModal = false; G._skinPick = null; G._slideIdx = null;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon', 'skfs'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
   if ($('#fxp-arena')) fxPreviewStop();
   if ($('#fxd-arena')) {
@@ -13148,8 +13167,8 @@ const FX_BUFF = (() => {
 // いま戦っているキャラの装備中トドメ演出（未装備＝標準）
 function currentFinisher() {
   const p = G.p; if (!p) return FIN_STANDARD;
-  const g = ensureGacha(p), f = finById(g.fin && g.fin[p.skin || 'ruby']);
-  return f || FIN_STANDARD;
+  const sk = p.skin || 'ruby', g = ensureGacha(p), f = finById(g.fin && g.fin[sk]);
+  return f || finBasic(sk);
 }
 // 戦闘速度が上がるほど短く（x1=100% / x2=75% / x4=55%）
 function finScale() { const sp = (G.opts && G.opts.speed) || 1; return sp >= 4 ? 0.55 : sp >= 2 ? 0.75 : 1; }
@@ -13169,7 +13188,7 @@ function finCutHtml(def) {
 function playFinisher(def, host, tx, ty) {
   if (!def) return 0;
   const a = host || $('#arena'); if (!a) return 0;
-  const cut = !!def.id && !!def.skin, off = cut ? FIN_CUT_S : 0;
+  const cut = !!def.skin, off = cut ? FIN_CUT_S : 0;
   const fk = finScale(), ms = finMs(def) + Math.round(off * 1000 * finScale()), X = tx == null ? 70 : tx, Y = ty == null ? 38 : ty;
   a.querySelectorAll('.fin-layer').forEach(n => n.remove());
   const L = document.createElement('div'); L.className = 'fin-layer' + (def.big ? ' fin-big' : ''); L.style.setProperty('--fk', fk);
@@ -13210,15 +13229,15 @@ function playFinisher(def, host, tx, ty) {
       setTimeout(() => { a.classList.remove('rumble'); void a.offsetWidth; a.classList.add('rumble'); setTimeout(() => a.classList.remove('rumble'), 700 * fk); }, Math.round(off * 1000 * fk));
     }
   });
-  if (def.name && def.id && !cut) add('fin-name', {}, def.name, 0.05);
+  if (def.name && !cut && def.id) add('fin-name', {}, def.name, 0.05);
   a.appendChild(L);
   setTimeout(() => L.remove(), ms + 150);
   return ms;
 }
 // くじ画面の試し見用: 渡した要素の中に1回流す
-function previewFinisher(def, host) {
+function previewFinisher(def, host, skin) {
   if (!host || G.headless || isReducedMotion()) return 0;
-  return playFinisher(def || FIN_STANDARD, host, 62, 46);
+  return playFinisher(def || finBasic(skin), host, 62, 46);
 }
 // ===== UI-3: ダンジョン別の背景シーン（インラインSVG。戦闘アリーナとダンジョンカードで共用） =====
 // viewBox 400x160、横長に cover で使う。文字の可読性のため、暗めの階調で描く。
@@ -14024,7 +14043,7 @@ function gcFinPlay() {
   const st = G._gc, host = $('#m-sheet .gc-stage.big'); if (!st || !host) return;
   host.style.position = 'relative';
   const f = finById(st.fin[st.view]);
-  previewFinisher(f || FIN_STANDARD, host);
+  previewFinisher(f, host, st.view);
 }
 function openGachaCollection(tab, keepScroll) {
   const sh0 = $('#m-sheet'), bd0 = sh0.querySelector('.gc-body'), sc0 = keepScroll ? [sh0.scrollTop, bd0 ? bd0.scrollTop : 0] : null;
@@ -14047,7 +14066,7 @@ function openGachaCollection(tab, keepScroll) {
   } else if (st.tab === 'fin') {
     body = '<p class="sub" style="margin:0 0 6px">キャラごとに選べます。タップすると、その場で試し見できます（未入手でも見られます）。</p>' + CHAR_SKINS.map(h => {
       const cards = FINISHERS.filter(f => f.skin === h.id).map(f => gcItemCard('fin', f.id, f.name, f.rar, !!g.owned['fin:' + f.id], st.fin[h.id] === f.id, 'gcFin', `data-skin="${h.id}" data-id="${f.id}"`)).join('');
-      return `<div class="gc-slot"><b>${esc(h.name)}（${esc(h.job)}）</b><div class="gc-grid"><button class="gc-card none${!st.fin[h.id] ? ' on' : ''}" style="--qc:#9aa7b4" data-act="gcFin" data-skin="${h.id}" data-id=""><span class="gc-n">標準</span></button>${cards}</div></div>`;
+      return `<div class="gc-slot"><b>${esc(h.name)}（${esc(h.job)}）</b><div class="gc-grid"><button class="gc-card none${!st.fin[h.id] ? ' on' : ''}" style="--qc:#9aa7b4" data-act="gcFin" data-skin="${h.id}" data-id=""><span class="gc-n">基本<br><small>${esc(FIN_BASIC_NAMES[h.id] || '')}</small></span></button>${cards}</div></div>`;
     }).join('');
   } else if (st.tab === 'frame') {
     body = `<div class="gc-slot"><b>図鑑・実績の額縁</b><div class="gc-grid"><button class="gc-card none${!st.frame ? ' on' : ''}" style="--qc:#9aa7b4" data-act="gcFrame" data-id=""><span class="gc-n">なし</span></button>${DEX_FRAMES.map(f => gcItemCard('frame', f.id, f.name, f.rar, !!g.owned['frame:' + f.id], st.frame === f.id, 'gcFrame', `data-id="${f.id}"`)).join('')}</div></div>`;
@@ -14076,6 +14095,55 @@ function openGachaCollection(tab, keepScroll) {
   $('#modal').hidden = false; G.modalOpen = true;
   if (st.atk && hasAtk) gcStartLoop(pf[0], pf[1]); else clearInterval(G._gcT);
   if (sc0) { sh0.scrollTop = sc0[0]; const bd1 = sh0.querySelector('.gc-body'); if (bd1) bd1.scrollTop = sc0[1]; }   // 試着のたびにスクロールが戻らないように
+}
+// ---------- 勇者タブの「見た目の着せ替え」（入手済みのものを選んで付け替える。引くのは福音のくじ） ----------
+function lookModalHtml() {
+  const p = G.p, g = ensureGacha(p), sk = CHAR_SKINS.find(s => s.id === p.skin) || CHAR_SKINS[0], tab = G._lookTab || 'outfit', cur = skinSel(sk);
+  const cnt = {
+    outfit: OUTFITS.filter(o => o.skin === sk.id && g.owned['outfit:' + o.id]).length + '/' + OUTFITS.filter(o => o.skin === sk.id).length,
+    cos: COSMETICS.filter(c => g.owned['cos:' + c.id]).length + '/' + COSMETICS.length,
+    frame: DEX_FRAMES.filter(f => g.owned['frame:' + f.id]).length + '/' + DEX_FRAMES.length,
+    fin: (1 + FINISHERS.filter(f => f.skin === sk.id && g.owned['fin:' + f.id]).length) + '/' + (1 + FINISHERS.filter(f => f.skin === sk.id).length)
+  };
+  const tabs = [['outfit', '衣装'], ['cos', 'おまけ装備'], ['frame', '図鑑の飾り'], ['fin', 'トドメ演出']].map(([k, l]) => `<button class="seg-b ${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" data-act="lmTab" data-tab="${k}">${l}<small>${cnt[k]}</small></button>`).join('');
+  const none = (act, attrs, on, label) => `<button class="gc-card none${on ? ' on' : ''}" style="--qc:#9aa7b4" data-act="${act}" ${attrs} aria-pressed="${on}"><span class="gc-n">${label}</span></button>`;
+  let body = '', miss = 0;
+  if (tab === 'outfit') {
+    const outs = OUTFITS.filter(o => o.skin === sk.id), own = outs.filter(o => g.owned['outfit:' + o.id]); miss = outs.length - own.length;
+    body = `<div class="gc-slot"><b>衣装（${esc(sk.name)}）</b><div class="gc-grid">${none('lmOutfit', 'data-tier="0"', !cur, '基本の装い')}${own.map(o => gcItemCard('outfit', o.id, o.label, o.rar, true, cur === o.tier, 'lmOutfit', `data-tier="${o.tier}"`)).join('')}</div></div>`;
+  } else if (tab === 'cos') {
+    miss = COSMETICS.filter(c => !g.owned['cos:' + c.id]).length;
+    body = COS_SLOTS.map(sl => `<div class="gc-slot"><b>${sl.name}</b><div class="gc-grid">${none('lmCos', `data-slot="${sl.k}" data-id=""`, !g.eq[sl.k], 'なし')}${COSMETICS.filter(c => c.slot === sl.k && g.owned['cos:' + c.id]).map(c => gcItemCard('cos', c.id, c.name, c.rar, true, g.eq[sl.k] === c.id, 'lmCos', `data-slot="${sl.k}" data-id="${c.id}"`)).join('')}</div></div>`).join('');
+  } else if (tab === 'frame') {
+    miss = DEX_FRAMES.filter(f => !g.owned['frame:' + f.id]).length;
+    body = `<div class="gc-slot"><b>図鑑・実績の額縁</b><div class="gc-grid">${none('lmFrame', 'data-id=""', !g.frame, 'なし')}${DEX_FRAMES.filter(f => g.owned['frame:' + f.id]).map(f => gcItemCard('frame', f.id, f.name, f.rar, true, g.frame === f.id, 'lmFrame', `data-id="${f.id}"`)).join('')}</div></div>`;
+  } else {
+    const fins = FINISHERS.filter(f => f.skin === sk.id), own = fins.filter(f => g.owned['fin:' + f.id]); miss = fins.length - own.length;
+    body = `<div class="gc-slot"><b>${esc(sk.name)}のトドメ演出（ボス撃破の前に出ます）</b><div class="gc-grid">${none('lmFin', 'data-id=""', !g.fin[sk.id], `基本<br><small>${esc(FIN_BASIC_NAMES[sk.id] || '')}</small>`)}${own.map(f => gcItemCard('fin', f.id, f.name, f.rar, true, g.fin[sk.id] === f.id, 'lmFin', `data-id="${f.id}"`)).join('')}</div></div>
+      <label class="sub" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" data-act="innFinisher" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」を表示する</label>`;
+  }
+  const fr = DEX_FRAMES.find(f => f.id === g.frame), sample = fr ? `style="--dxb:${fr.bd};--dxg:${fr.glow};--dxbg:${fr.bg}"` : '';
+  return `<h2 class="win" id="m-title">🎨 見た目の着せ替え</h2>
+    <div class="gc-prev"><div class="gc-stage big">${heroWithCos(sk, 'width:130px;height:130px')}</div>
+      <div class="gc-prev-r"><div class="gc-frame-sample${fr ? ' on' : ''}" ${sample}>図鑑の額縁</div>
+        <button class="btn gc-atk on" data-act="lmPlay">▶ トドメ演出を見る</button>
+        <small class="sub">タップするとすぐに着替わります。見た目は戦闘の強さに関係しません。</small></div></div>
+    <div class="seg gc-tabs" role="tablist">${tabs}</div>
+    <div class="gc-body">${body}</div>
+    <p class="sub" style="margin:8px 0">${miss > 0 ? `未入手が ${miss} 点あります。福音のくじで集められます。` : 'すべて集めています。'}</p>
+    <div class="act" style="grid-template-columns:1fr 1fr"><button class="btn" data-act="gachaCollection">📖 試着つき画面</button><button class="btn" data-act="gcClose">閉じる</button></div>`;
+}
+function openLookModal(tab, keepScroll) {
+  const sh = $('#m-sheet'), bd = sh.querySelector('.gc-body'), sc = keepScroll ? [sh.scrollTop, bd ? bd.scrollTop : 0] : null;
+  if (tab) G._lookTab = tab;
+  sh.innerHTML = lookModalHtml(); G._lookModal = true;
+  $('#modal').hidden = false; G.modalOpen = true;
+  if (sc) { sh.scrollTop = sc[0]; const b2 = sh.querySelector('.gc-body'); if (b2) b2.scrollTop = sc[1]; }
+}
+function lmPlay() {
+  const p = G.p, host = $('#m-sheet .gc-stage.big'); if (!host) return;
+  host.style.position = 'relative';
+  previewFinisher(currentFinisher(), host, p.skin || 'ruby');
 }
 function openHairNoEffectModal(name, act) {
   $('#m-sheet').innerHTML = `
@@ -15486,7 +15554,7 @@ function boot() {
 
 window.G = G;
 window.__rogue = {
-  DUNGEON_GOLD_MULT, spawnEnemy, logDrop, FINISHERS, FIN_STANDARD, finById, currentFinisher, playFinisher, GACHA_POOL, gachaPull, onKill, load,
+  DUNGEON_GOLD_MULT, spawnEnemy, logDrop, FINISHERS, FIN_STANDARD, finBasic, openLookModal, finById, currentFinisher, playFinisher, GACHA_POOL, gachaPull, onKill, load,
   changeSkinKeep: d => { const p = G.p; if (p && p.chars && d && p.chars[d.id]) p.statOwner = d.id; ACTS.changeSkin(d); },   // テスト用: Lv・SP・塔コインを引き継いで切り替える
   stashStats, switchStats, maxLvAll, towerBestAll, expCatchup, CATCHUP,
   skinFrames, CHAR_FRAMES, OUTFIT_FRAMES, charModalHtml, openCharModal, openTitleModal, extraFrame, poseFlash, poseSync, poseIdle, playAttackMotion, hitFlash,

@@ -4,8 +4,8 @@
 // いま戦っているキャラの装備中トドメ演出（未装備＝標準）
 function currentFinisher() {
   const p = G.p; if (!p) return FIN_STANDARD;
-  const g = ensureGacha(p), f = finById(g.fin && g.fin[p.skin || 'ruby']);
-  return f || FIN_STANDARD;
+  const sk = p.skin || 'ruby', g = ensureGacha(p), f = finById(g.fin && g.fin[sk]);
+  return f || finBasic(sk);
 }
 // 戦闘速度が上がるほど短く（x1=100% / x2=75% / x4=55%）
 function finScale() { const sp = (G.opts && G.opts.speed) || 1; return sp >= 4 ? 0.55 : sp >= 2 ? 0.75 : 1; }
@@ -25,7 +25,7 @@ function finCutHtml(def) {
 function playFinisher(def, host, tx, ty) {
   if (!def) return 0;
   const a = host || $('#arena'); if (!a) return 0;
-  const cut = !!def.id && !!def.skin, off = cut ? FIN_CUT_S : 0;
+  const cut = !!def.skin, off = cut ? FIN_CUT_S : 0;
   const fk = finScale(), ms = finMs(def) + Math.round(off * 1000 * finScale()), X = tx == null ? 70 : tx, Y = ty == null ? 38 : ty;
   a.querySelectorAll('.fin-layer').forEach(n => n.remove());
   const L = document.createElement('div'); L.className = 'fin-layer' + (def.big ? ' fin-big' : ''); L.style.setProperty('--fk', fk);
@@ -66,13 +66,13 @@ function playFinisher(def, host, tx, ty) {
       setTimeout(() => { a.classList.remove('rumble'); void a.offsetWidth; a.classList.add('rumble'); setTimeout(() => a.classList.remove('rumble'), 700 * fk); }, Math.round(off * 1000 * fk));
     }
   });
-  if (def.name && def.id && !cut) add('fin-name', {}, def.name, 0.05);
+  if (def.name && !cut && def.id) add('fin-name', {}, def.name, 0.05);
   a.appendChild(L);
   setTimeout(() => L.remove(), ms + 150);
   return ms;
 }
 // くじ画面の試し見用: 渡した要素の中に1回流す
-function previewFinisher(def, host) {
+function previewFinisher(def, host, skin) {
   if (!host || G.headless || isReducedMotion()) return 0;
-  return playFinisher(def || FIN_STANDARD, host, 62, 46);
+  return playFinisher(def || finBasic(skin), host, 62, 46);
 }

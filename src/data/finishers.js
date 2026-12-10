@@ -2,7 +2,11 @@
    仕様は docs/spec_finisher.md。景品は見た目のみ。キャラごとに5種（N1・R2・SR1・SSR1）＋標準。
    parts: 部品の並び。slash 斬撃 / burst 放射 / rain 降り注ぐ / ring 輪 / pierce 貫き / beam 光柱 / quake 地割れ
    big: SSR。画面を暗くして技名を大きく出す */
-const FIN_STANDARD = { id: '', name: '標準', parts: [{ k: 'burst', col: '#ffffff', glyph: '✦', n: 6 }], ms: 600 };
+// 基本のトドメ演出（全キャラが最初から持っている）。キャラごとに技名が違い、カットインも出る
+const FIN_BASIC_NAMES = { ruby: '魔導の一撃', stella: '剣の一閃', silia: '聖なる祈り', chloe: '影の一撃', dain: '渾身の一撃', rio: '必中の一矢' };
+const FIN_BASIC_COL = { ruby: '#b8c8ff', stella: '#ffd45a', silia: '#fff3b0', chloe: '#c9a8ff', dain: '#ffb347', rio: '#9fffd0' };
+const FIN_STANDARD = { id: '', name: '基本', parts: [{ k: 'burst', col: '#ffffff', glyph: '✦', n: 6 }], ms: 600 };
+const finBasic = skin => ({ id: '', skin: skin || '', name: FIN_BASIC_NAMES[skin] || '会心の一撃', parts: [{ k: 'burst', col: FIN_BASIC_COL[skin] || '#ffffff', glyph: '✦', n: 7 }, { k: 'slash', col: '#ffffff', n: 1 }], ms: 620 });
 const FINISHERS = [
   // ルビィ（魔法使い）
   { id: 'fin_ruby_1', skin: 'ruby', rar: 0, name: '星屑の一撃', parts: [{ k: 'burst', col: '#ffe27a', glyph: '✦', n: 9 }] },
