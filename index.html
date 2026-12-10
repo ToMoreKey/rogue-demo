@@ -36,19 +36,15 @@ button{font:inherit;color:inherit}
 /* HUD */
 .hud{display:grid;gap:10px;padding:6px 0 12px}
 /* G・預金は街（広場・お店）で出す（ゲーム名は出さない）。SPの右にHP/MPを小さく並べる */
-body[data-view=town] .hi.purse{display:grid}
+body[data-view=town] .purse{display:flex}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 h1{font-family:var(--font-display);font-weight:400;font-size:20px;letter-spacing:.06em;margin:0}
-.hi.purse{display:none}
+.purse{display:none;gap:6px;flex-wrap:wrap}
 .chip{font-family:var(--font-display);font-size:13px;background:var(--panel);border:1px solid var(--line);padding:2px 8px;border-radius:4px;white-space:nowrap}
 .chip b{color:var(--accent);font-weight:400;font-variant-numeric:tabular-nums}
-.gauges{display:grid;gap:6px}
-.hud-line{display:flex;align-items:flex-start;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
-.hi{display:grid;gap:3px;min-width:0}
-.hi-g{flex:0 1 auto}
-.hl{font-family:var(--font-display);font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.hl b{color:var(--fg);font-weight:400}
-.hi .gauge{height:5px}
+.gauges{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 14px}
+.purse-row{grid-column:1/-1;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.purse-row .chip{font-size:14px;padding:3px 9px}
 .g{display:grid;gap:3px;min-width:0}
 .g.wide{grid-column:1/-1}
 .g-label{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);font-family:var(--font-display);font-variant-numeric:tabular-nums}
@@ -701,7 +697,7 @@ body[data-view="help"]{--h1:#ffd05a;--h2:#4fd08a;--h3:#5aa6ee}
 }
 @media (max-height:480px) and (min-width:560px){
   /* 横画面：戦闘は左に闘技場、右に操作（撤退ボタン）を置く */
-  .hi.purse{display:none!important}
+  .purse{display:none!important}
   #dg-battle:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4px 10px;align-items:start}
   #dg-battle .battle-head{grid-column:1}
   #dg-battle #arena{grid-column:1;grid-row:2}
@@ -1424,12 +1420,11 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
     <h1 class="sr-only">鐘鳴りのダンジョン</h1>
     <div class="gauges">
       <div class="g wide"><div class="g-label"><span>LV <span id="h-lv">1</span><span class="pw" id="h-pw" title="戦闘力（攻撃＋防御＋HP/8＋MP/20）">戦闘力 <b id="h-pwv">0</b></span></span><span id="h-exp">0/0</span></div><div class="gauge exp"><i id="h-expbar"></i></div></div>
-      <div class="hud-line">
-        <div class="hi hi-g"><span class="hl">HP <b id="h-hp">0/0</b></span><div class="gauge hp" id="h-hpg"><i id="h-hpbar"></i></div></div>
-        <div class="hi hi-g"><span class="hl">MP <b id="h-mp">0/0</b></span><div class="gauge mp"><i id="h-mpbar"></i></div></div>
-        <div class="hi"><span class="hl">SP <b id="h-sp">0</b></span></div>
-        <div class="hi purse"><span class="hl">預金 <b id="h-bank">0</b></span></div>
-        <div class="hi purse"><span class="hl">G <b id="h-gold">0</b></span></div>
+      <div class="g"><div class="g-label"><span>HP</span><span id="h-hp">0/0</span></div><div class="gauge hp" id="h-hpg"><i id="h-hpbar"></i></div></div>
+      <div class="g"><div class="g-label"><span>MP</span><span id="h-mp">0/0</span></div><div class="gauge mp"><i id="h-mpbar"></i></div></div>
+      <div class="purse-row">
+        <span class="chip">SP <b id="h-sp">0</b></span>
+        <span class="purse"><span class="chip">預金 <b id="h-bank">0</b></span><span class="chip">G <b id="h-gold">0</b></span></span>
       </div>
     </div>
   </header>
@@ -9012,10 +9007,10 @@ function renderHUD() {
   $('#h-lv').textContent = p.lv;
   $('#h-exp').textContent = p.lv >= LV_CAP ? 'MAX' : `${fmt(p.exp)} / ${fmt(need)}`;
   $('#h-expbar').style.width = (p.lv >= LV_CAP ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
-  $('#h-hp').textContent = `${fmt(p.hp)}/${fmt(mh)}`;
+  $('#h-hp').textContent = `${fmt(p.hp)} / ${fmt(mh)}`;
   $('#h-hpbar').style.width = clamp(p.hp / mh * 100, 0, 100) + '%';
   $('#h-hpg').classList.toggle('low', p.hp / mh < 0.3);
-  $('#h-mp').textContent = `${fmt(p.mp)}/${fmt(mm)}`;
+  $('#h-mp').textContent = `${fmt(p.mp)} / ${fmt(mm)}`;
   $('#h-mpbar').style.width = clamp(p.mp / mm * 100, 0, 100) + '%';
   $('#h-gold').textContent = fmt(p.gold); $('#h-bank').textContent = fmt(p.bank); $('#h-sp').textContent = fmt(p.sp);
 }

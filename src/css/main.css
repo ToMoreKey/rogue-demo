@@ -22,19 +22,15 @@ button{font:inherit;color:inherit}
 /* HUD */
 .hud{display:grid;gap:10px;padding:6px 0 12px}
 /* G・預金は街（広場・お店）で出す（ゲーム名は出さない）。SPの右にHP/MPを小さく並べる */
-body[data-view=town] .hi.purse{display:grid}
+body[data-view=town] .purse{display:flex}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 h1{font-family:var(--font-display);font-weight:400;font-size:20px;letter-spacing:.06em;margin:0}
-.hi.purse{display:none}
+.purse{display:none;gap:6px;flex-wrap:wrap}
 .chip{font-family:var(--font-display);font-size:13px;background:var(--panel);border:1px solid var(--line);padding:2px 8px;border-radius:4px;white-space:nowrap}
 .chip b{color:var(--accent);font-weight:400;font-variant-numeric:tabular-nums}
-.gauges{display:grid;gap:6px}
-.hud-line{display:flex;align-items:flex-start;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
-.hi{display:grid;gap:3px;min-width:0}
-.hi-g{flex:0 1 auto}
-.hl{font-family:var(--font-display);font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.hl b{color:var(--fg);font-weight:400}
-.hi .gauge{height:5px}
+.gauges{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 14px}
+.purse-row{grid-column:1/-1;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.purse-row .chip{font-size:14px;padding:3px 9px}
 .g{display:grid;gap:3px;min-width:0}
 .g.wide{grid-column:1/-1}
 .g-label{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);font-family:var(--font-display);font-variant-numeric:tabular-nums}
@@ -687,7 +683,7 @@ body[data-view="help"]{--h1:#ffd05a;--h2:#4fd08a;--h3:#5aa6ee}
 }
 @media (max-height:480px) and (min-width:560px){
   /* 横画面：戦闘は左に闘技場、右に操作（撤退ボタン）を置く */
-  .hi.purse{display:none!important}
+  .purse{display:none!important}
   #dg-battle:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4px 10px;align-items:start}
   #dg-battle .battle-head{grid-column:1}
   #dg-battle #arena{grid-column:1;grid-row:2}
