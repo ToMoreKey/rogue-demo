@@ -11,19 +11,32 @@ function currentFinisher() {
 function finScale() { const sp = (G.opts && G.opts.speed) || 1; return sp >= 4 ? 0.55 : sp >= 2 ? 0.75 : 1; }
 function finMs(def) { return Math.round((def.big ? 1150 : (def.ms || 720)) * finScale()); }
 // host: 演出を重ねる要素（既定は戦闘画面 #arena）。tx,ty: 敵の位置（%）
+// カットイン（ペルソナ風）の長さ(秒)。標準にはなし
+const FIN_CUT_S = 0.8;
+function finCutHtml(def) {
+  const sk = CHAR_SKINS.find(s => s.id === def.skin); if (!sk) return '';
+  const col = (def.parts && def.parts[0] && def.parts[0].col) || '#fff', no = Number(String(def.id).split('_').pop()) || 1;
+  const dir = def.cut || ['l', 'r', 'l', 'r', 'd'][(no - 1) % 5], art = typeof FIN_ART === 'object' && FIN_ART[def.id];
+  let img = '';
+  if (art) img = `<div class="fc-art" style="background-image:url('${art}')"></div>`;
+  else { const fr = skinFrames(sk), u = fr.atk || fr.img; img = `<div class="fc-face" style="background-image:url('${u}')"></div>`; }
+  return `<div class="fin-cut fc-${dir}${art ? ' fc-hasart' : ''}" style="--c:${col}"><div class="fc-rays"></div>${img}<div class="fc-txt"><small>${esc(sk.name)}</small><b>${esc(def.name)}</b></div></div>`;
+}
 function playFinisher(def, host, tx, ty) {
   if (!def) return 0;
   const a = host || $('#arena'); if (!a) return 0;
-  const fk = finScale(), ms = finMs(def), X = tx == null ? 70 : tx, Y = ty == null ? 38 : ty;
+  const cut = !!def.id && !!def.skin, off = cut ? FIN_CUT_S : 0;
+  const fk = finScale(), ms = finMs(def) + Math.round(off * 1000 * finScale()), X = tx == null ? 70 : tx, Y = ty == null ? 38 : ty;
   a.querySelectorAll('.fin-layer').forEach(n => n.remove());
   const L = document.createElement('div'); L.className = 'fin-layer' + (def.big ? ' fin-big' : ''); L.style.setProperty('--fk', fk);
   const add = (cls, st, txt, delay) => {
     const e = document.createElement('div'); e.className = cls; if (txt != null) e.textContent = txt;
     Object.keys(st || {}).forEach(k => k.startsWith('--') ? e.style.setProperty(k, st[k]) : (e.style[k] = st[k]));
-    if (delay) e.style.animationDelay = (delay * fk).toFixed(3) + 's';
+    e.style.animationDelay = ((delay || 0) * fk + off * fk).toFixed(3) + 's';
     L.appendChild(e); return e;
   };
-  if (def.big) add('fin-dim', {});
+  if (cut) { const h = document.createElement('div'); h.innerHTML = finCutHtml(def); if (h.firstChild) L.appendChild(h.firstChild); }
+  if (def.big) { const e = add('fin-dim', {}); e.style.animationDelay = '0s'; e.style.animationDuration = ((def.big ? 1.15 : 0.8) * fk + off * fk).toFixed(2) + 's'; }
   add('fin-flash', {});
   (def.parts || []).forEach((pt, pi) => {
     const col = pt.col || '#fff', n = pt.n || 1, gl = pt.glyph || '✦', base = pi * 0.12;
@@ -53,7 +66,7 @@ function playFinisher(def, host, tx, ty) {
       a.classList.remove('rumble'); void a.offsetWidth; a.classList.add('rumble'); setTimeout(() => a.classList.remove('rumble'), 700 * fk);
     }
   });
-  if (def.name && def.id) add('fin-name', {}, def.name, 0.05);
+  if (def.name && def.id && !cut) add('fin-name', {}, def.name, 0.05);
   a.appendChild(L);
   setTimeout(() => L.remove(), ms + 150);
   return ms;

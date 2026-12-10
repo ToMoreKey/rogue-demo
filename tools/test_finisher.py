@@ -45,6 +45,10 @@ with sync_playwright() as pw:
     check('未所持の装備は標準に戻る', r[0] == '', r)
     check('所持していれば装備中が使われる', r[1] == 'fin_stella_3', r)
     check('他キャラの演出は装備できない', r[2] is None, r)
+    # カットイン: 標準には無く、装備した演出にはある
+    r = pg.evaluate("() => { const R = window.__rogue; document.querySelectorAll('.fin-layer').forEach(n => n.remove()); R.playFinisher(R.FIN_STANDARD); const a = !!document.querySelector('.fin-cut'); document.querySelectorAll('.fin-layer').forEach(n => n.remove()); R.playFinisher(R.finById('fin_ruby_5')); return [a, !!document.querySelector('.fin-cut'), (document.querySelector('.fc-txt') || {}).textContent]; }")
+    check('標準にカットインは無い', r[0] is False, r)
+    check('装備した演出にはカットインがあり技名が出る', r[1] is True and '星空崩落' in (r[2] or ''), r)
     # くじで引ける・保存して復元できる
     pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); g.drops = 99999; G.run = null; for (let i = 0; i < 80; i++) R.gachaPull(10, 'fin'); }""")
     n = pg.evaluate("() => Object.keys(window.__rogue.ensureGacha(G.p).owned).filter(k => k.startsWith('fin:')).length")

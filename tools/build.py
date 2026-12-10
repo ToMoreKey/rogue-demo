@@ -46,6 +46,7 @@ JS_ORDER = [
     'assets/npc_portraits.js',
     'assets/inn_wake.js',
     'assets/cg_images.js',
+    'assets/finisher_art.js',
     'assets/scene_images.js',
     'data/skins.js',
     'data/outfits.js',
