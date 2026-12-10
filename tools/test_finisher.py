@@ -53,8 +53,8 @@ with sync_playwright() as pw:
     check('基本（標準）のトドメ演出にもカットインがある', r[0] is True, r)
     check('装備した演出にはカットインがあり技名が出る', r[1] is True and '星空崩落' in (r[2] or ''), r)
     # 衣装別の専用カットイン絵（登録済みのキャラ: 10着ぶん全部が衣装ごとの絵に切り替わる）
-    for cid, only in [('ruby', None), ('stella', None), ('silia', None), ('chloe', 'yukata'), ('dain', None)]:  # only: まだ絵がない衣装
-        r = pg.evaluate("""([cid, only]) => { const KEYS = cid === 'dain' ? ['t3','t4','t5','swim','gakuran','jinbei'] : ['t3','t4','t5','sailor','blazer','nurse','towel','paleo','yukata','swim']; const R = window.__rogue, def = R.finById('fin_' + cid + '_5'), out = {};
+    for cid, only in [('ruby', None), ('stella', None), ('silia', None), ('chloe', 'yukata'), ('dain', None), ('rio', None)]:  # only: まだ絵がない衣装
+        r = pg.evaluate("""([cid, only]) => { const KEYS = (cid === 'dain' || cid === 'rio') ? ['t3','t4','t5','swim','gakuran','jinbei'] : ['t3','t4','t5','sailor','blazer','nurse','towel','paleo','yukata','swim']; const R = window.__rogue, def = R.finById('fin_' + cid + '_5'), out = {};
           G.p.skin = cid; const g = R.ensureGacha(G.p);
           const url = h => (/url\\('([^']*)'\\)/.exec(h) || [])[1];
           g.outfit = g.outfit || {};
