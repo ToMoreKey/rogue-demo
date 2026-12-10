@@ -52,17 +52,18 @@ with sync_playwright() as pw:
     r = pg.evaluate("() => { const R = window.__rogue; document.querySelectorAll('.fin-layer').forEach(n => n.remove()); R.playFinisher(R.currentFinisher()); const a = !!document.querySelector('.fin-cut'); document.querySelectorAll('.fin-layer').forEach(n => n.remove()); R.playFinisher(R.finById('fin_ruby_5')); return [a, !!document.querySelector('.fin-cut'), (document.querySelector('.fc-txt') || {}).textContent]; }")
     check('基本（標準）のトドメ演出にもカットインがある', r[0] is True, r)
     check('装備した演出にはカットインがあり技名が出る', r[1] is True and '星空崩落' in (r[2] or ''), r)
-    # 衣装別の専用カットイン絵（ルビィ）
-    r = pg.evaluate("""() => { const R = window.__rogue, def = R.finById('fin_ruby_5'), out = {};
-      G.p.skin = 'ruby'; const g = R.ensureGacha(G.p);
-      const url = h => (/url\\('([^']*)'\\)/.exec(h) || [])[1];
-      const base = url(R.finCutHtml(def));
-      for (const k of ['t3','t4','t5','sailor','blazer','nurse','towel','paleo','yukata','swim']) {
-        g.outfit = g.outfit || {}; g.outfit.ruby = /^t\\d$/.test(k) ? Number(k[1]) : k;
-        out[k] = url(R.finCutHtml(def)) === R.FIN_ART['fin_ruby_5__' + k] ? 'own' : (url(R.finCutHtml(def)) === base ? 'base' : 'other'); }
-      g.outfit.ruby = 0; out.base0 = url(R.finCutHtml(def)) === base;
-      return out; }""")
-    check('ルビィ10着は衣装別の絵', all(r[k] == 'own' for k in ['t3','t4','t5','sailor','blazer','nurse','towel','paleo','yukata','swim']) and r['base0'] is True, r)
+    # 衣装別の専用カットイン絵（登録済みのキャラ: 10着ぶん全部が衣装ごとの絵に切り替わる）
+    for cid in ['ruby', 'stella']:
+        r = pg.evaluate("""(cid) => { const R = window.__rogue, def = R.finById('fin_' + cid + '_5'), out = {};
+          G.p.skin = cid; const g = R.ensureGacha(G.p);
+          const url = h => (/url\\('([^']*)'\\)/.exec(h) || [])[1];
+          g.outfit = g.outfit || {};
+          for (const k of ['t3','t4','t5','sailor','blazer','nurse','towel','paleo','yukata','swim']) {
+            g.outfit[cid] = /^t\\d$/.test(k) ? Number(k[1]) : k;
+            out[k] = url(R.finCutHtml(def)) === R.FIN_ART['fin_' + cid + '_5__' + k]; }
+          g.outfit[cid] = 0; out.base0 = url(R.finCutHtml(def)) === R.FIN_ART['fin_' + cid + '_5'];
+          return out; }""", cid)
+        check(cid + 'の10着は衣装別の絵・基本は基本の絵', all(r.values()), r)
     # くじで引ける・保存して復元できる
     pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); g.drops = 99999; G.run = null; for (let i = 0; i < 80; i++) R.gachaPull(10, 'fin'); }""")
     n = pg.evaluate("() => Object.keys(window.__rogue.ensureGacha(G.p).owned).filter(k => k.startsWith('fin:')).length")
