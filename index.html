@@ -36,7 +36,7 @@ button{font:inherit;color:inherit}
 /* HUD */
 .hud{display:grid;gap:10px;padding:6px 0 12px}
 /* G・預金は街（広場・お店）で出す（ゲーム名は出さない）。SPの右にHP/MPを小さく並べる */
-body[data-view=town] .purse-row{display:flex}
+body[data-view=town] .purse-row{display:grid}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 h1{font-family:var(--font-display);font-weight:400;font-size:20px;letter-spacing:.06em;margin:0}
 .chip{font-family:var(--font-display);font-size:13px;background:var(--panel);border:1px solid var(--line);padding:2px 8px;border-radius:4px;white-space:nowrap}
@@ -44,8 +44,9 @@ h1{font-family:var(--font-display);font-weight:400;font-size:20px;letter-spacing
 .gauges{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px 14px}
 .g.sp{align-content:end;justify-items:end}
 .g.sp .chip{font-size:14px;padding:3px 9px}
-.purse-row{grid-column:1/-1;display:none;align-items:center;gap:6px 8px;flex-wrap:wrap}
-.purse-row .chip{font-size:14px;padding:3px 9px}
+.purse-row{grid-column:1/-1;display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 14px}
+.purse-row .chip{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;padding:4px 10px;min-width:0}
+.purse-row .chip b{overflow:hidden;text-overflow:ellipsis}
 .g{display:grid;gap:3px;min-width:0}
 .g.wide{grid-column:1/-1}
 .g-label{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);font-family:var(--font-display);font-variant-numeric:tabular-nums}
@@ -685,7 +686,7 @@ body[data-view="help"]{--h1:#ffd05a;--h2:#4fd08a;--h3:#5aa6ee}
 /* 小さい画面・横画面（Q4-2B）：戦闘中でも撤退ボタンが常に画面内・下のタブに隠れない */
 @media (max-height:640px){
   .hud{gap:4px;padding:2px 0 4px}
-  .purse-row{gap:4px;flex-wrap:nowrap}
+  .purse-row{gap:4px 10px}
   .purse-row .chip{padding:2px 6px;font-size:11px}
   .gauges{gap:4px 10px}
   .g-label{font-size:11px}
@@ -1414,6 +1415,8 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 @keyframes fcRays{0%{transform:rotate(0)}100%{transform:rotate(14deg)}}
 @keyframes fcFace{0%{transform:translateX(-40px) scale(.9);opacity:0}25%{opacity:1}100%{transform:translateX(8px) scale(1.04)}}
 @keyframes fcTxt{0%,12%{opacity:0;margin-right:-30px}30%,100%{opacity:1;margin-right:0}}
+
+@media (max-width:360px){.purse-row .chip{font-size:12px;padding:4px 8px}}
 </style>
 
 <div id="app" class="wrap">
