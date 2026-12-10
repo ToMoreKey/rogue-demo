@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     check('基本（標準）のトドメ演出にもカットインがある', r[0] is True, r)
     check('装備した演出にはカットインがあり技名が出る', r[1] is True and '星空崩落' in (r[2] or ''), r)
     # 衣装別の専用カットイン絵（登録済みのキャラ: 10着ぶん全部が衣装ごとの絵に切り替わる）
-    for cid in ['ruby', 'stella']:
+    for cid in ['ruby', 'stella', 'silia']:
         r = pg.evaluate("""(cid) => { const R = window.__rogue, def = R.finById('fin_' + cid + '_5'), out = {};
           G.p.skin = cid; const g = R.ensureGacha(G.p);
           const url = h => (/url\\('([^']*)'\\)/.exec(h) || [])[1];
