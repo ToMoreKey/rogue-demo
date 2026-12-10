@@ -85,6 +85,10 @@ with sync_playwright() as pw:
     r = pg.evaluate("""() => { const b = document.querySelector('[data-act=finCutView]'); if (!b) return [false]; b.click();
       const v = document.querySelector('#cg-viewer'); return [true, !!v, !!(v && v.querySelector('.fin-cut')), !!(v && v.querySelector('.fc-art'))]; }""")
     check('図鑑CGタブからカットインを見直せる', r == [True, True, True, True], r)
+    r = pg.evaluate("""() => { const v = document.querySelector('#cg-viewer'), b = v && v.querySelector('[data-m=still]'); if (!b) return [false]; b.click();
+      const bg = v.querySelector('#fcv-stage').style.background || ''; const still = bg.includes('url(') && !v.querySelector('.fin-cut');
+      v.querySelector('[data-m=movie]').click(); return [true, still, !!v.querySelector('.fin-cut')]; }""")
+    check('カットインの静止画とムービーを切り替えて見られる', r == [True, True, True], r)
     pg.evaluate("() => { const v = document.querySelector('#cg-viewer'); v && v.click(); }")
     # くじで引ける・保存して復元できる
     pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); g.drops = 99999; G.run = null; for (let i = 0; i < 80; i++) R.gachaPull(10, 'fin'); }""")
