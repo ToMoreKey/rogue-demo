@@ -11,7 +11,7 @@ cid, pairs = sys.argv[1], [a.split('=', 1) for a in sys.argv[2:]]
 s = open(P).read().rstrip(); assert s.endswith('};'); body = s[:-2].rstrip()
 for k, path in pairs:
     key = f'fin_{cid}_5__{k}'
-    im = Image.open(path).convert('RGB'); im = im.resize((1200, round(1200 * im.height / im.width)), Image.LANCZOS)
+    im = Image.open(path).convert('RGB'); W = min(1200, im.width); im = im.resize((W, round(W * im.height / im.width)), Image.LANCZOS) if W != im.width else im
     b = io.BytesIO(); im.save(b, 'WEBP', quality=80, method=6)
     body = re.sub(r"\n\s*'%s': '[^']*',?" % re.escape(key), '', body).rstrip().rstrip(',')
     body += f",\n  '{key}': 'data:image/webp;base64,{base64.b64encode(b.getvalue()).decode()}'"
