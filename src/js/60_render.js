@@ -34,10 +34,10 @@ function renderHUD() {
   $('#h-lv').textContent = p.lv;
   $('#h-exp').textContent = p.lv >= LV_CAP ? 'MAX' : `${fmt(p.exp)} / ${fmt(need)}`;
   $('#h-expbar').style.width = (p.lv >= LV_CAP ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
-  $('#h-hp').textContent = `${fmt(p.hp)} / ${fmt(mh)}`;
+  $('#h-hp').textContent = `${fmt(p.hp)}/${fmt(mh)}`;
   $('#h-hpbar').style.width = clamp(p.hp / mh * 100, 0, 100) + '%';
   $('#h-hpg').classList.toggle('low', p.hp / mh < 0.3);
-  $('#h-mp').textContent = `${fmt(p.mp)} / ${fmt(mm)}`;
+  $('#h-mp').textContent = `${fmt(p.mp)}/${fmt(mm)}`;
   $('#h-mpbar').style.width = clamp(p.mp / mm * 100, 0, 100) + '%';
   $('#h-gold').textContent = fmt(p.gold); $('#h-bank').textContent = fmt(p.bank); $('#h-sp').textContent = fmt(p.sp);
 }
