@@ -100,14 +100,32 @@ function finCutEntries(p) {
   });
   return out.sort((a, b) => a.ci - b.ci || a.rar - b.rar || a.k.localeCompare(b.k));
 }
+// 図鑑に並べる枠: 各キャラの最高ランク(SSR)の演出 × 着られる衣装。ほかの演出で見たものは、見たぶんだけ後ろに足す
+function finCutSlots(p) {
+  const cuts = (p && p.dex && p.dex.cuts) || {}, seen = new Map(finCutEntries(p).map(e => [e.k, e])), used = new Set(), out = [];
+  CHAR_SKINS.forEach(sk => {
+    const def = finById('fin_' + sk.id + '_5'); if (!def) return;
+    const keys = ['base'];
+    for (const t of [3, 4, 5]) if (sk.tiers && sk.tiers[t]) keys.push('t' + t);
+    OUTFIT_SPECIAL.forEach(x => { if (OUTFIT_IMG[x.key + '_' + sk.id]) keys.push(x.key); });
+    keys.forEach(ok => {
+      const k = def.id + '|' + ok, val = ok === 'base' ? 0 : /^t\d$/.test(ok) ? Number(ok.slice(1)) : ok;
+      const olabel = val === 0 ? '基本の装い' : typeof val === 'number' ? tierName(sk, val) : ((OUTFIT_SPECIAL.find(x => x.key === val) || {}).name || val);
+      used.add(k); out.push(seen.get(k) || { k, def, sk, val, olabel, ci: CHAR_SKINS.indexOf(sk), locked: true });
+    });
+  });
+  finCutEntries(p).forEach(e => { if (!used.has(e.k)) out.push(e); });
+  return out;
+}
 function finCutSectionHtml(p) {
-  const es = finCutEntries(p);
-  const cards = es.length ? es.map(e => {
-    const art = FIN_ART[e.def.id + '__' + (e.val === 0 ? 'base' : typeof e.val === 'number' ? 't' + e.val : e.val)] || FIN_ART[e.def.id];
-    const th = art ? `<img src="${art}" alt="" draggable="false" style="object-fit:cover;object-position:50% 25%">` : `<div class="cg-q">🎬</div>`;
+  const es = finCutSlots(p), n = es.filter(e => !e.locked).length;
+  const card = e => {
+    if (e.locked) return `<button class="cg-card lock" disabled aria-label="未解放"><div class="cg-q">？</div><span class="cg-nm">？？？</span><span class="cg-hint">${esc(e.sk.name)}の「${esc(e.def.name)}」を装備して、${esc(e.olabel)}でボスを倒す</span></button>`;
+    const art = finCutArt(e), th = art ? `<img src="${art}" alt="" draggable="false" style="object-fit:cover;object-position:50% 25%">` : `<div class="cg-q">🎬</div>`;
     return `<button class="cg-card" data-act="finCutView" data-k="${esc(e.k)}" aria-label="${esc(e.sk.name + ' ' + e.def.name)}">${th}<span class="cg-nm">${esc(e.sk.name)}・${esc(e.def.name)}<br><small>${esc(e.olabel)}</small></span></button>`;
-  }).join('') : '<p class="sub" style="margin:0">まだ見たカットインはありません。ボスを倒したときの「トドメ演出」が、見るたびにここに記録されます。</p>';
-  return `<div class="dex-grp"><div class="dex-gh"><b>🎬 トドメ演出（カットイン）</b><span class="sub">${es.length}種</span></div><div class="cg-grid">${cards}</div></div>`;
+  };
+  return `<div class="dex-grp"><div class="dex-gh"><b>🎬 トドメ演出（カットイン）</b><span class="sub">${n} / ${es.length}</span></div>
+    <p class="sub" style="margin:0 0 6px;font-size:11px">演出を装備した状態で、その衣装を着てボスを倒すと解放されます。演出はトドメ演出くじで手に入ります。</p><div class="cg-grid">${es.map(card).join('')}</div></div>`;
 }
 // 記録済みのカットインを大きく見る。「ムービー」＝演出を流す（タップでもう一度）／「静止画」＝カットインの絵そのもの
 function finCutArt(e) {

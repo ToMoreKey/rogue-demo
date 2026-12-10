@@ -84,6 +84,9 @@ with sync_playwright() as pw:
         pg.evaluate("() => { const t = document.querySelector('[data-act=dexTab][data-tab=cg]'); t && t.click(); }")
     r = pg.evaluate("""() => { const b = document.querySelector('[data-act=finCutView]'); if (!b) return [false]; b.click();
       const v = document.querySelector('#cg-viewer'); return [true, !!v, !!(v && v.querySelector('.fin-cut')), !!(v && v.querySelector('.fc-art'))]; }""")
+    r2 = pg.evaluate("""() => { const l = [...document.querySelectorAll('#m-sheet .cg-card.lock')].filter(b => (b.textContent || '').includes('ボスを倒す'));
+      const all = document.querySelectorAll('#m-sheet [data-act=finCutView], #m-sheet .cg-card.lock').length; return [l.length > 40, l[0] && l[0].textContent.includes('？？？') && l[0].textContent.includes('を装備して'), !!document.querySelector('#m-sheet [data-act=finCutView]')]; }""")
+    check('未見のカットインは？？？と解放条件で並ぶ', r2 == [True, True, True], r2)
     check('図鑑CGタブからカットインを見直せる', r == [True, True, True, True], r)
     r = pg.evaluate("""() => { const v = document.querySelector('#cg-viewer'), b = v && v.querySelector('[data-m=still]'); if (!b) return [false]; b.click();
       const bg = v.querySelector('#fcv-stage').style.background || ''; const still = bg.includes('url(') && !v.querySelector('.fin-cut');
