@@ -29,10 +29,11 @@ h1{font-family:var(--font-display);font-weight:400;font-size:20px;letter-spacing
 .purse{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font-family:var(--font-display);font-size:13px;background:var(--panel);border:1px solid var(--line);padding:2px 8px;border-radius:4px;white-space:nowrap}
 .chip b{color:var(--accent);font-weight:400;font-variant-numeric:tabular-nums}
-.gauges{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px 10px;align-items:end}
+.gauges{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px 16px;align-items:end}
 .g.sp{align-content:end;justify-items:start}
 .g.sp .chip{font-size:14px;padding:3px 9px}
-.gauges .g:not(.wide):not(.sp) .g-label{font-size:11px;gap:4px;white-space:nowrap}
+.gauges .g:not(.wide):not(.sp) .g-label{font-size:11px;gap:6px;white-space:nowrap;justify-content:flex-start}
+.gauges .g:not(.wide):not(.sp) .g-label>span:first-child{color:var(--fg);font-weight:700}
 .g{display:grid;gap:3px;min-width:0}
 .g.wide{grid-column:1/-1}
 .g-label{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);font-family:var(--font-display);font-variant-numeric:tabular-nums}
