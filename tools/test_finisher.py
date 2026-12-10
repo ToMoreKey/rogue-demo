@@ -62,7 +62,7 @@ with sync_playwright() as pw:
         out[k] = url(R.finCutHtml(def)) === R.FIN_ART['fin_ruby_5__' + k] ? 'own' : (url(R.finCutHtml(def)) === base ? 'base' : 'other'); }
       g.outfit.ruby = 0; out.base0 = url(R.finCutHtml(def)) === base;
       return out; }""")
-    check('ルビィ9着は衣装別の絵・水着は未登録で基本の絵', all(r[k] == 'own' for k in ['t3','t4','t5','sailor','blazer','nurse','towel','paleo','yukata']) and r['swim'] == 'base' and r['base0'] is True, r)
+    check('ルビィ10着は衣装別の絵', all(r[k] == 'own' for k in ['t3','t4','t5','sailor','blazer','nurse','towel','paleo','yukata','swim']) and r['base0'] is True, r)
     # くじで引ける・保存して復元できる
     pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); g.drops = 99999; G.run = null; for (let i = 0; i < 80; i++) R.gachaPull(10, 'fin'); }""")
     n = pg.evaluate("() => Object.keys(window.__rogue.ensureGacha(G.p).owned).filter(k => k.startsWith('fin:')).length")
