@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""トドメ演出: データ・くじ・セーブ・発動条件・オプション"""
+import os
+from playwright.sync_api import sync_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+F = 0
+def check(n, c, d=''):
+    global F
+    print('PASS' if c else 'FAIL', n, '' if c else d); F += 0 if c else 1
+
+DATA = """() => { const R = window.__rogue, fs = R.FINISHERS, sk = ['ruby','stella','silia','chloe','dain','rio'];
+  const per = sk.map(s => fs.filter(f => f.skin === s).length);
+  const ranks = [0,1,2,3].map(r => fs.filter(f => f.rar === r).length);
+  const pool = R.GACHA_POOL.fin.map(l => l.length);
+  const kinds = new Set(); fs.forEach(f => f.parts.forEach(p => kinds.add(p.k)));
+  return { per, ranks, pool, uniq: new Set(fs.map(f => f.id)).size, total: fs.length, kinds: [...kinds].sort(), std: R.FIN_STANDARD.id === '' }; }"""
+KILL = """([kind, tower]) => { const R = window.__rogue; G.tutorial = { done: true }; R.setHeadless(false); R.noTimer(true);
+  G.p.cleared = { A: { novice: true } }; G.run = null; R.startRun('A', 'novice'); const run = G.run;
+  run.tower = !!tower; run.floor = 3; R.spawnEnemy(kind === 'boss', kind === 'mini'); run.enemy.hp = 0;
+  document.querySelectorAll('.fin-layer').forEach(n => n.remove()); run.introUntil = 0;
+  R.onKill(); return { layer: !!document.querySelector('.fin-layer'), blockMs: run.introUntil ? run.introUntil - Date.now() : 0 }; }"""
+with sync_playwright() as pw:
+    b = pw.chromium.launch(); errs = []
+    pg = b.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto('file://' + ROOT + '/index.html?notitle'); pg.wait_for_timeout(500)
+    d = pg.evaluate(DATA)
+    check('6キャラ×5種=30', d['per'] == [5]*6 and d['total'] == 30, d)
+    check('ランク内訳 N6/R12/SR6/SSR6', d['ranks'] == [6, 12, 6, 6], d['ranks'])
+    check('くじのプールに全て入っている', d['pool'] == [6, 12, 6, 6], d['pool'])
+    check('IDが重複しない', d['uniq'] == 30)
+    check('部品の種類が想定どおり', d['kinds'] == ['beam', 'burst', 'pierce', 'quake', 'rain', 'ring', 'slash'], d['kinds'])
+    check('標準は空ID', d['std'])
+    # 発動条件
+    r = pg.evaluate(KILL, ['boss', False]); check('ボスで発動', r['layer'] and r['blockMs'] > 1500, r)
+    r = pg.evaluate(KILL, ['mini', False]); check('10階ごとのボス（ダンジョン）で発動', r['layer'], r)
+    r = pg.evaluate(KILL, ['mini', True]); check('塔の中ボス(5階ごと)では出ない', not r['layer'], r)
+    r = pg.evaluate(KILL, ['mob', False]); check('雑魚では出ない', not r['layer'], r)
+    pg.evaluate("() => { G.opts.finisher = false; }")
+    r = pg.evaluate(KILL, ['boss', False]); check('オプションOFFでは出ない', not r['layer'] and r['blockMs'] > 1500, r)
+    pg.evaluate("() => { G.opts.finisher = true; }")
+    # 装備中の演出が選ばれる／未所持は外れる
+    r = pg.evaluate("""() => { const R = window.__rogue, p = G.p, g = R.ensureGacha(p); p.skin = 'stella';
+      g.fin.stella = 'fin_stella_3'; const a = R.currentFinisher().id; g.owned['fin:fin_stella_3'] = 1; g.fin.stella = 'fin_stella_3';
+      R.ensureGacha(p); const b = R.currentFinisher().id; g.fin.stella = 'fin_ruby_1'; R.ensureGacha(p); return [a, b, g.fin.stella]; }""")
+    check('未所持の装備は標準に戻る', r[0] == '', r)
+    check('所持していれば装備中が使われる', r[1] == 'fin_stella_3', r)
+    check('他キャラの演出は装備できない', r[2] is None, r)
+    # くじで引ける・保存して復元できる
+    pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); g.drops = 99999; G.run = null; for (let i = 0; i < 80; i++) R.gachaPull(10, 'fin'); }""")
+    n = pg.evaluate("() => Object.keys(window.__rogue.ensureGacha(G.p).owned).filter(k => k.startsWith('fin:')).length")
+    check('トドメ演出くじで30種が引ける', n == 30, n)
+    pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); G.p.skin = 'rio'; g.fin.rio = 'fin_rio_5'; G.opts.finisher = false; R.save(); }""")
+    pg.reload(); pg.wait_for_timeout(600)
+    r = pg.evaluate("() => { const g = window.__rogue.ensureGacha(G.p); return [g.fin.rio, G.opts.finisher, Object.keys(g.owned).filter(k => k.startsWith('fin:')).length]; }")
+    check('保存して読み込んでも装備・オプション・所持が残る', r == ['fin_rio_5', False, 30], r)
+    check('ページエラーなし', not errs, errs)
+    b.close()
+print('RESULT: OK' if F == 0 else f'RESULT: NG ({F})')
+raise SystemExit(1 if F else 0)

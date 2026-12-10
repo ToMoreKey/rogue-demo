@@ -137,6 +137,7 @@ const ACTS = {
   launchPot(d) { const a = G.opts.auto = autoSanitize(G.opts.auto); a[d.k === 'hp' ? 'potHp' : 'potMp'].on = !a[d.k === 'hp' ? 'potHp' : 'potMp'].on; save(); refreshLaunchModal(); },
   launchSpeed(d) { const v = Number(d.v); if (![1, 2, 4].includes(v)) return; if (speedLocked(v)) { G._pendingLaunch = null; openMonetShop(); return; } G.opts.speed = v; save(); refreshLaunchModal(); },
   innCgSkip() { G.opts.skipCg = !G.opts.skipCg; save(); },
+  innFinisher() { G.opts.finisher = !G.opts.finisher; save(); },
   launchSkip() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); refreshLaunchModal(); },
   launchConfirmTog() { G.opts.skipLaunchConfirm = !G.opts.skipLaunchConfirm; save(); renderStatus(); },
   launchGo() { const fn = G._pendingLaunch; G._pendingLaunch = null; closeModal(); if (fn) fn(); },
@@ -563,12 +564,21 @@ const ACTS = {
     for (const s of COS_SLOTS) { const id = st.eq[s.k]; if (id && !g.owned['cos:' + id]) { toast('未入手の景品は反映できません'); return; } }
     if (st.frame && !g.owned['frame:' + st.frame]) { toast('未入手の景品は反映できません'); return; }
     for (const h of CHAR_SKINS) { const t = st.outfit[h.id] || 0; if (t && !g.owned['outfit:o_' + h.id + '_' + t]) { toast('未入手の景品は反映できません'); return; } }
+    for (const h of CHAR_SKINS) { const f = st.fin[h.id]; if (f && !g.owned['fin:' + f]) { toast('未入手の景品は反映できません'); return; } }
     for (const s of COS_SLOTS) g.eq[s.k] = st.eq[s.k] || null;
+    for (const h of CHAR_SKINS) g.fin[h.id] = st.fin[h.id] || null;
     for (const h of CHAR_SKINS) g.outfit[h.id] = st.outfit[h.id] || 0;
     g.frame = st.frame || null; save(); toast('見た目を変更した'); G._gc = null; openGachaCollection(); renderTown(); renderAll();
     const hk = CHAR_SKINS.find(h => h.id === (G.p.skin || 'ruby'));
     if (hk && hairCosSelected(g.eq.tint) && hairUnsupported(hk.id)) openHairNoEffectModal(hk.name);   // 染めが効かないキャラで装備したときの案内
   },
+  gcFin(d) {
+    const st = gcState(), f = d.id ? finById(d.id) : null;
+    if (!CHAR_SKINS.some(h => h.id === d.skin) || (d.id && (!f || f.skin !== d.skin))) return;
+    st.fin[d.skin] = d.id || null; st.view = d.skin; st.finPlay = d.id || '';
+    openGachaCollection(null, true); setTimeout(() => gcFinPlay(), 40);
+  },
+  gcFinPlay() { gcFinPlay(); },
   gcAtk() { const st = gcState(); st.atk = !st.atk; openGachaCollection(null, true); },
   gcReset() { G._gc = null; openGachaCollection(); },
   gcClose() { gcClose(); },

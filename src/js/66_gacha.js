@@ -12,6 +12,8 @@ function ensureGacha(p) {
   if (typeof g.frame !== 'string') g.frame = null;
   if (!g.outfit || typeof g.outfit !== 'object') g.outfit = {};
   for (const sk of CHAR_SKINS) g.outfit[sk.id] = ([3, 4, 5].includes(g.outfit[sk.id]) || outfitValid(sk.id, g.outfit[sk.id])) ? g.outfit[sk.id] : 0;
+  if (!g.fin || typeof g.fin !== 'object') g.fin = {};
+  for (const sk of CHAR_SKINS) { const f = finById(g.fin[sk.id]); g.fin[sk.id] = f && f.skin === sk.id && g.owned['fin:' + f.id] ? f.id : null; }
   if (!p.login || typeof p.login !== 'object') p.login = { last: '', claims: 0 };
   p.login.claims = Math.max(0, Math.floor(Number(p.login.claims) || 0)); if (typeof p.login.last !== 'string') p.login.last = '';
   return g;
@@ -134,7 +136,7 @@ function renderGachaFacility(p) {
   const g = ensureGacha(p), sk = CHAR_SKINS.find(s => s.id === (p.skin || 'ruby'));
   const gk = GACHA_GENRES.some(x => x.k === G.gcGenre) ? G.gcGenre : 'cos', gr = GACHA_GENRES.find(x => x.k === gk);
   const left = gachaPity(gk) - g.pities[gk];
-  const total = Object.keys(g.owned).length, all = COSMETICS.length + DEX_FRAMES.length + GACHA_TITLES.length + OUTFITS.length;
+  const total = Object.keys(g.owned).length, all = COSMETICS.length + DEX_FRAMES.length + GACHA_TITLES.length + OUTFITS.length + FINISHERS.length;
   const poolN = GACHA_POOL[gk].reduce((s, l) => s + l.length, 0), ownN = Object.keys(g.owned).filter(k => k.startsWith(gk + ':')).length;
   const tabs = GACHA_GENRES.map(x => `<button class="seg-b ${x.k === gk ? 'on' : ''}" aria-pressed="${x.k === gk}" data-act="gachaGenre" data-g="${x.k}">${x.icon} ${x.name}<small>${Object.keys(g.owned).filter(k => k.startsWith(x.k + ':')).length}/${GACHA_POOL[x.k].reduce((s, l) => s + l.length, 0)}</small></button>`).join('');
   return `
@@ -159,7 +161,7 @@ function renderGachaFacility(p) {
 // ---------- 景品一覧・着せ替え（試着つき） ----------
 function gcState() {
   const g = ensureGacha(G.p);
-  if (!G._gc) G._gc = { tab: 'cos', eq: Object.assign({}, g.eq), frame: g.frame || null, outfit: Object.assign({}, g.outfit), view: (G.p && G.p.skin) || 'ruby', atk: true };
+  if (!G._gc) G._gc = { tab: 'cos', eq: Object.assign({}, g.eq), frame: g.frame || null, outfit: Object.assign({}, g.outfit), fin: Object.assign({}, g.fin), view: (G.p && G.p.skin) || 'ruby', atk: true };
   return G._gc;
 }
 // 指定の装備で立ち絵を描く（実際の装備は書き換えない）
@@ -194,12 +196,19 @@ function gcItemCard(kind, id, name, rar, owned, on, act, attrs) {
   const q = GACHA_RARITY[rar];
   return `<button class="gc-card${on ? ' on' : ''}${owned ? '' : ' lock'}" style="--qc:${q.color}" data-act="${act}" ${attrs}><i class="gc-q">${q.name}</i><span class="gc-n">${esc(name)}</span><small>${owned ? '✓ 入手済み' : '未入手'}</small></button>`;
 }
+// 景品一覧のプレビュー枠で、いま選んでいるキャラのトドメ演出を流す
+function gcFinPlay() {
+  const st = G._gc, host = $('#m-sheet .gc-stage.big'); if (!st || !host) return;
+  host.style.position = 'relative';
+  const f = finById(st.fin[st.view]);
+  previewFinisher(f || FIN_STANDARD, host);
+}
 function openGachaCollection(tab, keepScroll) {
   const sh0 = $('#m-sheet'), bd0 = sh0.querySelector('.gc-body'), sc0 = keepScroll ? [sh0.scrollTop, bd0 ? bd0.scrollTop : 0] : null;
   const p = G.p, g = ensureGacha(p), st = gcState(), sk = CHAR_SKINS.find(s => s.id === (st.view || p.skin || 'ruby')) || CHAR_SKINS[0];
   if (tab) st.tab = tab;
   const n = (type, list) => Object.keys(g.owned).filter(k => k.startsWith(type + ':')).length + '/' + list.length;
-  const tabs = [['cos', 'おまけ装備', n('cos', COSMETICS)], ['outfit', '衣装', n('outfit', OUTFITS)], ['frame', '図鑑の飾り', n('frame', DEX_FRAMES)], ['title', '称号', n('title', GACHA_TITLES)]]
+  const tabs = [['cos', 'おまけ装備', n('cos', COSMETICS)], ['outfit', '衣装', n('outfit', OUTFITS)], ['frame', '図鑑の飾り', n('frame', DEX_FRAMES)], ['title', '称号', n('title', GACHA_TITLES)], ['fin', 'トドメ演出', n('fin', FINISHERS)]]
     .map(([k, l, c]) => `<button class="seg-b ${st.tab === k ? 'on' : ''}" aria-pressed="${st.tab === k}" data-act="gcTab" data-tab="${k}">${l}<small>${c}</small></button>`).join('');
   let body = '';
   if (st.tab === 'cos') {
@@ -212,6 +221,11 @@ function openGachaCollection(tab, keepScroll) {
       const cards = OUTFITS.filter(o => o.skin === h.id).map(o => gcItemCard('outfit', o.id, o.label, o.rar, !!g.owned['outfit:' + o.id], st.outfit[h.id] === o.tier, 'gcOutfit', `data-skin="${h.id}" data-tier="${o.tier}"`)).join('');
       return `<div class="gc-slot"><b>${esc(h.name)}（${esc(h.job)}）</b><div class="gc-grid"><button class="gc-card none${!st.outfit[h.id] ? ' on' : ''}" style="--qc:#9aa7b4" data-act="gcOutfit" data-skin="${h.id}" data-tier="0"><span class="gc-n">基本の装い</span></button>${cards}</div></div>`;
     }).join('');
+  } else if (st.tab === 'fin') {
+    body = '<p class="sub" style="margin:0 0 6px">キャラごとに選べます。タップすると、その場で試し見できます（未入手でも見られます）。</p>' + CHAR_SKINS.map(h => {
+      const cards = FINISHERS.filter(f => f.skin === h.id).map(f => gcItemCard('fin', f.id, f.name, f.rar, !!g.owned['fin:' + f.id], st.fin[h.id] === f.id, 'gcFin', `data-skin="${h.id}" data-id="${f.id}"`)).join('');
+      return `<div class="gc-slot"><b>${esc(h.name)}（${esc(h.job)}）</b><div class="gc-grid"><button class="gc-card none${!st.fin[h.id] ? ' on' : ''}" style="--qc:#9aa7b4" data-act="gcFin" data-skin="${h.id}" data-id=""><span class="gc-n">標準</span></button>${cards}</div></div>`;
+    }).join('');
   } else if (st.tab === 'frame') {
     body = `<div class="gc-slot"><b>図鑑・実績の額縁</b><div class="gc-grid"><button class="gc-card none${!st.frame ? ' on' : ''}" style="--qc:#9aa7b4" data-act="gcFrame" data-id=""><span class="gc-n">なし</span></button>${DEX_FRAMES.map(f => gcItemCard('frame', f.id, f.name, f.rar, !!g.owned['frame:' + f.id], st.frame === f.id, 'gcFrame', `data-id="${f.id}"`)).join('')}</div></div>`;
   } else {
@@ -220,13 +234,14 @@ function openGachaCollection(tab, keepScroll) {
   }
   const fr = DEX_FRAMES.find(f => f.id === st.frame);
   const pf = heroPreviewFrames(sk, st.eq, st.outfit), hasAtk = !!pf[1];
-  const need = COS_SLOTS.filter(s => st.eq[s.k] && !g.owned['cos:' + st.eq[s.k]]).length + (st.frame && !g.owned['frame:' + st.frame] ? 1 : 0) + CHAR_SKINS.filter(h => st.outfit[h.id] && !g.owned['outfit:o_' + h.id + '_' + st.outfit[h.id]]).length;
-  const dirty = COS_SLOTS.some(s => (st.eq[s.k] || null) !== (g.eq[s.k] || null)) || (st.frame || null) !== (g.frame || null) || CHAR_SKINS.some(h => (st.outfit[h.id] || 0) !== (g.outfit[h.id] || 0));
+  const need = COS_SLOTS.filter(s => st.eq[s.k] && !g.owned['cos:' + st.eq[s.k]]).length + (st.frame && !g.owned['frame:' + st.frame] ? 1 : 0) + CHAR_SKINS.filter(h => st.outfit[h.id] && !g.owned['outfit:o_' + h.id + '_' + st.outfit[h.id]]).length + CHAR_SKINS.filter(h => st.fin[h.id] && !g.owned['fin:' + st.fin[h.id]]).length;
+  const dirty = COS_SLOTS.some(s => (st.eq[s.k] || null) !== (g.eq[s.k] || null)) || (st.frame || null) !== (g.frame || null) || CHAR_SKINS.some(h => (st.outfit[h.id] || 0) !== (g.outfit[h.id] || 0)) || CHAR_SKINS.some(h => (st.fin[h.id] || null) !== (g.fin[h.id] || null));
   const sample = fr ? `style="--dxb:${fr.bd};--dxg:${fr.glow};--dxbg:${fr.bg}"` : '';
   $('#m-sheet').innerHTML = `
     <h2 class="win" id="m-title">📖 景品一覧・着せ替え</h2>
     <div class="gc-prev"><div class="gc-stage big">${heroPreviewHtml(sk, 'width:130px;height:130px', st.eq, st.outfit)}</div>
       <div class="gc-prev-r"><div class="gc-frame-sample${fr ? ' on' : ''}" ${sample}>図鑑の額縁</div>
+        ${st.tab === 'fin' ? '<button class="btn gc-atk on" data-act="gcFinPlay">▶ トドメ演出をもう一度見る</button>' : ''}
         ${hasAtk ? `<button class="btn gc-atk${st.atk ? ' on' : ''}" data-act="gcAtk" aria-pressed="${!!st.atk}">⚔ 攻撃モーション ${st.atk ? 'ON' : 'OFF'}</button>` : ''}
         ${hairCosSelected(st.eq.tint) && hairUnsupported(sk.id) ? `<small class="sub"><b style="color:#ffb347">⚠ ${esc(sk.name)}は髪染めが効きません（見た目は変わりません）</b></small>` : ''}<small class="sub">タップで試着。${need ? `<b style="color:#ffb347">未入手が ${need} 点含まれています（試着のみ）</b>` : '入手済みの景品は「着る」で反映できます。'}</small></div></div>
     <div class="seg gc-tabs" role="tablist">${tabs}</div>

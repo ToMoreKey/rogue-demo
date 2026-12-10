@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     pg.evaluate("() => { const g = G.p.gacha; g.owned = {}; g.eq = {}; g.frame = null; const c = __rogue.COSMETICS.filter(x => x.slot === 'back'); g.owned['cos:' + c[0].id] = 1; __rogue.renderAll(); }")
     pg.locator('[data-act="townEnter"][data-v="gacha"]').click() if pg.locator('[data-act="townEnter"][data-v="gacha"]').count() else None
     pg.locator('[data-act="gachaCollection"]').click(); pg.wait_for_timeout(300)
-    check('景品一覧が開く（4タブ）', pg.locator('.gc-tabs .seg-b').count() == 4 and pg.locator('.gc-card').count() > 20)
+    check('景品一覧が開く（5タブ）', pg.locator('.gc-tabs .seg-b').count() == 5 and pg.locator('.gc-card').count() > 20)
     ids = pg.evaluate("() => __rogue.COSMETICS.filter(x => x.slot === 'back').map(x => x.id)")
     pg.locator(f'[data-act="gcTry"][data-id="{ids[0]}"]').click(); pg.wait_for_timeout(200)
     check('試着で立ち絵に反映', pg.locator('.gc-stage.big .cos-ov').count() == 1)
@@ -90,7 +90,7 @@ with sync_playwright() as pw:
     pg.evaluate("() => { __rogue.renderAll(); }")
     pg.locator('[data-act="gachaGenre"][data-g="frame"]').click(); pg.wait_for_timeout(200)
     check('ジャンル切替・天井はジャンル別', ('天井まであと %d 回' % (pg.evaluate("() => __rogue.GACHA_GENRES.find(x => x.k === 'frame').pity") - 5)) in pg.locator('.gc-bal').inner_text(), pg.locator('.gc-bal').inner_text())
-    check('ジャンル切替で4タブ', pg.locator('.gc-genres .seg-b').count() == 4)
+    check('ジャンル切替で5タブ', pg.locator('.gc-genres .seg-b').count() == 5)
     # 重複時の返却・天井
     pg.evaluate("() => { const g = G.p.gacha; g.pities.cos = __rogue.GACHA_CFG.pity - 1; g.drops = 10; }")
     r = pg.evaluate("() => { const x = __rogue.gachaPull(1, 'cos'); return x && x[0].rar; }")

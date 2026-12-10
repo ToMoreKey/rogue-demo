@@ -147,6 +147,7 @@ function renderFacility(fac) {
       <p class="sub">MPを無料で全回復します。</p>
       <button class="btn primary" id="btn-inn" data-act="inn">泊まる（無料）</button>
       <label class="sub" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" id="inn-cg-skip" data-act="innCgSkip" ${G.opts.skipCg ? 'checked' : ''}> 1枚絵の表示スキップ</label>
+      <label class="sub" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="inn-finisher" data-act="innFinisher" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」を表示</label>
       <p class="sub" style="margin:4px 0 0;font-size:11.5px">チェックを外しておくと、泊まるたびに起き上がる1枚絵が出ます。チェックを入れても、初めて泊まったときに図鑑のCGには解放されます。</p>`;
   } else if (fac === 'shop') {
     const shopPills = RARITY.slice(0, 4).map((r, i) => {
@@ -1516,7 +1517,16 @@ function levelBand(lv) {
   }
 }
 /* 戻り値＝演出の長さ(ms)。ボス撃破はこの間リザルト/次の階へ進まない */
-function killFx(boss) {
+function killFx(boss, finisherOk) {
+  if (G.headless || !isFxEnabled() || isReducedMotion()) return 0;
+  // トドメ演出 → 既存の撃破演出（ボスと10階ごとのボスのみ）
+  if (finisherOk && G.opts.finisher !== false) {
+    const fin = currentFinisher(), ms = playFinisher(fin);
+    if (ms) { setTimeout(() => { if (G.run) killFxBase(boss); }, ms); return ms + (boss ? 1700 : 0); }
+  }
+  return killFxBase(boss);
+}
+function killFxBase(boss) {
   if (G.headless || !isFxEnabled() || isReducedMotion()) return 0;
   const f = $('#f-enemy'); if (!f) return 0;
   f.classList.remove('die', 'die-boss'); void f.offsetWidth; f.classList.add(boss ? 'die-boss' : 'die');
