@@ -200,8 +200,9 @@ function gcItemCard(kind, id, name, rar, owned, on, act, attrs) {
 function gcFinPlay() {
   const st = G._gc, host = $('#m-sheet .gc-stage.big'); if (!st || !host) return;
   host.style.position = 'relative';
-  const f = finById(st.fin[st.view]);
-  previewFinisher(f, host, st.view);
+  const f = finById(st.fin[st.view]), g = ensureGacha(G.p), keepO = g.outfit;
+  g.outfit = Object.assign({}, g.outfit, st.outfit);   // 試着中の衣装で衣装別のカットイン絵を引く（カットインのHTMLはここで同期的に作られる）
+  try { previewFinisher(f, host, st.view); } finally { g.outfit = keepO; }
 }
 function openGachaCollection(tab, keepScroll) {
   const sh0 = $('#m-sheet'), bd0 = sh0.querySelector('.gc-body'), sc0 = keepScroll ? [sh0.scrollTop, bd0 ? bd0.scrollTop : 0] : null;

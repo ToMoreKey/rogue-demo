@@ -64,6 +64,12 @@ with sync_playwright() as pw:
           g.outfit[cid] = 0; out.base0 = url(R.finCutHtml(def)) === R.FIN_ART['fin_' + cid + '_5'];
           return out; }""", [cid, only])
         check(cid + 'の10着は衣装別の絵・基本は基本の絵', all(r.values()), r)
+    # くじ（図鑑の試着画面）のトドメ演出プレビューも、試着中の衣装の絵を使う（保存済みの衣装は変えない）
+    r = pg.evaluate("""() => { const R = window.__rogue; G.p.skin = 'ruby'; const g = R.ensureGacha(G.p); g.outfit = { ruby: 0 }; g.owned['fin:fin_ruby_5'] = 1; g.fin.ruby = 'fin_ruby_5';
+      R.openGachaCollection('fin'); G._gc.outfit = { ruby: 'yukata' }; G._gc.view = 'ruby';
+      const b = document.querySelector('[data-act=gcFinPlay]'); b && b.click(); const a = document.querySelector('.fc-art');
+      return [!!b, !!a && (a.style.backgroundImage || '').includes(R.FIN_ART['fin_ruby_5__yukata'].slice(60, 200)), g.outfit.ruby]; }""")
+    check('くじの試着画面でも試着中の衣装の絵が出る・保存は変わらない', r == [True, True, 0], r)
     # くじで引ける・保存して復元できる
     pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); g.drops = 99999; G.run = null; for (let i = 0; i < 80; i++) R.gachaPull(10, 'fin'); }""")
     n = pg.evaluate("() => Object.keys(window.__rogue.ensureGacha(G.p).owned).filter(k => k.startsWith('fin:')).length")
