@@ -259,6 +259,10 @@ function load() {
       if (s.dex.items && typeof s.dex.items === 'object') {
         for (const [k, v] of Object.entries(s.dex.items)) if (v) p.dex.items[k] = true;
       }
+      if (s.dex.cuts && typeof s.dex.cuts === 'object') {   // 一度見たトドメ演出のカットイン
+        p.dex.cuts = {};
+        for (const [k, v] of Object.entries(s.dex.cuts)) if (v && /^[\w]+\|[\w]+$/.test(k)) p.dex.cuts[k] = 1;
+      }
       if (s.dex.rewards && typeof s.dex.rewards === 'object') {
         for (const [k, v] of Object.entries(s.dex.rewards)) if (v) p.dex.rewards[k] = true;
       }

@@ -1521,6 +1521,7 @@ function killFx(boss, finisherOk) {
   // トドメ演出 → 既存の撃破演出（ボスと10階ごとのボスのみ）
   if (finisherOk && G.opts.finisher !== false) {
     const fin = currentFinisher(), ms = playFinisher(fin);
+    if (ms) finRecordSeen(fin);
     if (ms) { setTimeout(() => { if (G.run) killFxBase(boss); }, ms); return ms + (boss ? 1700 : 0); }
   }
   return killFxBase(boss);
@@ -2820,7 +2821,7 @@ function openDexModal(tab = 'enemies') {
     body = `<div class="dex-gh"><span class="sub">解放 <b>${cgSeenCount}${' / '}${CG_LIST.length}</b></span></div>
       ${dexBar(cgSeenCount, CG_LIST.length, 'CG')}
       <div class="dex-hint">解放したCGをタップすると大きく見られます。未解放のCGには、解放の条件が書いてあります。</div>
-      <div class="dex-scroll">${cats.map(cat => `<div class="dex-grp"><div class="dex-gh"><b>${esc(cat)}</b></div>
+      <div class="dex-scroll">${finCutSectionHtml(p)}${cats.map(cat => `<div class="dex-grp"><div class="dex-gh"><b>${esc(cat)}</b></div>
         <div class="cg-grid">${CG_LIST.filter(c => c.cat === cat).map(c => { const ok = c.seen(p), src = ok ? c.src() : '', view = ok && src;
           return `<button class="cg-card${ok ? '' : ' lock'}" ${view ? `data-act="cgView" data-id="${c.id}"` : 'disabled'} aria-label="${ok ? esc(c.title + ' ' + c.sub()) : '未解放'}">
             ${view ? `<img src="${src}" alt="" draggable="false">` : `<div class="cg-q">${ok ? '🖼️' : '？'}</div>`}

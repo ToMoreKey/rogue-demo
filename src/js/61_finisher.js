@@ -78,3 +78,51 @@ function previewFinisher(def, host, skin) {
   if (!host || G.headless || isReducedMotion()) return 0;
   return playFinisher(def || finBasic(skin), host, 62, 46);
 }
+
+/* ===== 図鑑: 一度見たカットインをもう一度見る =====
+   p.dex.cuts['<演出ID or basic_キャラ>|<衣装キー>'] = 1 （ボス撃破で実際に流れたときだけ記録。くじの試し見は記録しない） */
+function finRecordSeen(def) {
+  const p = G.p; if (!p || !def || !def.skin) return;
+  const sk = CHAR_SKINS.find(s => s.id === def.skin); if (!sk) return;
+  const k = (def.id || 'basic_' + def.skin) + '|' + finOutfitKey(sk);
+  p.dex = p.dex || { enemies: {}, items: {}, rewards: {} }; p.dex.cuts = p.dex.cuts || {};
+  if (!p.dex.cuts[k]) { p.dex.cuts[k] = 1; save(); }
+}
+function finCutEntries(p) {
+  const cuts = (p && p.dex && p.dex.cuts) || {}, out = [];
+  Object.keys(cuts).forEach(k => {
+    const [fid, ok] = k.split('|'), isB = fid.startsWith('basic_');
+    const def = isB ? finBasic(fid.slice(6)) : finById(fid); if (!def || !def.skin) return;
+    const sk = CHAR_SKINS.find(s => s.id === def.skin); if (!sk) return;
+    const val = ok === 'base' ? 0 : /^t\d$/.test(ok) ? Number(ok.slice(1)) : ok;
+    const olabel = val === 0 ? '基本の装い' : typeof val === 'number' ? tierName(sk, val) : ((OUTFIT_SPECIAL.find(x => x.key === val) || {}).name || val);
+    out.push({ k, def, sk, val, olabel, ci: CHAR_SKINS.indexOf(sk), rar: def.rar || 0 });
+  });
+  return out.sort((a, b) => a.ci - b.ci || a.rar - b.rar || a.k.localeCompare(b.k));
+}
+function finCutSectionHtml(p) {
+  const es = finCutEntries(p);
+  const cards = es.length ? es.map(e => {
+    const art = FIN_ART[e.def.id + '__' + (e.val === 0 ? 'base' : typeof e.val === 'number' ? 't' + e.val : e.val)] || FIN_ART[e.def.id];
+    const th = art ? `<img src="${art}" alt="" draggable="false" style="object-fit:cover;object-position:50% 25%">` : `<div class="cg-q">🎬</div>`;
+    return `<button class="cg-card" data-act="finCutView" data-k="${esc(e.k)}" aria-label="${esc(e.sk.name + ' ' + e.def.name)}">${th}<span class="cg-nm">${esc(e.sk.name)}・${esc(e.def.name)}<br><small>${esc(e.olabel)}</small></span></button>`;
+  }).join('') : '<p class="sub" style="margin:0">まだ見たカットインはありません。ボスを倒したときの「トドメ演出」が、見るたびにここに記録されます。</p>';
+  return `<div class="dex-grp"><div class="dex-gh"><b>🎬 トドメ演出（カットイン）</b><span class="sub">${es.length}種</span></div><div class="cg-grid">${cards}</div></div>`;
+}
+// 記録済みのカットインを大きく流す（タップでもう一度／下の「閉じる」で戻る）
+function openFinCutViewer(k) {
+  const e = finCutEntries(G.p).find(x => x.k === k); if (!e) return;
+  const el = document.createElement('div'); el.id = 'cg-viewer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', e.sk.name + ' ' + e.def.name);
+  el.innerHTML = `<div id="fcv-stage" style="position:relative;width:min(100%,520px);aspect-ratio:16/10;background:#0b0d18;border-radius:10px;overflow:hidden"></div><div class="cg-cap"><b>${esc(e.sk.name)}・${esc(e.def.name)}</b><p>${esc(e.olabel)}　／　タップでもう一度</p></div>`;
+  const stage = el.querySelector('#fcv-stage');
+  const play = () => {
+    const g = ensureGacha(G.p), keep = g.outfit;
+    g.outfit = Object.assign({}, g.outfit, { [e.sk.id]: e.val });   // そのときの衣装の絵で流す（HTMLは同期的に作られる）
+    try { previewFinisher(e.def, stage, e.sk.id); } finally { g.outfit = keep; }
+  };
+  const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } };
+  el.addEventListener('click', ev => { if (ev.target === el) close(); else play(); });
+  document.addEventListener('keydown', onKey, true);
+  document.body.appendChild(el); play();
+}

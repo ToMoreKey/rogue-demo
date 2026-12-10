@@ -70,14 +70,31 @@ with sync_playwright() as pw:
       const b = document.querySelector('[data-act=gcFinPlay]'); b && b.click(); const a = document.querySelector('#m-sheet .gc-stage.big .fc-art');
       return [!!b, !!a && (a.style.backgroundImage || '').includes(R.FIN_ART['fin_ruby_5__yukata'].slice(60, 200)), g.outfit.ruby]; }""")
     check('くじの試着画面でも試着中の衣装の絵が出る・保存は変わらない', r == [True, True, 0], r)
+    # 図鑑: 一度見たカットインが記録され、図鑑のCGタブから見直せる（くじの試し見は記録しない）
+    pg.evaluate("() => { const R = window.__rogue; G.p.dex.cuts = {}; G.p.skin = 'ruby'; const g = R.ensureGacha(G.p); g.owned['fin:fin_ruby_5'] = 1; g.fin.ruby = 'fin_ruby_5'; g.outfit = Object.assign(g.outfit || {}, { ruby: 'yukata' }); }")
+    r = pg.evaluate("() => Object.keys(G.p.dex.cuts)")
+    check('くじの試し見では記録されない', r == [], r)
+    pg.evaluate(KILL, ['boss', False])
+    r = pg.evaluate("() => Object.keys(G.p.dex.cuts)")
+    check('ボス撃破で流れたカットインが記録される（演出×衣装）', r == ['fin_ruby_5|yukata'], r)
+    pg.evaluate("() => { const R = window.__rogue; G.run = null; R.openDexModal ? R.openDexModal('cg') : document.querySelector('[data-act=openDex]'); }")
+    r = pg.evaluate("""() => { G.dexTab = 'cg'; window.__rogue.dispatchAct ? 0 : 0; const b = document.querySelector('[data-act=finCutView]'); return !!b; }""")
+    if not r:
+        pg.evaluate("() => { const t = document.querySelector('[data-act=openDex]'); t && t.click(); }")
+        pg.evaluate("() => { const t = document.querySelector('[data-act=dexTab][data-tab=cg]'); t && t.click(); }")
+    r = pg.evaluate("""() => { const b = document.querySelector('[data-act=finCutView]'); if (!b) return [false]; b.click();
+      const v = document.querySelector('#cg-viewer'); return [true, !!v, !!(v && v.querySelector('.fin-cut')), !!(v && v.querySelector('.fc-art'))]; }""")
+    check('図鑑CGタブからカットインを見直せる', r == [True, True, True, True], r)
+    pg.evaluate("() => { const v = document.querySelector('#cg-viewer'); v && v.click(); }")
     # くじで引ける・保存して復元できる
     pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); g.drops = 99999; G.run = null; for (let i = 0; i < 80; i++) R.gachaPull(10, 'fin'); }""")
     n = pg.evaluate("() => Object.keys(window.__rogue.ensureGacha(G.p).owned).filter(k => k.startsWith('fin:')).length")
     check('トドメ演出くじで30種が引ける', n == 30, n)
-    pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); G.p.skin = 'rio'; g.fin.rio = 'fin_rio_5'; G.opts.finisher = false; R.save(); }""")
+    pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); G.p.skin = 'rio'; g.fin.rio = 'fin_rio_5'; G.opts.finisher = false; G.p.dex.cuts = { 'fin_ruby_5|yukata': 1 }; R.save(); }""")
     pg.reload(); pg.wait_for_timeout(600)
     r = pg.evaluate("() => { const g = window.__rogue.ensureGacha(G.p); return [g.fin.rio, G.opts.finisher, Object.keys(g.owned).filter(k => k.startsWith('fin:')).length]; }")
     check('保存して読み込んでも装備・オプション・所持が残る', r == ['fin_rio_5', False, 30], r)
+    check('見たカットインの記録も保存・復元される', pg.evaluate("() => Object.keys(G.p.dex.cuts || {})") == ['fin_ruby_5|yukata'])
     check('ページエラーなし', not errs, errs)
     b.close()
 print('RESULT: OK' if F == 0 else f'RESULT: NG ({F})')
