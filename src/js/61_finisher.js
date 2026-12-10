@@ -63,7 +63,7 @@ function playFinisher(def, host, tx, ty) {
       else add('fin-beam fin-beam-h', { top: Y - 6 + '%', '--c': col }, null, base);
     } else if (pt.k === 'quake') {
       add('fin-crack', { left: X - 18 + '%', top: Y + 22 + '%', '--c': col }, null, base);
-      a.classList.remove('rumble'); void a.offsetWidth; a.classList.add('rumble'); setTimeout(() => a.classList.remove('rumble'), 700 * fk);
+      setTimeout(() => { a.classList.remove('rumble'); void a.offsetWidth; a.classList.add('rumble'); setTimeout(() => a.classList.remove('rumble'), 700 * fk); }, Math.round(off * 1000 * fk));
     }
   });
   if (def.name && def.id && !cut) add('fin-name', {}, def.name, 0.05);

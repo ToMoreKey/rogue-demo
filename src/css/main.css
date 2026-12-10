@@ -1386,7 +1386,7 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .fin-cut.fc-d{top:12%;height:52%;transform:rotate(-3deg);animation-name:fcD}
 .fin-big .fin-cut{height:54%;top:14%}
 .fc-rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 28% 50%,rgba(255,255,255,.0) 0 5deg,rgba(255,255,255,.22) 5deg 6.2deg);animation:fcRays calc(.8s*var(--fk)) linear forwards}
-.fc-face{position:absolute;left:3%;bottom:-6%;height:150%;aspect-ratio:1;background-repeat:no-repeat;background-size:100% 100%;image-rendering:pixelated;filter:drop-shadow(0 0 6px rgba(0,0,0,.7));transform:rotate(5deg);animation:fcFace calc(.8s*var(--fk)) ease-out forwards}
+.fc-face{position:absolute;left:3%;top:4%;height:128%;aspect-ratio:1;background-repeat:no-repeat;background-size:100% 100%;image-rendering:pixelated;filter:drop-shadow(0 0 6px rgba(0,0,0,.7));transform:rotate(5deg);animation:fcFace calc(.8s*var(--fk)) ease-out forwards}
 .fc-r .fc-face{transform:rotate(-5deg)}
 .fc-art{position:absolute;inset:0;background-size:cover;background-position:left center;animation:fcFace calc(.8s*var(--fk)) ease-out forwards}
 .fc-txt{position:absolute;right:11%;top:50%;transform:translateY(-50%) rotate(5deg);text-align:right;color:#fff;text-shadow:0 0 4px #000,0 0 12px var(--c),2px 2px 0 #000;font-style:italic;animation:fcTxt calc(.8s*var(--fk)) ease-out forwards}
