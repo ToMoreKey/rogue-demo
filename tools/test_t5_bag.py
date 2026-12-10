@@ -24,6 +24,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=SHOT+'smith_main.png')
     pg.locator('[data-act=smithBag]').click(); pg.wait_for_timeout(300)
     check('カバン画面: 武器タブに武器4件', pg.locator('#smith-items .smith-item').count()==4)
+    check('強化カードに品質(%)が出る（装備中・カバンとも）', all('品質' in t and '%' in t for t in pg.evaluate("()=>[...document.querySelectorAll('#smith-items .smith-item .it-meta')].map(e=>e.textContent)")))
     check('★が高い順', pg.evaluate("()=>[...document.querySelectorAll('#smith-items .smith-item .it-star')].map(e=>e.textContent.split('☆')[0].length)")==[5,4,3,2])
     pg.screenshot(path=SHOT+'smith_bag.png')
     pg.locator('[data-act=smithTab][data-t=armor]').click(); pg.wait_for_timeout(200)
