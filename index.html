@@ -8746,6 +8746,8 @@ const ACTS = {
     if (p.ending) { p.part1Cleared = true; p.unlockNoticeShown = true; }
     save(); renderAll(); toast(p.ending ? 'エンディング後の状態にしました（テスト用）' : 'エンディング前の状態に戻しました（テスト用）');
   },
+  // テスト用: CGを全部解放して見られるようにする（TEST版のみ・再読み込みで元に戻る）
+  debugCgAll() { if (!IS_DEV_BUILD) return; G.cgAll = !G.cgAll; renderAll(); toast(G.cgAll ? 'CGを全開放しました（テスト用）' : 'CGの全開放を解除しました'); },
   // テスト用: 住人の「もうひとつの話」と、キャラ別の後日談を、未視聴に戻す（TEST版のみ。流れを何度も確認するため）
   debugStoryReset() {
     if (!IS_DEV_BUILD) return;
@@ -11749,7 +11751,7 @@ function renderStatus() {
   const dataPanels = `
     <div class="panel"><h2>データ・設定</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
       <h3 class="set-h">💾 セーブ・バックアップ</h3>
-      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button>` : ''}
+      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button> <button class="btn small" data-act="debugCgAll">テスト用：CG全開放 ${G.cgAll ? "ON→OFF" : "OFF→ON"}</button>` : ''}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? (le ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : '　<span class="bk-warn">⚠ バックアップをおすすめします</span>') : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">
@@ -14481,6 +14483,9 @@ const CG_LIST = [
     seen: p => cgOwn(p, cid, CG_MALE[cid] ? ['gakuran'] : ['sailor', 'blazer']), hint: cgName(cid) + 'の' + (CG_MALE[cid] ? '学ラン' : 'セーラー服かブレザー') + 'を入手（福音のくじ）'
   }))
 ];
+
+// TEST版のみ：デバッグ用「CG全開放」（G.cgAll が true のあいだ、全CGを解放済みとして扱う。セーブには保存しない）
+CG_LIST.forEach(c => { const orig = c.seen; c.seen = p => (IS_DEV_BUILD && typeof G !== 'undefined' && G.cgAll) || orig(p); });
 /* ================= 鐘のしずく・ガチャ「福音のくじ」・ログインボーナス ================= */
 function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function ensureGacha(p) {

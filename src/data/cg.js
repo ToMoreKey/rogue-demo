@@ -40,3 +40,6 @@ const CG_LIST = [
     seen: p => cgOwn(p, cid, CG_MALE[cid] ? ['gakuran'] : ['sailor', 'blazer']), hint: cgName(cid) + 'の' + (CG_MALE[cid] ? '学ラン' : 'セーラー服かブレザー') + 'を入手（福音のくじ）'
   }))
 ];
+
+// TEST版のみ：デバッグ用「CG全開放」（G.cgAll が true のあいだ、全CGを解放済みとして扱う。セーブには保存しない）
+CG_LIST.forEach(c => { const orig = c.seen; c.seen = p => (IS_DEV_BUILD && typeof G !== 'undefined' && G.cgAll) || orig(p); });
