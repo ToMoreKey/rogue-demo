@@ -35,6 +35,7 @@ const ACTS = {
     else if (v === 'help') G.helpTab = 'intro';
     G.view = v; renderAll(); ensureLoop();
     try { window.scrollTo(0, 0); } catch (e) {}
+    if (v === 'town') npcSecretMaybe('guide');   // エンディング後、広場でルルの話
   },
   statusTab(d) {
     const t = d && d.tab;
@@ -58,10 +59,10 @@ const ACTS = {
   townEnter(d) {
     if (d.v === 'smith') G.smithBag = false;
     if (d.v === 'range') { rangeStop(); G.range = null; }   // 演習場は毎回まっさらな状態で入る（前回の結果・選択を引き継がない）
-    G.townView = d.v; renderTown();
+    G.townView = d.v; renderTown(); npcSecretMaybe(d.v);   // エンディング後、施設で住人の話
     if (d.v === 'range') { const app = $('#app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); }
   },
-  townBack() { G.townView = 'plaza'; renderTown(); },
+  townBack() { G.townView = 'plaza'; renderTown(); npcSecretMaybe('guide'); },
   inn() {
     const p = G.p, full = p.mp >= maxMp(p);
     p.mp = maxMp(p); save(); toast(full ? 'ぐっすり眠った。（MPはすでに満タン）' : 'ぐっすり眠った。MPが全回復した！'); renderAll();
@@ -465,6 +466,13 @@ const ACTS = {
     const p = G.p; p.ending = !p.ending;
     if (p.ending) { p.part1Cleared = true; p.unlockNoticeShown = true; }
     save(); renderAll(); toast(p.ending ? 'エンディング後の状態にしました（テスト用）' : 'エンディング前の状態に戻しました（テスト用）');
+  },
+  // テスト用: 住人の「もうひとつの話」と、キャラ別の後日談を、未視聴に戻す（TEST版のみ。流れを何度も確認するため）
+  debugStoryReset() {
+    if (!IS_DEV_BUILD) return;
+    const seen = ((G.p.story || {}).seen) || {}; let n = 0;
+    for (const k of Object.keys(seen)) if (/^(NPC_|EPI_)/.test(k)) { delete seen[k]; n++; }
+    save(); renderAll(); toast(`住人の話・後日談を未視聴に戻しました（${n}件・テスト用）`);
   },
   // テスト用: エンディング後の後日談を再生する（TEST版のみ）
   debugEpilogue() {

@@ -4069,6 +4069,104 @@ const STORY = {
     { sp: 'smith', ex: 'normal', t: '……いい音だ。\n鐘も、あんたの装備も。' },
     { sp: 'bank', ex: 'joy', t: '里の記録に、\nあなたの名を刻ませていただきます。\n末永く、語り継がれることでしょう。' },
     { sp: 'guide', ex: 'joy', t: 'ほんとうに、ありがとうございました！\nでも、冒険はまだ終わりませんよ。\n塔も、深淵も、待っています！' }
+  ] },
+
+  /* ---- エンディング後：住人の「もうひとつの話」（各施設に初めて入ったときに1人ずつ流れる。図鑑の住人からも見返せる） ---- */
+  NPC_guide: { title: '鐘の下で', bg: 'town', lines: [
+    { sp: 'narr', t: '鐘の音が戻って、数日。\n広場の鐘は、朝日を受けて光っている。' },
+    { sp: 'guide', ex: 'joy', t: 'あ、おかえりなさい！\n見てください、鐘を磨いてたんです。' },
+    { sp: 'guide', ex: 'normal', t: '昔は「見習いの仕事」だと\n思ってたんですけど……\n今は、誇らしいです。' },
+    { sp: 'hero', t: { ruby: '毎日磨くことが、\n百年の祈りを繋ぐことなんですね。', stella: '鐘守の仕事は、地味だ。\nでも、いちばん大事な仕事だよ。', silia: '音が澄んでいます。\n丁寧に磨かれている証ですね。', chloe: 'へえ、いい顔するじゃねえか。\n見習いのままじゃ、もったいねえな。', dain: '……いい鐘だ。\n守り甲斐がある。', rio: 'すごいよ、ルル！\nピカピカだ！ ボクも手伝おうか？' } },
+    { sp: 'guide', ex: 'joy', t: '「次の百年は、私たちが守ります」って、\nみんなの前で言っちゃいました！\n……ちょっと、恥ずかしいです。' },
+    { sp: 'guide', ex: 'normal', t: 'いつか鐘守を継いだら、\n里の外の世界も見に行きたいんです。\nそのときは、お話、聞かせてくださいね！' }
+  ] },
+  NPC_inn: { title: '窓辺の灯り', bg: 'town', lines: [
+    { sp: 'narr', t: '鐘の音が戻った夜。\n満月亭の灯りは、まだ消えていない。' },
+    { sp: 'inn', ex: 'normal', t: 'おかえり。……ああ、あんたかい。\nごめんよ、つい癖でね。' },
+    { sp: 'inn', ex: 'normal', t: 'うちの人は、塔に行ったきりでね。\n夜になると、窓辺の灯りを\nつけちまうのさ。' },
+    { sp: 'hero', t: { ruby: '……きっと、鐘の音は\n塔の上まで届いています。', stella: 'この灯りは、\nきっとどこからでも見えます。', silia: '祈らせてください。\nあなたの灯りが、道しるべに\nなりますように。', chloe: '……いい宿だな。\n帰りたくなる灯りだ。', dain: '……灯りは、消さなくていい。\n誰かが、見ている。', rio: 'ボク、遠くからでも\nこの灯り、ぜったい見つけるよ！' } },
+    { sp: 'inn', ex: 'joy', t: 'ふふ、そうだといいねぇ。\nさ、温かいスープをおあがり。\n今夜は私のおごりだよ。' }
+  ] },
+  NPC_shop: { title: '覚え書きの棚', bg: 'town', lines: [
+    { sp: 'narr', t: '夕暮れの、トトの店。\n奥の棚に、分厚い手帳が並んでいる。' },
+    { sp: 'shop', ex: 'joy', t: 'あっ、見つかっちゃいました！\n「いつか見たい遺物」の覚え書きです！' },
+    { sp: 'shop', ex: 'normal', t: '冒険者さんから聞いた話を、\n全部書き足してるんですよ。\nいちばん分厚いのは、鐘が戻った日の分です！' },
+    { sp: 'hero', t: { ruby: 'この遺物の記述……\n古書庫の記録と照らせば、\nもっと詳しくなります。', stella: '私の家の、鐘守の印も\n書いておいてもらおうかな。', silia: '旅の話が、こうして\n残っていくのですね。', chloe: 'おい、オレの拾いものの話は\n書くなよ？', dain: '……俺の盾の話は、\n短くていい。', rio: 'ボクの狩りの話も書いて！\nいちばん大きい獲物のやつ！' } },
+    { sp: 'shop', ex: 'joy', t: 'いつか自分の足で世界を回って、\n全部の遺物をこの目で見るんです！\nそのときは、店番を頼みますね！' }
+  ] },
+  NPC_smith: { title: '初代の金床', bg: 'town', lines: [
+    { sp: 'narr', t: '鍛冶屋「鉄の大地」の奥。\n古い金床が、炉の火を映している。' },
+    { sp: 'smith', ex: 'normal', t: '……初代が、鐘の金属を\n打ったときの金床だ。' },
+    { sp: 'smith', ex: 'normal', t: '鐘は、鳴るために打たれた。\n武器は、守るために打たれる。\n……そう教わった。' },
+    { sp: 'hero', t: { ruby: '鳴るために……\nとても美しい言葉ですね。', stella: '守るために打たれる。\n私の剣も、そうありたい。', silia: '鐘の音と同じ、\n祈りの形なのですね。', chloe: '……重い言葉だな。\nオレには、ちっと眩しいぜ。', dain: '……守るため。\n同じだ。', rio: '矢も、そうだよね！\n守りたい人のために射つんだ！' } },
+    { sp: 'smith', ex: 'joy', t: '……鐘が戻った日、\nこいつは温かかった。\n鉄にも、喜ぶ日があるらしい。' }
+  ] },
+  NPC_bank: { title: '預かりものの手帳', bg: 'town', lines: [
+    { sp: 'narr', t: '閉店後の福音銀行。\n金庫室の奥で、ランプが揺れている。' },
+    { sp: 'bank', ex: 'normal', t: '……お恥ずかしいところを。\nお客様の旅のお話を、\nこの手帳に書き留めておりまして。' },
+    { sp: 'bank', ex: 'normal', t: '帳簿とは別の、私的なものです。\n表紙には、「預かりもの」と。' },
+    { sp: 'bank', ex: 'normal', t: '百年前の「鐘守への預かり金」の記録も、\n今なお、金庫室に保管しております。\nお返しできる日が、来たのかもしれません。' },
+    { sp: 'hero', t: { ruby: '預かりもの……\nあなたの記録も、\nきっと誰かを救います。', stella: '百年越しの預かりもの。\n確かに、受け取ったよ。', silia: '大切にお預かりくださって、\nありがとうございます。', chloe: 'ちゃんと返すあたり、\n信用できる銀行だな。', dain: '……見事な仕事だ。', rio: 'ボクの話も入ってる？\nちょっと見せてよ！' } },
+    { sp: 'bank', ex: 'joy', t: '本日の記録は、「世界を救った方々のお話」。\n……これ以上の預かりものは、\nございません。' }
+  ] },
+
+  /* ---- そのキャラクターが初めて終焉神ニヒルを倒したあとの後日談（共通のEPIのあとに流れる） ---- */
+  EPI_ruby: { title: '続きの一頁', bg: 'town', hero: 'ruby', lines: [
+    { sp: 'narr', t: '鐘の音が戻った翌朝。\n福音の里の古書庫に、朝日が差し込む。' },
+    { sp: 'hero', t: '百年前の記録は、ここで終わっていた。\n……続きを書くのは、私の番ですね。' },
+    { sp: 'guide', ex: 'joy', t: 'ルビィさん！\n新しい頁、楽しみにしてます！' },
+    { sp: 'hero', t: '「鐘は戻った。続きは、私たちが守る」。\n……これで、少しは胸を張れます。' },
+    { sp: 'guide', ex: 'joy', t: 'いつか、私にも読ませてください！\nルビィさんみたいになるのが、夢なんです！' },
+    { sp: 'hero', t: 'ふふ。それなら、まず\n古書庫の整理から手伝ってください。' },
+    { sp: 'narr', t: '古い記録の最後に、新しい一頁が加わった。\n百年後の誰かが、きっとそれを読む。' }
+  ] },
+  EPI_stella: { title: '鐘守の誓い', bg: 'town', hero: 'stella', lines: [
+    { sp: 'narr', t: '鐘守の家の奥には、古い肖像が並んでいる。\n百年前の先祖の絵の前で、ステラは足を止めた。' },
+    { sp: 'hero', t: '……終わったよ。\n私たちの代で、ちゃんと終わらせた。' },
+    { sp: 'inn', ex: 'normal', t: 'ステラちゃん、ここにいたのかい。\n小さい頃から、よく絵の前で\n拗ねてたもんだよ。' },
+    { sp: 'hero', t: 'ミレイさん、昔の話は……\n恥ずかしいから、やめてください。' },
+    { sp: 'inn', ex: 'joy', t: 'ははっ、立派になったねぇ。\nご先祖さんも、きっと鼻が高いよ。' },
+    { sp: 'hero', t: '鐘守は、これからも続いていく。\n今度は、誰かに託されるんじゃない。\n私が、守るんだ。' },
+    { sp: 'narr', t: '鐘の音が、家の窓を震わせた。\n絵の中の先祖が、少しだけ笑った気がした。' }
+  ] },
+  EPI_silia: { title: '鐘の祈り', bg: 'town', hero: 'silia', lines: [
+    { sp: 'narr', t: '福音の鐘の下。\n朝いちばんの、祈りの時間。' },
+    { sp: 'hero', t: '百年の祈りが、ようやく届きました。\n……ありがとうございます。' },
+    { sp: 'bank', ex: 'normal', t: 'シリア様。\nお祈りの時間に、失礼いたします。' },
+    { sp: 'bank', ex: 'normal', t: '里を代表して、心より御礼申し上げます。\n深く、頭を下げさせてください。' },
+    { sp: 'hero', t: 'ノアさん、どうか頭をお上げください。\nわたしは、祈っただけです。' },
+    { sp: 'bank', ex: 'joy', t: 'その祈りで、里が救われたのでございます。\n……どうか、今後ともお導きを。' },
+    { sp: 'hero', t: 'ええ。この鐘が鳴り続ける限り、\n祈りを絶やしません。' },
+    { sp: 'narr', t: '鐘の音に合わせて、\n静かな祈りが広場に流れた。' }
+  ] },
+  EPI_chloe: { title: '居場所', bg: 'town', hero: 'chloe', lines: [
+    { sp: 'narr', t: '夕暮れの鍛冶屋「鉄の大地」。\n里の外から来た盗賊が、入り口に立っている。' },
+    { sp: 'hero', t: '……よう、親方。\n研ぎ直しを頼みたい。短剣だ。' },
+    { sp: 'smith', ex: 'normal', t: '……来たか。\n最初は、よそ者が来たと思った。' },
+    { sp: 'smith', ex: 'normal', t: 'だが、お前は鐘を取り戻した。\n里の者と同じだ。……ほら。' },
+    { sp: 'narr', t: 'ガンドが、新しい短剣を無言で差し出す。\n鍔に、小さな鐘の刻印がある。' },
+    { sp: 'hero', t: '……オレに、か？\nおいおい、似合わねえことするなよ。' },
+    { sp: 'smith', ex: 'joy', t: '持っていけ。\nここは、お前の帰る場所だ。' },
+    { sp: 'hero', t: '……ありがとよ。\n大事に、使わせてもらうぜ。' }
+  ] },
+  EPI_dain: { title: '鉄を打つ音', bg: 'town', hero: 'dain', lines: [
+    { sp: 'narr', t: '鍛冶屋「鉄の大地」から、鉄を打つ音が響く。\n里の守護兵だった男が、金槌を握っている。' },
+    { sp: 'smith', ex: 'normal', t: '……盾を出しな。\nずいぶん、傷だらけだ。' },
+    { sp: 'hero', t: '……傷の数だけ、守れた。\n安いものだ。' },
+    { sp: 'smith', ex: 'normal', t: '守護兵だったころから、\nお前の盾は、いい声で鳴いてた。' },
+    { sp: 'hero', t: '……俺は、ただ立っていただけだ。\n里を守る。それだけだ。' },
+    { sp: 'smith', ex: 'joy', t: 'それが、いちばん難しい。\nほら、打つぞ。持ってろ。' },
+    { sp: 'narr', t: '二つの槌の音が、並んで響く。\n言葉は少ない。だが、それで十分だった。' }
+  ] },
+  EPI_rio: { title: '広場の笑い声', bg: 'town', hero: 'rio', lines: [
+    { sp: 'narr', t: '昼下がりの広場。\n狩りから戻ったリオが、獲物を抱えて駆けてくる。' },
+    { sp: 'hero', t: 'ただいまー！ ルル、見て見て！\n今日は大物だよ！' },
+    { sp: 'guide', ex: 'joy', t: 'わあ、すごいです！\n里の外の森には、こんな獲物がいるんですね！' },
+    { sp: 'hero', t: '外には、もっといろんな動物がいるよ。\n海も、山も、ぜーんぶ！' },
+    { sp: 'guide', ex: 'surprise', t: '海……！\n私、見たことないです！' },
+    { sp: 'hero', t: 'じゃあ、今度いっしょに行こうよ！\nボクが案内する！' },
+    { sp: 'guide', ex: 'joy', t: 'ほんとですか！？\n……はいっ、約束です！' },
+    { sp: 'narr', t: '鐘の音が、二人の笑い声を包んだ。\n里の外へ続く道は、もう怖くない。' }
   ] }
 };
 // 実績データ（50種・9カテゴリ）
@@ -8216,6 +8314,7 @@ const ACTS = {
     else if (v === 'help') G.helpTab = 'intro';
     G.view = v; renderAll(); ensureLoop();
     try { window.scrollTo(0, 0); } catch (e) {}
+    if (v === 'town') npcSecretMaybe('guide');   // エンディング後、広場でルルの話
   },
   statusTab(d) {
     const t = d && d.tab;
@@ -8239,10 +8338,10 @@ const ACTS = {
   townEnter(d) {
     if (d.v === 'smith') G.smithBag = false;
     if (d.v === 'range') { rangeStop(); G.range = null; }   // 演習場は毎回まっさらな状態で入る（前回の結果・選択を引き継がない）
-    G.townView = d.v; renderTown();
+    G.townView = d.v; renderTown(); npcSecretMaybe(d.v);   // エンディング後、施設で住人の話
     if (d.v === 'range') { const app = $('#app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); }
   },
-  townBack() { G.townView = 'plaza'; renderTown(); },
+  townBack() { G.townView = 'plaza'; renderTown(); npcSecretMaybe('guide'); },
   inn() {
     const p = G.p, full = p.mp >= maxMp(p);
     p.mp = maxMp(p); save(); toast(full ? 'ぐっすり眠った。（MPはすでに満タン）' : 'ぐっすり眠った。MPが全回復した！'); renderAll();
@@ -8646,6 +8745,13 @@ const ACTS = {
     const p = G.p; p.ending = !p.ending;
     if (p.ending) { p.part1Cleared = true; p.unlockNoticeShown = true; }
     save(); renderAll(); toast(p.ending ? 'エンディング後の状態にしました（テスト用）' : 'エンディング前の状態に戻しました（テスト用）');
+  },
+  // テスト用: 住人の「もうひとつの話」と、キャラ別の後日談を、未視聴に戻す（TEST版のみ。流れを何度も確認するため）
+  debugStoryReset() {
+    if (!IS_DEV_BUILD) return;
+    const seen = ((G.p.story || {}).seen) || {}; let n = 0;
+    for (const k of Object.keys(seen)) if (/^(NPC_|EPI_)/.test(k)) { delete seen[k]; n++; }
+    save(); renderAll(); toast(`住人の話・後日談を未視聴に戻しました（${n}件・テスト用）`);
   },
   // テスト用: エンディング後の後日談を再生する（TEST版のみ）
   debugEpilogue() {
@@ -11643,7 +11749,7 @@ function renderStatus() {
   const dataPanels = `
     <div class="panel"><h2>データ・設定</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
       <h3 class="set-h">💾 セーブ・バックアップ</h3>
-      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button>` : ''}
+      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button>` : ''}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? (le ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : '　<span class="bk-warn">⚠ バックアップをおすすめします</span>') : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">
@@ -12227,7 +12333,7 @@ function openNpcViewer(id) {
   const el = document.createElement('div'); el.id = 'npc-viewer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', n.name + ' ' + n.role);
   el.style.setProperty('--nc', n.color);
   const EX = [['normal', '通常'], ['joy', '喜び'], ['surprise', '驚き']];
-  const sec = pr.secret, done = !!p.ending;
+  const sec = pr.secret, seenSc = storySeen(p, 'NPC_' + id), hintTxt = p.ending ? `🔒 エンディング後に、${pr.place}を訪ねてみよう` : '🔒 エンディングを見ると読めます';
   el.innerHTML = `<div class="npcv-in">
     <div class="npcv-pt"><img id="npcv-img" src="${NPC_PNG[id].normal}" alt="" draggable="false"></div>
     <div class="npcv-ex" role="group" aria-label="表情">${EX.map(([k, l]) => `<button class="btn small${k === 'normal' ? ' primary' : ''}" data-ex="${k}">${l}</button>`).join('')}</div>
@@ -12235,7 +12341,7 @@ function openNpcViewer(id) {
     <div class="npcv-box"><h4>いる場所</h4><p>${esc(pr.place)}</p></div>
     <div class="npcv-box"><h4>プロフィール</h4><p>${esc(pr.profile)}</p></div>
     <div class="npcv-box"><h4>口ぐせ</h4>${pr.quote.map(q => `<p>「${esc(q)}」</p>`).join('')}</div>
-    <div class="npcv-box secret${done ? '' : ' lock'}"><h4>もうひとつの話${done ? '：' + esc(sec.title) : ''}</h4>${done ? `<p>${esc(sec.text)}</p>` : '<p>🔒 エンディングを見ると読めます</p>'}</div>
+    <div class="npcv-box secret${seenSc ? '' : ' lock'}"><h4>もうひとつの話${seenSc ? '：' + esc(sec.title) : ''}</h4>${seenSc ? `<p>${esc(sec.text)}</p><button class="btn small" data-replay="1">▶ もう一度見る</button>` : `<p>${hintTxt}</p>`}</div>
     <button class="btn primary npcv-close" data-close="1">閉じる</button>
   </div>`;
   const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
@@ -12243,6 +12349,7 @@ function openNpcViewer(id) {
   el.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('button');
     if (b && b.dataset.ex) { ev.stopPropagation(); el.querySelector('#npcv-img').src = NPC_PNG[id][b.dataset.ex] || NPC_PNG[id].normal; el.querySelectorAll('.npcv-ex .btn').forEach(x => x.classList.toggle('primary', x === b)); return; }
+    if (b && b.dataset.replay) { ev.stopPropagation(); close(); closeModal(); setTimeout(() => playStory('NPC_' + id), 250); return; }
     if ((b && b.dataset.close) || ev.target === el) close();
   });
   document.addEventListener('keydown', onKey, true);
@@ -14156,7 +14263,7 @@ function queueStory(p, dId, dfId, firstClear) {
   const q = (id) => { if (STORY[id] && !storySeen(p, id)) (G._storyQueue = G._storyQueue || []).push(id); };
   if (dfId === 'mid') q(dId + '_mid');
   else if (dfId === 'high') q(dId);
-  else if (dfId === 'extreme' && dId === 'O') q('EPI');
+  else if (dfId === 'extreme' && dId === 'O') { q('EPI'); q('EPI_' + p.skin); }
 }
 // 塔・深淵の初到達／初クリアなど、ダンジョン以外の場面を一度だけ予約する
 function queueStoryOnce(p, id) {
@@ -14170,11 +14277,26 @@ function initEpilogueReplay() {
   const t = setInterval(() => {
     if (++n > 40 || G.headless) { clearInterval(t); return; }
     const p = G.p;
-    if (!p || !STORY.EPI || storySeen(p, 'EPI') || !(p.cleared && p.cleared.O && p.cleared.O.extreme)) { clearInterval(t); return; }
-    if (storySkip()) { clearInterval(t); return; }
+    if (!p || !(p.cleared && p.cleared.O && p.cleared.O.extreme)) { clearInterval(t); return; }
+    const need = ['EPI', 'EPI_' + p.skin].filter(id => STORY[id] && !storySeen(p, id));   // 共通 → そのキャラ の順
+    if (!need.length || storySkip()) { clearInterval(t); return; }
     if (document.getElementById('title-screen') || G.modalOpen || G._storyUp || G.run || (G.tutorial && !G.tutorial.done)) return;
-    clearInterval(t); playStory('EPI');
+    clearInterval(t);
+    G._storyQueue = G._storyQueue || [];
+    for (const id of need.slice(1)) if (!G._storyQueue.includes(id)) G._storyQueue.push(id);
+    playStory(need[0]);
   }, 1500);
+}
+// エンディング後、住人の施設を初めて訪ねたときに、その人の「もうひとつの話」を流す（1回に1人ずつ）
+function npcSecretMaybe(fac) {
+  const id = 'NPC_' + fac, p = G.p;
+  if (!p || !p.ending || !STORY[id] || storySeen(p, id) || storySkip() || G._storyUp || G.run || (G.tutorial && !G.tutorial.done)) return;
+  setTimeout(() => {
+    const q = G.p;
+    if (!q || !q.ending || storySeen(q, id) || G._storyUp || G.run || G.modalOpen || G.view !== 'town') return;
+    if (fac === 'guide' ? (G.townView && G.townView !== 'plaza') : G.townView !== fac) return;   // もう別の場所へ移っていたら流さない
+    playStory(id);
+  }, 500);
 }
 // ルートを初めて選んだとき（ツリーの初SP割り振り）に一言
 function queueRouteStory(p, tree) {
@@ -14212,7 +14334,7 @@ function storyPhrases(text) {
 function playStoryEntry(e) { const [id, hero] = String(e).split('@'); playStory(id, hero ? { hero, seenId: 'CGS_' + id + '_' + hero } : undefined); }
 function playStory(id, opts) {
   const sc = STORY[id]; if (!sc || document.querySelector('#story-screen:not(.out)')) return;
-  const p = G.p, heroId = (opts && opts.hero && CHAR_META_OK(opts.hero)) ? opts.hero : ((p && p.skin && CHAR_META_OK(p.skin)) ? p.skin : 'ruby');
+  const p = G.p, heroId = (opts && opts.hero && CHAR_META_OK(opts.hero)) ? opts.hero : (sc.hero && CHAR_META_OK(sc.hero)) ? sc.hero : ((p && p.skin && CHAR_META_OK(p.skin)) ? p.skin : 'ruby');
   const heroMeta = CHAR_CLASS_META[heroId] || { name: '主人公' };
   const heroSkin = CHAR_SKINS.find(s => s.id === heroId);
   const el = document.createElement('div');
@@ -14310,7 +14432,8 @@ function openStoryList() {
   const ex = [
     ['TWR', (p.tower && towerBestAll(p) >= 10), '塔', '天蓋の塔 10階到達'],
     ['ABY', (p.abyss && p.abyss.cleared && p.abyss.cleared[1]), '深', '深淵 Lv1クリア'],
-    ['EPI', (p.cleared && p.cleared.O && p.cleared.O.extreme), '終', '虚空の神殿 極級クリア']
+    ['EPI', (p.cleared && p.cleared.O && p.cleared.O.extreme), '終', '虚空の神殿 極級クリア'],
+    ...CHAR_IDS.map(cid => ['EPI_' + cid, !!(p.charClear && p.charClear[cid] && p.charClear[cid].ending), '終', (CHAR_CLASS_META[cid] ? CHAR_CLASS_META[cid].name : cid) + 'の後日談（そのキャラで極級クリア）'])
   ].filter(e => STORY[e[0]]);
   rows += ex.map(e => btn(e[0], storySeen(p, e[0]) || e[1], e[2], e[3])).join('');
   $('#m-sheet').innerHTML = `<h2 id="m-title">物語を見返す</h2><p class="sub" style="margin:0 0 6px">各ダンジョンの上級クリア、塔10階到達、深淵・最終ダンジョンのクリアで解放されます。</p><div style="max-height:56vh;overflow:auto">${rows}</div><div class="act"><button class="btn primary" data-act="closeTowerModal">閉じる</button></div>`;
@@ -16101,7 +16224,7 @@ window.__rogue = {
   changeSkinKeep: d => { const p = G.p; if (p && p.chars && d && p.chars[d.id]) p.statOwner = d.id; ACTS.changeSkin(d); },   // テスト用: Lv・SP・塔コインを引き継いで切り替える
   stashStats, switchStats, maxLvAll, towerBestAll, expCatchup, CATCHUP,
   skinFrames, CHAR_FRAMES, OUTFIT_FRAMES, charModalHtml, openCharModal, openTitleModal, extraFrame, poseFlash, poseSync, poseIdle, playAttackMotion, hitFlash,
-  NPC_ORDER, NPC_PROFILE, NPC_PNG, npcMet, openNpcViewer, CG_LIST, handleBack, openCgViewer, monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
+  NPC_ORDER, NPC_PROFILE, NPC_PNG, npcMet, openNpcViewer, npcSecretMaybe, playStory, openStoryList, initEpilogueReplay, CG_LIST, handleBack, openCgViewer, monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
   checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, potCount, spendPotion, towerSupplyTick, redeemTry, redeemVerify, redeemTag, redeemEnabled, redeemLockLeft, REDEEM_CFG, sha256Bytes, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_PREP, TOWER_AMULETS, TOWER_TITLES, TOWER_LULU, TOWER_GOAL_FLOORS, towerNextGoal, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,

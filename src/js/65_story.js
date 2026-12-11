@@ -15,7 +15,7 @@ function queueStory(p, dId, dfId, firstClear) {
   const q = (id) => { if (STORY[id] && !storySeen(p, id)) (G._storyQueue = G._storyQueue || []).push(id); };
   if (dfId === 'mid') q(dId + '_mid');
   else if (dfId === 'high') q(dId);
-  else if (dfId === 'extreme' && dId === 'O') q('EPI');
+  else if (dfId === 'extreme' && dId === 'O') { q('EPI'); q('EPI_' + p.skin); }
 }
 // 塔・深淵の初到達／初クリアなど、ダンジョン以外の場面を一度だけ予約する
 function queueStoryOnce(p, id) {
@@ -29,11 +29,26 @@ function initEpilogueReplay() {
   const t = setInterval(() => {
     if (++n > 40 || G.headless) { clearInterval(t); return; }
     const p = G.p;
-    if (!p || !STORY.EPI || storySeen(p, 'EPI') || !(p.cleared && p.cleared.O && p.cleared.O.extreme)) { clearInterval(t); return; }
-    if (storySkip()) { clearInterval(t); return; }
+    if (!p || !(p.cleared && p.cleared.O && p.cleared.O.extreme)) { clearInterval(t); return; }
+    const need = ['EPI', 'EPI_' + p.skin].filter(id => STORY[id] && !storySeen(p, id));   // 共通 → そのキャラ の順
+    if (!need.length || storySkip()) { clearInterval(t); return; }
     if (document.getElementById('title-screen') || G.modalOpen || G._storyUp || G.run || (G.tutorial && !G.tutorial.done)) return;
-    clearInterval(t); playStory('EPI');
+    clearInterval(t);
+    G._storyQueue = G._storyQueue || [];
+    for (const id of need.slice(1)) if (!G._storyQueue.includes(id)) G._storyQueue.push(id);
+    playStory(need[0]);
   }, 1500);
+}
+// エンディング後、住人の施設を初めて訪ねたときに、その人の「もうひとつの話」を流す（1回に1人ずつ）
+function npcSecretMaybe(fac) {
+  const id = 'NPC_' + fac, p = G.p;
+  if (!p || !p.ending || !STORY[id] || storySeen(p, id) || storySkip() || G._storyUp || G.run || (G.tutorial && !G.tutorial.done)) return;
+  setTimeout(() => {
+    const q = G.p;
+    if (!q || !q.ending || storySeen(q, id) || G._storyUp || G.run || G.modalOpen || G.view !== 'town') return;
+    if (fac === 'guide' ? (G.townView && G.townView !== 'plaza') : G.townView !== fac) return;   // もう別の場所へ移っていたら流さない
+    playStory(id);
+  }, 500);
 }
 // ルートを初めて選んだとき（ツリーの初SP割り振り）に一言
 function queueRouteStory(p, tree) {
@@ -71,7 +86,7 @@ function storyPhrases(text) {
 function playStoryEntry(e) { const [id, hero] = String(e).split('@'); playStory(id, hero ? { hero, seenId: 'CGS_' + id + '_' + hero } : undefined); }
 function playStory(id, opts) {
   const sc = STORY[id]; if (!sc || document.querySelector('#story-screen:not(.out)')) return;
-  const p = G.p, heroId = (opts && opts.hero && CHAR_META_OK(opts.hero)) ? opts.hero : ((p && p.skin && CHAR_META_OK(p.skin)) ? p.skin : 'ruby');
+  const p = G.p, heroId = (opts && opts.hero && CHAR_META_OK(opts.hero)) ? opts.hero : (sc.hero && CHAR_META_OK(sc.hero)) ? sc.hero : ((p && p.skin && CHAR_META_OK(p.skin)) ? p.skin : 'ruby');
   const heroMeta = CHAR_CLASS_META[heroId] || { name: '主人公' };
   const heroSkin = CHAR_SKINS.find(s => s.id === heroId);
   const el = document.createElement('div');
@@ -169,7 +184,8 @@ function openStoryList() {
   const ex = [
     ['TWR', (p.tower && towerBestAll(p) >= 10), '塔', '天蓋の塔 10階到達'],
     ['ABY', (p.abyss && p.abyss.cleared && p.abyss.cleared[1]), '深', '深淵 Lv1クリア'],
-    ['EPI', (p.cleared && p.cleared.O && p.cleared.O.extreme), '終', '虚空の神殿 極級クリア']
+    ['EPI', (p.cleared && p.cleared.O && p.cleared.O.extreme), '終', '虚空の神殿 極級クリア'],
+    ...CHAR_IDS.map(cid => ['EPI_' + cid, !!(p.charClear && p.charClear[cid] && p.charClear[cid].ending), '終', (CHAR_CLASS_META[cid] ? CHAR_CLASS_META[cid].name : cid) + 'の後日談（そのキャラで極級クリア）'])
   ].filter(e => STORY[e[0]]);
   rows += ex.map(e => btn(e[0], storySeen(p, e[0]) || e[1], e[2], e[3])).join('');
   $('#m-sheet').innerHTML = `<h2 id="m-title">物語を見返す</h2><p class="sub" style="margin:0 0 6px">各ダンジョンの上級クリア、塔10階到達、深淵・最終ダンジョンのクリアで解放されます。</p><div style="max-height:56vh;overflow:auto">${rows}</div><div class="act"><button class="btn primary" data-act="closeTowerModal">閉じる</button></div>`;

@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     check('前編の追加場面にニヒルの名前が出ない', not S['nihilLeak'])
     check('中級の初クリアで予約される', S['q1'] == ['B_mid'], S['q1'])
     check('初級・再クリアでは予約されない', S['q2'] == 0 and S['q4'] == 0)
-    check('O極級の初クリアで後日談が予約される', S['q3'] == ['EPI'], S['q3'])
+    check('O極級の初クリアで後日談が予約される', S['q3'] == ['EPI', 'EPI_ruby'], S['q3'])
     check('ルートの初SP割り振りで一言が予約される', S['queued'] == ['RT_dain_b'], S['queued'])
     pg2.wait_for_timeout(1200)
     shown = pg2.evaluate("() => { const e = document.querySelector('#story-screen'); return e ? e.querySelector('#stv-text').textContent : ''; }")

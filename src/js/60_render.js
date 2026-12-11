@@ -2490,7 +2490,7 @@ function renderStatus() {
   const dataPanels = `
     <div class="panel"><h2>データ・設定</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
       <h3 class="set-h">💾 セーブ・バックアップ</h3>
-      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button>` : ''}
+      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button>` : ''}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? (le ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : '　<span class="bk-warn">⚠ バックアップをおすすめします</span>') : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">
@@ -3074,7 +3074,7 @@ function openNpcViewer(id) {
   const el = document.createElement('div'); el.id = 'npc-viewer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', n.name + ' ' + n.role);
   el.style.setProperty('--nc', n.color);
   const EX = [['normal', '通常'], ['joy', '喜び'], ['surprise', '驚き']];
-  const sec = pr.secret, done = !!p.ending;
+  const sec = pr.secret, seenSc = storySeen(p, 'NPC_' + id), hintTxt = p.ending ? `🔒 エンディング後に、${pr.place}を訪ねてみよう` : '🔒 エンディングを見ると読めます';
   el.innerHTML = `<div class="npcv-in">
     <div class="npcv-pt"><img id="npcv-img" src="${NPC_PNG[id].normal}" alt="" draggable="false"></div>
     <div class="npcv-ex" role="group" aria-label="表情">${EX.map(([k, l]) => `<button class="btn small${k === 'normal' ? ' primary' : ''}" data-ex="${k}">${l}</button>`).join('')}</div>
@@ -3082,7 +3082,7 @@ function openNpcViewer(id) {
     <div class="npcv-box"><h4>いる場所</h4><p>${esc(pr.place)}</p></div>
     <div class="npcv-box"><h4>プロフィール</h4><p>${esc(pr.profile)}</p></div>
     <div class="npcv-box"><h4>口ぐせ</h4>${pr.quote.map(q => `<p>「${esc(q)}」</p>`).join('')}</div>
-    <div class="npcv-box secret${done ? '' : ' lock'}"><h4>もうひとつの話${done ? '：' + esc(sec.title) : ''}</h4>${done ? `<p>${esc(sec.text)}</p>` : '<p>🔒 エンディングを見ると読めます</p>'}</div>
+    <div class="npcv-box secret${seenSc ? '' : ' lock'}"><h4>もうひとつの話${seenSc ? '：' + esc(sec.title) : ''}</h4>${seenSc ? `<p>${esc(sec.text)}</p><button class="btn small" data-replay="1">▶ もう一度見る</button>` : `<p>${hintTxt}</p>`}</div>
     <button class="btn primary npcv-close" data-close="1">閉じる</button>
   </div>`;
   const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
@@ -3090,6 +3090,7 @@ function openNpcViewer(id) {
   el.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('button');
     if (b && b.dataset.ex) { ev.stopPropagation(); el.querySelector('#npcv-img').src = NPC_PNG[id][b.dataset.ex] || NPC_PNG[id].normal; el.querySelectorAll('.npcv-ex .btn').forEach(x => x.classList.toggle('primary', x === b)); return; }
+    if (b && b.dataset.replay) { ev.stopPropagation(); close(); closeModal(); setTimeout(() => playStory('NPC_' + id), 250); return; }
     if ((b && b.dataset.close) || ev.target === el) close();
   });
   document.addEventListener('keydown', onKey, true);
