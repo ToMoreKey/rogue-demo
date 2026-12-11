@@ -208,36 +208,48 @@ function renderFacility(fac) {
       const rfCost = reforgeCost(it);
       const canReforge = it.slot !== 'acc' && p.gold >= rfCost;
       const rqCost = rerollQualityCost(it), canRq = it.slot !== 'acc' && p.gold >= rqCost, rqArm = G._rrArm === String(it.id);
-      const loc = it === p.weapon ? '【装備中・武器】' : it === p.armor ? '【装備中・防具】' : accList(p).includes(it) ? '【装備中・アクセ】' : '【バッグ】';
+      const loc = it === p.weapon ? '装備中・武器' : it === p.armor ? '装備中・防具' : accList(p).includes(it) ? '装備中・アクセ' : 'カバン';
+      const cs = smithChance(it), nx = maxed ? it : Object.assign({}, it, { star: it.star + 1 });
+      const down = it.star > tierOf(it) ? Math.round((1 - cs.rate) * (1 - cs.keep) * 100) : 0, ratePct = Math.round(cs.rate * 100);
+      const rateCls = cs.rate >= 1 ? 'ok' : down > 0 ? 'bad' : 'mid';
+      const effNow = it.slot === 'acc' ? accText(it) : `戦力 <b>${fmt(gearPower(it))}</b>`, effNx = maxed ? '' : it.slot === 'acc' ? accText(nx) : `<b class="sm-up">${fmt(gearPower(nx))}</b>`;
+      const why = maxed ? '' : !hasStone ? `${stReq.name}が足りません` : !canAfford ? 'Goldが足りません' : '';
       return `<div class="smith-item">
-        <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}${maxed ? '' : '☆'.repeat(SMITH_MAX_STAR - it.star)}</span><span class="sub" style="margin-left:4px">${loc}</span></div>
-        <div class="it-meta"><span class="rc r${it.rarity}">${RARITY[it.rarity].name}</span>${typeof it.roll === 'number' ? `<span>品質 <b>${Math.round(it.roll * 100)}%</b></span>` : ''}${it.slot === 'acc' ? `<span><b>${accText(it)}</b></span>` : `<span>戦力 <b>${fmt(gearPower(it))}</b></span>`}${itemProps(it).map(k => `<span class="badge ${k}">${propMeta(it.slot, k)?.name || k}</span>`).join('')}<span>${maxed ? '<b>MAX強化済み</b>' : `強化費用 <b>${fmt(cost)}G</b>${stReq ? ` ＋ <span style="color:${stReq.color}">${stReq.name} ×1</span>（所持:${p.stones[stReq.id] || 0}）` : ''}`}</span></div>
-        <div class="row">${maxed ? '' : `<button class="btn small${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化（成功${Math.round(smithChance(it).rate * 100)}%）</button>${smithRiskHtml(it)}`}${it.slot !== 'acc' ? `<button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>特性を振り直す (${fmt(rfCost)}G)</button><button class="btn small${rqArm ? ' danger' : ''}" data-act="smithRerollQuality" data-id="${it.id}" ${canRq ? '' : 'disabled'}>${rqArm ? `⚠ もう一度押すと品質 ${Math.round(it.roll * 100)}% を振り直す` : `品質を振り直す (${fmt(rqCost)}G)`}</button>` : ''}</div>
+        <div class="it-h"><span class="it-id">${itemIcon(it)}<span class="it-name">${esc(itemName(it))}</span></span><span class="it-star">${'★'.repeat(it.star)}${maxed ? '' : '☆'.repeat(SMITH_MAX_STAR - it.star)}</span></div>
+        <div class="it-meta"><span class="rc r${it.rarity}">${RARITY[it.rarity].name}</span><span>${esc(loc)}</span>${typeof it.roll === 'number' ? `<span>品質 <b>${Math.round(it.roll * 100)}%</b></span>` : ''}${itemProps(it).map(k => `<span class="badge ${k}">${propMeta(it.slot, k)?.name || k}</span>`).join('')}</div>
+        ${maxed ? '<p class="sm-max">★MAX まで強化済みです</p>' : `<div class="sm-plan">
+          <div class="sm-stars"><span>★${it.star}</span> → <span class="sm-nx">★${it.star + 1}</span><span class="sm-rate ${rateCls}">成功率 ${ratePct}%</span></div>
+          <div class="sm-eff">${effNow} → ${effNx}</div>
+          <div class="sm-cost">費用 <b class="${canAfford ? '' : 'sm-short'}">${fmt(cost)}G</b>${stReq ? ` ＋ <span style="color:${stReq.color}">${stReq.name} ×1</span><small class="${hasStone ? '' : 'sm-short'}">（所持 ${p.stones[stReq.id] || 0}）</small>` : ''}</div>
+          ${down > 0 ? `<div class="sm-warn">⚠ 失敗すると★が下がります（${down}%）${cs.pity ? `　救済+${Math.round(cs.pity * 100)}%` : ''}</div>` : cs.rate < 1 ? `<div class="sm-note">失敗しても★は下がりません${cs.pity ? `（救済+${Math.round(cs.pity * 100)}%）` : ''}</div>` : ''}
+          <button class="btn sm-go${canUpgrade ? ' primary' : ''}" data-act="smithUpgrade" data-id="${it.id}" ${canUpgrade ? '' : 'disabled'}>★${it.star + 1}に強化する　${fmt(cost)}G</button>
+          ${why ? `<div class="sm-note sm-short">${esc(why)}</div>` : ''}
+          ${down > 0 ? `<label class="sm-charm"><input type="checkbox" data-act="toggleCharm" ${G.useCharm ? 'checked' : ''} ${(p.charms || 0) > 0 ? '' : 'disabled'}> 守り札を使う<small>（所持 ${p.charms || 0} 枚・失敗しても★が下がらない）</small></label>` : ''}
+        </div>`}
+        ${it.slot !== 'acc' ? `<div class="sm-sub"><button class="btn small" data-act="smithReforge" data-id="${it.id}" ${canReforge ? '' : 'disabled'}>特性を振り直す (${fmt(rfCost)}G)</button><button class="btn small${rqArm ? ' danger' : ''}" data-act="smithRerollQuality" data-id="${it.id}" ${canRq ? '' : 'disabled'}>${rqArm ? `⚠ もう一度押すと品質 ${Math.round(it.roll * 100)}% を振り直す` : `品質を振り直す (${fmt(rqCost)}G)`}</button></div>` : ''}
       </div>`;
     };
     const equipped = [p.weapon, p.armor, ...accList(p)].filter(Boolean);
     const bagBy = sl => p.bag.filter(x => x.slot === sl).sort((x, y) => y.star - x.star || y.rarity - x.rarity || gearPower(y) - gearPower(x));
     const tabs = [['weapon', '武器'], ['armor', '防具'], ['acc', 'アクセ']];
     const tab = tabs.some(t => t[0] === G.smithTab) ? G.smithTab : 'weapon';
+    const nBag = p.bag.filter(x => ['weapon', 'armor', 'acc'].includes(x.slot)).length;
+    const modeTabs = `<div class="seg" style="grid-template-columns:1fr 1fr"><button class="seg-b ${G.smithBag ? '' : 'on'}" aria-pressed="${!G.smithBag}" data-act="smithBagClose">装備中（${equipped.length}）<small style="display:block;font-size:10px;opacity:.8">武器・防具・アクセ</small></button><button class="seg-b ${G.smithBag ? 'on' : ''}" aria-pressed="${!!G.smithBag}" data-act="smithBag">🎒 カバン（${nBag}）<small style="display:block;font-size:10px;opacity:.8">武器${bagBy('weapon').length}・防具${bagBy('armor').length}・アクセ${bagBy('acc').length}</small></button></div>`;
     let smithHTML;
     if (G.smithBag) {
       const list = bagBy(tab);
-      smithHTML = `<div class="row" style="margin-bottom:6px"><button class="btn small" data-act="smithBagClose">← 鍛冶屋にもどる</button></div>
-        <div class="seg" style="grid-template-columns:repeat(3,1fr)">${tabs.map(t => `<button class="seg-b ${t[0] === tab ? 'on' : ''}" aria-pressed="${t[0] === tab}" data-act="smithTab" data-t="${t[0]}">${t[1]}（${bagBy(t[0]).length}）</button>`).join('')}</div>
+      smithHTML = `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${tabs.map(t => `<button class="seg-b ${t[0] === tab ? 'on' : ''}" aria-pressed="${t[0] === tab}" data-act="smithTab" data-t="${t[0]}">${t[1]}（${bagBy(t[0]).length}）</button>`).join('')}</div>
         <p class="sub" style="margin:6px 0">カバンの${esc(tabs.find(t => t[0] === tab)[1])}（★が高い順）</p>
         ${list.length ? list.map(smithCard).join('') : '<p class="empty">カバンにこの種類の装備はありません。</p>'}`;
     } else {
-      smithHTML = `<h3 style="font-size:14px;margin:0 0 4px">装備中</h3>${equipped.length ? equipped.map(smithCard).join('') : '<p class="empty">装備中の品がありません。</p>'}
-        <button class="btn wide" style="margin-top:10px" data-act="smithBag">🎒 カバンの装備を強化する<br><small>武器${bagBy('weapon').length}・防具${bagBy('armor').length}・アクセ${bagBy('acc').length}</small></button>`;
+      smithHTML = equipped.length ? equipped.map(smithCard).join('') : '<p class="empty">装備中の品がありません。</p>';
     }
+    const owned = STONES.filter(x => (p.stones[x.id] || 0) > 0);
     content = `
-      <h2>鍛冶屋「鉄の大地」</h2>
-      <p class="sub">Gold と強化石で、武器・防具・アクセサリーを強化します。</p>
-      <div class="row" style="margin-top:4px"><button class="btn small" data-act="smithHelp">❓ 強化のヘルプ</button></div>
-      <div class="smith-item" style="margin-top:8px"><div class="it-h"><span class="it-name">🛡️ 鍛冶の守り札</span><span class="sub" style="margin-left:auto">所持 <b>${p.charms || 0}</b> 枚</span></div>
-        <div class="it-meta"><span>使うと、失敗しても★が下がりません（★が下がる場面だけ1枚消費）。L〜Oの極級クリアで10%、広告でも入手できます。</span></div>
-        <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-act="toggleCharm" ${G.useCharm ? 'checked' : ''} ${(p.charms || 0) > 0 ? '' : 'disabled'}> 守り札を使う</label></div>
-        ${adButtonHtml('charm')}</div>
+      <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">鍛冶屋「鉄の大地」</h2><button class="btn small" data-act="smithHelp" aria-label="強化のヘルプ">❓ ヘルプ</button></div>
+      <div class="sm-strip"><span class="chip">G <b>${fmt(p.gold)}</b></span><span class="chip">🛡️ 鍛冶の守り札 <b>${p.charms || 0}</b></span>${owned.length ? owned.map(x => `<span class="chip" style="color:${x.color}">${x.name} <b>${p.stones[x.id]}</b></span>`).join('') : '<span class="chip">強化石 <b>0</b></span>'}</div>
+      ${adButtonHtml('charm')}
+      ${modeTabs}
       <div id="smith-items" class="stack" style="gap:8px;margin-top:8px">${smithHTML}</div>`;
   } else if (fac === 'bank') {
     content = `

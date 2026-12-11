@@ -529,7 +529,7 @@ const ACTS = {
   },
   smithHelp() { $('#m-sheet').innerHTML = smithHelpHtml(); $('#modal').hidden = false; G.modalOpen = true; },
   smithHelpClose() { closeModal(); },
-  smithBag() { G.smithBag = true; renderTown(); const app = $('#app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); },
+  smithBag() { G.smithBag = true; renderTown(); },
   smithBagClose() { G.smithBag = false; renderTown(); },
   smithTab(d) { G.smithTab = d.t; renderTown(); },
   toggleCharm(d) { G.useCharm = !G.useCharm; if (G.useCharm && !((G.p.charms || 0) > 0)) G.useCharm = false; renderTown(); },

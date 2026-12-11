@@ -1403,3 +1403,21 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 @keyframes fcTxt{0%,12%{opacity:0;margin-right:-30px}30%,100%{opacity:1;margin-right:0}}
 
 @media (max-width:360px){.purse-row .chip{font-size:12px;padding:4px 8px}}
+
+/* 鍛冶屋 */
+.sm-strip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}
+.sm-strip .sm-help{margin-left:auto;min-width:36px}
+.sm-plan{display:grid;gap:4px;padding:8px;background:var(--panel);border-radius:6px}
+.sm-stars{display:flex;align-items:baseline;gap:6px;font-family:var(--font-display);font-size:17px;color:var(--accent)}
+.sm-stars .sm-nx{color:#7fe0a0}
+.sm-rate{margin-left:auto;font-size:12px;color:var(--muted)}
+.sm-rate.ok{color:#7fe0a0}.sm-rate.mid{color:#ffd45a}.sm-rate.bad{color:#ff8a8a}
+.sm-eff,.sm-cost{font-size:12px;color:var(--muted)}
+.sm-eff b{color:var(--fg);font-weight:400}.sm-eff .sm-up{color:#7fe0a0}
+.sm-cost b{color:var(--fg);font-weight:400}
+.sm-short{color:#ff8a8a!important}
+.sm-warn{font-size:12px;color:#ff8a8a}.sm-note{font-size:11px;color:var(--muted)}.sm-max{margin:0;font-size:12px;color:var(--accent)}
+.sm-go{width:100%;padding:10px 12px;font-size:14px}
+.sm-charm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.sm-charm small{color:var(--muted);font-size:11px}
+.sm-sub{display:grid;grid-template-columns:1fr 1fr;gap:6px}
