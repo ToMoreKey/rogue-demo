@@ -1421,3 +1421,13 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .sm-charm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
 .sm-charm small{color:var(--muted);font-size:11px}
 .sm-sub{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+
+/* 日替わり・週課の「もらえるもの」 */
+.dc-note{background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin-top:10px}
+.dc-note h4{margin:0 0 4px;font-size:12px;font-weight:400;color:var(--accent)}
+.dc-note p{margin:2px 0;font-size:12px;line-height:1.6;color:var(--muted)}
+.dc-note b{color:var(--fg);font-weight:400}
+.dc-ch{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:1px 4px 1px 0;font-size:12px;color:var(--fg)}
+.dc-tb{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 0}
+.dc-tb th,.dc-tb td{padding:3px 6px;border-bottom:1px solid var(--bd);text-align:left;font-weight:400;color:var(--muted)}
+.dc-tb tr.today td{color:var(--accent)}

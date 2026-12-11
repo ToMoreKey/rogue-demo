@@ -91,7 +91,19 @@ function renderDailyCard(p) {
     <p class="dc-info">全 <b>${DAILY_CFG.floors}階層</b>　今日の曜日ボーナス <b>${esc(th.bonusTxt)}</b><br>踏破報酬 <b>💧${dfx.drops + (th.bonus.drops || 0)}</b> ＋ Gold<span class="dl-pips" aria-label="残り${left}回">${pips}</span> 残り <b>${left}</b> / ${DAILY_CFG.perDay} 回</p>
     <button class="btn primary wide" data-act="goDaily" ${left > 0 ? '' : 'disabled'}>${left > 0 ? `${dfx.name}で挑戦する` : '本日は終了（明日また）'}</button>
     ${left === 0 ? adButtonHtml('daily') : ''}
+    ${dailyNoteHtml(th)}
     </div></article>`;
+}
+const WD_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
+// 日替わりの「もらえるもの」の説明（難易度ごとのしずく・曜日ごとのボーナスの一覧）
+function dailyNoteHtml(th) {
+  const dr = DAILY_DIFFS.map(x => `${x.name}${x.drops}`).join('／'), n = DAILY_DIFFS.find(x => x.id === 'normal'), h = DAILY_DIFFS.find(x => x.id === 'hard');
+  const rows = DAILY_THEMES.map(t => `<tr class="${t.wd === th.wd ? 'today' : ''}"><td>${WD_NAMES[t.wd]}${t.wd === th.wd ? '（今日）' : ''}</td><td>${esc(t.bonusTxt)}</td></tr>`).join('');
+  return `<div class="dc-note"><h4>もらえるもの（踏破したとき・1回ごと）</h4>
+    <p>💧 <b>鐘のしずく</b>　${dr}　＋曜日ボーナス</p>
+    <p>💰 <b>Gold</b>　強いほど多い（${esc(h.name)}は${esc(n.name)}の約${(h.gold / n.gold).toFixed(1)}倍）</p>
+    <p>途中で倒れると踏破報酬はもらえません。1日${DAILY_CFG.perDay}回、日付が変わると回復します。</p>
+    <table class="dc-tb"><thead><tr><th>曜日</th><th>ボーナス</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 /* ================= 週課「鐘の週課」・塔の週間到達報酬 ================= */
@@ -188,9 +200,18 @@ function renderWeeklyCard(p) {
     <p class="dc-blurb">毎週月曜に条件が変わる挑戦です。<b>${esc(mod.name)}</b>：${esc(mod.desc)}。今週の敵は「${esc(dungeonOf(th.src).name)}」から借ります。</p>
     <p class="dc-info">全 <b>${WEEKLY_CFG.floors}階層</b>　今週の初回クリア報酬 <b>${w.cleared ? '✓ 受取済み' : rw}</b><br>連続クリア <b>${st}週</b>（${WEEKLY_CFG.streakEvery}週ごとに守り札${WEEKLY_CFG.streakCharms}枚、初回は称号）<span class="dl-pips" aria-label="今日の残り回数">${pips}</span></p>
     ${p.ending ? `<button class="btn primary wide" data-act="goWeekly" ${left > 0 ? '' : 'disabled'}>${left > 0 ? '挑戦する' : '本日は終了（明日また）'}</button>` : '<button class="btn primary wide" disabled>🔒 本編クリアで解放</button>'}
+    ${weeklyNoteHtml()}
     <h3 style="font-size:14px;margin:12px 0 4px">塔の週間到達報酬（今週の最高 <b>${w.towerBest}</b> 階）</h3>
     <ul class="wk-list" style="margin:0;padding-left:18px;font-size:12px">${towerRows}</ul>
     </div></article>`;
+}
+// 週課の「もらえるもの」の説明
+function weeklyNoteHtml() {
+  const chips = grantPreview(WEEKLY_CFG.clear).split('・').map(x => `<span class="dc-ch">${esc(x)}</span>`).join('');
+  return `<div class="dc-note"><h4>もらえるもの</h4>
+    <p><b>今週の初回クリアだけ</b>（週に1回）：</p><p>${chips}</p>
+    <p>2回目以降のクリアは、Goldだけです。1日${WEEKLY_CFG.perDay}回まで挑戦できます。</p>
+    <p><b>連続クリア</b>：続けて挑戦すると、${WEEKLY_CFG.streakEvery}週ごとに守り札${WEEKLY_CFG.streakCharms}枚（初回は称号）。1週空くと0に戻ります。</p></div>`;
 }
 function grantPreview(r) {
   const parts = [];
