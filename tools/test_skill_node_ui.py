@@ -61,7 +61,7 @@ with sync_playwright() as pw:
         };
     }""")
     check('ダイン：習得ノード(黄)が表示され、選ばなかったルートは描かれない', r['done'] >= 7, r)
-    check('全体タブでは初期状態でスキル名ラベル非表示', r['labelsOff'] == 0, r)
+    check('全体タブでも初期状態でスキル名ラベルが表示される（名前表示ON）', r['labelsOff'] >= r['done'], r)
 
     # スクショ保存（全画面全体タブ）
     pg.wait_for_timeout(150)
@@ -85,9 +85,9 @@ with sync_playwright() as pw:
     check('閉じるボタンで全画面オーバーレイが閉じる', ev("() => !document.querySelector('.ng-fs')"))
 
     # チュートリアル step 41 互換（閉じた状態→開くボタン誘導、開いた状態→spAlloc誘導）
-    tut_closed = ev("() => { const R = __rogue; G.p = R.newPlayer(); G.p.sp = 10; G.tutorial = { done: false, step: 41 }; G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all'; G._ngSel = null; G._ngOpen = false; R.renderAll(); return !!document.querySelector('[data-act=ngOpen][data-tut=\"1\"]'); }")
+    tut_closed = ev("() => { const R = __rogue; G.p = R.newPlayer(); G.p.sp = 10; G.tutorial = { done: false, step: 41 }; G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all'; G._ngSel = null; G._ngOpen = false; R.renderAll(); return !!document.querySelector('[data-act=spAlloc][data-tut=\"1\"]'); }")
     tut_open = ev("() => { __rogue.ACTS.ngOpen(); return !!document.querySelector('[data-act=spAlloc][data-tut=\"1\"]'); }")
-    check('チュートリアルstep41で開くボタン→SP割り振りボタンが有効', tut_closed and tut_open, (tut_closed, tut_open))
+    check('チュートリアルstep41で一覧のSP割り振りボタンが誘導され、図でも有効', tut_closed and tut_open, (tut_closed, tut_open))
     check('ページエラーなし', not errs, errs)
     b.close()
 

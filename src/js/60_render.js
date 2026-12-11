@@ -1821,7 +1821,7 @@ function renderSkillTrees(p) {
   }));
 
   const tab = (G._ngTab && (G._ngTab === 'all' || baseList.some(b => b.id === G._ngTab))) ? G._ngTab : 'all';
-  const showNames = typeof G._ngNames === 'boolean' ? G._ngNames : (tab !== 'all');
+  const showNames = typeof G._ngNames === 'boolean' ? G._ngNames : true;
   const treeCap = (tr) => {
     let cap = tr.maxSp;
     if (tr.stage2When && !tr.stage2When(p)) cap = Math.min(cap, 10);
@@ -1838,7 +1838,7 @@ function renderSkillTrees(p) {
   const laneFooters = [];
   const forks = [];
   const activeGroups = tab === 'all' ? groups : groups.filter(g => g.base.id === tab);
-  const colXs = tab === 'all' ? [62, 194, 308] : [176];
+  const colXs = tab === 'all' ? [60, 190, 300] : [176];
   const rootPos = { x: W / 2, y: 30 };
   let maxY = 120;
 
@@ -1849,7 +1849,7 @@ function renderSkillTrees(p) {
     const bOpen = b.unlockWhen(p);
     const bCap = treeCap(b);
     const y0 = 78;
-    const dy = tab === 'all' ? 36 : 48;
+    const dy = tab === 'all' ? 46 : 48;
     let prevId = 'root';
     let bNextFound = false;
 
@@ -1880,7 +1880,7 @@ function renderSkillTrees(p) {
       edges.push({ from: splitId, to: forkId, state: activeRt ? 'done' : (ready ? 'next' : 'lock') });
       if (forkY > maxY) maxY = forkY;
       if (activeRt) {
-        const rDy = tab === 'all' ? 38 : 48, rY0 = forkY + (tab === 'all' ? 44 : 56);
+        const rDy = tab === 'all' ? 46 : 48, rY0 = forkY + (tab === 'all' ? 44 : 56);
         const rCur = pts[activeRt.id] || 0, rOpen = activeRt.unlockWhen(p), rCap = treeCap(activeRt);
         let rPrev = forkId, rNextFound = false;
         activeRt.milestones.forEach((ms, mi) => {
@@ -1900,7 +1900,7 @@ function renderSkillTrees(p) {
 
     const totalCur = g.routes.length ? treeTotal(p, p.skin, b.id) : bCur;
     const activeRt = g.routes.find(rt => (pts[rt.id] || 0) > 0);
-    const subTxt = !bOpen ? '条件未達' : (activeRt ? `${activeRt.name.replace(/^[^：]+：/, '')} ${totalCur}/30` : `${totalCur}/30 SP`);
+    const subTxt = !bOpen ? '🔒 未開放' : (activeRt ? `${activeRt.name.replace(/^[^：]+：/, '')} ${totalCur}/30` : `${totalCur}/30 SP`);
     laneFooters.push({ x: cx, icon: b.icon, name: b.name, sub: subTxt, open: bOpen });
   });
 
@@ -1928,7 +1928,7 @@ function renderSkillTrees(p) {
     const sz = tab === 'all' ? (n.big ? 'xs' : 'xxs') : (n.big ? 'lg' : 'sm');
     const cls = ['ng-nd', sz, n.state, isSel ? 'sel' : ''].filter(Boolean).join(' ');
     const lx = (n.x / W * 100).toFixed(2);
-    const lbl = showNames ? `<span class="ng-nl">${esc(n.ms.name)}<small>(${n.ms.sp})</small></span>` : '';
+    const lbl = (showNames ? `<span class="ng-nl">${esc(n.ms.name)}<small>(SP${n.ms.sp})</small></span>` : '') + (n.state === 'next' ? '<i class="ng-nx">NEXT</i>' : '');
     return `<button class="${cls}" style="left:${lx}%;top:${n.y}px" data-act="stSel" data-tree="${n.tree.id}" data-i="${n.mi}" aria-label="${esc(n.tree.name)} SP${n.ms.sp} ${esc(n.ms.name)}"><span>${n.icon}</span>${lbl}</button>`;
   }).join('');
 
@@ -2015,10 +2015,12 @@ function renderSkillTrees(p) {
     const on = i === cc.activeBuild;
     return `<button class="bd-tab${on ? ' on' : ''}" aria-pressed="${on}" data-act="switchBuild" data-i="${i}" ${on || inRun ? 'disabled' : ''}>${esc(cc.builds[i].name)}<small>SP ${spentSp(cc.builds[i].skillPts)}使用</small></button>`;
   }).join('');
+  const bdOpen = !!G._bdOpen;
   const buildPanel = `<div class="bd-wrap">
-    <div class="bd-tabs" role="group" aria-label="ビルド">${buildTabs}</div>
+    <button class="bd-head" data-act="bdToggle" aria-expanded="${bdOpen}"><span>🛠 ビルド：<b>${esc(cc.builds[cc.activeBuild].name)}</b></span><span class="mu">${bdOpen ? '▲ 閉じる' : '▼ 切り替え・名前変更'}</span></button>
+    ${bdOpen ? `<div class="bd-body"><div class="bd-tabs" role="group" aria-label="ビルド">${buildTabs}</div>
     <div class="bd-edit"><input id="build-name" maxlength="8" value="${esc(cc.builds[cc.activeBuild].name)}" aria-label="ビルド名"><button class="btn small" data-act="renameBuild">名前変更</button></div>
-    <p class="sub" style="margin:4px 0 0">${nb < maxB ? 'ビルド枠はショップの「ビルドの書」で増やせます。' : ''}ビルドの切り替えは街でのみ可能で無料です。SPは全ビルド共通プールを使用。${inRun ? '<b>（攻略中は切り替え不可）</b>' : ''}</p>
+    <p class="sub" style="margin:4px 0 0">${nb < maxB ? 'ビルド枠はショップの「ビルドの書」で増やせます。' : ''}ビルドの切り替えは街でのみ可能で無料です。SPは全ビルド共通プールを使用。${inRun ? '<b>（攻略中は切り替え不可）</b>' : ''}</p></div>` : ''}
   </div>`;
 
   const selTree = selNode ? selNode.tree : charTrees[0];
@@ -2037,14 +2039,132 @@ function renderSkillTrees(p) {
     return `<span class="st-name" style="display:none">${esc(rt.name)}</span>${excl ? '<span class="st-lock-note" style="display:none">別のルートを選んでいるため、このルートは取れません</span>' : ''}`;
   }).join('');
 
+
+  // ===== 一覧式（標準表示）: 枠ごとにスキルを取る順に縦に並べ、「次に取る」行を開いて見せる =====
+  const TYL = { atk: ['攻撃', 't-atk'], buff: ['強化', 't-buf'], heal: ['回復', 't-heal'], pas: ['パッシブ', 't-pas'] };
+  const shortRt = r => r.name.replace(/^[^：]+：/, '').replace(/ルート$/, '');
+  const lanes = groups.map(g => {
+    const b = g.base, bCur = pts[b.id] || 0, bOpen = b.unlockWhen(p), bCap = treeCap(b);
+    const rows = []; let nextFound = false;
+    const addRows = (tr, open, cap, cur) => tr.milestones.forEach((ms, mi) => {
+      let state = 'lock';
+      if (cur >= ms.sp) state = 'done';
+      else if (open && ms.sp <= cap && !nextFound) { state = 'next'; nextFound = true; }
+      rows.push({ kind: 'sk', tree: tr, ms, mi, state, icon: ngNodeIcon(ms) });
+    });
+    addRows(b, bOpen, bCap, bCur);
+    const activeRt = g.routes.find(rt => (pts[rt.id] || 0) > 0) || null;
+    if (g.routes.length) {
+      const at = g.routes[0].at || (b.milestones.length ? b.milestones[b.milestones.length - 1].sp : 0);
+      const ready = bCur >= at && bOpen;
+      const fstate = activeRt ? 'done' : (ready && !nextFound ? 'next' : 'lock');
+      if (fstate === 'next') nextFound = true;
+      rows.push({ kind: 'fork', base: b, state: fstate, rt: activeRt, routes: g.routes, ready });
+      if (activeRt) addRows(activeRt, activeRt.unlockWhen(p), treeCap(activeRt), pts[activeRt.id] || 0);
+    }
+    return { b, open: bOpen, rows, next: rows.find(r => r.state === 'next') || null, total: g.routes.length ? treeTotal(p, p.skin, b.id) : bCur };
+  });
+  const needOf = r => Math.max(0, r.ms.sp - (pts[r.tree.id] || 0));
+  let laneId = G._skLane;
+  if (!lanes.some(l => l.b.id === laneId)) {
+    const tl = tutTgt ? lanes.find(l => l.b.id === tutTgt.treeId || l.rows.some(r => r.tree && r.tree.id === tutTgt.treeId)) : null;
+    laneId = (tl || lanes.find(l => l.open && l.next) || lanes[0]).b.id;
+  }
+  const curLane = lanes.find(l => l.b.id === laneId);
+  const laneName = l => l.b.name.replace(/枠$/, '');
+  let tutBtnShown = false;
+
+  const skRowHtml = (r, lane) => {
+    const tr = r.tree, dm = r.ms, curPts = pts[tr.id] || 0, cap = treeCap(tr), open = tr.unlockWhen(p), excl = isRouteExcl(tr);
+    const dSk = dm.id && SK[dm.id];
+    const dty = TYL[dSk ? dSk.type : 'pas'] || TYL.pas;
+    const learned = dm.id ? !!p.skills[dm.id] : (dm.passive ? !!passives[dm.passive] : false);
+    const isDone = learned || curPts >= dm.sp;
+    const need = Math.max(0, dm.sp - curPts);
+    const sel = G._ngSel && G._ngSel.tree === tr.id && G._ngSel.i === r.mi;
+    const exp = r.state === 'next' || !!sel;
+    const stCls = isDone ? 'done' : r.state;
+    let right;
+    if (isDone) right = '<span class="st-ok">✓ 習得済み</span>';
+    else if (r.state === 'next') right = p.sp >= need ? `<span class="skl-ok">取得可</span> <small>+${need}SP</small>` : `あと${need}SP`;
+    else right = `<small>SP${dm.sp}</small>`;
+    let body = '';
+    if (exp) {
+      let status = '';
+      if (!isDone) {
+        if (excl) status = '別のルートを選んでいるため、このルートは取れません';
+        else if (!open) status = typeof tr.lockNote === 'function' ? tr.lockNote(p) : tr.desc;
+        else if (dm.sp > cap) status = (cap === 10 && tr.stage2Desc) || (cap === 20 && tr.stage3Desc) || '上限の解放が必要です';
+        else if (r.state === 'lock' && lane.next) status = lane.next.kind === 'fork' ? '先に「道」を選ぶと取れます' : `先に「${lane.next.ms.name}」を習得すると取れます`;
+      }
+      let dpHtml = '';
+      if (!isDone && open && !excl && dm.sp <= cap) {
+        const basePw = playerPower(p), keep = pts[tr.id];
+        const o = { sk: p.skills, ps: p.passiveSkills, eq: p.equippedSkills.slice() };
+        try { pts[tr.id] = dm.sp; syncActiveCharState(p); const dp = playerPower(p) - basePw; if (dp > 0) dpHtml = `<span class="pw-up-chip">戦闘力 ▲+${fmt(dp)}</span>`; }
+        finally { pts[tr.id] = keep; p.skills = o.sk; p.passiveSkills = o.ps; for (let i = 0; i < 3; i++) p.equippedSkills[i] = o.eq[i]; }
+      }
+      const chips = `<div class="skl-chips">${dSk ? `<span>消費MP<b>${skillMpCost(p, dSk)}</b></span><span>CT<b>${dSk.ct}ターン</b></span>` : ''}<span>習得SP<b>${dm.sp}</b></span></div>`;
+      const can1 = open && !excl && curPts < cap && p.sp >= 1;
+      const canNeed = open && !excl && need > 0 && dm.sp <= cap && p.sp >= need;
+      const isTutBtn = tutOn && tutTgt && tr.id === tutTgt.treeId;
+      let btns = '';
+      if (!isDone && open && !excl) {
+        if (isTutBtn) tutBtnShown = true;
+        btns = `<button class="btn small" data-act="spAlloc" data-tree="${tr.id}" data-amount="1" ${can1 ? '' : 'disabled'}>+1 SP</button>` +
+          (need > 1 ? `<button class="btn small primary" data-act="spAlloc" data-tree="${tr.id}" data-amount="${need}" ${canNeed ? '' : 'disabled'}${isTutBtn ? ' data-tut="1"' : ''}>習得する (+${need})</button>` : (isTutBtn ? `<button class="btn small primary" data-act="spAlloc" data-tree="${tr.id}" data-amount="${tutTgt.spReq}" data-tut="1">まとめて振る (+${tutTgt.spReq})</button>` : ''));
+      }
+      const eqIdx = dm.id ? (p.equippedSkills || []).indexOf(dm.id) : -1;
+      const eqBtns = (learned && dSk) ? `<div class="ng-eq">セット: ${[0, 1, 2].map(s => `<button class="btn small${eqIdx === s ? ' on' : ''}" data-act="equipSkill" data-id="${dm.id}" data-slot="${s}">S${s + 1}</button>`).join('')}</div>` : '';
+      body = `<div class="skl-body">
+        <div class="skl-desc full">${esc(dm.desc)}</div>${chips}
+        ${status ? `<div class="st-lock-note">🔒 ${esc(status)}</div>` : ''}${dpHtml}
+        <div class="skl-btns">${dSk ? `<button class="btn small st-pv" data-act="skillPreview" data-id="${dm.id}" aria-label="${esc(dm.name)}の効果を見る">▶ 効果を見る</button>` : ''}${btns}</div>
+        ${eqBtns}
+      </div>`;
+    }
+    return `<div class="skl-row ${stCls}${exp ? ' open' : ''}">
+      <button class="skl-hd" data-act="skRow" data-tree="${tr.id}" data-i="${r.mi}" aria-expanded="${exp}">
+        <span class="skl-ic">${r.icon}</span>
+        <span class="skl-mid"><span class="skl-nm"><b>${esc(dm.name)}</b>${r.state === 'next' ? ' <i class="skl-nxb">NEXT</i>' : ''} <span class="tag ${dty[1]}">${dty[0]}</span></span>${exp ? '' : `<span class="skl-desc">${esc(dm.desc)}</span>`}</span>
+        <span class="skl-rt">${right}</span>
+      </button>${body}
+    </div>`;
+  };
+  const forkRowHtml = (r) => {
+    if (r.rt) return `<div class="skl-fork done"><button class="btn small" data-act="ngBranch" data-tree="${r.base.id}" style="--fc:${r.rt.color}">🧭 選択中：${r.rt.icon} ${esc(shortRt(r.rt))}の道　›　見る</button></div>`;
+    return `<div class="skl-fork${r.state === 'next' ? ' next' : ''}">
+      <div class="skl-fh"><b>🧭 ここで道を選ぶ（1つだけ）</b>${r.state === 'next' ? ' <i class="skl-nxb">NEXT</i>' : ''}</div>
+      <div class="sub" style="margin:2px 0 6px">選んだ道のスキルが下に並びます。リセットで選び直せます。</div>
+      <div class="skl-rts">${r.routes.map(rt => `<div style="--fc:${rt.color}"><b>${rt.icon} ${esc(shortRt(rt))}</b><small>${esc(rt.desc)}</small></div>`).join('')}</div>
+      <button class="btn small${r.ready ? ' primary' : ''}" data-act="ngBranch" data-tree="${r.base.id}" style="width:100%;margin-top:6px">${r.ready ? '🧭 道を見比べて選ぶ' : '🧭 道を見る（まだ選べません）'}</button>
+    </div>`;
+  };
+  const nextBadge = l => {
+    if (!l.open || !l.next) return '';
+    if (l.next.kind === 'fork') return '<i class="skl-nxb">道</i>';
+    return p.sp >= needOf(l.next) ? '<i class="skl-okb">取得可</i>' : '<i class="skl-nxb">NEXT</i>';
+  };
+  const laneTabs = `<div class="skl-tabs" role="tablist">${lanes.map(l => `<button class="skl-tab${l.b.id === laneId ? ' on' : ''}${l.open ? '' : ' lk'}" role="tab" aria-selected="${l.b.id === laneId}" data-act="skLane" data-id="${l.b.id}"><b>${l.b.icon} ${esc(laneName(l))}</b><small>${l.open ? `${l.total}/30 ${nextBadge(l)}` : '🔒 未開放'}</small></button>`).join('')}</div>`;
+  const nextList = lanes.filter(l => l.open && l.next).map(l => {
+    const r = l.next;
+    const txt = r.kind === 'fork' ? '🧭 道を選ぶ' : esc(r.ms.name);
+    const need = r.kind === 'fork' ? 0 : needOf(r);
+    const rt = r.kind === 'fork' ? '' : (p.sp >= need ? `<span class="skl-ok">取得可</span> <small>+${need}SP</small>` : `あと${need}SP`);
+    return `<button class="skl-nx" data-act="skLane" data-id="${l.b.id}"><span>${l.b.icon} ${esc(laneName(l))}：<b>${txt}</b></span><span>${rt}</span></button>`;
+  }).join('');
+  const lockTop = curLane.open ? '' : `<div class="skl-lockbox">🔒 ${esc(typeof curLane.b.lockNote === 'function' ? curLane.b.lockNote(p) : curLane.b.desc)}</div>`;
+  const laneBody = G._ngOpen ? '' : `${lockTop}<div class="skl-bar"><i style="width:${Math.min(100, Math.round(curLane.total / 30 * 100))}%"></i></div>${curLane.rows.map(r => r.kind === 'fork' ? forkRowHtml(r) : skRowHtml(r, curLane)).join('')}`;
+
   const isOpen = !!G._ngOpen;
-  const openSummaryHtml = `<div class="ng-summary">
+  const openSummaryHtml = `<div class="ng-summary skl-wrap">
     <div class="ng-sum-row">
-      <div class="ng-sp">▲ 残りSP: <b>${p.sp}</b></div>
-      ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugSp">SP+100</button>' : ''}
+      <div class="ng-sp">▲ 残りSP <b>${p.sp}</b></div>
+      <div class="ng-ctrls">${IS_DEV_BUILD ? '<button class="btn small" data-act="debugSp">SP+100</button>' : ''}<button class="btn small ng-open-btn" data-act="ngOpen"${tutOn && !tutBtnShown ? ' data-tut="1"' : ''}>🌳 図で見る</button></div>
     </div>
-    <div class="ng-sum-lanes">${laneFooters.map(lf => `<div class="ng-sum-chip${lf.open ? '' : ' lk'}"><b>${lf.icon} ${esc(lf.name)}</b><small>${esc(lf.sub)}</small></div>`).join('')}</div>
-    <button class="btn primary ng-open-btn" data-act="ngOpen"${tutOn && !isOpen ? ' data-tut="1"' : ''}>🌳 スキルツリーを開く</button>
+    <div class="skl-next"><div class="skl-nh">次に取れるもの <small>タップでその枠へ</small></div>${nextList || '<div class="sub">いま取れるスキルはありません（SPを貯めましょう）</div>'}</div>
+    ${laneTabs}
+    ${laneBody}
   </div>`;
 
   const fsOverlayHtml = isOpen ? `<div class="ng-fs" role="dialog" aria-label="スキルツリー">
@@ -2059,6 +2179,7 @@ function renderSkillTrees(p) {
     </div>
     ${resetDrawer}
     ${modeTabs}
+    <div class="skl-legend"><span><i class="lg done"></i>習得済み</span><span><i class="lg next"></i>次に取る</span><span><i class="lg lock"></i>未習得</span><span>🧭 道は1つだけ選べます</span></div>
     <div class="ng-canvas${tab === 'all' ? ' all' : ' focus'}">
       <div class="ng-scroll" style="height:${canvasH}px">
         ${tab === 'all' ? '<div class="ng-lanes"><div></div><div></div><div></div></div>' : ''}
@@ -2076,8 +2197,7 @@ function renderSkillTrees(p) {
   return `<div class="panel" id="skill-trees-panel">
     <h2>スキル枠（${esc(cMeta.name)}・${esc(cMeta.job)}）</h2>
     ${buildPanel}
-    ${openSummaryHtml}
-    ${!isOpen ? detailHtml : ''}
+    ${isOpen ? '' : openSummaryHtml}
     ${fsOverlayHtml}
     <p class="sub" style="margin:6px 0 0;font-size:10px">各ツリーは途中から<b>2〜3つのルートに分かれ、1つしか進められません</b>（リセットで選び直せます）。${routeNoteHtml}</p>
   </div>`;

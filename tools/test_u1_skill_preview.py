@@ -12,11 +12,11 @@ with sync_playwright() as pw:
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('file://' + ROOT + '/index.html'); pg.wait_for_timeout(400); ev = pg.evaluate
     ev("() => { G.tutorial = { done: true }; G._charSelectOpen = false; G.run = null; G.view='status'; G.statusTab='skill'; __rogue.renderAll(); }")
-    n = ev("() => document.querySelectorAll('.st-detail [data-act=skillPreview]').length")
+    n = ev("() => document.querySelectorAll('.skl-row.next [data-act=skillPreview]').length")
     check('スキル行に見る導線', n >= 1, n)
     snap = lambda: ev("() => JSON.stringify([G.p.skillPts, Object.keys(G.p.skills), G.p.equippedSkills, G.p.sp, G.p.gold])")
     s0 = snap()
-    ev("() => document.querySelector('.st-detail [data-act=skillPreview]').click()")
+    ev("() => document.querySelector('.skl-row.next [data-act=skillPreview]').click()")
     check('モーダルが開く', ev("() => !!document.querySelector('#fxp-arena') && !document.querySelector('#modal').hidden"))
     check('初期はくり返しON', ev("() => __rogue._fxPv.loop === true"))
     pg.wait_for_timeout(450)

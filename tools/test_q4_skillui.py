@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     ev("() => { G.tutorial = { done: true }; G._charSelectOpen = false; G.run = null; G.p.sp = 10; G.view='status'; G.statusTab='skill'; __rogue.renderAll(); }")
     before = ev("() => JSON.stringify([G.p.skillPts, Object.keys(G.p.skills), G.p.equippedSkills])")
     pw_before = ev("() => __rogue.playerPower ? __rogue.playerPower(G.p) : 0")
-    check('次の習得が表示される', pg.locator('.st-next').count() >= 1 and '次の習得' in pg.inner_text('.st-next'))
+    check('次の習得（NEXT行）が表示される', pg.locator('.skl-row.next').count() >= 1 and 'NEXT' in pg.inner_text('.skl-row.next'))
     after = ev("() => JSON.stringify([G.p.skillPts, Object.keys(G.p.skills), G.p.equippedSkills])")
     check('プレビューで状態が変わらない', before == after)
     ev("() => { const t = Object.keys(G.p.skillPts)[0]; G.p.skillPts[t] = 3; __rogue.syncActiveCharState(G.p); const id = Object.keys(G.p.skills)[0]; if (id) G.p.equippedSkills[0] = id; __rogue.renderAll(); }")

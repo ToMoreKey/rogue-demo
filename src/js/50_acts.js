@@ -209,6 +209,9 @@ const ACTS = {
     // 旧互換: data-act="learn" は廃止、spAlloc経由に統合
   },
   stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; G._ngSel = { tree: d.tree, i }; renderAll(); },
+  skLane(d) { if (!d || !d.id) return; G._skLane = d.id; G._ngSel = null; renderStatus(); },
+  skRow(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; const c = G._ngSel; G._ngSel = (c && c.tree === d.tree && c.i === i) ? null : { tree: d.tree, i }; renderStatus(); },
+  bdToggle() { G._bdOpen = !G._bdOpen; renderStatus(); },
   ngTab(d) { G._ngTab = (d && d.tab) || 'all'; G._ngSel = null; G._ngResetOpen = false; renderStatus(); },
   ngOpen() { G._ngOpen = true; G._ngResetOpen = false; renderStatus(); },
   ngClose() { G._ngOpen = false; G._ngResetOpen = false; renderStatus(); },
