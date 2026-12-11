@@ -64,6 +64,23 @@ with sync_playwright() as pw:
     check('もう一度戻るで図鑑が閉じる', ev("() => document.getElementById('modal').hidden"))
     ev("() => { __rogue.ACTS.dexTab({ tab: 'npc' }); }"); pg.wait_for_timeout(80)
 
+    # TEST版のデバッグ：エンディング後の状態を切り替えられる（データ・設定画面）。TEST版判定だけ true にした一時コピーで確認
+    import tempfile
+    src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    assert 'const IS_DEV_BUILD = false;' in src
+    tmpf = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8'); tmpf.write(src.replace('const IS_DEV_BUILD = false;', 'const IS_DEV_BUILD = true;')); tmpf.close()
+    pd = b.new_page(viewport={'width': 390, 'height': 844}); pd.goto('file://' + tmpf.name + '?notitle'); pd.wait_for_timeout(400)
+    pd.evaluate("() => { G.tutorial = { done: true }; G._charSelectOpen = false; G.run = null; G.p = __rogue.newPlayer(); G.view = 'status'; G.statusTab = 'data'; __rogue.renderAll(); }")
+    check('TEST版にエンディング後の状態ボタンと後日談ボタンがある', pd.evaluate("() => !!document.querySelector('[data-act=debugEnding]') && !!document.querySelector('[data-act=debugEpilogue]')"))
+    pd.click('[data-act=debugEnding]'); pd.wait_for_timeout(100)
+    check('ボタンでエンディング後の状態になる', pd.evaluate("() => G.p.ending === true && /ON/.test(document.querySelector('[data-act=debugEnding]').textContent)"))
+    pd.click('[data-act=debugEnding]'); pd.wait_for_timeout(100)
+    check('もう一度押すとエンディング前に戻る', pd.evaluate("() => G.p.ending === false && /OFF/.test(document.querySelector('[data-act=debugEnding]').textContent)"))
+    pd.click('[data-act=debugEpilogue]'); pd.wait_for_timeout(300)
+    check('後日談ボタンでストーリーが再生される', pd.evaluate("() => !!G._storyUp || !!document.getElementById('story-view') || !!document.querySelector('.stv')"))
+    pd.close(); os.unlink(tmpf.name)
+    check('本番ビルドにはデバッグボタンが出ない', ev("() => { G.view = 'status'; G.statusTab = 'data'; __rogue.renderAll(); return !document.querySelector('[data-act=debugEnding]') && !document.querySelector('[data-act=debugEpilogue]'); }"))
+
     # 保存
     ev("() => __rogue.save()")
     pg.reload(); pg.wait_for_timeout(600)

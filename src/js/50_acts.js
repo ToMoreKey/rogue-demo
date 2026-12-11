@@ -459,6 +459,20 @@ const ACTS = {
     }
     save(); toast(`テスト用装備を追加（武器${cnt.weapon}・防具${cnt.armor}・アクセ${cnt.acc}）`); renderAll();
   },
+  // テスト用: 「エンディング後」の状態を入れ切りする（住人の「もうひとつの話」など、エンディング後の表示の確認用。TEST版のみ）
+  debugEnding() {
+    if (!IS_DEV_BUILD) return;
+    const p = G.p; p.ending = !p.ending;
+    if (p.ending) { p.part1Cleared = true; p.unlockNoticeShown = true; }
+    save(); renderAll(); toast(p.ending ? 'エンディング後の状態にしました（テスト用）' : 'エンディング前の状態に戻しました（テスト用）');
+  },
+  // テスト用: エンディング後の後日談を再生する（TEST版のみ）
+  debugEpilogue() {
+    if (!IS_DEV_BUILD) return;
+    if (G.run) { toast('探索中は使えません'); return; }
+    if (!STORY.EPI) { toast('後日談がありません'); return; }
+    playStory('EPI');
+  },
   // テスト用: スキル習得の確認用にSPを+100（テスト版のみ）
   debugSp() {
     if (!IS_DEV_BUILD) return;
