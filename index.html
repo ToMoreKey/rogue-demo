@@ -1492,6 +1492,28 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .skl-fs{position:fixed;inset:0;z-index:40;background:#0b0f18;display:flex;flex-direction:column;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))}
 .skl-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
 .skl-scroll>*{flex:none}
+
+/* ===== 図鑑「住人」 ===== */
+.dex-tabs{flex-wrap:wrap}
+.npc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.npc-card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;font:inherit;text-align:center;cursor:pointer;min-width:0}
+.npc-card.lock{cursor:default;opacity:.65}
+.npc-card b{font-size:13px;color:var(--nc,var(--fg))}.npc-card small{font-size:10px;color:var(--muted);line-height:1.35}
+.npc-card-pt{width:100%;aspect-ratio:3/4;border-radius:6px;background:#1a2036;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.npc-card-pt img{width:100%;height:100%;object-fit:cover;object-position:top}
+.npc-card-pt.dex-sil img{filter:brightness(0) contrast(.6);opacity:.5}
+#npc-viewer{position:fixed;inset:0;z-index:9700;background:rgba(5,6,12,.94);overflow-y:auto;display:flex;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.npcv-in{width:min(100%,520px);display:flex;flex-direction:column;align-items:center;gap:10px;margin:auto 0;color:#f1f3fa}
+.npcv-pt{width:min(70%,300px);aspect-ratio:3/4;border-radius:12px;background:radial-gradient(circle at 50% 30%,#2c3558,#141a2e);border:2px solid var(--nc,#8fb4ff);overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.npcv-pt img{width:100%;height:100%;object-fit:contain;object-position:bottom}
+.npcv-ex{display:flex;gap:8px}
+.npcv-nm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}.npcv-nm b{font-size:20px;color:var(--nc,#fff)}
+.npcv-role{border:1px solid var(--nc,#8fb4ff);color:var(--nc,#8fb4ff);border-radius:999px;padding:0 9px;font-size:12px}
+.npcv-box{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;background:#141a2c;border:1px solid #2b354d}
+.npcv-box h4{margin:0 0 4px;font-size:11px;color:var(--nc,#e8dc9b);letter-spacing:.04em}
+.npcv-box p{margin:2px 0;font-size:13px;line-height:1.7}
+.npcv-box.secret{border-color:#8a7bd1}.npcv-box.secret.lock{opacity:.7;border-style:dashed}
+.npcv-close{min-width:140px}
 </style>
 
 <div id="app" class="wrap">
@@ -3660,6 +3682,62 @@ const GUIDE_LINES = {
   tower: ['天蓋の塔、すごい階数でしたね！里中で噂になってますよ！'],
   trivia: ['戦闘力は「今の強さ」の目安です！ステータスで確認してみてくださいね。', '装備は、ステータス＞装備でも、結果画面でも切り替えられますよ！', '宿屋でMPを回復して、ショップで不要な装備を売るのがおすすめです！', '困ったら、ヘルプの「初心者ガイド」も見てみてくださいね！']
 };
+/* 図鑑「住人」タブ用：NPCのプロフィールと「もうひとつの話」。世界観は docs/world_setting.md が正。
+   place=いる場所 / hint=未解放のときの案内 / profile=いつでも読める紹介（ネタバレなし）/
+   quote=口ぐせ（ゲーム内の台詞）/ secret=エンディング後に読める話（ネタバレあり） */
+const NPC_ORDER = ['guide', 'inn', 'shop', 'smith', 'bank'];
+const NPC_PROFILE = {
+  guide: {
+    place: '街の広場',
+    hint: 'ゲームを始めると会えます',
+    profile: '福音の里の案内人で、鐘守の見習い。冒険者に次の目標を教えるのが役目で、迷った人の相談役でもある。好奇心旺盛で、里の外の世界に憧れている。',
+    quote: ['こんにちは！案内人のルルです。迷ったら何でも聞いてくださいね！'],
+    secret: {
+      title: '鐘の下で',
+      text: '鐘の音が戻ってから、ルルは広場の鐘を磨くのが日課になった。「次の百年は、私たちが守ります」と、冒険者の前で胸を張って言ったという。いつか鐘守を継ぎ、里の外の世界を自分の目で見に行く。それが今の夢だ。'
+    }
+  },
+  inn: {
+    place: '宿屋「満月亭」',
+    hint: '満月亭に入って、女将に話しかけると会えます',
+    profile: '満月亭の女将。面倒見のいい姉御肌で、旅人にはまず温かいスープを出す。元冒険者で、腕っぷしにも自信がある。宿の名は、鐘が満月の夜にいちばんきれいに鳴ることから付けた。',
+    quote: ['いらっしゃい！今夜も月がきれいだよ。'],
+    secret: {
+      title: '窓辺の灯り',
+      text: 'ミレイの夫は、かつて塔に挑んだまま戻らなかった。それでも彼女は宿を継ぎ、夜になると窓辺の灯りをつけておく。鐘の音が戻った夜、いつもより少し長く窓の外を眺めていたことを、知っているのは月だけだ。'
+    }
+  },
+  shop: {
+    place: 'よろず屋「トトの店」',
+    hint: 'よろず屋に入って、商人に話しかけると会えます',
+    profile: 'よろず屋の商人。元気で話し好き。世界中の遺物を集めるのが夢で、珍しい装備の話になると早口になる。冒険者が持ち帰る品を、いつも楽しみに待っている。',
+    quote: ['いらっしゃいませ！いい品、買い取りますよ〜！'],
+    secret: {
+      title: '覚え書きの棚',
+      text: '店の奥の棚には、トトが集めた「いつか見たい遺物」の覚え書きが並んでいる。冒険者から聞いた話を書き足すのが日課で、いちばん分厚いのは、鐘の音が戻った日の記録だ。いつか自分の足で世界を回り、全部の遺物をこの目で見る。そのために、今日も店を開けている。'
+    }
+  },
+  smith: {
+    place: '鍛冶屋「鉄の大地」',
+    hint: '鍛冶屋に入って、親方に話しかけると会えます',
+    profile: '鍛冶屋「鉄の大地」の親方。無口で職人気質。鐘の金属を鍛えた初代の末裔で、装備の「声」が分かると言う。強化石は、鉄の声を整える触媒だと考えている。',
+    quote: ['よくきたな、せっかくなら武器鍛えていけよ。'],
+    secret: {
+      title: '初代の金床',
+      text: 'ガンドの工房には、初代が鐘の金属を鍛えたときの金床が、今も据えられている。「鐘は鳴るために打たれた。武器は守るために打たれる」。口数の少ない彼が、里の子に一度だけ語った言葉だ。鐘の音が戻った日、その金床は静かに温かかったという。'
+    }
+  },
+  bank: {
+    place: '福音銀行',
+    hint: '福音銀行に入って、行員に話しかけると会えます',
+    profile: '福音銀行の行員。丁寧で几帳面、口が堅い。里の財を百年守ってきた一族の出で、預金は冒険者が敗れても減らない。実は、冒険者の話を聞くのが何よりの楽しみ。',
+    quote: ['福音銀行へようこそ。ご用件をどうぞ。'],
+    secret: {
+      title: '預かりものの手帳',
+      text: '金庫室の奥には、百年前の「鐘守への預かり金」の記録が、いまも一冊だけ大切に保管されている。ノアは冒険者から聞いた旅の話を、帳簿とは別の手帳に書き留めている。その表紙には、ただ「預かりもの」とだけ書いてある。'
+    }
+  }
+};
 const BUGREPORT_CFG = {
   reportUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSd8nqnJ3vg-BGtE9hNYN3PTCsm7GlawkoPvpCkdqYPg2pHCXA/formResponse',
   entryKind: 'entry.1918085854',
@@ -5558,6 +5636,9 @@ function load() {
       }
     }
     // 入手済み装備（全ダンジョン共通）: 保存値 ＋ 装備図鑑の記録 ＋ 持っている装備から復元
+    p.dex.npcs = {};   // 図鑑「住人」: 初めて話したNPC
+    if (s.dex && s.dex.npcs && typeof s.dex.npcs === 'object') for (const [k, v] of Object.entries(s.dex.npcs)) if (v && NPC_PROFILE[k]) p.dex.npcs[k] = 1;
+    if ((Number(s.lv) || 1) > 1 || (s.stats && Number(s.stats.runs) > 0)) for (const k of NPC_ORDER) p.dex.npcs[k] = 1;   // 進行済みの旧セーブは、全員に会った扱い
     p.dex.gear = {};
     if (s.dex && s.dex.gear && typeof s.dex.gear === 'object') for (const [k, v] of Object.entries(s.dex.gear)) if (v && /^(weapon|armor|acc)_[1-9]$/.test(k)) p.dex.gear[k] = true;
     for (const k of Object.keys(p.dex.items || {})) { const m = /^(weapon|armor)_m?([1-9])$/.exec(k); if (m) p.dex.gear[m[1] + '_' + m[2]] = true; }
@@ -8756,6 +8837,7 @@ const ACTS = {
   dexFilter(d) { G.dexFilter = d.v; openDexModal(G.dexTab || 'enemies'); },
   cgView(d) { openCgViewer(d && d.id); },
   finCutView(d) { openFinCutViewer(d && d.k); },
+  npcView(d) { openNpcViewer(d && d.id); },
   dexTab(d) { openDexModal(d.tab || 'enemies'); },
   equipStatusTitle(d) {
     const p = G.p;
@@ -11968,7 +12050,7 @@ function dexBar(done, total, label) {
   return `<div class="dex-prog"><div class="dex-bar"><i style="width:${pct}%"></i></div><span>${label ? esc(label) + ' ' : ''}${done}/${total}（${pct}%）</span></div>`;
 }
 function openDexModal(tab = 'enemies') {
-  G.dexTab = tab === 'items' ? 'items' : tab === 'ach' ? 'ach' : tab === 'cg' ? 'cg' : 'enemies';
+  G.dexTab = tab === 'items' ? 'items' : tab === 'ach' ? 'ach' : tab === 'cg' ? 'cg' : tab === 'npc' ? 'npc' : 'enemies';
   const p = G.p, dex = (p && p.dex) || { enemies: {}, items: {}, rewards: {} };
   const enMap = dex.enemies || {}, itMap = dex.items || {}, achMap = (p && p.ach) || {};
   const groups = dexEnemyGroups();
@@ -11982,6 +12064,7 @@ function openDexModal(tab = 'enemies') {
   }
   const gotTotal = itemKeys.filter(x => itMap[x.key]).length;
   const cgSeenCount = CG_LIST.filter(c => c.seen(p)).length;
+  const npcMetMap = (dex && dex.npcs) || {}, npcMetCount = NPC_ORDER.filter(id => npcMetMap[id]).length;
   const fl = G.dexFilter === 'todo' || G.dexFilter === 'done' ? G.dexFilter : 'all';
   const keep = got => fl === 'all' || (fl === 'done' ? got : !got);
   const fresh = (p && p.dexNew) || { e: {}, i: {}, a: {} };
@@ -12018,6 +12101,14 @@ function openDexModal(tab = 'enemies') {
           }).join('')}</div>
         </div>`;
       }).join('')}</div>`;
+  } else if (G.dexTab === 'npc') {
+    body = `<div class="dex-gh"><span class="sub">出会い <b>${npcMetCount} / ${NPC_ORDER.length}</b></span></div>
+      ${dexBar(npcMetCount, NPC_ORDER.length, '住人')}
+      <div class="dex-hint">初めて話した住人が解放されます。タップすると、立ち絵とプロフィールが見られます。</div>
+      <div class="dex-scroll"><div class="npc-grid">${NPC_ORDER.map(id => { const n = NPCS[id], pr = NPC_PROFILE[id], ok = !!npcMetMap[id];
+        return `<button class="npc-card${ok ? '' : ' lock'}" ${ok ? `data-act="npcView" data-id="${id}"` : 'disabled'} aria-label="${ok ? esc(n.name + ' ' + n.role) : '未解放の住人'}" style="--nc:${n.color}">
+          <span class="npc-card-pt${ok ? '' : ' dex-sil'}"><img src="${NPC_PNG[id].normal}" alt="" draggable="false"></span>
+          <b>${ok ? esc(n.name) : '？？？'}</b><small>${ok ? esc(n.role) : esc(pr.hint)}</small></button>`; }).join('')}</div></div>`;
   } else if (G.dexTab === 'cg') {
     const cats = [...new Set(CG_LIST.map(c => c.cat))];
     body = `<div class="dex-gh"><span class="sub">解放 <b>${cgSeenCount}${' / '}${CG_LIST.length}</b></span></div>
@@ -12090,6 +12181,7 @@ function openDexModal(tab = 'enemies') {
     <div class="dex-tabs">
       <button class="btn small ${G.dexTab === 'enemies' ? 'primary' : ''}" data-act="dexTab" data-tab="enemies">敵図鑑（${seenTotal}/${allEnemies.length}）${Object.keys(fresh.e || {}).length && G.dexTab !== 'enemies' ? '<i class="st-dot"></i>' : ''}</button>
       <button class="btn small ${G.dexTab === 'items' ? 'primary' : ''}" data-act="dexTab" data-tab="items">装備図鑑（${gotTotal}/${itemKeys.length}）${Object.keys(fresh.i || {}).length && G.dexTab !== 'items' ? '<i class="st-dot"></i>' : ''}</button>
+      <button class="btn small ${G.dexTab === 'npc' ? 'primary' : ''}" data-act="dexTab" data-tab="npc">住人（${npcMetCount}/${NPC_ORDER.length}）</button>
       <button class="btn small ${G.dexTab === 'cg' ? 'primary' : ''}" data-act="dexTab" data-tab="cg">CG（${cgSeenCount}/${CG_LIST.length}）</button>
       <button class="btn small ${G.dexTab === 'ach' ? 'primary' : ''}" data-act="dexTab" data-tab="ach">実績（${achTotal}/${ACHIEVEMENTS.length}）${Object.keys(fresh.a || {}).length && G.dexTab !== 'ach' ? '<i class="st-dot"></i>' : ''}</button>
     </div>
@@ -12098,7 +12190,7 @@ function openDexModal(tab = 'enemies') {
   { const fr = DEX_FRAMES.find(f => p && p.gacha && f.id === p.gacha.frame), sh = $('#m-sheet'); sh.classList.toggle('dxon', !!fr); if (fr) { sh.style.setProperty('--dxb', fr.bd); sh.style.setProperty('--dxg', fr.glow); sh.style.setProperty('--dxbg', fr.bg); } }
   $('#modal').hidden = false; G.modalOpen = true;
   // 見た時点でNEWを消す（このタブ分）。ステータスのドットも更新
-  if (p && p.dexNew) { const k = G.dexTab === 'enemies' ? 'e' : G.dexTab === 'items' ? 'i' : G.dexTab === 'cg' ? 'x' : 'a'; if (Object.keys(p.dexNew[k] || {}).length) { p.dexNew[k] = {}; save(); if (G.view === 'status') renderStatus(); } }
+  if (p && p.dexNew) { const k = G.dexTab === 'enemies' ? 'e' : G.dexTab === 'items' ? 'i' : G.dexTab === 'cg' ? 'x' : G.dexTab === 'npc' ? 'n' : 'a'; if (Object.keys(p.dexNew[k] || {}).length) { p.dexNew[k] = {}; save(); if (G.view === 'status') renderStatus(); } }
 }
 
 // CGを大きく見る（タップで閉じる）
@@ -12110,6 +12202,36 @@ function openCgViewer(id) {
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   el.addEventListener('click', close); document.addEventListener('keydown', onKey, true);
   const sb = el.querySelector('#cg-story'); if (sb) sb.addEventListener('click', ev => { ev.stopPropagation(); close(); closeModal(); setTimeout(() => playStory(c.story, { hero: c.hero }), 250); });   // 図鑑を閉じて、その場面を見返す（既読の記録は変えない）
+  document.body.appendChild(el);
+}
+
+// 住人を大きく見る（立ち絵の表情切り替え・プロフィール・エンディング後の「もうひとつの話」）
+function openNpcViewer(id) {
+  const p = G.p, n = NPCS[id], pr = NPC_PROFILE[id];
+  if (!p || !n || !pr || !((p.dex && p.dex.npcs) || {})[id]) return;
+  const old = document.getElementById('npc-viewer'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'npc-viewer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', n.name + ' ' + n.role);
+  el.style.setProperty('--nc', n.color);
+  const EX = [['normal', '通常'], ['joy', '喜び'], ['surprise', '驚き']];
+  const sec = pr.secret, done = !!p.ending;
+  el.innerHTML = `<div class="npcv-in">
+    <div class="npcv-pt"><img id="npcv-img" src="${NPC_PNG[id].normal}" alt="" draggable="false"></div>
+    <div class="npcv-ex" role="group" aria-label="表情">${EX.map(([k, l]) => `<button class="btn small${k === 'normal' ? ' primary' : ''}" data-ex="${k}">${l}</button>`).join('')}</div>
+    <div class="npcv-nm"><b>${esc(n.name)}</b><span class="npcv-role">${esc(n.role)}</span></div>
+    <div class="npcv-box"><h4>いる場所</h4><p>${esc(pr.place)}</p></div>
+    <div class="npcv-box"><h4>プロフィール</h4><p>${esc(pr.profile)}</p></div>
+    <div class="npcv-box"><h4>口ぐせ</h4>${pr.quote.map(q => `<p>「${esc(q)}」</p>`).join('')}</div>
+    <div class="npcv-box secret${done ? '' : ' lock'}"><h4>もうひとつの話${done ? '：' + esc(sec.title) : ''}</h4>${done ? `<p>${esc(sec.text)}</p>` : '<p>🔒 エンディングを見ると読めます</p>'}</div>
+    <button class="btn primary npcv-close" data-close="1">閉じる</button>
+  </div>`;
+  const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  el.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('button');
+    if (b && b.dataset.ex) { ev.stopPropagation(); el.querySelector('#npcv-img').src = NPC_PNG[id][b.dataset.ex] || NPC_PNG[id].normal; el.querySelectorAll('.npcv-ex .btn').forEach(x => x.classList.toggle('primary', x === b)); return; }
+    if ((b && b.dataset.close) || ev.target === el) close();
+  });
+  document.addEventListener('keydown', onKey, true);
   document.body.appendChild(el);
 }
 
@@ -13807,8 +13929,18 @@ function guideSay(p) {
 }
 
 /* 施設ごとに「いま言うセリフ」を決める。evt が null なら入店時（状況に応じた台詞を高確率で採用） */
+/* 図鑑「住人」: 初めて話したら解放する。ここでは保存しない（起動直後に保存すると、IndexedDB復元確認より先に新規データが書かれてしまうため）。
+   終了時（pagehide）や次の操作の保存でいっしょに残る */
+function npcMet(id) {
+  const p = G.p; if (!p || typeof NPC_PROFILE === 'undefined' || !NPC_PROFILE[id]) return;
+  const d = p.dex || (p.dex = { enemies: {}, items: {}, rewards: {} });
+  d.npcs = d.npcs || {};
+  if (d.npcs[id]) return;
+  d.npcs[id] = 1;
+}
 function npcSay(fac, evt) {
   const n = NPCS[fac]; if (!n) return '';
+  npcMet(fac);
   const p = G.p, c = n.cond || {};
   if (fac === 'guide') return guideSay(p);
   if (evt && n.act && n.act[evt]) return pick(n.act[evt]);
@@ -14117,7 +14249,7 @@ function playStory(id, opts) {
     const wakeImg = line.wake ? (typeof INN_WAKE !== 'undefined' && INN_WAKE[heroId]) : (line.cg && typeof CG_IMG !== 'undefined' && CG_IMG[line.cg + '_' + heroId]);   // 宿屋の起き上がり絵 / 衣装のCG
     if (wakeImg) img = `<img class="stv-wake" src="${wakeImg}" alt="" draggable="false">`;   // 宿屋の起き上がり絵（なければ立ち絵で代用）
     else if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
-    else if (NPC_PNG[sp]) img = `<img class="stv-npc" src="${NPC_PNG[sp][line.ex && NPC_PNG[sp][line.ex] ? line.ex : 'normal']}" alt="" draggable="false">`;
+    else if (NPC_PNG[sp]) { npcMet(sp); img = `<img class="stv-npc" src="${NPC_PNG[sp][line.ex && NPC_PNG[sp][line.ex] ? line.ex : 'normal']}" alt="" draggable="false">`; }
     el.classList.toggle('wakecg', !!wakeImg);   // CG表示中は背景をぼかして暗くする
     $s('#stv-chara').innerHTML = img; $s('#stv-chara').className = 'stv-chara ' + (wakeImg ? 'wake' : sp === 'hero' ? 'left' : 'right');
     full = storyLineText(line, heroId); phrases = storyPhrases(full);
@@ -15477,6 +15609,7 @@ function luluSay(text, ex = 'joy') {
     return;
   }
   ex = ex.replace(/^!/, '');
+  npcMet('guide');
   const old = document.getElementById('lulu-say'); if (old) old.remove();
   const el = document.createElement('div'); el.id = 'lulu-say'; el.className = 'lulu-say';
   el.innerHTML = `<img class="tut-lulu-img" src="${NPC_PNG.guide[ex] || NPC_PNG.guide.normal}" alt="" draggable="false"><div class="tut-say"><span class="tut-name">ルル</span><div class="tut-text">${esc(text)}</div></div>`;
@@ -15760,6 +15893,7 @@ function tutRenderHole(el) {
 }
 
 function tutRenderBubble(el, msg) {
+  npcMet('guide');
   const bubble = document.getElementById('tut-bubble');
   const ex = (msg.ex && NPC_PNG.guide[msg.ex]) ? msg.ex : 'normal';
   bubble.className = 'tut-bubble lulu';
@@ -15953,7 +16087,7 @@ window.__rogue = {
   changeSkinKeep: d => { const p = G.p; if (p && p.chars && d && p.chars[d.id]) p.statOwner = d.id; ACTS.changeSkin(d); },   // テスト用: Lv・SP・塔コインを引き継いで切り替える
   stashStats, switchStats, maxLvAll, towerBestAll, expCatchup, CATCHUP,
   skinFrames, CHAR_FRAMES, OUTFIT_FRAMES, charModalHtml, openCharModal, openTitleModal, extraFrame, poseFlash, poseSync, poseIdle, playAttackMotion, hitFlash,
-  CG_LIST, handleBack, openCgViewer, monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
+  NPC_ORDER, NPC_PROFILE, NPC_PNG, npcMet, openNpcViewer, CG_LIST, handleBack, openCgViewer, monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
   checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, potCount, spendPotion, towerSupplyTick, redeemTry, redeemVerify, redeemTag, redeemEnabled, redeemLockLeft, REDEEM_CFG, sha256Bytes, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_PREP, TOWER_AMULETS, TOWER_TITLES, TOWER_LULU, TOWER_GOAL_FLOORS, towerNextGoal, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,

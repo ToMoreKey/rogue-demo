@@ -33,6 +33,7 @@ JS_ORDER = [
     'data/abyss.js',
     'data/ranking.js',
     'data/npcs.js',
+    'data/npc_profile.js',
     'data/bugreport.js',
     'data/analytics.js',
     'data/dex.js',

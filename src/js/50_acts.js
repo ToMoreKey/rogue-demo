@@ -656,6 +656,7 @@ const ACTS = {
   dexFilter(d) { G.dexFilter = d.v; openDexModal(G.dexTab || 'enemies'); },
   cgView(d) { openCgViewer(d && d.id); },
   finCutView(d) { openFinCutViewer(d && d.k); },
+  npcView(d) { openNpcViewer(d && d.id); },
   dexTab(d) { openDexModal(d.tab || 'enemies'); },
   equipStatusTitle(d) {
     const p = G.p;

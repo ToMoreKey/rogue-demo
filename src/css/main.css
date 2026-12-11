@@ -1478,3 +1478,25 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .skl-fs{position:fixed;inset:0;z-index:40;background:#0b0f18;display:flex;flex-direction:column;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))}
 .skl-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
 .skl-scroll>*{flex:none}
+
+/* ===== 図鑑「住人」 ===== */
+.dex-tabs{flex-wrap:wrap}
+.npc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.npc-card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;font:inherit;text-align:center;cursor:pointer;min-width:0}
+.npc-card.lock{cursor:default;opacity:.65}
+.npc-card b{font-size:13px;color:var(--nc,var(--fg))}.npc-card small{font-size:10px;color:var(--muted);line-height:1.35}
+.npc-card-pt{width:100%;aspect-ratio:3/4;border-radius:6px;background:#1a2036;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.npc-card-pt img{width:100%;height:100%;object-fit:cover;object-position:top}
+.npc-card-pt.dex-sil img{filter:brightness(0) contrast(.6);opacity:.5}
+#npc-viewer{position:fixed;inset:0;z-index:9700;background:rgba(5,6,12,.94);overflow-y:auto;display:flex;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.npcv-in{width:min(100%,520px);display:flex;flex-direction:column;align-items:center;gap:10px;margin:auto 0;color:#f1f3fa}
+.npcv-pt{width:min(70%,300px);aspect-ratio:3/4;border-radius:12px;background:radial-gradient(circle at 50% 30%,#2c3558,#141a2e);border:2px solid var(--nc,#8fb4ff);overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.npcv-pt img{width:100%;height:100%;object-fit:contain;object-position:bottom}
+.npcv-ex{display:flex;gap:8px}
+.npcv-nm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}.npcv-nm b{font-size:20px;color:var(--nc,#fff)}
+.npcv-role{border:1px solid var(--nc,#8fb4ff);color:var(--nc,#8fb4ff);border-radius:999px;padding:0 9px;font-size:12px}
+.npcv-box{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;background:#141a2c;border:1px solid #2b354d}
+.npcv-box h4{margin:0 0 4px;font-size:11px;color:var(--nc,#e8dc9b);letter-spacing:.04em}
+.npcv-box p{margin:2px 0;font-size:13px;line-height:1.7}
+.npcv-box.secret{border-color:#8a7bd1}.npcv-box.secret.lock{opacity:.7;border-style:dashed}
+.npcv-close{min-width:140px}

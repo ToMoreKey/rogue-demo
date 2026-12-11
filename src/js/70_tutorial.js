@@ -173,6 +173,7 @@ function tutRenderHole(el) {
 }
 
 function tutRenderBubble(el, msg) {
+  npcMet('guide');
   const bubble = document.getElementById('tut-bubble');
   const ex = (msg.ex && NPC_PNG.guide[msg.ex]) ? msg.ex : 'normal';
   bubble.className = 'tut-bubble lulu';

@@ -130,6 +130,7 @@ function luluSay(text, ex = 'joy') {
     return;
   }
   ex = ex.replace(/^!/, '');
+  npcMet('guide');
   const old = document.getElementById('lulu-say'); if (old) old.remove();
   const el = document.createElement('div'); el.id = 'lulu-say'; el.className = 'lulu-say';
   el.innerHTML = `<img class="tut-lulu-img" src="${NPC_PNG.guide[ex] || NPC_PNG.guide.normal}" alt="" draggable="false"><div class="tut-say"><span class="tut-name">ルル</span><div class="tut-text">${esc(text)}</div></div>`;

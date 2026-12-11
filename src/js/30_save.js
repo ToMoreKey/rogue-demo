@@ -272,6 +272,9 @@ function load() {
       }
     }
     // 入手済み装備（全ダンジョン共通）: 保存値 ＋ 装備図鑑の記録 ＋ 持っている装備から復元
+    p.dex.npcs = {};   // 図鑑「住人」: 初めて話したNPC
+    if (s.dex && s.dex.npcs && typeof s.dex.npcs === 'object') for (const [k, v] of Object.entries(s.dex.npcs)) if (v && NPC_PROFILE[k]) p.dex.npcs[k] = 1;
+    if ((Number(s.lv) || 1) > 1 || (s.stats && Number(s.stats.runs) > 0)) for (const k of NPC_ORDER) p.dex.npcs[k] = 1;   // 進行済みの旧セーブは、全員に会った扱い
     p.dex.gear = {};
     if (s.dex && s.dex.gear && typeof s.dex.gear === 'object') for (const [k, v] of Object.entries(s.dex.gear)) if (v && /^(weapon|armor|acc)_[1-9]$/.test(k)) p.dex.gear[k] = true;
     for (const k of Object.keys(p.dex.items || {})) { const m = /^(weapon|armor)_m?([1-9])$/.exec(k); if (m) p.dex.gear[m[1] + '_' + m[2]] = true; }

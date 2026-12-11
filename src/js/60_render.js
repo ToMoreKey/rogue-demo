@@ -2911,7 +2911,7 @@ function dexBar(done, total, label) {
   return `<div class="dex-prog"><div class="dex-bar"><i style="width:${pct}%"></i></div><span>${label ? esc(label) + ' ' : ''}${done}/${total}（${pct}%）</span></div>`;
 }
 function openDexModal(tab = 'enemies') {
-  G.dexTab = tab === 'items' ? 'items' : tab === 'ach' ? 'ach' : tab === 'cg' ? 'cg' : 'enemies';
+  G.dexTab = tab === 'items' ? 'items' : tab === 'ach' ? 'ach' : tab === 'cg' ? 'cg' : tab === 'npc' ? 'npc' : 'enemies';
   const p = G.p, dex = (p && p.dex) || { enemies: {}, items: {}, rewards: {} };
   const enMap = dex.enemies || {}, itMap = dex.items || {}, achMap = (p && p.ach) || {};
   const groups = dexEnemyGroups();
@@ -2925,6 +2925,7 @@ function openDexModal(tab = 'enemies') {
   }
   const gotTotal = itemKeys.filter(x => itMap[x.key]).length;
   const cgSeenCount = CG_LIST.filter(c => c.seen(p)).length;
+  const npcMetMap = (dex && dex.npcs) || {}, npcMetCount = NPC_ORDER.filter(id => npcMetMap[id]).length;
   const fl = G.dexFilter === 'todo' || G.dexFilter === 'done' ? G.dexFilter : 'all';
   const keep = got => fl === 'all' || (fl === 'done' ? got : !got);
   const fresh = (p && p.dexNew) || { e: {}, i: {}, a: {} };
@@ -2961,6 +2962,14 @@ function openDexModal(tab = 'enemies') {
           }).join('')}</div>
         </div>`;
       }).join('')}</div>`;
+  } else if (G.dexTab === 'npc') {
+    body = `<div class="dex-gh"><span class="sub">出会い <b>${npcMetCount} / ${NPC_ORDER.length}</b></span></div>
+      ${dexBar(npcMetCount, NPC_ORDER.length, '住人')}
+      <div class="dex-hint">初めて話した住人が解放されます。タップすると、立ち絵とプロフィールが見られます。</div>
+      <div class="dex-scroll"><div class="npc-grid">${NPC_ORDER.map(id => { const n = NPCS[id], pr = NPC_PROFILE[id], ok = !!npcMetMap[id];
+        return `<button class="npc-card${ok ? '' : ' lock'}" ${ok ? `data-act="npcView" data-id="${id}"` : 'disabled'} aria-label="${ok ? esc(n.name + ' ' + n.role) : '未解放の住人'}" style="--nc:${n.color}">
+          <span class="npc-card-pt${ok ? '' : ' dex-sil'}"><img src="${NPC_PNG[id].normal}" alt="" draggable="false"></span>
+          <b>${ok ? esc(n.name) : '？？？'}</b><small>${ok ? esc(n.role) : esc(pr.hint)}</small></button>`; }).join('')}</div></div>`;
   } else if (G.dexTab === 'cg') {
     const cats = [...new Set(CG_LIST.map(c => c.cat))];
     body = `<div class="dex-gh"><span class="sub">解放 <b>${cgSeenCount}${' / '}${CG_LIST.length}</b></span></div>
@@ -3033,6 +3042,7 @@ function openDexModal(tab = 'enemies') {
     <div class="dex-tabs">
       <button class="btn small ${G.dexTab === 'enemies' ? 'primary' : ''}" data-act="dexTab" data-tab="enemies">敵図鑑（${seenTotal}/${allEnemies.length}）${Object.keys(fresh.e || {}).length && G.dexTab !== 'enemies' ? '<i class="st-dot"></i>' : ''}</button>
       <button class="btn small ${G.dexTab === 'items' ? 'primary' : ''}" data-act="dexTab" data-tab="items">装備図鑑（${gotTotal}/${itemKeys.length}）${Object.keys(fresh.i || {}).length && G.dexTab !== 'items' ? '<i class="st-dot"></i>' : ''}</button>
+      <button class="btn small ${G.dexTab === 'npc' ? 'primary' : ''}" data-act="dexTab" data-tab="npc">住人（${npcMetCount}/${NPC_ORDER.length}）</button>
       <button class="btn small ${G.dexTab === 'cg' ? 'primary' : ''}" data-act="dexTab" data-tab="cg">CG（${cgSeenCount}/${CG_LIST.length}）</button>
       <button class="btn small ${G.dexTab === 'ach' ? 'primary' : ''}" data-act="dexTab" data-tab="ach">実績（${achTotal}/${ACHIEVEMENTS.length}）${Object.keys(fresh.a || {}).length && G.dexTab !== 'ach' ? '<i class="st-dot"></i>' : ''}</button>
     </div>
@@ -3041,7 +3051,7 @@ function openDexModal(tab = 'enemies') {
   { const fr = DEX_FRAMES.find(f => p && p.gacha && f.id === p.gacha.frame), sh = $('#m-sheet'); sh.classList.toggle('dxon', !!fr); if (fr) { sh.style.setProperty('--dxb', fr.bd); sh.style.setProperty('--dxg', fr.glow); sh.style.setProperty('--dxbg', fr.bg); } }
   $('#modal').hidden = false; G.modalOpen = true;
   // 見た時点でNEWを消す（このタブ分）。ステータスのドットも更新
-  if (p && p.dexNew) { const k = G.dexTab === 'enemies' ? 'e' : G.dexTab === 'items' ? 'i' : G.dexTab === 'cg' ? 'x' : 'a'; if (Object.keys(p.dexNew[k] || {}).length) { p.dexNew[k] = {}; save(); if (G.view === 'status') renderStatus(); } }
+  if (p && p.dexNew) { const k = G.dexTab === 'enemies' ? 'e' : G.dexTab === 'items' ? 'i' : G.dexTab === 'cg' ? 'x' : G.dexTab === 'npc' ? 'n' : 'a'; if (Object.keys(p.dexNew[k] || {}).length) { p.dexNew[k] = {}; save(); if (G.view === 'status') renderStatus(); } }
 }
 
 // CGを大きく見る（タップで閉じる）
@@ -3053,6 +3063,36 @@ function openCgViewer(id) {
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   el.addEventListener('click', close); document.addEventListener('keydown', onKey, true);
   const sb = el.querySelector('#cg-story'); if (sb) sb.addEventListener('click', ev => { ev.stopPropagation(); close(); closeModal(); setTimeout(() => playStory(c.story, { hero: c.hero }), 250); });   // 図鑑を閉じて、その場面を見返す（既読の記録は変えない）
+  document.body.appendChild(el);
+}
+
+// 住人を大きく見る（立ち絵の表情切り替え・プロフィール・エンディング後の「もうひとつの話」）
+function openNpcViewer(id) {
+  const p = G.p, n = NPCS[id], pr = NPC_PROFILE[id];
+  if (!p || !n || !pr || !((p.dex && p.dex.npcs) || {})[id]) return;
+  const old = document.getElementById('npc-viewer'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'npc-viewer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', n.name + ' ' + n.role);
+  el.style.setProperty('--nc', n.color);
+  const EX = [['normal', '通常'], ['joy', '喜び'], ['surprise', '驚き']];
+  const sec = pr.secret, done = !!p.ending;
+  el.innerHTML = `<div class="npcv-in">
+    <div class="npcv-pt"><img id="npcv-img" src="${NPC_PNG[id].normal}" alt="" draggable="false"></div>
+    <div class="npcv-ex" role="group" aria-label="表情">${EX.map(([k, l]) => `<button class="btn small${k === 'normal' ? ' primary' : ''}" data-ex="${k}">${l}</button>`).join('')}</div>
+    <div class="npcv-nm"><b>${esc(n.name)}</b><span class="npcv-role">${esc(n.role)}</span></div>
+    <div class="npcv-box"><h4>いる場所</h4><p>${esc(pr.place)}</p></div>
+    <div class="npcv-box"><h4>プロフィール</h4><p>${esc(pr.profile)}</p></div>
+    <div class="npcv-box"><h4>口ぐせ</h4>${pr.quote.map(q => `<p>「${esc(q)}」</p>`).join('')}</div>
+    <div class="npcv-box secret${done ? '' : ' lock'}"><h4>もうひとつの話${done ? '：' + esc(sec.title) : ''}</h4>${done ? `<p>${esc(sec.text)}</p>` : '<p>🔒 エンディングを見ると読めます</p>'}</div>
+    <button class="btn primary npcv-close" data-close="1">閉じる</button>
+  </div>`;
+  const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  el.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('button');
+    if (b && b.dataset.ex) { ev.stopPropagation(); el.querySelector('#npcv-img').src = NPC_PNG[id][b.dataset.ex] || NPC_PNG[id].normal; el.querySelectorAll('.npcv-ex .btn').forEach(x => x.classList.toggle('primary', x === b)); return; }
+    if ((b && b.dataset.close) || ev.target === el) close();
+  });
+  document.addEventListener('keydown', onKey, true);
   document.body.appendChild(el);
 }
 

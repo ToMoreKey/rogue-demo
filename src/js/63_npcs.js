@@ -85,8 +85,18 @@ function guideSay(p) {
 }
 
 /* 施設ごとに「いま言うセリフ」を決める。evt が null なら入店時（状況に応じた台詞を高確率で採用） */
+/* 図鑑「住人」: 初めて話したら解放する。ここでは保存しない（起動直後に保存すると、IndexedDB復元確認より先に新規データが書かれてしまうため）。
+   終了時（pagehide）や次の操作の保存でいっしょに残る */
+function npcMet(id) {
+  const p = G.p; if (!p || typeof NPC_PROFILE === 'undefined' || !NPC_PROFILE[id]) return;
+  const d = p.dex || (p.dex = { enemies: {}, items: {}, rewards: {} });
+  d.npcs = d.npcs || {};
+  if (d.npcs[id]) return;
+  d.npcs[id] = 1;
+}
 function npcSay(fac, evt) {
   const n = NPCS[fac]; if (!n) return '';
+  npcMet(fac);
   const p = G.p, c = n.cond || {};
   if (fac === 'guide') return guideSay(p);
   if (evt && n.act && n.act[evt]) return pick(n.act[evt]);
