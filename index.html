@@ -8097,6 +8097,8 @@ function claimDexReward(key) {
   return { ok: true, coins, title: titleName };
 }
 
+// チュートリアル中は、画面の中身が入れ替わったあとに強調の穴と吹き出しを置き直す
+function tutRefresh() { if (G.tutorial && !G.tutorial.done) setTimeout(() => renderTutorial(), 50); }
 const ACTS = {
   nav(d) {
     const v = d.v;
@@ -8307,15 +8309,15 @@ const ACTS = {
   learn(d) {
     // 旧互換: data-act="learn" は廃止、spAlloc経由に統合
   },
-  stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; G._ngSel = { tree: d.tree, i }; renderAll(); },
-  skWinOpen(d) { G._skWin = true; G._ngOpen = false; G._ngResetOpen = false; if (d && d.id) { G._skLane = d.id; G._ngSel = null; } renderStatus(); },
-  skWinClose() { G._skWin = false; G._ngOpen = false; G._ngResetOpen = false; renderStatus(); },
-  skLane(d) { if (!d || !d.id) return; G._skLane = d.id; G._ngSel = null; renderStatus(); },
-  skRow(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; const c = G._ngSel; G._ngSel = (c && c.tree === d.tree && c.i === i) ? null : { tree: d.tree, i }; renderStatus(); },
+  stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; G._ngSel = { tree: d.tree, i }; renderAll(); tutRefresh(); },
+  skWinOpen(d) { G._skWin = true; G._ngOpen = false; G._ngResetOpen = false; if (d && d.id) { G._skLane = d.id; G._ngSel = null; } renderStatus(); tutRefresh(); },
+  skWinClose() { G._skWin = false; G._ngOpen = false; G._ngResetOpen = false; renderStatus(); tutRefresh(); },
+  skLane(d) { if (!d || !d.id) return; G._skLane = d.id; G._ngSel = null; renderStatus(); tutRefresh(); },
+  skRow(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; const c = G._ngSel; G._ngSel = (c && c.tree === d.tree && c.i === i) ? null : { tree: d.tree, i }; renderStatus(); tutRefresh(); },
   bdToggle() { G._bdOpen = !G._bdOpen; renderStatus(); },
-  ngTab(d) { G._ngTab = (d && d.tab) || 'all'; G._ngSel = null; G._ngResetOpen = false; renderStatus(); },
-  ngOpen() { G._ngOpen = true; G._ngResetOpen = false; renderStatus(); },
-  ngClose() { G._ngOpen = false; G._ngResetOpen = false; renderStatus(); },
+  ngTab(d) { G._ngTab = (d && d.tab) || 'all'; G._ngSel = null; G._ngResetOpen = false; renderStatus(); tutRefresh(); },
+  ngOpen() { G._ngOpen = true; G._ngResetOpen = false; renderStatus(); tutRefresh(); },
+  ngClose() { G._ngOpen = false; G._ngResetOpen = false; renderStatus(); tutRefresh(); },
   ngNames() { const cur = typeof G._ngNames === 'boolean' ? G._ngNames : (G._ngTab && G._ngTab !== 'all'); G._ngNames = !cur; renderStatus(); },
   ngResetToggle() { G._ngResetOpen = !G._ngResetOpen; renderStatus(); },
   spAlloc(d) {

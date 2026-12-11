@@ -59,6 +59,14 @@ with sync_playwright() as pw:
     check('開放された枠のタブに取得可/NEXT印が付く', ev("() => document.querySelectorAll('.skl-tab:not(.lk) .skl-okb, .skl-tab:not(.lk) .skl-nxb').length") >= 2)
     check('「次に取れるもの」タップでウィンドウがその枠で開き、NEXTが開いている', ev("() => document.querySelector('.skl-tab.on').dataset.id") == 'mage' and ev("() => !!document.querySelector('.skl-row.next.open')"))
 
+    # チュートリアル中：ウィンドウを開いたあと、強調の穴が習得ボタンに合っている（ずれ回帰）
+    ev("""() => { const R = __rogue; G.p = R.newPlayer(); G.p.sp = 3; G.tutorial = { done: false, step: 41 }; G._skWin = false; G._ngOpen = false; G._ngSel = null; G._skLane = null; G.view = 'status'; G.statusTab = 'skill'; R.renderAll(); }""")
+    pg.wait_for_timeout(500)
+    pg.click('[data-act=skWinOpen][data-tut="1"]'); pg.wait_for_timeout(700)
+    aligned = ev("""() => { const h = document.getElementById('tut-hole'), t = document.querySelector('.tut-target'); if (!t) return 'no-target'; const r = t.getBoundingClientRect(), hr = h.getBoundingClientRect(); return Math.abs(hr.left - (r.left - 6)) < 2 && Math.abs(hr.top - (r.top - 6)) < 2 && t.dataset.act === 'spAlloc'; }""")
+    check('チュートリアル：ウィンドウを開くと穴が習得ボタンへ移る', aligned is True, aligned)
+    ev("() => { G.tutorial = { done: true }; __rogue.ACTS.skWinClose(); }")
+
     # ビルド枠は折りたたみ（ウィンドウの外のパネルにある）
     ev("() => __rogue.ACTS.skWinClose()")
     check('ビルド枠は初期状態で折りたたまれている', ev("() => !document.querySelector('.bd-tabs') && !!document.querySelector('.bd-head')"))
