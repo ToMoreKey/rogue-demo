@@ -55,6 +55,15 @@ with sync_playwright() as pw:
     check('Escで閉じる', ev("() => !document.getElementById('npc-viewer')"))
     ev("() => { G.p.ending = false; }")
 
+    # 戻るボタン：ビューアだけが閉じ、図鑑は残る（図鑑が裏で閉じない）
+    pg.click('.npc-card:not(.lock)'); pg.wait_for_timeout(80)
+    r = ev("() => { const res = __rogue.handleBack(); return { res, viewer: !!document.getElementById('npc-viewer'), dex: !!document.querySelector('.dxf') && __rogue.G.modalOpen, tab: G.dexTab }; }")
+    check('戻るボタンで立ち絵ビューアだけが閉じる', r['res'] == 'ok' and not r['viewer'], r)
+    check('戻るボタンのあとも図鑑（住人タブ）は開いたまま', r['dex'] and r['tab'] == 'npc', r)
+    ev("() => __rogue.handleBack()")
+    check('もう一度戻るで図鑑が閉じる', ev("() => document.getElementById('modal').hidden"))
+    ev("() => { __rogue.ACTS.dexTab({ tab: 'npc' }); }"); pg.wait_for_timeout(80)
+
     # 保存
     ev("() => __rogue.save()")
     pg.reload(); pg.wait_for_timeout(600)

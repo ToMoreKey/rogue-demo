@@ -132,7 +132,7 @@ function handleBack() {
     if (Date.now() - backArm < 2500) return 'exit';
     backArm = Date.now(); toast('もう一度「戻る」でアプリを終了します'); return 'warn';
   }
-  { const cv = document.getElementById('cg-viewer'); if (cv) { cv.click(); return 'ok'; } }   // CGを開いているときは、まずCGだけを閉じる（図鑑は残す）
+  { const cv = document.getElementById('cg-viewer') || document.getElementById('npc-viewer'); if (cv) { cv.click(); return 'ok'; } }   // CG・住人ビューアを開いているときは、まずそれだけを閉じる（図鑑は残す）
   if (G.modalOpen) { closeModal(); return 'ok'; }
   if (G.tutorial && !G.tutorial.done) return 'ok';
   if (G.view === 'town') {
