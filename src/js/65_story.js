@@ -185,7 +185,7 @@ function openStoryList() {
     ['TWR', (p.tower && towerBestAll(p) >= 10), '塔', '天蓋の塔 10階到達'],
     ['ABY', (p.abyss && p.abyss.cleared && p.abyss.cleared[1]), '深', '深淵 Lv1クリア'],
     ['EPI', (p.cleared && p.cleared.O && p.cleared.O.extreme), '終', '虚空の神殿 極級クリア'],
-    ...CHAR_IDS.map(cid => ['EPI_' + cid, !!(p.charClear && p.charClear[cid] && p.charClear[cid].ending), '終', (CHAR_CLASS_META[cid] ? CHAR_CLASS_META[cid].name : cid) + 'の後日談（そのキャラで極級クリア）'])
+    ...CHAR_IDS.map(cid => ['EPI_' + cid, !!(IS_DEV_BUILD && G.epiAll) || !!(p.charClear && p.charClear[cid] && p.charClear[cid].ending), '終', (CHAR_CLASS_META[cid] ? CHAR_CLASS_META[cid].name : cid) + 'の後日談（そのキャラで極級クリア）'])
   ].filter(e => STORY[e[0]]);
   rows += ex.map(e => btn(e[0], storySeen(p, e[0]) || e[1], e[2], e[3])).join('');
   $('#m-sheet').innerHTML = `<h2 id="m-title">物語を見返す</h2><p class="sub" style="margin:0 0 6px">各ダンジョンの上級クリア、塔10階到達、深淵・最終ダンジョンのクリアで解放されます。</p><div style="max-height:56vh;overflow:auto">${rows}</div><div class="act"><button class="btn primary" data-act="closeTowerModal">閉じる</button></div>`;

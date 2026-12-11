@@ -467,6 +467,8 @@ const ACTS = {
     if (p.ending) { p.part1Cleared = true; p.unlockNoticeShown = true; }
     save(); renderAll(); toast(p.ending ? 'エンディング後の状態にしました（テスト用）' : 'エンディング前の状態に戻しました（テスト用）');
   },
+  // テスト用: 「物語を見返す」でキャラ別の後日談6本を全部押せるようにする（TEST版のみ・再読み込みで元に戻る）
+  debugEpiAll() { if (!IS_DEV_BUILD) return; G.epiAll = !G.epiAll; renderAll(); toast(G.epiAll ? 'キャラ別の後日談を全解放しました（テスト用）' : '全解放を解除しました'); },
   // テスト用: CGを全部解放して見られるようにする（TEST版のみ・再読み込みで元に戻る）
   debugCgAll() { if (!IS_DEV_BUILD) return; G.cgAll = !G.cgAll; renderAll(); toast(G.cgAll ? 'CGを全開放しました（テスト用）' : 'CGの全開放を解除しました'); },
   // テスト用: 住人の「もうひとつの話」と、キャラ別の後日談を、未視聴に戻す（TEST版のみ。流れを何度も確認するため）
