@@ -22,6 +22,13 @@ const CG_LIST = [
   { id: 'village_all', cat: '里のみんな', title: '福音の里のみんな', sub: () => 'ルル・ミレイ・トト・ガンド・ノア',
     src: () => CG_IMG.village_all || '', seen: p => storySeen(p, 'EPI'), hint: '物語「終」（虚空の神殿 極級クリア後の後日談）を見る' },
   ...CG_CHARS.map(cid => ({
+    id: 'epi_' + cid, story: 'EPI_' + cid, hero: cid, cat: '後日談', title: (STORY['EPI_' + cid] || {}).title || '後日談', sub: () => cgName(cid),
+    src: () => CG_IMG['epi_' + cid] || '',
+    line: () => { const l = (STORY['EPI_' + cid].lines.find(x => x.cg) || {}); return l.t ? storyLineText(l, cid) : ''; },
+    seen: p => storySeen(p, 'EPI_' + cid),
+    hint: cgName(cid) + 'の後日談を見る（そのキャラで極級クリア）'
+  })),
+  ...CG_CHARS.map(cid => ({
     id: 'sea_' + cid, story: 'CG_SEA', hero: cid,
     line: () => { const l = (STORY.CG_SEA.lines.find(x => x.cg) || {}); return l.t ? storyLineText(l, cid) : ''; }, cat: '海辺の衣装', title: '海辺', sub: () => cgName(cid),
     src: () => CG_IMG['sea_' + cid] || '',

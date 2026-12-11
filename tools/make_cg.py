@@ -8,14 +8,14 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'src/assets/cg_images.js')
 CH = ['ruby', 'stella', 'silia', 'chloe', 'dain', 'rio']
-IDS = [f'{k}_{c}' for k in ('clear', 'sea', 'fest', 'school') for c in CH] + ['village_all']
+IDS = [f'{k}_{c}' for k in ('clear', 'sea', 'fest', 'school', 'epi') for c in CH] + ['village_all']
 d = sys.argv[1] if len(sys.argv) > 1 else '.'
 t = open(OUT, encoding='utf-8').read()
 cur = json.loads(re.search(r'const CG_IMG = (\{.*\});', t, re.S).group(1))
 for f in sorted(os.listdir(d)):
     m = re.match(r'(.+)\.(png|jpg|jpeg|webp)$', f, re.I)
     if not m or m.group(1) not in IDS:
-        if m and f.startswith(('clear_', 'sea_', 'fest_', 'school_', 'village_')): print('未知のid:', f)
+        if m and f.startswith(('clear_', 'sea_', 'fest_', 'school_', 'epi_', 'village_')): print('未知のid:', f)
         continue
     im = Image.open(os.path.join(d, f)).convert('RGB')
     if im.width > 640: im = im.resize((640, round(im.height * 640 / im.width)), Image.LANCZOS)

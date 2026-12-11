@@ -1500,3 +1500,13 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .npcv-box p{margin:2px 0;font-size:13px;line-height:1.7}
 .npcv-box.secret{border-color:#8a7bd1}.npcv-box.secret.lock{opacity:.7;border-style:dashed}
 .npcv-close{min-width:140px}
+
+/* トドメ演出ビューア（サウンドテスト風：一覧から選んで切り替え） */
+#cg-viewer.fcv{background:#070913;overflow:auto;justify-content:flex-start;padding-top:max(12px,env(safe-area-inset-top,0px))}
+.fcv-list{width:min(100%,520px);max-height:34vh;overflow:auto;display:grid;gap:4px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+.fcv-row{display:grid;grid-template-columns:28px 1fr;gap:0 8px;align-items:center;text-align:left;padding:6px 8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;color:inherit;font:inherit;cursor:pointer;min-width:0}
+.fcv-row .no{grid-row:1/3;font-variant-numeric:tabular-nums;opacity:.7;text-align:center}
+.fcv-row small{opacity:.75;font-size:11px}
+.fcv-row.on{border-color:var(--accent,#e8c15a);background:rgba(232,193,90,.12)}
+.fcv-row.on .no{opacity:1;color:var(--accent,#e8c15a)}
+.fcv-row.lock{opacity:.55;cursor:default}

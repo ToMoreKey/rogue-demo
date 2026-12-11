@@ -19,7 +19,7 @@ with sync_playwright() as pw:
       const g = __rogue.ensureGacha(G.p); for (const k of ['swim', 'paleo', 'yukata', 'sailor']) g.owned['outfit:o_ruby_' + k] = true; for (const k of ['swim', 'jinbei', 'gakuran']) g.owned['outfit:o_dain_' + k] = true; }""")
     # 全CGで、物語つきのCGにはセリフ（一言）が出る
     r = pg.evaluate("""() => { const out = []; for (const c of __rogue.CG_LIST) if (c.story) out.push([c.id, typeof c.line === 'function' ? c.line() : null]); return out; }""")
-    check('海辺・夏祭り・放課後の全キャラ分で、セリフが空でない', len(r) == 18 and all(l and len(l) > 3 for _, l in r), [x for x in r if not x[1]][:3])
+    check('海辺・夏祭り・放課後・後日談の全キャラ分で、セリフが空でない', len(r) == 24 and all(l and len(l) > 3 for _, l in r), [x for x in r if not x[1]][:3])
     # 開いて見る: セリフが表示される
     pg.evaluate("() => { G.view = 'dex'; G.dexTab = 'cg'; __rogue.renderAll(); }")
     pg.evaluate("() => __rogue.openCgViewer ? __rogue.openCgViewer('sea_ruby') : __rogue.ACTS.cgView({ id: 'sea_ruby' })"); pg.wait_for_timeout(150)

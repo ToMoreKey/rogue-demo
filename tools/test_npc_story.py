@@ -92,6 +92,17 @@ with sync_playwright() as pw:
     check('続けてクロエの後日談が流れる', pg.locator('#story-screen').count() == 1 and '居場所' in pg.locator('.stv-title').inner_text())
     pg.click('#stv-skip'); pg.wait_for_timeout(500)
 
+    # --- 後日談のCG（1枚絵）---
+    r = ev("""() => ['ruby','stella','silia','chloe','dain','rio'].map(c => { const L = __rogue.STORY['EPI_' + c].lines.filter(l => l.cg === 'epi'); return L.length + ':' + !!__rogue.CG_IMG['epi_' + c] + ':' + __rogue.CG_LIST.some(x => x.id === 'epi_' + c && x.cat === '後日談'); })""")
+    check('6人とも、後日談にCG行が1つあり、画像が登録され、図鑑にも並ぶ', r == ['1:true:true'] * 6, r)
+    ev("() => { G._storyQueue = []; G.p.story.seen = {}; __rogue.playStory('EPI_rio'); }"); pg.wait_for_timeout(500)
+    for _ in range(6):
+        if pg.locator('#stv-chara img.stv-wake').count(): break
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(250); pg.keyboard.press('Enter'); pg.wait_for_timeout(250)
+    check('リオの後日談で、CGの行に来ると1枚絵が出る', pg.locator('#stv-chara img.stv-wake').count() == 1)
+    pg.click('#stv-skip'); pg.wait_for_timeout(500)
+    check('見終えると図鑑でリオの後日談CGが解放される', ev("() => __rogue.CG_LIST.find(x => x.id === 'epi_rio').seen(G.p) && !__rogue.CG_LIST.find(x => x.id === 'epi_ruby').seen(G.p)"))
+
     # --- TEST版デバッグ：未視聴に戻す ---
     src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
     tmpf = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8'); tmpf.write(src.replace('const IS_DEV_BUILD = false;', 'const IS_DEV_BUILD = true;')); tmpf.close()

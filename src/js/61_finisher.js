@@ -119,47 +119,64 @@ function finCutSlots(p) {
 }
 function finCutSectionHtml(p) {
   const es = finCutSlots(p), n = es.filter(e => !e.locked).length;
-  const card = e => {
-    if (e.locked) return `<button class="cg-card lock" disabled aria-label="未解放"><div class="cg-q">？</div><span class="cg-nm">？？？</span><span class="cg-hint">${esc(e.sk.name)}の「${esc(e.def.name)}」を装備して、${esc(e.olabel)}でボスを倒す</span></button>`;
-    const art = finCutArt(e), th = art ? `<img src="${art}" alt="" draggable="false" style="object-fit:cover;object-position:50% 25%">` : `<div class="cg-q">🎬</div>`;
-    return `<button class="cg-card" data-act="finCutView" data-k="${esc(e.k)}" aria-label="${esc(e.sk.name + ' ' + e.def.name)}">${th}<span class="cg-nm">${esc(e.sk.name)}・${esc(e.def.name)}<br><small>${esc(e.olabel)}</small></span></button>`;
+  const card = sk => {
+    const mine = es.filter(e => e.sk.id === sk.id), got = mine.filter(e => !e.locked), first = got[0], art = first ? finCutArt(first) : '';
+    const th = art ? `<img src="${art}" alt="" draggable="false" style="object-fit:cover;object-position:50% 25%">` : first ? `<div class="cg-q">🎬</div>` : `<div class="cg-q">？</div>`;
+    return `<button class="cg-card${first ? '' : ' lock'}" ${first ? `data-act="finCharView" data-c="${esc(sk.id)}"` : 'disabled'} aria-label="${esc(sk.name + ' のトドメ演出 ' + got.length + '/' + mine.length)}">${th}<span class="cg-nm">${esc(sk.name)}<br><small>${got.length} / ${mine.length}</small></span></button>`;
   };
   return `<div class="dex-grp"><div class="dex-gh"><b>🎬 トドメ演出（カットイン）</b><span class="sub">${n} / ${es.length}</span></div>
-    <p class="sub" style="margin:0 0 6px;font-size:11px">演出を装備した状態で、その衣装を着てボスを倒すと解放されます。演出はトドメ演出くじで手に入ります。</p><div class="cg-grid">${es.map(card).join('')}</div></div>`;
+    <p class="sub" style="margin:0 0 6px;font-size:11px">キャラをタップすると、そのキャラの演出を曲選びのように切り替えて見られます。演出を装備した状態で、その衣装を着てボスを倒すと解放されます（演出はトドメ演出くじで入手）。</p><div class="cg-grid">${CHAR_SKINS.filter(sk => es.some(e => e.sk.id === sk.id)).map(card).join('')}</div></div>`;
 }
 // 記録済みのカットインを大きく見る。「ムービー」＝演出を流す（タップでもう一度）／「静止画」＝カットインの絵そのもの
 function finCutArt(e) {
   const key = e.val === 0 ? 'base' : typeof e.val === 'number' ? 't' + e.val : e.val;
   return FIN_ART[e.def.id + '__' + key] || FIN_ART[e.def.id] || '';
 }
+// 1キャラぶんのカットインを、サウンドテストのように一覧から選んで切り替えて見る（k＝最初に開く演出）
 function openFinCutViewer(k) {
-  const e = finCutEntries(G.p).find(x => x.k === k); if (!e) return;
-  const art = finCutArt(e);
-  const el = document.createElement('div'); el.id = 'cg-viewer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', e.sk.name + ' ' + e.def.name);
+  const p = G.p, e0 = finCutSlots(p).find(x => x.k === k); if (!e0) return;
+  const list = finCutSlots(p).filter(x => x.sk.id === e0.sk.id), sk = e0.sk;
+  let idx = list.findIndex(x => x.k === k), mode = 'movie';
+  const old = document.getElementById('cg-viewer'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'cg-viewer'; el.className = 'fcv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', sk.name + ' のトドメ演出');
   const bt = (m, t) => `<button class="btn small" data-m="${m}" style="min-width:96px">${t}</button>`;
+  const rows = () => list.map((x, i) => x.locked
+    ? `<button class="fcv-row lock" disabled><span class="no">${String(i + 1).padStart(2, '0')}</span><span class="nm">？？？</span><small>${esc(x.def.name)}を装備して、${esc(x.olabel)}でボスを倒す</small></button>`
+    : `<button class="fcv-row${i === idx ? ' on' : ''}" data-i="${i}"><span class="no">${i === idx ? '▶' : String(i + 1).padStart(2, '0')}</span><span class="nm">${esc(x.def.name)}</span><small>${esc(x.olabel)}</small></button>`).join('');
   el.innerHTML = `<div id="fcv-stage" style="position:relative;width:min(100%,520px);aspect-ratio:16/10;background:#0b0d18;border-radius:10px;overflow:hidden"></div>
-    <div class="fcv-tabs" style="display:flex;gap:8px">${bt('movie', '🎬 ムービー')}${art ? bt('still', '🖼️ 静止画') : ''}</div>
-    <div class="cg-cap"><b>${esc(e.sk.name)}・${esc(e.def.name)}</b><p id="fcv-sub"></p></div>`;
-  const stage = el.querySelector('#fcv-stage'), sub = el.querySelector('#fcv-sub');
-  let mode = 'movie';
+    <div class="fcv-tabs" style="display:flex;gap:8px"><button class="btn small" data-nav="-1" aria-label="前の演出">◀ 前へ</button>${bt('movie', '🎬 ムービー')}${bt('still', '🖼️ 静止画')}<button class="btn small" data-nav="1" aria-label="次の演出">次へ ▶</button></div>
+    <div class="cg-cap"><b id="fcv-ttl"></b><p id="fcv-sub"></p></div>
+    <div class="fcv-list" role="list"></div>`;
+  const stage = el.querySelector('#fcv-stage'), sub = el.querySelector('#fcv-sub'), ttl = el.querySelector('#fcv-ttl'), lst = el.querySelector('.fcv-list');
+  const cur = () => list[idx], artOf = () => finCutArt(cur());
   const play = () => {
-    const g = ensureGacha(G.p), keep = g.outfit;
+    const e = cur(), g = ensureGacha(G.p), keep = g.outfit;
     g.outfit = Object.assign({}, g.outfit, { [e.sk.id]: e.val });   // そのときの衣装の絵で流す（HTMLは同期的に作られる）
     try { previewFinisher(e.def, stage, e.sk.id); } finally { g.outfit = keep; }
   };
-  const show = m => {
-    mode = m; stage.innerHTML = '';
-    el.querySelectorAll('.fcv-tabs .btn').forEach(b => b.classList.toggle('primary', b.dataset.m === m));
-    if (m === 'still') { stage.style.background = `#0b0d18 url('${art}') center/contain no-repeat`; sub.textContent = e.olabel + '　／　カットインの静止画'; }
-    else { stage.style.background = '#0b0d18'; sub.textContent = e.olabel + '　／　タップでもう一度'; play(); }
+  const show = (m) => {
+    mode = m || mode; stage.innerHTML = ''; const e = cur(), art = artOf();
+    if (mode === 'still' && !art) mode = 'movie';
+    el.querySelectorAll('.fcv-tabs [data-m]').forEach(b => { b.classList.toggle('primary', b.dataset.m === mode); b.disabled = b.dataset.m === 'still' && !art; });
+    ttl.textContent = `${sk.name}・${e.def.name}（${idx + 1} / ${list.length}）`;
+    lst.innerHTML = rows();
+    const on = lst.querySelector('.on'); if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest' }); } catch (x) {} }
+    if (mode === 'still') { stage.style.background = `#0b0d18 url('${art}') center/contain no-repeat`; sub.textContent = e.olabel + '　／　カットインの静止画'; }
+    else { stage.style.background = '#0b0d18'; sub.textContent = e.olabel + '　／　ステージをタップでもう一度'; play(); }
   };
+  const go = d => { for (let n = 1; n <= list.length; n++) { const j = (idx + d * n + list.length * n) % list.length; if (!list[j].locked) { idx = j; show(); return; } } };
   const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
-  const onKey = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } };
+  const onKey = ev => {
+    if (ev.key === 'Escape') { ev.stopPropagation(); close(); }
+    else if (ev.key === 'ArrowLeft') go(-1); else if (ev.key === 'ArrowRight') go(1);
+  };
   el.addEventListener('click', ev => {
-    const b = ev.target.closest && ev.target.closest('.fcv-tabs .btn');
-    if (b) { ev.stopPropagation(); show(b.dataset.m); }
-    else if (ev.target === el) close();
-    else if (mode === 'movie') play();
+    const t = ev.target, nb = t.closest && t.closest('[data-nav]'), mb = t.closest && t.closest('.fcv-tabs [data-m]'), rb = t.closest && t.closest('.fcv-row[data-i]');
+    if (nb) { ev.stopPropagation(); go(Number(nb.dataset.nav)); }
+    else if (mb) { ev.stopPropagation(); if (!mb.disabled) show(mb.dataset.m); }
+    else if (rb) { ev.stopPropagation(); idx = Number(rb.dataset.i); show('movie'); }
+    else if (t === el) close();
+    else if (stage.contains(t) && mode === 'movie') play();
   });
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(el); show('movie');
