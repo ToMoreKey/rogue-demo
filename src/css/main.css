@@ -1473,3 +1473,7 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .ng-nx{position:absolute;top:-9px;right:-14px;padding:0 3px;border-radius:3px;background:#5fa8ff;color:#06143a;font-size:8px;font-weight:700;font-style:normal;pointer-events:none}
 .bd-head{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;padding:2px 0;border:0;background:none;color:var(--fg);font-size:12px;cursor:pointer}
 .bd-head .mu{font-size:10px;color:var(--muted)}.bd-body{margin-top:8px}
+.skl-go{position:relative;width:100%;padding:13px 12px;font-size:15px;font-weight:700;border-radius:10px}
+.skl-badge{position:absolute;right:8px;top:-9px;padding:1px 8px;border-radius:999px;background:#e8472f;color:#fff;font-size:11px;font-style:normal;font-weight:700}
+.skl-fs{position:fixed;inset:0;z-index:40;background:#0b0f18;display:flex;flex-direction:column;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))}
+.skl-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}

@@ -37,7 +37,7 @@ const ACTS = {
   statusTab(d) {
     const t = d && d.tab;
     if (!['hero', 'gear', 'skill', 'mastery', 'data'].includes(t)) return;
-    if (t === "skill" && G.statusTab !== "skill") { G._ngOpen = false; G._ngResetOpen = false; }
+    if (t === "skill" && G.statusTab !== "skill") { G._ngOpen = false; G._ngResetOpen = false; G._skWin = false; }
     G.statusTab = t;
     renderStatus();
     const app = document.getElementById('app');
@@ -209,6 +209,8 @@ const ACTS = {
     // 旧互換: data-act="learn" は廃止、spAlloc経由に統合
   },
   stSel(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; (G._stSel = G._stSel || {})[d.tree] = i; G._ngSel = { tree: d.tree, i }; renderAll(); },
+  skWinOpen(d) { G._skWin = true; G._ngOpen = false; G._ngResetOpen = false; if (d && d.id) { G._skLane = d.id; G._ngSel = null; } renderStatus(); },
+  skWinClose() { G._skWin = false; G._ngOpen = false; G._ngResetOpen = false; renderStatus(); },
   skLane(d) { if (!d || !d.id) return; G._skLane = d.id; G._ngSel = null; renderStatus(); },
   skRow(d) { const i = Number(d && d.i); if (!d || !d.tree || !Number.isInteger(i)) return; const c = G._ngSel; G._ngSel = (c && c.tree === d.tree && c.i === i) ? null : { tree: d.tree, i }; renderStatus(); },
   bdToggle() { G._bdOpen = !G._bdOpen; renderStatus(); },

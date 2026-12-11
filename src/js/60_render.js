@@ -2151,21 +2151,33 @@ function renderSkillTrees(p) {
     const txt = r.kind === 'fork' ? '🧭 道を選ぶ' : esc(r.ms.name);
     const need = r.kind === 'fork' ? 0 : needOf(r);
     const rt = r.kind === 'fork' ? '' : (p.sp >= need ? `<span class="skl-ok">取得可</span> <small>+${need}SP</small>` : `あと${need}SP`);
-    return `<button class="skl-nx" data-act="skLane" data-id="${l.b.id}"><span>${l.b.icon} ${esc(laneName(l))}：<b>${txt}</b></span><span>${rt}</span></button>`;
+    return `<button class="skl-nx" data-act="skWinOpen" data-id="${l.b.id}"><span>${l.b.icon} ${esc(laneName(l))}：<b>${txt}</b></span><span>${rt}</span></button>`;
   }).join('');
   const lockTop = curLane.open ? '' : `<div class="skl-lockbox">🔒 ${esc(typeof curLane.b.lockNote === 'function' ? curLane.b.lockNote(p) : curLane.b.desc)}</div>`;
-  const laneBody = G._ngOpen ? '' : `${lockTop}<div class="skl-bar"><i style="width:${Math.min(100, Math.round(curLane.total / 30 * 100))}%"></i></div>${curLane.rows.map(r => r.kind === 'fork' ? forkRowHtml(r) : skRowHtml(r, curLane)).join('')}`;
+  const skWinOn = !!G._skWin && !G._ngOpen;
+  const laneBody = !skWinOn ? '' : `${lockTop}<div class="skl-bar"><i style="width:${Math.min(100, Math.round(curLane.total / 30 * 100))}%"></i></div>${curLane.rows.map(r => r.kind === 'fork' ? forkRowHtml(r) : skRowHtml(r, curLane)).join('')}`;
 
   const isOpen = !!G._ngOpen;
+  const canCnt = lanes.filter(l => l.open && l.next && l.next.kind !== 'fork' && p.sp >= needOf(l.next)).length;
   const openSummaryHtml = `<div class="ng-summary skl-wrap">
     <div class="ng-sum-row">
       <div class="ng-sp">▲ 残りSP <b>${p.sp}</b></div>
-      <div class="ng-ctrls">${IS_DEV_BUILD ? '<button class="btn small" data-act="debugSp">SP+100</button>' : ''}<button class="btn small ng-open-btn" data-act="ngOpen"${tutOn && !tutBtnShown ? ' data-tut="1"' : ''}>🌳 図で見る</button></div>
+      ${IS_DEV_BUILD ? '<div class="ng-ctrls"><button class="btn small" data-act="debugSp">SP+100</button></div>' : ''}
     </div>
+    <button class="btn primary skl-go" data-act="skWinOpen"${tutOn && !skWinOn ? ' data-tut="1"' : ''}>📖 スキルを覚える画面へ${canCnt ? `<i class="skl-badge">取得可 ${canCnt}</i>` : ''}</button>
     <div class="skl-next"><div class="skl-nh">次に取れるもの <small>タップでその枠へ</small></div>${nextList || '<div class="sub">いま取れるスキルはありません（SPを貯めましょう）</div>'}</div>
-    ${laneTabs}
-    ${laneBody}
   </div>`;
+  const skWinHtml = skWinOn ? `<div class="skl-fs" role="dialog" aria-label="スキルを覚える">
+    <div class="ng-bar">
+      <div class="ng-sp">▲ SP: <b>${p.sp}</b></div>
+      <div class="ng-ctrls">
+        ${IS_DEV_BUILD ? '<button class="btn small" data-act="debugSp">SP+100</button>' : ''}
+        <button class="btn small" data-act="ngOpen">🌳 図で見る</button>
+        <button class="btn small" data-act="skWinClose" aria-label="スキルを覚える画面を閉じる">✕ 閉じる</button>
+      </div>
+    </div>
+    <div class="skl-scroll">${laneTabs}${laneBody}</div>
+  </div>` : '';
 
   const fsOverlayHtml = isOpen ? `<div class="ng-fs" role="dialog" aria-label="スキルツリー">
     <div class="ng-bar">
@@ -2198,6 +2210,7 @@ function renderSkillTrees(p) {
     <h2>スキル枠（${esc(cMeta.name)}・${esc(cMeta.job)}）</h2>
     ${buildPanel}
     ${isOpen ? '' : openSummaryHtml}
+    ${skWinHtml}
     ${fsOverlayHtml}
     <p class="sub" style="margin:6px 0 0;font-size:10px">各ツリーは途中から<b>2〜3つのルートに分かれ、1つしか進められません</b>（リセットで選び直せます）。${routeNoteHtml}</p>
   </div>`;

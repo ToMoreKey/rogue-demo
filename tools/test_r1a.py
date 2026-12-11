@@ -284,6 +284,7 @@ with sync_playwright() as pw:
             G.tutorial.step = 41;
             R.renderAll();
             const tgt = R.getCharTutorialTarget(cid);
+            R.ACTS.skWinOpen();
             const allowWrongTree = document.querySelector('[data-act="spAlloc"]');
             // 3回 +1 SP を押す
             for (let i = 0; i < 3; i++) {
@@ -292,7 +293,7 @@ with sync_playwright() as pw:
             }
             const learned = !!G.p.skills[tgt.skillId];
             // step 5 に進めて装備ボタンを押す
-            G.tutorial.step = 5;
+            G.tutorial.step = 5; G._skWin = false;
             R.renderAll();
             const op = document.querySelector('[data-act="openSkillPick"][data-slot="0"]'); if (op) op.click();
             const eqBtn = document.querySelector(`[data-act="equipSkill"][data-id="${tgt.skillId}"]:not([disabled])`);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""スキルツリー 一覧式UI（標準表示）の検証: NEXT行の展開・行タップ・枠タブ・次に取れるもの・ビルド折りたたみ・図で見る"""
+"""スキルツリー 一覧式UIの検証: 「スキルを覚える画面へ」ボタン→ウィンドウ、NEXT行の展開・行タップ・枠タブ・次に取れるもの・ビルド折りたたみ・図で見る"""
 import os, sys
 from playwright.sync_api import sync_playwright
 
@@ -23,10 +23,13 @@ with sync_playwright() as pw:
         G._ngOpen = false; G._ngSel = null; G._skLane = null; G._bdOpen = false; R.renderAll(); }""")
     pg.wait_for_timeout(150)
 
-    check('一覧が標準表示（全画面は開いていない）', ev("() => !document.querySelector('.ng-fs') && !!document.querySelector('.skl-tabs')"))
+    check('閉じているときはボタンと「次に取れるもの」だけ（一覧は出ない）', ev("() => !document.querySelector('.skl-fs') && !document.querySelector('.skl-tabs') && !!document.querySelector('.skl-go') && /スキルを覚える画面へ/.test(document.querySelector('.skl-go').textContent) && !!document.querySelector('.skl-nx')"))
+    check('取れるスキルがあるとボタンに「取得可 n」の印が付く', ev("() => /取得可 \\d/.test(document.querySelector('.skl-go').textContent)"))
+    pg.click('.skl-go'); pg.wait_for_timeout(150)
+    check('ボタンで全画面ウィンドウが開き、一覧が出る', ev("() => !!document.querySelector('.skl-fs') && !!document.querySelector('.skl-tabs')"))
     check('枠タブが3つ（魔法・魔術師・英雄）', ev("() => document.querySelectorAll('.skl-tab').length") == 3)
     check('未開放の枠に🔒未開放が出る', ev("() => [...document.querySelectorAll('.skl-tab.lk')].every(t => /未開放/.test(t.textContent)) && document.querySelectorAll('.skl-tab.lk').length >= 1"))
-    check('「次に取れるもの」に魔法枠のNEXTが出る', ev("() => /魔法/.test(document.querySelector('.skl-next').textContent) && !!document.querySelector('.skl-nx')"))
+    check('パネルの「次に取れるもの」に魔法枠のNEXTが出る', ev("() => /魔法/.test(document.querySelector('.skl-next').textContent)"))
     check('NEXT行は最初から開いている（説明全文・MP・CT・習得ボタン）', ev("""() => { const r = document.querySelector('.skl-row.next'); return !!r && r.classList.contains('open') && !!r.querySelector('.skl-chips') && !!r.querySelector('[data-act=spAlloc]') && !!r.querySelector('[data-act=skillPreview]'); }"""))
     check('NEXT以外の行は説明が2行表示で閉じている', ev("() => { const r = document.querySelector('.skl-row.lock'); return !!r && !r.classList.contains('open') && !!r.querySelector('.skl-desc') && !r.querySelector('.skl-chips'); }"))
     pg.click('.skl-row.lock .skl-hd'); pg.wait_for_timeout(100)
@@ -50,26 +53,30 @@ with sync_playwright() as pw:
     check('未開放の枠を開くと開放条件が出る', ev("() => !!document.querySelector('.skl-lockbox')"))
 
     # 他枠が開放済みで取れる場合（ルビィ：魔法枠10SPで魔術師枠が開放）
-    ev("() => { G.p.skillPts.magic = 10; G.p.sp = 30; G._skLane = 'magic'; G._ngSel = null; __rogue.renderAll(); }")
+    ev("() => { G.p.skillPts.magic = 10; G.p.sp = 30; G._skLane = 'magic'; G._ngSel = null; G._skWin = false; __rogue.renderAll(); }")
     check('次に取れるものが2枠分並ぶ', ev("() => document.querySelectorAll('.skl-nx').length") == 2)
-    check('開放された枠のタブに取得可/NEXT印が付く', ev("() => document.querySelectorAll('.skl-tab:not(.lk) .skl-okb, .skl-tab:not(.lk) .skl-nxb').length") >= 2)
     pg.click('.skl-nx:nth-of-type(2)'); pg.wait_for_timeout(100)
-    check('「次に取れるもの」タップでその枠に切り替わり、NEXTが開いている', ev("() => document.querySelector('.skl-tab.on').dataset.id") == 'mage' and ev("() => !!document.querySelector('.skl-row.next.open')"))
+    check('開放された枠のタブに取得可/NEXT印が付く', ev("() => document.querySelectorAll('.skl-tab:not(.lk) .skl-okb, .skl-tab:not(.lk) .skl-nxb').length") >= 2)
+    check('「次に取れるもの」タップでウィンドウがその枠で開き、NEXTが開いている', ev("() => document.querySelector('.skl-tab.on').dataset.id") == 'mage' and ev("() => !!document.querySelector('.skl-row.next.open')"))
 
-    # ビルド枠は折りたたみ
+    # ビルド枠は折りたたみ（ウィンドウの外のパネルにある）
+    ev("() => __rogue.ACTS.skWinClose()")
     check('ビルド枠は初期状態で折りたたまれている', ev("() => !document.querySelector('.bd-tabs') && !!document.querySelector('.bd-head')"))
     pg.click('.bd-head'); pg.wait_for_timeout(100)
     check('ビルド枠を開くと切り替え・名前変更が出る', ev("() => !!document.querySelector('.bd-tabs') && !!document.querySelector('#build-name')"))
     pg.click('.bd-head'); pg.wait_for_timeout(100)
 
-    # 図で見る
+    # 図で見る（ウィンドウ内のボタンから）
+    pg.click('.skl-go'); pg.wait_for_timeout(100)
     pg.click('[data-act=ngOpen]'); pg.wait_for_timeout(150)
     check('「図で見る」で全画面ツリーが開き、一覧は隠れる', ev("() => !!document.querySelector('.ng-fs') && !document.querySelector('.skl-tabs')"))
     check('図に凡例が出る', ev("() => !!document.querySelector('.skl-legend')"))
     check('図のノードに名前とSPが出る', ev("() => [...document.querySelectorAll('.ng-nl')].some(e => /SP\\d+/.test(e.textContent))"))
     check('図に NEXT 印が出る', ev("() => !!document.querySelector('.ng-nx')"))
     ev("() => __rogue.ACTS.ngClose()")
-    check('閉じると一覧に戻る', ev("() => !document.querySelector('.ng-fs') && !!document.querySelector('.skl-tabs')"))
+    check('図を閉じると一覧ウィンドウに戻る', ev("() => !document.querySelector('.ng-fs') && !!document.querySelector('.skl-tabs')"))
+    pg.click('[data-act=skWinClose]'); pg.wait_for_timeout(100)
+    check('✕で閉じるとパネルに戻る', ev("() => !document.querySelector('.skl-fs') && !!document.querySelector('.skl-go')"))
 
     # 横はみ出しなし
     check('横スクロールが出ない', ev("() => document.documentElement.scrollWidth <= window.innerWidth + 1"))

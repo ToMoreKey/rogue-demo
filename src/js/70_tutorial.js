@@ -107,7 +107,7 @@ function tutAllowClick(step, b) {
     case 1:  return act === 'go' && b.dataset.d === 'A';
     case 3:  return act === 'retreat';
     case 4:  return act === 'nav' && v === 'status';
-    case 41: return (act === 'spAlloc' && tree === tgt.treeId) || act === 'ngOpen' || (act === 'statusTab' && b.dataset.tab === 'skill');
+    case 41: return (act === 'spAlloc' && tree === tgt.treeId) || act === 'ngOpen' || act === 'skWinOpen' || (act === 'statusTab' && b.dataset.tab === 'skill');
     case 5:  return (act === 'equipSkill' && id === tgt.skillId) || (act === 'openSkillPick' && b.dataset.slot === '0') || act === 'skPickCat' || (act === 'nav' && v === 'status') || (act === 'statusTab' && b.dataset.tab === 'skill');
     case 6:  return act === 'nav' && v === 'help';
     default: return false;
@@ -117,6 +117,7 @@ function tutAllowClick(step, b) {
 function tutStep(step) {
   if (!G.tutorial || G.tutorial.done) return;
   G.tutorial.step = step;
+  if (step === 5) { G._skWin = false; G._ngOpen = false; }   // スキルを覚える画面は閉じてスロットを見せる
   if (step === 41 || step === 5) {
     G.statusTab = 'skill';
     if (G.view === 'status') renderStatus();
@@ -146,7 +147,7 @@ function tutGetTarget(step) {
     case 1:  return document.querySelector('[data-act="go"][data-d="A"]');
     case 3:  return document.querySelector('[data-act="retreat"]');
     case 4:  return document.getElementById('nav-status');
-    case 41: return document.querySelector(`[data-act="spAlloc"][data-tree="${tgt.treeId}"][data-tut="1"]`) || document.querySelector('[data-act="ngOpen"][data-tut="1"]') || document.querySelector(`[data-act="spAlloc"][data-tree="${tgt.treeId}"][data-amount="1"]`);
+    case 41: return document.querySelector(`[data-act="spAlloc"][data-tree="${tgt.treeId}"][data-tut="1"]`) || document.querySelector('[data-act="skWinOpen"][data-tut="1"]') || document.querySelector('[data-act="ngOpen"][data-tut="1"]') || document.querySelector(`[data-act="spAlloc"][data-tree="${tgt.treeId}"][data-amount="1"]`);
     case 5:  return document.querySelector(`[data-act="equipSkill"][data-id="${tgt.skillId}"]:not([disabled])`) || document.querySelector('[data-act="openSkillPick"][data-slot="0"]');
     case 6:  return document.getElementById('nav-help');
     default: return null;

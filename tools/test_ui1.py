@@ -142,9 +142,11 @@ with sync_playwright() as pw:
     # skill: SP割り振り & スキル装備（target_skin は stella なので sword -> strike）
     pg.evaluate('() => { G.p.sp = 10; window.__rogue.renderAll(); }')
     pg.click('[data-act="statusTab"][data-tab="skill"]')
+    pg.click('[data-act="skWinOpen"].skl-go')
     pg.click('[data-act="spAlloc"][data-tree="sword"][data-amount="1"]')
     pg.click('[data-act="spAlloc"][data-tree="sword"][data-amount="1"]')
     pg.click('[data-act="spAlloc"][data-tree="sword"][data-amount="1"]')
+    pg.click('[data-act="skWinClose"]')
     pg.click('[data-act="openSkillPick"][data-slot="0"]')
     pg.click('[data-act="equipSkill"][data-id="strike"][data-slot="0"]')
     eq0 = pg.evaluate('() => G.p.equippedSkills[0]')

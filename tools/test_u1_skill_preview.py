@@ -12,6 +12,7 @@ with sync_playwright() as pw:
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('file://' + ROOT + '/index.html'); pg.wait_for_timeout(400); ev = pg.evaluate
     ev("() => { G.tutorial = { done: true }; G._charSelectOpen = false; G.run = null; G.view='status'; G.statusTab='skill'; __rogue.renderAll(); }")
+    ev("() => __rogue.ACTS.skWinOpen()")
     n = ev("() => document.querySelectorAll('.skl-row.next [data-act=skillPreview]').length")
     check('スキル行に見る導線', n >= 1, n)
     snap = lambda: ev("() => JSON.stringify([G.p.skillPts, Object.keys(G.p.skills), G.p.equippedSkills, G.p.sp, G.p.gold])")

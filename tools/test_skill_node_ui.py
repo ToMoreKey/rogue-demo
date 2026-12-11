@@ -29,12 +29,14 @@ with sync_playwright() as pw:
             R.changeSkinKeep({ id: cid });
             G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all'; G._ngNames = undefined; G._ngOpen = false;
             R.renderAll();
-            const hasBtn = !!document.querySelector('[data-act=ngOpen]');
+            const hasBtn = !!document.querySelector('[data-act=skWinOpen]');
+            R.ACTS.skWinOpen();
+            const hasGraphBtn = !!document.querySelector('[data-act=ngOpen]');
             R.ACTS.ngOpen();
             const fs = document.querySelector('.ng-fs');
             return {
                 cid,
-                hasBtn,
+                hasBtn: hasBtn && hasGraphBtn,
                 tabs: fs ? fs.querySelectorAll('.ng-tab').length : 0,
                 nodes: fs ? fs.querySelectorAll('.ng-nd').length : 0,
                 edges: fs ? fs.querySelectorAll('.ng-svg path').length : 0,
@@ -42,7 +44,7 @@ with sync_playwright() as pw:
             };
         }""", cid)
         ok_chars.append(r['hasBtn'] and r['tabs'] == 4 and r['nodes'] >= 12 and r['edges'] >= 12 and not r['overflow'])
-    check('全6キャラで「スキルツリーを開く」から全画面4タブ・ノード・SVG結線が描画され横はみ出しなし', all(ok_chars), ok_chars)
+    check('全6キャラで「スキルを覚える画面へ」→「図で見る」から全画面4タブ・ノード・SVG結線が描画され横はみ出しなし', all(ok_chars), ok_chars)
 
     # ダインでルート選択→排他ロック→名前表示→単枠タブ→リセットパネル
     r = ev("""() => {
@@ -85,9 +87,9 @@ with sync_playwright() as pw:
     check('閉じるボタンで全画面オーバーレイが閉じる', ev("() => !document.querySelector('.ng-fs')"))
 
     # チュートリアル step 41 互換（閉じた状態→開くボタン誘導、開いた状態→spAlloc誘導）
-    tut_closed = ev("() => { const R = __rogue; G.p = R.newPlayer(); G.p.sp = 10; G.tutorial = { done: false, step: 41 }; G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all'; G._ngSel = null; G._ngOpen = false; R.renderAll(); return !!document.querySelector('[data-act=spAlloc][data-tut=\"1\"]'); }")
-    tut_open = ev("() => { __rogue.ACTS.ngOpen(); return !!document.querySelector('[data-act=spAlloc][data-tut=\"1\"]'); }")
-    check('チュートリアルstep41で一覧のSP割り振りボタンが誘導され、図でも有効', tut_closed and tut_open, (tut_closed, tut_open))
+    tut_closed = ev("() => { const R = __rogue; G.p = R.newPlayer(); G.p.sp = 10; G.tutorial = { done: false, step: 41 }; G.view = 'status'; G.statusTab = 'skill'; G._ngTab = 'all'; G._ngSel = null; G._ngOpen = false; G._skWin = false; R.renderAll(); return !!document.querySelector('[data-act=skWinOpen][data-tut=\"1\"]'); }")
+    tut_open = ev("() => { __rogue.ACTS.skWinOpen(); return !!document.querySelector('[data-act=spAlloc][data-tut=\"1\"]'); }")
+    check('チュートリアルstep41で「スキルを覚える画面へ」→ウィンドウ内のSP割り振りボタンが誘導される', tut_closed and tut_open, (tut_closed, tut_open))
     check('ページエラーなし', not errs, errs)
     b.close()
 
