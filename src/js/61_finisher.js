@@ -146,7 +146,8 @@ function openFinCutViewer(k) {
   el.innerHTML = `<div id="fcv-stage" style="position:relative;width:min(100%,520px);aspect-ratio:16/10;background:#0b0d18;border-radius:10px;overflow:hidden"></div>
     <div class="fcv-tabs" style="display:flex;gap:8px"><button class="btn small" data-nav="-1" aria-label="前の演出">◀ 前へ</button>${bt('movie', '🎬 ムービー')}${bt('still', '🖼️ 静止画')}<button class="btn small" data-nav="1" aria-label="次の演出">次へ ▶</button></div>
     <div class="cg-cap"><b id="fcv-ttl"></b><p id="fcv-sub"></p></div>
-    <div class="fcv-list" role="list"></div>`;
+    <div class="fcv-list" role="list"></div>
+    <button class="btn primary fcv-close" data-close="1" style="width:min(100%,520px)">閉じる</button>`;
   const stage = el.querySelector('#fcv-stage'), sub = el.querySelector('#fcv-sub'), ttl = el.querySelector('#fcv-ttl'), lst = el.querySelector('.fcv-list');
   const cur = () => list[idx], artOf = () => finCutArt(cur());
   const play = () => {
@@ -172,7 +173,8 @@ function openFinCutViewer(k) {
   };
   el.addEventListener('click', ev => {
     const t = ev.target, nb = t.closest && t.closest('[data-nav]'), mb = t.closest && t.closest('.fcv-tabs [data-m]'), rb = t.closest && t.closest('.fcv-row[data-i]');
-    if (nb) { ev.stopPropagation(); go(Number(nb.dataset.nav)); }
+    if (t.closest && t.closest('[data-close]')) { ev.stopPropagation(); close(); }
+    else if (nb) { ev.stopPropagation(); go(Number(nb.dataset.nav)); }
     else if (mb) { ev.stopPropagation(); if (!mb.disabled) show(mb.dataset.m); }
     else if (rb) { ev.stopPropagation(); idx = Number(rb.dataset.i); show('movie'); }
     else if (t === el) close();

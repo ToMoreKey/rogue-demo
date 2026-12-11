@@ -96,6 +96,8 @@ with sync_playwright() as pw:
       const g = document.querySelectorAll('.fcv-row').length; v.querySelector('[data-nav="1"]').click(); const n1 = v.querySelector('#fcv-ttl').textContent;
       return [/ruby|ルビィ/.test(n0) || n0.includes('ルビィ'), g >= 3, n1.length > 0 && !!v.querySelector('.fcv-row.on'), v.querySelectorAll('.fcv-row.on').length]; }""")
     check('一覧つきビューア（キャラ別・前へ/次へ）で切り替えられる', r[0] and r[1] and r[2] and r[3] == 1, r)
+    r = pg.evaluate("""() => { const v = document.querySelector('#cg-viewer'), b = v.querySelector('[data-close]'); if (!b) return [false]; const r0 = b.getBoundingClientRect(); const vis = r0.bottom <= innerHeight + 1 && r0.top >= 0; b.click(); return [true, vis, !document.querySelector('#cg-viewer'), !document.getElementById('modal').hidden]; }""")
+    check('ビューアに「閉じる」ボタンがあり、画面内に見えて、押すとビューアだけ閉じる（図鑑は残る）', r == [True, True, True, True], r)
     pg.evaluate("() => { const v = document.querySelector('#cg-viewer'); v && v.click(); }")
     # くじで引ける・保存して復元できる
     pg.evaluate("""() => { const R = window.__rogue, g = R.ensureGacha(G.p); g.drops = 99999; G.run = null; for (let i = 0; i < 80; i++) R.gachaPull(10, 'fin'); }""")
