@@ -10,7 +10,7 @@ def check(n, c, d=''):
 with sync_playwright() as pw:
     b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('file://' + ROOT + '/index.html?notitle'); pg.wait_for_timeout(500)
-    r = pg.evaluate("""() => new Promise(done => { const R = window.__rogue, G = R.G; G.p = R.newPlayer(); G.p.skin = 'ruby'; G.run = {}; const o = {};
+    r = pg.evaluate("""() => new Promise(done => { const R = window.__rogue, G = R.G; G.p = R.newPlayer(); G.p.skin = 'ruby'; delete R.GIF_MOTION.ruby; G.run = {}; const o = {};
       const px = c => 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#' + c;
       const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'), fr = R.skinFrames(sk);
       document.querySelectorAll('#spr-player,#f-player').forEach(e => e.remove()); const box = document.createElement('div'); box.id = 'spr-player'; box.innerHTML = '<img class="sprite sprite-img" src="' + fr.img + '">'; document.body.appendChild(box);

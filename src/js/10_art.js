@@ -71,9 +71,8 @@ function skinFrames(sk) {
 function extraFrame(sk, name) {
   if (!sk) return null;
   const sel = skinSel(sk);
-  if (IS_DEV_BUILD && G.rubyGif && sk.id === 'ruby' && !sel && RUBY_GIF_TEST[name]) return RUBY_GIF_TEST[name];   // TEST版の比較用（GIF版のモーション）
   const tbl = sel ? (typeof OUTFIT_FRAMES !== 'undefined' && OUTFIT_FRAMES[(typeof sel === 'number' ? 't' + sel : sel) + '_' + sk.id]) : (typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id]);
-  const s = tbl && tbl[name]; if (!s) return null;
+  const s = (!sel && GIF_MOTION[sk.id] && GIF_MOTION[sk.id][name]) || (tbl && tbl[name]); if (!s) return null;   // 基本衣装は GIF 由来の構え・余韻があればそれを使う
   const hc = (typeof cosHair === 'function') ? cosHair(G.p) : null;
   if (!hc) return s;
   if (hairCached(s, sk.id, hc)) return hairSrc(s, sk.id, hc);
