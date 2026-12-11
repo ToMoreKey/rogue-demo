@@ -42,6 +42,7 @@ JS_ORDER = [
     'assets/enemy_images.js',
     'assets/char_skins.js',
     'assets/char_frames.js',
+    'assets/ruby_gif_test.js',
     'assets/outfit_frames.js',
     'assets/outfit_images.js',
     'assets/npc_portraits.js',

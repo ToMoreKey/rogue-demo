@@ -1511,3 +1511,15 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .fcv-row.on .no{opacity:1;color:var(--accent,#e8c15a)}
 .fcv-row.lock{opacity:.55;cursor:default}
 .fcv-close{flex:none;position:sticky;bottom:max(8px,env(safe-area-inset-bottom,0px));margin-top:4px}
+
+/* TEST版: ルビィ攻撃モーション見比べ */
+#rgc{position:fixed;inset:0;z-index:9000;background:#070913;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:8px;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));color:#e8e8f0}
+#rgc h3{margin:4px 0}
+.rgc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(100%,520px);text-align:center}
+.rgc-stage{aspect-ratio:1/1;background:linear-gradient(#26304a,#161b2c);border-radius:8px;display:grid;place-items:center;overflow:hidden}
+.rgc-stage img,.rgc-strip img{width:100%;image-rendering:pixelated;display:block}
+.rgc-ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.rgc-cap{font-weight:bold;width:min(100%,520px)}
+.rgc-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:min(100%,520px)}
+.rgc-strip figure{margin:0;background:#161b2c;border-radius:6px;padding:2px;text-align:center;font-size:11px}
+.rgc-close{width:min(100%,520px);flex:none}

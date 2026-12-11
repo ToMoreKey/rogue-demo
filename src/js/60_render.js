@@ -1574,8 +1574,9 @@ function playAttackMotion() {
   const skin = CHAR_SKINS.find(s => s.id === ((G.p && G.p.skin) || 'ruby'));
   const img = box.querySelector('img.sprite-img');
   const fr = skin && skinFrames(skin);
-  if (fr && fr.atk && img && hairCached(fr.atk, skin.id, cosHair(G.p))) {
-    const hc = cosHair(G.p), a0 = hc ? hairSrc(fr.atk, skin.id, hc) : fr.atk, b0 = poseIdle(img, skin) || (hc ? hairSrc(fr.img, skin.id, hc) : fr.img);
+  const frG = (IS_DEV_BUILD && G.rubyGif && skin && skin.id === 'ruby' && !skinSel(skin)) ? Object.assign({}, fr, { atk: RUBY_GIF_TEST.atk }) : fr;   // TEST版の比較用
+  if (frG && frG.atk && img && hairCached(frG.atk, skin.id, cosHair(G.p))) {
+    const hc = cosHair(G.p), a0 = hc ? hairSrc(frG.atk, skin.id, hc) : frG.atk, b0 = poseIdle(img, skin) || (hc ? hairSrc(fr.img, skin.id, hc) : fr.img);
     const w0 = extraFrame(skin, 'wind'), f0 = extraFrame(skin, 'follow');   // 構え → 攻撃 → 余韻 → 立ち絵（絵が無ければ飛ばす）
     clearTimeout(img._atkT); img._poseT = 1;
     const seq = [];
@@ -2490,7 +2491,7 @@ function renderStatus() {
   const dataPanels = `
     <div class="panel"><h2>データ・設定</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
       <h3 class="set-h">💾 セーブ・バックアップ</h3>
-      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button> <button class="btn small" data-act="debugEpiAll">テスト用：キャラ別の後日談を全解放 ${G.epiAll ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugCgAll">テスト用：CG全開放 ${G.cgAll ? "ON→OFF" : "OFF→ON"}</button>` : ''}
+      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button> <button class="btn small" data-act="debugEpiAll">テスト用：キャラ別の後日談を全解放 ${G.epiAll ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="rubyGifCompare">テスト用：ルビィ攻撃モーション 見比べ（既存 / GIF版）</button> <button class="btn small" data-act="debugRubyGif">テスト用：戦闘のルビィをGIF版にする ${G.rubyGif ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugCgAll">テスト用：CG全開放 ${G.cgAll ? "ON→OFF" : "OFF→ON"}</button>` : ''}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? (le ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : '　<span class="bk-warn">⚠ バックアップをおすすめします</span>') : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">
@@ -3891,3 +3892,30 @@ function renderAll() {
   if (v === 'help') renderHelp();
 }
 
+
+
+// TEST版: ルビィの攻撃モーションを「既存」と「GIF版」で並べて見比べる（構え → 攻撃 → 余韻 → 立ち絵 をくり返す）
+function openRubyGifCompare() {
+  if (!IS_DEV_BUILD) return;
+  const sk = CHAR_SKINS.find(s => s.id === 'ruby'), cf = (typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES.ruby) || {};
+  const ex = { idle: sk.img, wind: cf.wind || sk.atk, atk: sk.atk, follow: cf.follow || sk.img }, gf = { idle: sk.img, wind: RUBY_GIF_TEST.wind, atk: RUBY_GIF_TEST.atk, follow: RUBY_GIF_TEST.follow };
+  const old = document.getElementById('rgc'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'rgc'; el.setAttribute('role', 'dialog');
+  const strip = (t, o) => `<div class="rgc-strip">${['idle', 'wind', 'atk', 'follow'].map(k => `<figure><img src="${o[k]}" alt="" draggable="false"><figcaption>${{ idle: '立ち', wind: '構え', atk: '攻撃', follow: '余韻' }[k]}</figcaption></figure>`).join('')}</div>`;
+  el.innerHTML = `<h3>ルビィ 攻撃モーション 見比べ</h3>
+    <div class="rgc-row"><div><b>既存</b><div class="rgc-stage"><img id="rgc-a" src="${ex.idle}" alt="" draggable="false"></div></div>
+    <div><b>GIF版</b><div class="rgc-stage"><img id="rgc-b" src="${gf.idle}" alt="" draggable="false"></div></div></div>
+    <div class="rgc-ctl"><button class="btn small" data-sp="1">ふつう</button><button class="btn small" data-sp="2">ゆっくり</button><button class="btn small" data-sp="4">とてもゆっくり</button></div>
+    <div class="rgc-cap">既存</div>${strip('既存', ex)}<div class="rgc-cap">GIF版</div>${strip('GIF版', gf)}
+    <button class="btn primary rgc-close" data-close="1">閉じる</button>`;
+  let sp = 1, tm = null, alive = true;
+  const A = el.querySelector('#rgc-a'), B = el.querySelector('#rgc-b');
+  const seq = [['idle', 600], ['wind', 160], ['atk', 220], ['follow', 180]];
+  let i = 0;
+  const step = () => { if (!alive) return; const [k, ms] = seq[i]; A.src = ex[k]; B.src = gf[k]; i = (i + 1) % seq.length; tm = setTimeout(step, ms * sp); };
+  const close = () => { alive = false; clearTimeout(tm); el.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b) return; if (b.dataset.close) close(); else if (b.dataset.sp) { sp = Number(b.dataset.sp); el.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('primary', x === b)); } });
+  document.addEventListener('keydown', onKey, true);
+  document.body.appendChild(el); step();
+}
