@@ -67,6 +67,16 @@ with sync_playwright() as pw:
     check('チュートリアル：ウィンドウを開くと穴が習得ボタンへ移る', aligned is True, aligned)
     ev("() => { G.tutorial = { done: true }; __rogue.ACTS.skWinClose(); }")
 
+    # 画面が低い端末でも行が縮まず、NEXT行のボタンが切れない（スクロールで見える）
+    pg.set_viewport_size({'width': 390, 'height': 520})
+    ev("() => { G.tutorial = { done: true }; G.p.sp = 24; __rogue.ACTS.skWinClose(); __rogue.ACTS.skWinOpen(); }")
+    pg.wait_for_timeout(150)
+    clipped = ev("() => { const r = document.querySelector('.skl-row.next'); return r.scrollHeight - r.clientHeight; }")
+    check('低い画面でもNEXT行が縮まずボタンが切れない', clipped <= 1, clipped)
+    check('低い画面では一覧がスクロールできる', ev("() => { const c = document.querySelector('.skl-scroll'); return c.scrollHeight > c.clientHeight; }"))
+    ev("() => __rogue.ACTS.skWinClose()")
+    pg.set_viewport_size({'width': 390, 'height': 844})
+
     # ビルド枠は折りたたみ（ウィンドウの外のパネルにある）
     ev("() => __rogue.ACTS.skWinClose()")
     check('ビルド枠は初期状態で折りたたまれている', ev("() => !document.querySelector('.bd-tabs') && !!document.querySelector('.bd-head')"))
