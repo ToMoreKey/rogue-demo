@@ -1583,6 +1583,8 @@ function playAttackMotion() {
     if (w0) seq.push([w0, Math.round(ms * 0.35)]);
     seq.push([a0, ms]);
     if (f0) seq.push([f0, Math.round(ms * 0.6)]);
+    // GIF 由来で複数コマ（seq）があれば、それを順に再生する（髪染め済みの絵が全部そろっているときだけ。TEST版では G.gif3 で3枚版に戻せる）
+    if (gm && gm.seq && !(IS_DEV_BUILD && G.gif3) && gm.seq.every(q => hairCached(q[0], skin.id, hc))) { seq.length = 0; gm.seq.forEach(q => seq.push([hc ? hairSrc(q[0], skin.id, hc) : q[0], Math.round(ms * q[1])])); }
     let i = 0;
     const step = () => { if (i < seq.length) { img.src = seq[i][0]; img._atkT = setTimeout(step, seq[i++][1]); } else { img._poseT = 0; img.src = poseIdle(img, skin) || b0; } };
     step();
@@ -2491,7 +2493,7 @@ function renderStatus() {
   const dataPanels = `
     <div class="panel"><h2>データ・設定</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
       <h3 class="set-h">💾 セーブ・バックアップ</h3>
-      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button> <button class="btn small" data-act="debugEpiAll">テスト用：キャラ別の後日談を全解放 ${G.epiAll ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugCgAll">テスト用：CG全開放 ${G.cgAll ? "ON→OFF" : "OFF→ON"}</button>` : ''}
+      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button> <button class="btn small" data-act="debugEpiAll">テスト用：キャラ別の後日談を全解放 ${G.epiAll ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugGif3">テスト用：攻撃モーションを3枚版にする ${G.gif3 ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugCgAll">テスト用：CG全開放 ${G.cgAll ? "ON→OFF" : "OFF→ON"}</button>` : ''}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? (le ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : '　<span class="bk-warn">⚠ バックアップをおすすめします</span>') : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">

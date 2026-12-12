@@ -23,5 +23,11 @@ with sync_playwright() as pw:
         for (const k of ks) { g.outfit = { ruby: /^t\\d$/.test(k) ? Number(k[1]) : k }; const m = __rogue.GIF_MOTION[k + '_ruby']; res.push(!!m && __rogue.extraFrame(s, 'wind') === m.wind && __rogue.extraFrame(s, 'follow') === m.follow); }
         g.outfit = {}; return res; }""")
     check('ルビィの衣装10種が、それぞれのGIF版の構え・余韻になる', r and len(r) == 10 and all(r), r)
+    r = pg.evaluate("""() => new Promise(done => { const R = window.__rogue; G.p = R.newPlayer(); G.p.skin = 'ruby'; G.run = {}; const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'), gm = R.GIF_MOTION.ruby, fr = R.skinFrames(sk);
+      document.querySelectorAll('#spr-player,#f-player').forEach(e => e.remove()); const box = document.createElement('div'); box.id = 'spr-player'; box.innerHTML = '<img class="sprite sprite-img" src="' + fr.img + '">'; document.body.appendChild(box);
+      const img = box.querySelector('img'), seen = []; new MutationObserver(() => seen.push(img.getAttribute('src'))).observe(img, { attributes: true, attributeFilter: ['src'] });
+      const f = document.createElement('div'); f.id = 'f-player'; box.parentNode.insertBefore(f, box); f.appendChild(box); R.playAttackMotion();
+      setTimeout(() => done([gm.seq.length, seen.length, gm.seq.every((q, i) => seen[i] === q[0]), seen[seen.length - 1] === fr.img]), 1800); })""")
+    check('ルビィの基本衣装は、6枚のコマを順に再生してから立ち絵に戻る', r == [6, 7, True, True], r)
     check('ページエラーなし', not errs, errs); b.close()
 print('RESULT: ' + ('OK' if not F else 'NG')); sys.exit(1 if F else 0)
