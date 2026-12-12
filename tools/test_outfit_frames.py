@@ -12,7 +12,7 @@ KEYS = ['t3_ruby', 't4_ruby', 't5_ruby', 'sailor_ruby']
 with sync_playwright() as pw:
     b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('file://' + ROOT + '/index.html?notitle'); pg.wait_for_timeout(500)
-    r = pg.evaluate("""(KEYS) => { const R = window.__rogue, G = R.G; G.p = R.newPlayer(); G.p.skin = 'ruby'; const o = {};
+    r = pg.evaluate("""(KEYS) => { const R = window.__rogue, G = R.G; G.p = R.newPlayer(); G.p.skin = 'ruby'; for (const k of Object.keys(R.GIF_MOTION)) if (/_ruby$/.test(k)) delete R.GIF_MOTION[k]; const o = {};
       const sk = R.CHAR_SKINS.find(s => s.id === 'ruby');
       o.keys = Object.keys(R.OUTFIT_FRAMES).sort();
       o.base = R.extraFrame(sk, 'hit') === R.CHAR_FRAMES.ruby.hit;
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
     check('足元が立ち絵と±3px以内', all(abs(x['bottom'] - x['idleBottom']) <= 3 for x in q), [(x['k'], x['n'], x['bottom'], x['idleBottom']) for x in q if abs(x['bottom'] - x['idleBottom']) > 3])
     check('高さが立ち絵の±5%以内（前傾・掲げのfollow/hit/winは20%、pinch以外）', all(abs(x['h'] - x['idleH']) <= x['idleH'] * (0.20 if x['n'] in ('wind','follow','hit','win') else 0.05) for x in q if x['n'] != 'pinch'), [(x['k'], x['n'], x['h'], x['idleH']) for x in q if x['n'] != 'pinch' and abs(x['h'] - x['idleH']) > x['idleH'] * 0.05])
     # 実際の戦闘表示: 衣装を着たまま、被弾・攻撃の切替が起きる
-    s = pg.evaluate("""() => new Promise(done => { const R = window.__rogue, G = R.G; G.p = R.newPlayer(); G.p.skin = 'ruby'; G.p.gacha = { outfit: { ruby: 4 } }; G.run = {}; const o = {};
+    s = pg.evaluate("""() => new Promise(done => { const R = window.__rogue, G = R.G; G.p = R.newPlayer(); G.p.skin = 'ruby'; for (const k of Object.keys(R.GIF_MOTION)) if (/_ruby$/.test(k)) delete R.GIF_MOTION[k]; G.p.gacha = { outfit: { ruby: 4 } }; G.run = {}; const o = {};
       const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'), fr = R.skinFrames(sk);
       document.querySelectorAll('#spr-player,#f-player').forEach(e => e.remove()); const box = document.createElement('div'); box.id = 'spr-player'; box.innerHTML = '<img class="sprite sprite-img" src="' + fr.img + '">'; document.body.appendChild(box);
       const img = box.querySelector('img'), src = () => img.getAttribute('src');

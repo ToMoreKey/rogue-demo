@@ -1574,7 +1574,7 @@ function playAttackMotion() {
   const skin = CHAR_SKINS.find(s => s.id === ((G.p && G.p.skin) || 'ruby'));
   const img = box.querySelector('img.sprite-img');
   const fr = skin && skinFrames(skin);
-  const frG = (skin && GIF_MOTION[skin.id] && !skinSel(skin)) ? Object.assign({}, fr, { atk: GIF_MOTION[skin.id].atk }) : fr;   // 基本衣装は GIF 由来の攻撃絵を使う
+  const gm = skin && GIF_MOTION[gifKey(skin)], frG = gm ? Object.assign({}, fr, { atk: gm.atk }) : fr;   // GIF 由来の攻撃絵があれば使う（基本衣装・衣装とも）
   if (frG && frG.atk && img && hairCached(frG.atk, skin.id, cosHair(G.p))) {
     const hc = cosHair(G.p), a0 = hc ? hairSrc(frG.atk, skin.id, hc) : frG.atk, b0 = poseIdle(img, skin) || (hc ? hairSrc(fr.img, skin.id, hc) : fr.img);
     const w0 = extraFrame(skin, 'wind'), f0 = extraFrame(skin, 'follow');   // 構え → 攻撃 → 余韻 → 立ち絵（絵が無ければ飛ばす）

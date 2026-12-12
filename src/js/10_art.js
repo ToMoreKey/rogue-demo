@@ -66,13 +66,15 @@ function skinFrames(sk) {
   if (!v) return { img: sk.img, atk: sk.atk };
   return typeof v === 'number' ? sk.tiers[v] : OUTFIT_IMG[v + '_' + sk.id];
 }
+// 攻撃モーション（GIF由来）の登録キー: 基本衣装は キャラID、衣装を着ているときは t3/t4/t5 または特別衣装キー + _キャラID
+function gifKey(sk) { const v = skinSel(sk); return v ? ((typeof v === 'number' ? 't' + v : v) + '_' + sk.id) : sk.id; }
 // 追加フレーム（構え・余韻・被弾・勝利・ピンチ）。絵があれば返す（無ければ null ＝その衣装の立ち絵・攻撃絵のまま）
 // 衣装を着ているときは OUTFIT_FRAMES（キー: t3/t4/t5 または特別衣装キー + _キャラID）。基本衣装の絵は使わない（服が変わって見えるため）
 function extraFrame(sk, name) {
   if (!sk) return null;
   const sel = skinSel(sk);
   const tbl = sel ? (typeof OUTFIT_FRAMES !== 'undefined' && OUTFIT_FRAMES[(typeof sel === 'number' ? 't' + sel : sel) + '_' + sk.id]) : (typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id]);
-  const s = (!sel && GIF_MOTION[sk.id] && GIF_MOTION[sk.id][name]) || (tbl && tbl[name]); if (!s) return null;   // 基本衣装は GIF 由来の構え・余韻があればそれを使う
+  const gm = GIF_MOTION[gifKey(sk)], s = (gm && gm[name]) || (tbl && tbl[name]); if (!s) return null;   // GIF 由来の構え・余韻（基本衣装は キャラID、衣装は 衣装キー_キャラID）があればそれを使う
   const hc = (typeof cosHair === 'function') ? cosHair(G.p) : null;
   if (!hc) return s;
   if (hairCached(s, sk.id, hc)) return hairSrc(s, sk.id, hc);

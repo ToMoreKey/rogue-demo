@@ -12,12 +12,16 @@ with sync_playwright() as pw:
     pg.goto('file://' + ROOT + '/index.html?notitle'); pg.wait_for_timeout(400)
     pg.evaluate("() => { G.tutorial = { done: true }; G.run = null; G.p = __rogue.newPlayer(); }")
     ids = pg.evaluate("() => Object.keys(__rogue.GIF_MOTION)")
-    check('6キャラとも登録されている', sorted(ids) == sorted(['ruby','stella','silia','chloe','dain','rio']), ids)
+    check('6キャラとも登録されている', all(c in ids for c in ['ruby','stella','silia','chloe','dain','rio']), ids)
     r = pg.evaluate("""() => __rogue.CHAR_SKINS.filter(s => __rogue.GIF_MOTION[s.id]).map(s => { const m = __rogue.GIF_MOTION[s.id];
         return [m.wind, m.atk, m.follow].every(x => /^data:image\\/webp;base64,/.test(x) && x.length > 2000) && __rogue.extraFrame(s, 'wind') === m.wind && __rogue.extraFrame(s, 'follow') === m.follow; })""")
     check('登録キャラは基本衣装で構え・余韻がGIF版になる', r and all(r), r)
     r = pg.evaluate("""() => { G.p.skin = 'stella'; const s = __rogue.CHAR_SKINS.find(x => x.id === 'stella'); G.p.gacha = G.p.gacha || {}; const g = __rogue.ensureGacha(G.p); g.outfit = { stella: 3 };
         const w = __rogue.extraFrame(s, 'wind'); g.outfit = {}; return w !== __rogue.GIF_MOTION.stella.wind; }""")
     check('衣装を着ているときは、基本衣装のGIF版を使わない', r)
+    r = pg.evaluate("""() => { const s = __rogue.CHAR_SKINS.find(x => x.id === 'ruby'), g = __rogue.ensureGacha(G.p), ks = ['t3','t4','t5','sailor','blazer','nurse','swim','towel','paleo','yukata'], res = [];
+        for (const k of ks) { g.outfit = { ruby: /^t\\d$/.test(k) ? Number(k[1]) : k }; const m = __rogue.GIF_MOTION[k + '_ruby']; res.push(!!m && __rogue.extraFrame(s, 'wind') === m.wind && __rogue.extraFrame(s, 'follow') === m.follow); }
+        g.outfit = {}; return res; }""")
+    check('ルビィの衣装10種が、それぞれのGIF版の構え・余韻になる', r and len(r) == 10 and all(r), r)
     check('ページエラーなし', not errs, errs); b.close()
 print('RESULT: ' + ('OK' if not F else 'NG')); sys.exit(1 if F else 0)
