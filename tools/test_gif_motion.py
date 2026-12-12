@@ -15,6 +15,8 @@ with sync_playwright() as pw:
     check('6キャラとも登録されている', all(c in ids for c in ['ruby','stella','silia','chloe','dain','rio']), ids)
     r = pg.evaluate("""() => __rogue.CHAR_SKINS.filter(s => __rogue.GIF_MOTION[s.id]).map(s => { const m = __rogue.GIF_MOTION[s.id];
         return [m.wind, m.atk, m.follow].every(x => /^data:image\\/webp;base64,/.test(x) && x.length > 2000) && __rogue.extraFrame(s, 'wind') === m.wind && __rogue.extraFrame(s, 'follow') === m.follow; })""")
+    r = pg.evaluate("() => ['ruby','stella','silia','chloe','dain','rio'].map(c => { const m = __rogue.GIF_MOTION[c]; return !!m && m.seq && m.seq.length === 6; })")
+    check('基本衣装6キャラとも6枚版', all(r), r)
     check('登録キャラは基本衣装で構え・余韻がGIF版になる', r and all(r), r)
     r = pg.evaluate("""() => { G.p.skin = 'stella'; const s = __rogue.CHAR_SKINS.find(x => x.id === 'stella'); G.p.gacha = G.p.gacha || {}; const g = __rogue.ensureGacha(G.p); g.outfit = { stella: 3 };
         const w = __rogue.extraFrame(s, 'wind'); g.outfit = {}; return w !== __rogue.GIF_MOTION.stella.wind; }""")
@@ -23,6 +25,10 @@ with sync_playwright() as pw:
         for (const k of ks) { g.outfit = { ruby: /^t\\d$/.test(k) ? Number(k[1]) : k }; const m = __rogue.GIF_MOTION[k + '_ruby']; res.push(!!m && m.seq && m.seq.length === 6 && __rogue.extraFrame(s, 'wind') === m.wind && __rogue.extraFrame(s, 'follow') === m.follow); }
         g.outfit = {}; return res; }""")
     check('ルビィの衣装10種が、それぞれのGIF版（6枚）の構え・余韻になる', r and len(r) == 10 and all(r), r)
+    r = pg.evaluate("""() => { const s = __rogue.CHAR_SKINS.find(x => x.id === 'stella'), g = __rogue.ensureGacha(G.p), ks = ['t3','t4','t5','sailor','blazer','nurse','swim','towel','paleo','yukata'], res = [];
+        for (const k of ks) { g.outfit = { stella: /^t\\d$/.test(k) ? Number(k[1]) : k }; const m = __rogue.GIF_MOTION[k + '_stella']; res.push(!!m && m.seq && m.seq.length === 6 && __rogue.extraFrame(s, 'wind') === m.wind && __rogue.extraFrame(s, 'follow') === m.follow); }
+        g.outfit = {}; return res; }""")
+    check('ステラの衣装10種が、それぞれのGIF版（6枚）の構え・余韻になる', r and len(r) == 10 and all(r), r)
     r = pg.evaluate("""() => new Promise(done => { const R = window.__rogue; G.p = R.newPlayer(); G.p.skin = 'ruby'; G.run = {}; const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'), gm = R.GIF_MOTION.ruby, fr = R.skinFrames(sk);
       document.querySelectorAll('#spr-player,#f-player').forEach(e => e.remove()); const box = document.createElement('div'); box.id = 'spr-player'; box.innerHTML = '<img class="sprite sprite-img" src="' + fr.img + '">'; document.body.appendChild(box);
       const img = box.querySelector('img'), seen = []; new MutationObserver(() => seen.push(img.getAttribute('src'))).observe(img, { attributes: true, attributeFilter: ['src'] });
