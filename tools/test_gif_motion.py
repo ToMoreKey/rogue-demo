@@ -20,9 +20,9 @@ with sync_playwright() as pw:
         const w = __rogue.extraFrame(s, 'wind'); g.outfit = {}; return w !== __rogue.GIF_MOTION.stella.wind; }""")
     check('衣装を着ているときは、基本衣装のGIF版を使わない', r)
     r = pg.evaluate("""() => { const s = __rogue.CHAR_SKINS.find(x => x.id === 'ruby'), g = __rogue.ensureGacha(G.p), ks = ['t3','t4','t5','sailor','blazer','nurse','swim','towel','paleo','yukata'], res = [];
-        for (const k of ks) { g.outfit = { ruby: /^t\\d$/.test(k) ? Number(k[1]) : k }; const m = __rogue.GIF_MOTION[k + '_ruby']; res.push(!!m && __rogue.extraFrame(s, 'wind') === m.wind && __rogue.extraFrame(s, 'follow') === m.follow); }
+        for (const k of ks) { g.outfit = { ruby: /^t\\d$/.test(k) ? Number(k[1]) : k }; const m = __rogue.GIF_MOTION[k + '_ruby']; res.push(!!m && m.seq && m.seq.length === 6 && __rogue.extraFrame(s, 'wind') === m.wind && __rogue.extraFrame(s, 'follow') === m.follow); }
         g.outfit = {}; return res; }""")
-    check('ルビィの衣装10種が、それぞれのGIF版の構え・余韻になる', r and len(r) == 10 and all(r), r)
+    check('ルビィの衣装10種が、それぞれのGIF版（6枚）の構え・余韻になる', r and len(r) == 10 and all(r), r)
     r = pg.evaluate("""() => new Promise(done => { const R = window.__rogue; G.p = R.newPlayer(); G.p.skin = 'ruby'; G.run = {}; const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'), gm = R.GIF_MOTION.ruby, fr = R.skinFrames(sk);
       document.querySelectorAll('#spr-player,#f-player').forEach(e => e.remove()); const box = document.createElement('div'); box.id = 'spr-player'; box.innerHTML = '<img class="sprite sprite-img" src="' + fr.img + '">'; document.body.appendChild(box);
       const img = box.querySelector('img'), seen = []; new MutationObserver(() => seen.push(img.getAttribute('src'))).observe(img, { attributes: true, attributeFilter: ['src'] });

@@ -14,8 +14,14 @@ if os.path.exists(path):
 def enc(n):
     b = io.BytesIO(); Image.open(os.path.join(d, 'f%02d.png' % int(n))).save(b, 'WEBP', quality=90, method=6)
     return 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
-data[cid] = {'wind': enc(w), 'atk': enc(a), 'follow': enc(f)}
-if SEQ: data[cid]['seq'] = [[enc(p.split(':')[0]), float(p.split(':')[1])] for p in SEQ.split(',')]   # 6枚版など、複数コマをこの順に再生する
+# 同じコマを何度も入れないよう、コマは pics に1回だけ入れ、wind/atk/follow/seq は番号で参照する（読み込み時に 10_art.js が文字列に戻す）
+nums = [str(int(x)) for x in (w, a, f)] + ([p.split(':')[0] for p in SEQ.split(',')] if SEQ else [])
+uniq = []
+for n in nums:
+    if n not in uniq: uniq.append(n)
+ent = {'pics': [enc(n) for n in uniq], 'wind': uniq.index(str(int(w))), 'atk': uniq.index(str(int(a))), 'follow': uniq.index(str(int(f)))}
+if SEQ: ent['seq'] = [[uniq.index(p.split(':')[0]), float(p.split(':')[1])] for p in SEQ.split(',')]
+data[cid] = ent
 head = "/* 基本衣装の攻撃モーション（Gemini のGIFから取り出した3コマ・192x192 透過）。GIF_MOTION[キャラID] = { wind: 構え, atk: 攻撃, follow: 余韻 }。作り方は tools/gif_frames.py と tools/gif_pick.py */\n"
 open(path, 'w', encoding='utf8').write(head + 'const GIF_MOTION = ' + json.dumps(data, ensure_ascii=False) + ';\n')
 print(cid, '登録済み:', sorted(data))

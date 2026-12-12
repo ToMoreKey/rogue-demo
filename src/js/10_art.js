@@ -61,6 +61,11 @@ function enemyArt(en, dId) {
 
 // 衣装（ガチャで入手した★3〜5の装い）に応じた見た目。選んでいなければ基本絵
 // 衣装（ガチャで入手）の選択に従う。防具の★では変わらない
+// GIF由来の攻撃モーションは、容量を減らすため コマを pics に1回だけ入れて番号で参照している（tools/gif_pick.py）。ここで文字列に戻す
+for (const m of Object.values(GIF_MOTION)) if (m.pics) {
+  for (const k of ['wind', 'atk', 'follow']) m[k] = m.pics[m[k]];
+  if (m.seq) m.seq = m.seq.map(q => [m.pics[q[0]], q[1]]);
+}
 function skinFrames(sk) {
   const v = skinSel(sk);
   if (!v) return { img: sk.img, atk: sk.atk };
