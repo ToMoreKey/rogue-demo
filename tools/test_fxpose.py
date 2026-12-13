@@ -34,10 +34,10 @@ with sync_playwright() as pw:
     o2 = pg.evaluate("""() => { const R = window.__rogue, G = R.G; G.p.gacha = undefined; R.ACTS.fxDbgPoseChar({ id: 'ruby' }); const o = {}; const img = () => document.querySelector('#fxd-spr-player img.sprite-img') || document.querySelector('#fxd-spr-player img');
       const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'), btns = [...document.querySelectorAll('[data-act="fxDbgPoseOutfit"]')].map(x => x.textContent.trim());
       o.btns = btns; o.hasSail = btns.some(x => /セーラー服 5\\/5/.test(x)); o.base5 = btns.some(x => /^基本 5\\/5/.test(x)); o.swim0 = btns.some(x => /パレオ水着 5\\/5/.test(x));
-      R.ACTS.fxDbgPoseOutfit({ v: '3' }); o.idle3 = img().getAttribute('src') === sk.tiers[3].img;
+      R.ACTS.fxDbgPoseOutfit({ v: '3' }); o.idle3 = [sk.tiers[3].img].concat(R.GIF_MOTION.t3_ruby.idle).includes(img().getAttribute('src'));   // 立ち絵はGIF由来の絵（待機の1コマ目）
       R.ACTS.fxDbgPose({ v: 'hit' }); o.hit3 = img().getAttribute('src') === R.OUTFIT_FRAMES.t3_ruby.hit;
       R.ACTS.fxDbgPoseOutfit({ v: 'sailor' }); R.ACTS.fxDbgPose({ v: 'win' }); o.winSail = img().getAttribute('src') === R.OUTFIT_FRAMES.sailor_ruby.win;
-      const svP = R.OUTFIT_FRAMES.paleo_ruby; delete R.OUTFIT_FRAMES.paleo_ruby; R.ACTS.fxDbgPoseOutfit({ v: 'paleo' }); R.ACTS.fxDbgPose({ v: 'hit' }); o.noArt = /まだ無い/.test(document.querySelector('#fxd-pose-label').textContent) && img().getAttribute('src') === R.OUTFIT_IMG.paleo_ruby.img; R.OUTFIT_FRAMES.paleo_ruby = svP;
+      const svP = R.OUTFIT_FRAMES.paleo_ruby; delete R.OUTFIT_FRAMES.paleo_ruby; R.ACTS.fxDbgPoseOutfit({ v: 'paleo' }); R.ACTS.fxDbgPose({ v: 'hit' }); o.noArt = /まだ無い/.test(document.querySelector('#fxd-pose-label').textContent) && [R.OUTFIT_IMG.paleo_ruby.img].concat(R.GIF_MOTION.paleo_ruby.idle).includes(img().getAttribute('src')); R.OUTFIT_FRAMES.paleo_ruby = svP;
       R.ACTS.fxDbgPoseOutfit({ v: '0' }); R.ACTS.fxDbgPose({ v: 'hit' }); o.base = img().getAttribute('src') === R.CHAR_FRAMES.ruby.hit;
       o.saveSame = G.p.gacha === undefined;
       G.p.gacha = { outfit: { ruby: 5 } }; R.ACTS.fxDbgPoseOutfit({ v: 'cur' }); R.ACTS.fxDbgPose({ v: 'hit' }); o.cur = img().getAttribute('src') === R.OUTFIT_FRAMES.t5_ruby.hit; o.saveSame2 = G.p.gacha.outfit.ruby === 5;

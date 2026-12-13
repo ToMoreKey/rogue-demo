@@ -68,16 +68,24 @@ for (const m of Object.values(GIF_MOTION)) if (m.pics) {
   if (m.idle) m.idle = m.idle.map(i => m.pics[i]);   // 戦闘中の待機モーション（コマの並び）
 }
 function skinFrames(sk) {
-  const v = skinSel(sk);
-  if (!v) return { img: sk.img, atk: sk.atk };
-  return typeof v === 'number' ? sk.tiers[v] : OUTFIT_IMG[v + '_' + sk.id];
+  const v = skinSel(sk), fr = !v ? { img: sk.img, atk: sk.atk } : (typeof v === 'number' ? sk.tiers[v] : OUTFIT_IMG[v + '_' + sk.id]);
+  // 立ち絵・攻撃絵はGIF由来の絵に差し替え（立ち絵は待機モーションの1コマ目）
+  const gm = fr && GIF_MOTION[gifKey(sk)];
+  if (!gm || gifStandOff()) return fr;
+  return Object.assign({}, fr, gm.idle ? { img: gm.idle[0], atk: gm.atk } : { atk: gm.atk });   // 攻撃絵もGIF由来（トドメ演出の顔・試着・デバッグ表示で、昔の攻撃絵が混ざらないように）
 }
+function gifStandOff() { return typeof IS_DEV_BUILD !== 'undefined' && IS_DEV_BUILD && typeof G !== 'undefined' && G.gifIdleOff; }   // テスト版だけ: 元の立ち絵に戻して見比べる
+// キャラの基本衣装の立ち絵（タイトル・ストーリーなど、衣装を問わず基本絵を出す場所用）
+function standImg(sk) { const gm = GIF_MOTION[sk.id]; return gm && gm.idle && !gifStandOff() ? gm.idle[0] : sk.img; }
 // 攻撃モーション（GIF由来）の登録キー: 基本衣装は キャラID、衣装を着ているときは t3/t4/t5 または特別衣装キー + _キャラID
 function gifKey(sk) { const v = skinSel(sk); return v ? ((typeof v === 'number' ? 't' + v : v) + '_' + sk.id) : sk.id; }
 // 追加フレーム（構え・余韻・被弾・勝利・ピンチ）。絵があれば返す（無ければ null ＝その衣装の立ち絵・攻撃絵のまま）
 // 衣装を着ているときは OUTFIT_FRAMES（キー: t3/t4/t5 または特別衣装キー + _キャラID）。基本衣装の絵は使わない（服が変わって見えるため）
+// 被弾・勝利・ピンチの昔の絵を使わず、GIF由来の立ち絵のままにするキャラ（昔の絵と顔の大きさが違い、混ざると違和感があるため）
+const POSE_GIF_ONLY = new Set([]);
 function extraFrame(sk, name) {
   if (!sk) return null;
+  if (POSE_GIF_ONLY.has(sk.id) && (name === 'hit' || name === 'win' || name === 'pinch')) return null;
   const sel = skinSel(sk);
   const tbl = sel ? (typeof OUTFIT_FRAMES !== 'undefined' && OUTFIT_FRAMES[(typeof sel === 'number' ? 't' + sel : sel) + '_' + sk.id]) : (typeof CHAR_FRAMES !== 'undefined' && CHAR_FRAMES[sk.id]);
   const gm = GIF_MOTION[gifKey(sk)], s = (gm && gm[name]) || (tbl && tbl[name]); if (!s) return null;   // GIF 由来の構え・余韻（基本衣装は キャラID、衣装は 衣装キー_キャラID）があればそれを使う
