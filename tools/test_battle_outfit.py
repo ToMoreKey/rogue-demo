@@ -21,8 +21,10 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(100)
         want = pg.evaluate("t => { const R = window.__rogue, sk = R.CHAR_SKINS.find(s => s.id === 'ruby'); const f = R.skinFrames(sk); return f.img; }", t)
         got = src()
+        if t == 0 and got != want and pg.evaluate("s => (window.__rogue.GIF_MOTION.ruby.idle || []).includes(s)", got): want = got
         check(f'{lbl}に変えると戦闘画面の立ち絵も変わる', got == want, [got and got[:60], want and want[:60]])
-    check('基本に戻すと最初の立ち絵に戻る', src() == s0)
+    ok0 = pg.evaluate("s => { const R = window.__rogue, i = R.GIF_MOTION.ruby.idle || [], f = R.skinFrames(R.CHAR_SKINS.find(x => x.id === 'ruby')); return s === f.img || i.includes(s); }", src())   # 基本衣装は待機でGIFの待機コマを回す（立ち絵か待機コマのどちらか）
+    check('基本に戻すと基本の立ち絵（または基本衣装の待機コマ）に戻る', src() == s0 or ok0)
     check('ページエラーなし', not errs, errs)
     b.close()
 print('RESULT: OK' if F == 0 else f'RESULT: NG ({F})')

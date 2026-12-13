@@ -48,8 +48,16 @@ with sync_playwright() as pw:
     r = pg.evaluate("""() => new Promise(done => { const R = window.__rogue; G.p = R.newPlayer(); G.p.skin = 'ruby'; G.run = {}; const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'), gm = R.GIF_MOTION.ruby, fr = R.skinFrames(sk);
       document.querySelectorAll('#spr-player,#f-player').forEach(e => e.remove()); const box = document.createElement('div'); box.id = 'spr-player'; box.innerHTML = '<img class="sprite sprite-img" src="' + fr.img + '">'; document.body.appendChild(box);
       const img = box.querySelector('img'), seen = []; new MutationObserver(() => seen.push(img.getAttribute('src'))).observe(img, { attributes: true, attributeFilter: ['src'] });
-      const f = document.createElement('div'); f.id = 'f-player'; box.parentNode.insertBefore(f, box); f.appendChild(box); R.playAttackMotion();
+      const f = document.createElement('div'); f.id = 'f-player'; box.parentNode.insertBefore(f, box); f.appendChild(box); img._until = Date.now() + 3000; R.playAttackMotion();   // 待機コマのタイマーは止めておく
       setTimeout(() => done([gm.seq.length, seen.length, gm.seq.every((q, i) => seen[i] === q[0]), seen[seen.length - 1] === fr.img]), 1800); })""")
     check('ルビィの基本衣装は、6枚のコマを順に再生してから立ち絵に戻る', r == [6, 7, True, True], r)
+    r = pg.evaluate("""() => { const R = __rogue, G = R.G; G.p = R.newPlayer(); G.p.skin = 'ruby'; G.headless = false; document.querySelectorAll('#spr-player,#f-player').forEach(e => e.remove());
+      const sk = R.CHAR_SKINS.find(x => x.id === 'ruby'), d = document.createElement('div'); d.id = 'spr-player'; d.innerHTML = '<img class="sprite-img" src="' + sk.img + '">'; document.body.appendChild(d);
+      const img = d.querySelector('img'), idle = R.GIF_MOTION.ruby.idle, seen = new Set(); R.poseIdle(img, sk);
+      for (let i = 0; i < 12; i++) { R.gifIdleTick(); seen.add(img.getAttribute('src')); }
+      const o = { n: idle && idle.length, seen: seen.size, allIdle: [...seen].every(s => idle.includes(s)), flag: img._gifIdle };
+      img._until = Date.now() + 5000; const before = img.getAttribute('src'); R.gifIdleTick(); o.pauseKeep = img.getAttribute('src') === before && !img._gifIdle;
+      img._until = 0; G.p.skin = 'stella'; const img2 = d.querySelector('img'); R.gifIdleTick(); o.other = !img2._gifIdle; return o; }""")
+    check('ルビィの基本衣装は、戦闘中の待機でGIFの待機コマを順に回す（被弾などの一時絵の間は止まる・他キャラは回さない）', r['n'] == 10 and r['seen'] == 6 and r['allIdle'] and r['flag'] and r['pauseKeep'] and r['other'], r)
     check('ページエラーなし', not errs, errs); b.close()
 print('RESULT: ' + ('OK' if not F else 'NG')); sys.exit(1 if F else 0)

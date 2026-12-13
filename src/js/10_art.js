@@ -65,6 +65,7 @@ function enemyArt(en, dId) {
 for (const m of Object.values(GIF_MOTION)) if (m.pics) {
   for (const k of ['wind', 'atk', 'follow']) m[k] = m.pics[m[k]];
   if (m.seq) m.seq = m.seq.map(q => [m.pics[q[0]], q[1]]);
+  if (m.idle) m.idle = m.idle.map(i => m.pics[i]);   // 戦闘中の待機モーション（コマの並び）
 }
 function skinFrames(sk) {
   const v = skinSel(sk);

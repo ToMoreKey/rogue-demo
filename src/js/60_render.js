@@ -1609,8 +1609,22 @@ function poseFlash(name, ms) {
 function poseSync() {
   const box = $('#spr-player'), img = box && box.querySelector('img.sprite-img'), skin = CHAR_SKINS.find(s => s.id === ((G.p && G.p.skin) || 'ruby'));
   if (!img || !skin || img._poseT || Date.now() < (img._until || 0)) return;
-  const t = poseIdle(img, skin); if (t && img.getAttribute('src') !== t) img.src = t;
+  const t = poseIdle(img, skin); if (img._gifIdle && t === img.dataset.idle) return;   // GIFの待機モーション中は、コマを回すタイマー側に任せる
+  if (t && img.getAttribute('src') !== t) img.src = t;
 }
+// 戦闘中の待機: GIF由来の待機コマ（GIF_MOTION[..].idle）があれば、立ち絵の代わりに順に回す（ピンチ・被弾・攻撃中は止める）
+function gifIdleTick() {
+  if (G.headless || (IS_DEV_BUILD && G.gifIdleOff)) return;
+  const box = $('#spr-player'), img = box && box.querySelector('img.sprite-img'); if (!img) return;
+  const skin = CHAR_SKINS.find(s => s.id === ((G.p && G.p.skin) || 'ruby')), gm = skin && GIF_MOTION[gifKey(skin)];
+  if (!gm || !gm.idle || img._poseT || Date.now() < (img._until || 0)) { img._gifIdle = false; return; }
+  const t0 = poseIdle(img, skin); if (t0 !== img.dataset.idle) { img._gifIdle = false; return; }   // ピンチ絵のときは動かさない
+  const hc = cosHair(G.p);
+  if (hc && !gm.idle.every(s => hairCached(s, skin.id, hc))) { gm.idle.forEach(s => hairSrc(s, skin.id, hc)); img._gifIdle = false; return; }
+  img._gi = ((img._gi || 0) + 1) % gm.idle.length; img._gifIdle = true;
+  const s = gm.idle[img._gi]; img.src = hc ? hairSrc(s, skin.id, hc) : s;
+}
+if (typeof setInterval === 'function') setInterval(gifIdleTick, 220);
 function hitFlash(who) {
   if (G.headless) return;
   const f = $(who === 'player' ? '#f-player' : '#f-enemy'); if (!f) return;
@@ -2493,7 +2507,7 @@ function renderStatus() {
   const dataPanels = `
     <div class="panel"><h2>データ・設定</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
       <h3 class="set-h">💾 セーブ・バックアップ</h3>
-      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button> <button class="btn small" data-act="debugEpiAll">テスト用：キャラ別の後日談を全解放 ${G.epiAll ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugGif3">テスト用：攻撃モーションを3枚版にする ${G.gif3 ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugCgAll">テスト用：CG全開放 ${G.cgAll ? "ON→OFF" : "OFF→ON"}</button>` : ''}
+      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button> <button class="btn small" data-act="debugEpiAll">テスト用：キャラ別の後日談を全解放 ${G.epiAll ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugGif3">テスト用：攻撃モーションを3枚版にする ${G.gif3 ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugGifIdle">テスト用：待機モーションを立ち絵のままにする ${G.gifIdleOff ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugCgAll">テスト用：CG全開放 ${G.cgAll ? "ON→OFF" : "OFF→ON"}</button>` : ''}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? (le ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : '　<span class="bk-warn">⚠ バックアップをおすすめします</span>') : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">
