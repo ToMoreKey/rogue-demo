@@ -59,5 +59,14 @@ with sync_playwright() as pw:
       img._until = Date.now() + 5000; const before = img.getAttribute('src'); R.gifIdleTick(); o.pauseKeep = img.getAttribute('src') === before && !img._gifIdle;
       img._until = 0; G.p.skin = 'dain'; delete R.GIF_MOTION.dain.idle; const img2 = d.querySelector('img'); R.gifIdleTick(); o.other = !img2._gifIdle; return o; }""")
     check('ルビィの基本衣装は、戦闘中の待機でGIFの待機コマを順に回す（被弾などの一時絵の間は止まる・他キャラは回さない）', r['n'] == 10 and r['seen'] == 6 and r['allIdle'] and r['flag'] and r['pauseKeep'] and r['other'], r)
+    r = pg.evaluate("""() => { const R = __rogue, G = R.G; G.p = R.newPlayer(); G.p.skin = 'ruby'; G.headless = false; document.querySelectorAll('#spr-player,#f-player').forEach(e => e.remove());
+      const sk = R.CHAR_SKINS.find(x => x.id === 'ruby'), idle = R.GIF_MOTION.ruby.idle, o = {};
+      const mk = (id, cls) => { const d = document.createElement('div'); if (id) d.id = id; if (cls) d.className = cls; d.innerHTML = '<img class="sprite-img" src="' + sk.img + '">'; document.body.appendChild(d); return d.querySelector('img'); };
+      const rng = mk('rng-spr-player'), top = document.createElement('div'); top.className = 'gc-top'; top.innerHTML = '<div class="gc-stage"><img class="sprite-img" src="' + sk.img + '"></div>'; document.body.appendChild(top);
+      const gc = top.querySelector('img'), seen = [new Set(), new Set()];
+      for (let i = 0; i < 12; i++) { R.gifIdleTick(); seen[0].add(rng.getAttribute('src')); seen[1].add(gc.getAttribute('src')); }
+      o.rng = seen[0].size === 6 && [...seen[0]].every(x => idle.includes(x)); o.gc = seen[1].size === 6 && [...seen[1]].every(x => idle.includes(x));
+      const other = mk('rng-spr-player'); other.src = R.OUTFIT_IMG.swim_ruby.img; document.querySelectorAll('#rng-spr-player')[0].remove(); const keep = other.getAttribute('src'); R.gifIdleTick(); o.keep = other.getAttribute('src') === keep; return o; }""")
+    check('射撃練習と着せ替え画面の立ち絵も、待機コマを回す（別の絵を出しているときは触らない）', r['rng'] and r['gc'] and r['keep'], r)
     check('ページエラーなし', not errs, errs); b.close()
 print('RESULT: ' + ('OK' if not F else 'NG')); sys.exit(1 if F else 0)

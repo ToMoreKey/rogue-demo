@@ -10909,11 +10909,27 @@ function poseSync() {
 // 戦闘中の待機: GIF由来の待機コマ（GIF_MOTION[..].idle）があれば、立ち絵の代わりに順に回す（ピンチ・被弾・攻撃中は止める）
 function gifIdleTick() {
   if (G.headless || (IS_DEV_BUILD && G.gifIdleOff)) return;
-  const box = $('#spr-player'), img = box && box.querySelector('img.sprite-img'); if (!img) return;
   const skin = CHAR_SKINS.find(s => s.id === ((G.p && G.p.skin) || 'ruby')), gm = skin && GIF_MOTION[gifKey(skin)];
-  if (!gm || !gm.idle || img._poseT || Date.now() < (img._until || 0)) { img._gifIdle = false; return; }
-  const t0 = poseIdle(img, skin); if (t0 !== img.dataset.idle) { img._gifIdle = false; return; }   // ピンチ絵のときは動かさない
   const hc = cosHair(G.p);
+  // 戦闘画面（攻撃・被弾などの一時絵の間は止める）
+  const box = $('#spr-player'), img = box && box.querySelector('img.sprite-img');
+  if (img) {
+    if (!gm || !gm.idle || img._poseT || Date.now() < (img._until || 0)) img._gifIdle = false;
+    else {
+      const t0 = poseIdle(img, skin);
+      if (t0 !== img.dataset.idle) img._gifIdle = false;   // ピンチ絵のときは動かさない
+      else gifIdleStep(img, skin, gm, hc);
+    }
+  }
+  // 戦闘以外（射撃練習・着せ替えの上の立ち絵）: いま立ち絵（か待機コマ）を出しているときだけ回す
+  if (!gm || !gm.idle) return;
+  ['#rng-spr-player', '.gc-top .gc-stage:not(.big)'].forEach(sel => {
+    const el = $(sel), im = el && el.querySelector('img.sprite-img'); if (!im) return;
+    const cur = im.getAttribute('src'), std = skinFrames(skin).img, stdS = hc ? hairSrc(std, skin.id, hc) : std;
+    if (cur === stdS || gm.idle.some(x => (hc ? hairSrc(x, skin.id, hc) : x) === cur)) gifIdleStep(im, skin, gm, hc);
+  });
+}
+function gifIdleStep(img, skin, gm, hc) {
   if (hc && !gm.idle.every(s => hairCached(s, skin.id, hc))) { gm.idle.forEach(s => hairSrc(s, skin.id, hc)); img._gifIdle = false; return; }
   img._gi = ((img._gi || 0) + 1) % gm.idle.length; img._gifIdle = true;
   const s = gm.idle[img._gi]; img.src = hc ? hairSrc(s, skin.id, hc) : s;
