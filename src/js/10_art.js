@@ -69,9 +69,10 @@ for (const m of Object.values(GIF_MOTION)) if (m.pics) {
 }
 function skinFrames(sk) {
   const v = skinSel(sk), fr = !v ? { img: sk.img, atk: sk.atk } : (typeof v === 'number' ? sk.tiers[v] : OUTFIT_IMG[v + '_' + sk.id]);
-  // 立ち絵はGIF由来の絵（待機モーションの1コマ目）に差し替え。攻撃絵はこれまでどおり
+  // 立ち絵・攻撃絵はGIF由来の絵に差し替え（立ち絵は待機モーションの1コマ目）
   const gm = fr && GIF_MOTION[gifKey(sk)];
-  return gm && gm.idle && !gifStandOff() ? Object.assign({}, fr, { img: gm.idle[0] }) : fr;
+  if (!gm || gifStandOff()) return fr;
+  return Object.assign({}, fr, gm.idle ? { img: gm.idle[0], atk: gm.atk } : { atk: gm.atk });   // 攻撃絵もGIF由来（トドメ演出の顔・試着・デバッグ表示で、昔の攻撃絵が混ざらないように）
 }
 function gifStandOff() { return typeof IS_DEV_BUILD !== 'undefined' && IS_DEV_BUILD && typeof G !== 'undefined' && G.gifIdleOff; }   // テスト版だけ: 元の立ち絵に戻して見比べる
 // キャラの基本衣装の立ち絵（タイトル・ストーリーなど、衣装を問わず基本絵を出す場所用）
