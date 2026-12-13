@@ -57,7 +57,7 @@ with sync_playwright() as pw:
       for (let i = 0; i < 12; i++) { R.gifIdleTick(); seen.add(img.getAttribute('src')); }
       const o = { n: idle && idle.length, seen: seen.size, allIdle: [...seen].every(s => idle.includes(s)), flag: img._gifIdle };
       img._until = Date.now() + 5000; const before = img.getAttribute('src'); R.gifIdleTick(); o.pauseKeep = img.getAttribute('src') === before && !img._gifIdle;
-      img._until = 0; G.p.skin = 'dain'; const img2 = d.querySelector('img'); R.gifIdleTick(); o.other = !img2._gifIdle; return o; }""")
+      img._until = 0; G.p.skin = 'dain'; delete R.GIF_MOTION.dain.idle; const img2 = d.querySelector('img'); R.gifIdleTick(); o.other = !img2._gifIdle; return o; }""")
     check('ルビィの基本衣装は、戦闘中の待機でGIFの待機コマを順に回す（被弾などの一時絵の間は止まる・他キャラは回さない）', r['n'] == 10 and r['seen'] == 6 and r['allIdle'] and r['flag'] and r['pauseKeep'] and r['other'], r)
     check('ページエラーなし', not errs, errs); b.close()
 print('RESULT: ' + ('OK' if not F else 'NG')); sys.exit(1 if F else 0)
