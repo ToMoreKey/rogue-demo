@@ -4936,6 +4936,12 @@ function chestFor(src) {
       [3, 4, 5].forEach(t => { if (sk.tiers && sk.tiers[t]) { add(sk.tiers[t].img, cs['t' + t], 'i'); add(sk.tiers[t].atk, cs['t' + t], 'a'); } });
       Object.keys(cs).filter(k => !/^(base|t\d)$/.test(k)).forEach(k => { const o = OUTFIT_IMG[k + '_' + sk.id]; if (o) { add(o.img, cs[k], 'i'); add(o.atk, cs[k], 'a'); } });
     });
+    // GIF由来の構え・攻撃・余韻のコマ: 立ち絵と同じ足元・同じ大きさに合わせてあるので、まずは立ち絵(i)の領域をそのまま使う（ずれは後で衣装ごとに調整）
+    Object.keys(GIF_MOTION).forEach(k => {
+      const m = GIF_MOTION[k], at = k.lastIndexOf('_'), cid = at < 0 ? k : k.slice(at + 1), ok = at < 0 ? 'base' : k.slice(0, at);
+      const c = CHEST_SWAY[cid] && CHEST_SWAY[cid][ok]; if (!c || !c.i || !m.pics) return;
+      m.pics.forEach(pc => { if (!_chestMap.has(pc)) _chestMap.set(pc, { s: c.s || 1, r: c.g || c.i, atk: false }); });
+    });
   }
   return _chestMap.get(src) || null;
 }
