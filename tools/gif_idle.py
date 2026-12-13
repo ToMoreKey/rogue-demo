@@ -4,14 +4,14 @@
 import sys, os, io, re, json, base64
 import numpy as np
 from PIL import Image
-key, d = sys.argv[1:3]; th = float(sys.argv[3]) if len(sys.argv) > 3 else 8.0
+key, d = sys.argv[1:3]; th = float(sys.argv[3]) if len(sys.argv) > 3 and not sys.argv[3].startswith('--') else 8.0; TAIL = '--tail' in sys.argv   # --tail: 末尾のコマも使う（表情が変わらないキャラ用）
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 path = os.path.join(ROOT, 'src/assets/gif_motion.js')
 txt = open(path, encoding='utf8').read()
 data = json.loads(re.search(r'const GIF_MOTION = (\{.*\});', txt, re.S).group(1))
 def ld(i):
     a = np.array(Image.open(os.path.join(d, 'f%02d.png' % i)).convert('RGBA')).astype(float); a[..., :3] *= a[..., 3:] / 255; return a
-f0 = ld(0); fr = [0] + [i for i in range(1, 7) if np.abs(ld(i) - f0).mean() < th]
+f0 = ld(0); fr = [0] + [i for i in (list(range(1, 7)) + (list(range(22, 30)) if TAIL else [])) if np.abs(ld(i) - f0).mean() < th]
 fr = fr[:8]
 def prune(e):   # 使っていないコマを捨てて、番号を振り直す
     used = sorted({e[k] for k in ('wind', 'atk', 'follow')} | {q[0] for q in e.get('seq', [])} | set(e.get('idle', [])))
