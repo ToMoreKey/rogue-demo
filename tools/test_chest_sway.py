@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     pg.goto('file://' + ROOT + '/index.html?notitle'); pg.wait_for_timeout(500)
     r = pg.evaluate("""() => { const R = window.__rogue, G = R.G; G.p = R.newPlayer(); const o = {};
       const all = ['ruby', 'stella', 'silia', 'chloe'], keys = ['swim', 'nurse', 'sailor', 'blazer', 'towel'];
-      o.idle = all.every(id => keys.every(k => R.chestFor(R.OUTFIT_IMG[k + '_' + id].img)));
+      o.idle = all.every(id => keys.filter(k => id !== 'stella' || /^(swim|nurse)$/.test(k)).every(k => R.chestFor(R.OUTFIT_IMG[k + '_' + id].img)));   // ステラの sailor/blazer/towel は si:0（立ち絵は揺らさない設定）
       o.atk = { ruby: !!R.chestFor(R.OUTFIT_IMG.swim_ruby.atk), silia: !!R.chestFor(R.OUTFIT_IMG.swim_silia.atk), stella: !!R.chestFor(R.OUTFIT_IMG.swim_stella.atk), chloe: !!R.chestFor(R.OUTFIT_IMG.swim_chloe.atk) };
       const sk = R.CHAR_SKINS.find(s => s.id === 'ruby'); G.p.gacha = { outfit: { ruby: 'swim' }, eq: { back: 'c_back_wing' } };
       const d = document.createElement('div'); d.className = 'cos-stage'; d.style.cssText = 'width:100px;height:100px'; d.innerHTML = R.skinArt(sk, 'width:100px;height:100px') + R.cosOverlayHtml(G.p); document.body.appendChild(d);
