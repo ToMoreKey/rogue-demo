@@ -100,7 +100,7 @@ let _chestMap = null;
 function chestFor(src) {
   if (!_chestMap) {
     _chestMap = new Map();
-    const add = (s, c, key, frame) => { if (s && c && c[key]) _chestMap.set(s, { s: c.s || 1, r: c[key], atk: key === 'a' }); };
+    const add = (s, c, key, frame) => { if (s && c && c[key] && !(key === 'i' && c.si === 0)) _chestMap.set(s, { s: c.s || 1, r: c[key], atk: key === 'a' }); };
     CHAR_SKINS.forEach(sk => {
       const cs = CHEST_SWAY[sk.id]; if (!cs) return;
       add(sk.img, cs.base, 'i'); add(sk.atk, cs.base, 'a');
@@ -111,7 +111,13 @@ function chestFor(src) {
     Object.keys(GIF_MOTION).forEach(k => {
       const m = GIF_MOTION[k], at = k.lastIndexOf('_'), cid = at < 0 ? k : k.slice(at + 1), ok = at < 0 ? 'base' : k.slice(0, at);
       const c = CHEST_SWAY[cid] && CHEST_SWAY[cid][ok]; if (!c || !c.i || !m.pics) return;
-      m.pics.forEach(pc => { if (!_chestMap.has(pc)) _chestMap.set(pc, { s: c.s || 1, r: c.g || c.i, atk: false }); });
+      // 待機コマ(idle)は立ち絵の範囲 i（si:0 で揺らさない）、構え・攻撃・余韻のコマは g（なければ i）（sg:0 で揺らさない）
+      m.pics.forEach(pc => {
+        if (_chestMap.has(pc)) return;
+        const st = m.idle && m.idle.indexOf(pc) >= 0;
+        if (st ? c.si === 0 : c.sg === 0) return;
+        _chestMap.set(pc, { s: c.s || 1, r: st ? c.i : (c.g || c.i), atk: false });
+      });
     });
   }
   return _chestMap.get(src) || null;
