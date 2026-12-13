@@ -82,7 +82,7 @@ function gifKey(sk) { const v = skinSel(sk); return v ? ((typeof v === 'number' 
 // 追加フレーム（構え・余韻・被弾・勝利・ピンチ）。絵があれば返す（無ければ null ＝その衣装の立ち絵・攻撃絵のまま）
 // 衣装を着ているときは OUTFIT_FRAMES（キー: t3/t4/t5 または特別衣装キー + _キャラID）。基本衣装の絵は使わない（服が変わって見えるため）
 // 被弾・勝利・ピンチの昔の絵を使わず、GIF由来の立ち絵のままにするキャラ（昔の絵と顔の大きさが違い、混ざると違和感があるため）
-const POSE_GIF_ONLY = new Set(['chloe']);
+const POSE_GIF_ONLY = new Set([]);
 function extraFrame(sk, name) {
   if (!sk) return null;
   if (POSE_GIF_ONLY.has(sk.id) && (name === 'hit' || name === 'win' || name === 'pinch')) return null;
