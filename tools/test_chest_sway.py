@@ -18,7 +18,7 @@ with sync_playwright() as pw:
       const d = document.createElement('div'); d.className = 'cos-stage'; d.style.cssText = 'width:100px;height:100px'; d.innerHTML = R.skinArt(sk, 'width:100px;height:100px') + R.cosOverlayHtml(G.p); document.body.appendChild(d);
       const cw = d.querySelector('.cw'), ov = d.querySelector('.cw-ov'), base = d.querySelector('.cw-base'), cos = d.querySelector('.cos-ov');
       o.z = cw ? +getComputedStyle(cw).zIndex : -1; o.zc = cos ? +getComputedStyle(cos).zIndex : -1;
-      o.gif = ['ruby','stella','silia','chloe'].every(id => ['wind','atk','follow'].every(n => R.chestFor(R.GIF_MOTION[id][n]))) && !!R.chestFor(R.GIF_MOTION.sailor_ruby.atk) && !!R.chestFor(R.GIF_MOTION.t3_chloe.atk) && !R.chestFor(R.GIF_MOTION.dain.atk);
+      o.gif = ['ruby','stella','silia','chloe'].every(id => ['wind','atk','follow'].every(n => R.chestFor(R.GIF_MOTION[id][n]))) && !!R.chestFor(R.GIF_MOTION.sailor_ruby.atk) && !!R.chestFor(R.GIF_MOTION.t4_chloe.atk) && !R.chestFor(R.GIF_MOTION.dain.atk);
       base.src = R.OUTFIT_IMG.swim_ruby.atk; return new Promise(res => setTimeout(() => { o.follow = ov.getAttribute('src') === R.OUTFIT_IMG.swim_ruby.atk && ov.classList.contains('cw-atk'); res(o); }, 60)); }""")
     check('4キャラ×5衣装の立ち絵に胸ゆれの領域がある', r['idle'], r)
     check('攻撃絵: ルビィ・シリアは胸ゆれあり、ステラ・クロエはなし', r['atk']['ruby'] and r['atk']['silia'] and not r['atk']['stella'] and not r['atk']['chloe'], r)
