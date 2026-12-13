@@ -40,7 +40,7 @@ function showTitle(force) {
       </svg>
       <div class="ttl-logo"><span class="ttl-l1">鐘鳴りの</span><span class="ttl-l2">ダンジョン</span></div>
       <div class="ttl-sub">BELL-TOLLING DUNGEON</div>
-      <div class="ttl-heroes" aria-hidden="true">${heroes.map((s, i) => `<img src="${s.img}" alt="" draggable="false" style="--i:${i}">`).join('')}</div>
+      <div class="ttl-heroes" aria-hidden="true">${heroes.map((s, i) => `<img src="${standImg(s)}" alt="" draggable="false" style="--i:${i}">`).join('')}</div>
       <button class="ttl-start" id="ttl-start" type="button">${hasSave ? 'つづきから' : 'はじめる'}</button>
       <div class="ttl-hint">${hasSave ? `Lv${p.lv} ・ タップでもはじめられます` : 'タップでもはじめられます'}</div>
     </div>

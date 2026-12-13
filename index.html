@@ -4906,10 +4906,14 @@ for (const m of Object.values(GIF_MOTION)) if (m.pics) {
   if (m.idle) m.idle = m.idle.map(i => m.pics[i]);   // 戦闘中の待機モーション（コマの並び）
 }
 function skinFrames(sk) {
-  const v = skinSel(sk);
-  if (!v) return { img: sk.img, atk: sk.atk };
-  return typeof v === 'number' ? sk.tiers[v] : OUTFIT_IMG[v + '_' + sk.id];
+  const v = skinSel(sk), fr = !v ? { img: sk.img, atk: sk.atk } : (typeof v === 'number' ? sk.tiers[v] : OUTFIT_IMG[v + '_' + sk.id]);
+  // 立ち絵はGIF由来の絵（待機モーションの1コマ目）に差し替え。攻撃絵はこれまでどおり
+  const gm = fr && GIF_MOTION[gifKey(sk)];
+  return gm && gm.idle && !gifStandOff() ? Object.assign({}, fr, { img: gm.idle[0] }) : fr;
 }
+function gifStandOff() { return typeof IS_DEV_BUILD !== 'undefined' && IS_DEV_BUILD && typeof G !== 'undefined' && G.gifIdleOff; }   // テスト版だけ: 元の立ち絵に戻して見比べる
+// キャラの基本衣装の立ち絵（タイトル・ストーリーなど、衣装を問わず基本絵を出す場所用）
+function standImg(sk) { const gm = GIF_MOTION[sk.id]; return gm && gm.idle && !gifStandOff() ? gm.idle[0] : sk.img; }
 // 攻撃モーション（GIF由来）の登録キー: 基本衣装は キャラID、衣装を着ているときは t3/t4/t5 または特別衣装キー + _キャラID
 function gifKey(sk) { const v = skinSel(sk); return v ? ((typeof v === 'number' ? 't' + v : v) + '_' + sk.id) : sk.id; }
 // 追加フレーム（構え・余韻・被弾・勝利・ピンチ）。絵があれば返す（無ければ null ＝その衣装の立ち絵・攻撃絵のまま）
@@ -8776,7 +8780,7 @@ const ACTS = {
   // テスト用: 「物語を見返す」でキャラ別の後日談6本を全部押せるようにする（TEST版のみ・再読み込みで元に戻る）
   debugEpiAll() { if (!IS_DEV_BUILD) return; G.epiAll = !G.epiAll; renderAll(); toast(G.epiAll ? 'キャラ別の後日談を全解放しました（テスト用）' : '全解放を解除しました'); },
   // テスト用: 複数コマ（6枚版）の攻撃モーションを、3枚版に戻して見比べる（TEST版のみ・再読み込みで元に戻る）
-  debugGifIdle() { if (!IS_DEV_BUILD) return; G.gifIdleOff = !G.gifIdleOff; renderAll(); toast(G.gifIdleOff ? '待機モーションを立ち絵のままにしました（テスト用）' : '待機モーションをGIF版に戻しました'); },
+  debugGifIdle() { if (!IS_DEV_BUILD) return; G.gifIdleOff = !G.gifIdleOff; renderAll(); toast(G.gifIdleOff ? 'GIF版の立ち絵・待機を止めて、元の立ち絵に戻しました（テスト用）' : 'GIF版の立ち絵・待機に戻しました'); },
   debugGif3() { if (!IS_DEV_BUILD) return; G.gif3 = !G.gif3; renderAll(); toast(G.gif3 ? '攻撃モーションを3枚版にしました（テスト用）' : '攻撃モーションを6枚版に戻しました'); },
   // テスト用: CGを全部解放して見られるようにする（TEST版のみ・再読み込みで元に戻る）
   debugCgAll() { if (!IS_DEV_BUILD) return; G.cgAll = !G.cgAll; renderAll(); toast(G.cgAll ? 'CGを全開放しました（テスト用）' : 'CGの全開放を解除しました'); },
@@ -11817,7 +11821,7 @@ function renderStatus() {
   const dataPanels = `
     <div class="panel"><h2>データ・設定</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
       <h3 class="set-h">💾 セーブ・バックアップ</h3>
-      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button> <button class="btn small" data-act="debugEpiAll">テスト用：キャラ別の後日談を全解放 ${G.epiAll ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugGif3">テスト用：攻撃モーションを3枚版にする ${G.gif3 ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugGifIdle">テスト用：待機モーションを立ち絵のままにする ${G.gifIdleOff ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugCgAll">テスト用：CG全開放 ${G.cgAll ? "ON→OFF" : "OFF→ON"}</button>` : ''}
+      ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button> <button class="btn small" data-act="debugEpiAll">テスト用：キャラ別の後日談を全解放 ${G.epiAll ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugGif3">テスト用：攻撃モーションを3枚版にする ${G.gif3 ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugGifIdle">テスト用：GIF版の立ち絵・待機を止めて元の立ち絵に戻す ${G.gifIdleOff ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugCgAll">テスト用：CG全開放 ${G.cgAll ? "ON→OFF" : "OFF→ON"}</button>` : ''}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
         <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? (le ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : '　<span class="bk-warn">⚠ バックアップをおすすめします</span>') : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">
@@ -14231,7 +14235,7 @@ function showTitle(force) {
       </svg>
       <div class="ttl-logo"><span class="ttl-l1">鐘鳴りの</span><span class="ttl-l2">ダンジョン</span></div>
       <div class="ttl-sub">BELL-TOLLING DUNGEON</div>
-      <div class="ttl-heroes" aria-hidden="true">${heroes.map((s, i) => `<img src="${s.img}" alt="" draggable="false" style="--i:${i}">`).join('')}</div>
+      <div class="ttl-heroes" aria-hidden="true">${heroes.map((s, i) => `<img src="${standImg(s)}" alt="" draggable="false" style="--i:${i}">`).join('')}</div>
       <button class="ttl-start" id="ttl-start" type="button">${hasSave ? 'つづきから' : 'はじめる'}</button>
       <div class="ttl-hint">${hasSave ? `Lv${p.lv} ・ タップでもはじめられます` : 'タップでもはじめられます'}</div>
     </div>
@@ -14472,7 +14476,7 @@ function playStory(id, opts) {
     let img = '';
     const wakeImg = line.wake ? (typeof INN_WAKE !== 'undefined' && INN_WAKE[heroId]) : (line.cg && typeof CG_IMG !== 'undefined' && CG_IMG[line.cg + '_' + heroId]);   // 宿屋の起き上がり絵 / 衣装のCG
     if (wakeImg) img = `<img class="stv-wake" src="${wakeImg}" alt="" draggable="false">`;   // 宿屋の起き上がり絵（なければ立ち絵で代用）
-    else if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
+    else if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${standImg(heroSkin)}" alt="" draggable="false">`;
     else if (NPC_PNG[sp]) { npcMet(sp); img = `<img class="stv-npc" src="${NPC_PNG[sp][line.ex && NPC_PNG[sp][line.ex] ? line.ex : 'normal']}" alt="" draggable="false">`; }
     el.classList.toggle('wakecg', !!wakeImg);   // CG表示中は背景をぼかして暗くする
     $s('#stv-chara').innerHTML = img; $s('#stv-chara').className = 'stv-chara ' + (wakeImg ? 'wake' : sp === 'hero' ? 'left' : 'right');

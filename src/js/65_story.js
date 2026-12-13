@@ -136,7 +136,7 @@ function playStory(id, opts) {
     let img = '';
     const wakeImg = line.wake ? (typeof INN_WAKE !== 'undefined' && INN_WAKE[heroId]) : (line.cg && typeof CG_IMG !== 'undefined' && CG_IMG[line.cg + '_' + heroId]);   // 宿屋の起き上がり絵 / 衣装のCG
     if (wakeImg) img = `<img class="stv-wake" src="${wakeImg}" alt="" draggable="false">`;   // 宿屋の起き上がり絵（なければ立ち絵で代用）
-    else if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${heroSkin.img}" alt="" draggable="false">`;
+    else if (sp === 'hero' && heroSkin) img = `<img class="stv-hero" src="${standImg(heroSkin)}" alt="" draggable="false">`;
     else if (NPC_PNG[sp]) { npcMet(sp); img = `<img class="stv-npc" src="${NPC_PNG[sp][line.ex && NPC_PNG[sp][line.ex] ? line.ex : 'normal']}" alt="" draggable="false">`; }
     el.classList.toggle('wakecg', !!wakeImg);   // CG表示中は背景をぼかして暗くする
     $s('#stv-chara').innerHTML = img; $s('#stv-chara').className = 'stv-chara ' + (wakeImg ? 'wake' : sp === 'hero' ? 'left' : 'right');
