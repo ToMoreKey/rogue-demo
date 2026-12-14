@@ -83,7 +83,7 @@ const ACHIEVEMENTS = [
   { id: 'gr_lv100', cat: '成長', name: '百戦錬磨', desc: 'レベル100に到達', coins: 20, titleId: 'a_lv100', ev: 'lv',
     cond: p => maxLvAll(p) >= 100,
     prog: p => `Lv${maxLvAll(p)} / 100` },
-  { id: 'gr_lv140', cat: '成長', name: '限界突破', desc: '最大レベル140に到達', coins: 60, titleId: 'a_lv140', ev: 'lv',
+  { id: 'gr_lv140', cat: '成長', name: '限界突破', desc: 'レベル140に到達', coins: 60, titleId: 'a_lv140', ev: 'lv',
     cond: p => maxLvAll(p) >= 140,
     prog: p => `Lv${maxLvAll(p)} / 140` },
   { id: 'gr_sp0', cat: '成長', name: '迷いなき鍛錬', desc: 'Lv50以上で残りSPを0にする', coins: 10, ev: 'sp',
