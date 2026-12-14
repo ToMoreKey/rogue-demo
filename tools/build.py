@@ -70,6 +70,7 @@ JS_ORDER = [
     'js/61_fx_custom.js',
     'js/61_finisher.js',
     'js/62_scenes.js',
+    'js/63_charview.js',
     'js/63_npcs.js',
     'js/64_title.js',
     'js/65_story.js',

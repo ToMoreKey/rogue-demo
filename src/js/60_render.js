@@ -2957,7 +2957,7 @@ function dexBar(done, total, label) {
   return `<div class="dex-prog"><div class="dex-bar"><i style="width:${pct}%"></i></div><span>${label ? esc(label) + ' ' : ''}${done}/${total}（${pct}%）</span></div>`;
 }
 function openDexModal(tab = 'enemies') {
-  G.dexTab = tab === 'items' ? 'items' : tab === 'ach' ? 'ach' : tab === 'cg' ? 'cg' : tab === 'npc' ? 'npc' : 'enemies';
+  G.dexTab = tab === 'items' ? 'items' : tab === 'ach' ? 'ach' : tab === 'cg' ? 'cg' : tab === 'npc' ? 'npc' : tab === 'chr' ? 'chr' : 'enemies';
   const p = G.p, dex = (p && p.dex) || { enemies: {}, items: {}, rewards: {} };
   const enMap = dex.enemies || {}, itMap = dex.items || {}, achMap = (p && p.ach) || {};
   const groups = dexEnemyGroups();
@@ -3016,6 +3016,8 @@ function openDexModal(tab = 'enemies') {
         return `<button class="npc-card${ok ? '' : ' lock'}" ${ok ? `data-act="npcView" data-id="${id}"` : 'disabled'} aria-label="${ok ? esc(n.name + ' ' + n.role) : '未解放の住人'}" style="--nc:${n.color}">
           <span class="npc-card-pt${ok ? '' : ' dex-sil'}"><img src="${NPC_PNG[id].normal}" alt="" draggable="false"></span>
           <b>${ok ? esc(n.name) : '？？？'}</b><small>${ok ? esc(n.role) : esc(pr.hint)}</small></button>`; }).join('')}</div></div>`;
+  } else if (G.dexTab === 'chr') {
+    body = dexCharBodyHtml(p);
   } else if (G.dexTab === 'cg') {
     const cats = [...new Set(CG_LIST.map(c => c.cat))];
     body = `<div class="dex-gh"><span class="sub">解放 <b>${cgSeenCount}${' / '}${CG_LIST.length}</b></span></div>
@@ -3089,6 +3091,7 @@ function openDexModal(tab = 'enemies') {
       <button class="btn small ${G.dexTab === 'enemies' ? 'primary' : ''}" data-act="dexTab" data-tab="enemies">敵図鑑（${seenTotal}/${allEnemies.length}）${Object.keys(fresh.e || {}).length && G.dexTab !== 'enemies' ? '<i class="st-dot"></i>' : ''}</button>
       <button class="btn small ${G.dexTab === 'items' ? 'primary' : ''}" data-act="dexTab" data-tab="items">装備図鑑（${gotTotal}/${itemKeys.length}）${Object.keys(fresh.i || {}).length && G.dexTab !== 'items' ? '<i class="st-dot"></i>' : ''}</button>
       <button class="btn small ${G.dexTab === 'npc' ? 'primary' : ''}" data-act="dexTab" data-tab="npc">住人（${npcMetCount}/${NPC_ORDER.length}）</button>
+      <button class="btn small ${G.dexTab === 'chr' ? 'primary' : ''}" data-act="dexTab" data-tab="chr">キャラ</button>
       <button class="btn small ${G.dexTab === 'cg' ? 'primary' : ''}" data-act="dexTab" data-tab="cg">CG（${cgSeenCount}/${CG_LIST.length}）</button>
       <button class="btn small ${G.dexTab === 'ach' ? 'primary' : ''}" data-act="dexTab" data-tab="ach">実績（${achTotal}/${ACHIEVEMENTS.length}）${Object.keys(fresh.a || {}).length && G.dexTab !== 'ach' ? '<i class="st-dot"></i>' : ''}</button>
     </div>
