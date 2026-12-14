@@ -3214,6 +3214,20 @@ const TOWER_SHOP = [
   { id: 'mythic_w8', kind: 'mythic', slot: 'weapon', star: 8, name: '神話の魔王殺しの神剣', desc: '★8 神話レア武器（基礎ATK190 × 6.0）', price: 600 },
   { id: 'mythic_a8', kind: 'mythic', slot: 'armor',  star: 8, name: '神話の機神の鎧',       desc: '★8 神話レア防具（基礎DEF95 × 6.0）',  price: 600 }
 ];
+// 鍛錬（クリア後・キャラ別・回廊コインで恒久強化。通常ダンジョンも塔も深淵も有効）
+const TRAIN_CFG = {
+  maxLv: 15,
+  prices: [300, 600, 1200, 2400, 4000, 6500, 10000, 16000, 25000, 40000, 50000, 65000, 85000, 110000, 150000],
+  max: { hp: 0.05, atk: 0.10, def: 0.10 },                       // Lv最大のときの上昇率
+  keys: { hp: 'trHp', atk: 'trAtk', def: 'trDef' },
+  names: { hp: '体力', atk: '攻撃', def: '守り' }
+};
+// 上限解放（クリア後・キャラ別・回廊コイン）: 基本のLv上限 LV_CAP から 10Lvずつ最大180まで
+const LV_BREAK = { steps: [{ cap: 150, price: 20000 }, { cap: 160, price: 40000 }, { cap: 170, price: 70000 }, { cap: 180, price: 110000 }] };
+const trainLv = (p, k) => Math.min(TRAIN_CFG.maxLv, Math.max(0, Number(p && p.tower && p.tower[TRAIN_CFG.keys[k]]) || 0));
+const trainMult = (p, k) => 1 + TRAIN_CFG.max[k] * trainLv(p, k) / TRAIN_CFG.maxLv;
+const lvBreakN = p => Math.min(LV_BREAK.steps.length, Math.max(0, Number(p && p.tower && p.tower.lvBrk) || 0));
+const lvCapOf = p => LV_CAP + 10 * lvBreakN(p);
 // 塔の準備品・護符（コインはキャラごと。買ったぶんも、そのキャラの持ち分）
 const TOWER_PREP = {
   pack: { name: '補給パック', price: 100, maxStock: 3, hp: 8, mp: 4,
@@ -5120,7 +5134,7 @@ function abyssEff(run) {
   };
 }
 
-const maxHp = p => Math.round((60 + p.lv * 12) * (1 + accBonus(p).hp) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1) * weeklyHpMult());
+const maxHp = p => Math.round((60 + p.lv * 12) * (1 + accBonus(p).hp) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1) * weeklyHpMult() * trainMult(p, 'hp'));
 const maxMp = p => Math.round((16 + p.lv * 4) * (1 + accBonus(p).mp) * (p.passiveSkills ? passiveBonus(p).mpMult : 1) * (p.mastery ? masteryBonus(p).mpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).mpMult : 1) * (G.run && G.run.abyss ? abyssEff(G.run).mpMult : 1));
 const baseAtk = p => 8 + p.lv * 2;
 const baseDef = p => 2 + p.lv;
@@ -5186,8 +5200,8 @@ const bestGearItem = (p, slot) => {
   return best;
 };
 const skillMpCost = (p, s) => (!s || !s.mp) ? 0 : Math.max(1, Math.round(s.mp * (p && p.passiveSkills ? passiveBonus(p).mpCostMult : 1) * (G.run && G.run.gen && G.run.gen.turns > 0 && G.run.gen.mpCostMult ? G.run.gen.mpCostMult : 1)));
-const playerAtk = p => Math.round((baseAtk(p) + weaponAtk(p.weapon)) * (p.passiveSkills ? passiveBonus(p).atkMult : 1) * (p.mastery ? masteryBonus(p).atkMult : 1) * (G.run && G.run.tower ? towerEff(G.run).atkMult : 1));
-const playerDef = p => Math.round((baseDef(p) + armorDef(p.armor)) * (p.mastery ? masteryBonus(p).defMult : 1) * (G.run && G.run.tower ? towerEff(G.run).defMult : 1));
+const playerAtk = p => Math.round((baseAtk(p) + weaponAtk(p.weapon)) * trainMult(p, 'atk') * (p.passiveSkills ? passiveBonus(p).atkMult : 1) * (p.mastery ? masteryBonus(p).atkMult : 1) * (G.run && G.run.tower ? towerEff(G.run).atkMult : 1));
+const playerDef = p => Math.round((baseDef(p) + armorDef(p.armor)) * trainMult(p, 'def') * (p.mastery ? masteryBonus(p).defMult : 1) * (G.run && G.run.tower ? towerEff(G.run).defMult : 1));
 // 総合戦力（UI表示用）: 攻撃力＋防御力＋最大HP/8＋最大MP/20。装備・Lv・スキル・極意の強化が一目でわかる指標（戦闘計算には使わない）
 const playerPower = p => Math.round(playerAtk(p) + playerDef(p) + maxHp(p) / 8 + maxMp(p) / 20);
 // ---- 戦闘力（総合戦力）のランクと、ダンジョン別の目安 ----
@@ -5281,7 +5295,7 @@ function stashStats(p) {
   if (!o || !p.chars || !p.chars[o]) return;
   const c = p.chars[o], t = p.tower || {};
   c.lv = p.lv; c.exp = p.exp; c.sp = p.sp;
-  c.tower = { best: t.best || 0, coins: t.coins || 0, totalCoins: t.totalCoins || 0, packs: t.packs || 0, book: t.book || 0, amDef: t.amDef || 0, amAtk: t.amAtk || 0 };
+  c.tower = { best: t.best || 0, coins: t.coins || 0, totalCoins: t.totalCoins || 0, packs: t.packs || 0, book: t.book || 0, amDef: t.amDef || 0, amAtk: t.amAtk || 0, trHp: t.trHp || 0, trAtk: t.trAtk || 0, trDef: t.trDef || 0, lvBrk: t.lvBrk || 0 };
 }
 function switchStats(p, cid) {
   if (!p.chars || !p.chars[cid]) return;
@@ -5293,6 +5307,7 @@ function switchStats(p, cid) {
   p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
   p.tower.best = c.tower.best; p.tower.coins = c.tower.coins; p.tower.totalCoins = c.tower.totalCoins;
   p.tower.packs = c.tower.packs || 0; p.tower.book = c.tower.book || 0; p.tower.amDef = c.tower.amDef || 0; p.tower.amAtk = c.tower.amAtk || 0;
+  p.tower.trHp = c.tower.trHp || 0; p.tower.trAtk = c.tower.trAtk || 0; p.tower.trDef = c.tower.trDef || 0; p.tower.lvBrk = c.tower.lvBrk || 0;
   p.statOwner = cid;
 }
 function maxLvAll(p) {
@@ -5706,7 +5721,7 @@ function load() {
     const base = newPlayer(), s = d.p;
     const num = (v, def, lo = 0, hi = 1e12) => { v = Number(v); return isFinite(v) ? clamp(Math.floor(v), lo, hi) : def; };
     const p = base;
-    p.lv = num(s.lv, 1, 1, LV_CAP); p.exp = num(s.exp, 0); p.sp = num(s.sp, 0); p.gold = num(s.gold, 50); p.bank = num(s.bank, 0);
+    p.lv = num(s.lv, 1, 1, LV_CAP + 10 * LV_BREAK.steps.length); p.exp = num(s.exp, 0); p.sp = num(s.sp, 0); p.gold = num(s.gold, 50); p.bank = num(s.bank, 0);
     p.bagCap = num(s.bagCap, BAG_CAP, BAG_CAP, MAX_BAG_CAP);
     p.weapon = cleanItem(s.weapon); p.armor = cleanItem(s.armor);
     p.accs = [0, 1].map(i => { const a = Array.isArray(s.accs) ? cleanItem(s.accs[i]) : null; return a && a.slot === 'acc' ? a : null; });
@@ -5733,6 +5748,7 @@ function load() {
         coins: num(s.tower.coins, 0),
         totalCoins: num(s.tower.totalCoins, 0),
         packs: num(s.tower.packs, 0, 0, TOWER_PREP.pack.maxStock), book: num(s.tower.book, 0, 0, TOWER_PREP.book.maxStock),
+        trHp: num(s.tower.trHp, 0, 0, TRAIN_CFG.maxLv), trAtk: num(s.tower.trAtk, 0, 0, TRAIN_CFG.maxLv), trDef: num(s.tower.trDef, 0, 0, TRAIN_CFG.maxLv), lvBrk: num(s.tower.lvBrk, 0, 0, LV_BREAK.steps.length), 
         amDef: num(s.tower.amDef, 0, 0, TOWER_AMULETS.def.prices.length), amAtk: num(s.tower.amAtk, 0, 0, TOWER_AMULETS.atk.prices.length),
         title: s.tower.title && ts.includes(s.tower.title) ? s.tower.title : null,
         titles: ts,
@@ -5809,8 +5825,8 @@ function load() {
             if (raw > v) { p.sp += raw - v; routeRefund += raw - v; }   // ルート式になる前の分（共通枠の上限を超えたSP）は返却
           }
         }
-        { const c = p.chars[cid]; c.lv = num(sc.lv, 1, 1, LV_CAP); c.exp = num(sc.exp, 0); c.sp = num(sc.sp, 0);
-          const st = sc.tower && typeof sc.tower === 'object' ? sc.tower : {}; c.tower = { best: num(st.best, 0), coins: num(st.coins, 0), totalCoins: num(st.totalCoins, 0), packs: num(st.packs, 0, 0, TOWER_PREP.pack.maxStock), book: num(st.book, 0, 0, TOWER_PREP.book.maxStock), amDef: num(st.amDef, 0, 0, TOWER_AMULETS.def.prices.length), amAtk: num(st.amAtk, 0, 0, TOWER_AMULETS.atk.prices.length) }; }
+        { const c = p.chars[cid]; c.lv = num(sc.lv, 1, 1, LV_CAP + 10 * LV_BREAK.steps.length); c.exp = num(sc.exp, 0); c.sp = num(sc.sp, 0);
+          const st = sc.tower && typeof sc.tower === 'object' ? sc.tower : {}; c.tower = { trHp: num(st.trHp, 0, 0, TRAIN_CFG.maxLv), trAtk: num(st.trAtk, 0, 0, TRAIN_CFG.maxLv), trDef: num(st.trDef, 0, 0, TRAIN_CFG.maxLv), lvBrk: num(st.lvBrk, 0, 0, LV_BREAK.steps.length), best: num(st.best, 0), coins: num(st.coins, 0), totalCoins: num(st.totalCoins, 0), packs: num(st.packs, 0, 0, TOWER_PREP.pack.maxStock), book: num(st.book, 0, 0, TOWER_PREP.book.maxStock), amDef: num(st.amDef, 0, 0, TOWER_AMULETS.def.prices.length), amAtk: num(st.amAtk, 0, 0, TOWER_AMULETS.atk.prices.length) }; }
         if (Array.isArray(sc.equippedSkills)) {
           for (let i = 0; i < 3; i++) {
             const sid = sc.equippedSkills[i];
@@ -7776,10 +7792,10 @@ function onKill() {
 
 function gainExp(n) {
   const p = G.p, run = G.run;
-  if (p.lv >= LV_CAP) return;
+  if (p.lv >= lvCapOf(p)) return;
   const lv0 = p.lv;
   p.exp += n;
-  while (p.lv < LV_CAP && p.exp >= expNeed(p.lv)) {
+  while (p.lv < lvCapOf(p) && p.exp >= expNeed(p.lv)) {
     p.exp -= expNeed(p.lv);
     const oh = maxHp(p), om = maxMp(p);
     p.lv++; p.sp++; run.sp++;
@@ -7788,7 +7804,7 @@ function gainExp(n) {
     p.mp = Math.min(maxMp(p), p.mp + dm);
     addLog(`レベルアップ！ Lv${p.lv} になった。SP+1`, 'l-gold'); Sound.play('levelup'); levelBand(p.lv);
   }
-  if (p.lv >= LV_CAP) p.exp = 0;
+  if (p.lv >= lvCapOf(p)) p.exp = 0;
   if (p.lv > lv0) checkAchievements('lv');
 }
 
@@ -9135,6 +9151,28 @@ const ACTS = {
     p.tower.coins -= am.prices[lv]; p.tower[key] = lv + 1;
     save(); toast(`${am.name}がLv${lv + 1}になった！`); openTowerShopModal();
   },
+  buyTrain(d) {   // 鍛錬（クリア後・キャラ別・回廊コイン）
+    const p = G.p, k = d.id, key = TRAIN_CFG.keys[k];
+    if (!key || !p.ending) return;
+    p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    const lv = trainLv(p, k);
+    if (lv >= TRAIN_CFG.maxLv) return;
+    const price = TRAIN_CFG.prices[lv];
+    if (p.tower.coins < price) { toast('回廊コインが足りません'); return; }
+    p.tower.coins -= price; p.tower[key] = lv + 1;
+    save(); toast(`鍛錬「${TRAIN_CFG.names[k]}」がLv${lv + 1}になった！`); openTowerShopModal();
+  },
+  buyLvBreak() {   // 上限解放（クリア後・キャラ別・回廊コイン）
+    const p = G.p;
+    if (!p.ending) return;
+    p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    const n = lvBreakN(p), st = LV_BREAK.steps[n];
+    if (!st) return;
+    if (p.lv < lvCapOf(p)) { toast(`Lv${lvCapOf(p)}に到達すると解放できます`); return; }
+    if (p.tower.coins < st.price) { toast('回廊コインが足りません'); return; }
+    p.tower.coins -= st.price; p.tower.lvBrk = n + 1;
+    save(); toast(`レベル上限が${st.cap}になった！`); openTowerShopModal();
+  },
   masteryUp(d) {
     const p = G.p, item = MASTERY_LIST.find(x => x.id === d.id);
     if (!item) return;
@@ -9370,8 +9408,8 @@ function renderHUD() {
     if (G._pwPrev != null && pw !== G._pwPrev && G._pwArm && Date.now() - G._pwArm < 900 && !G.run && !G.headless) showPowerChange(G._pwPrev, pw);
     G._pwPrev = pw; }
   $('#h-lv').textContent = p.lv;
-  $('#h-exp').textContent = p.lv >= LV_CAP ? 'MAX' : `${fmt(p.exp)} / ${fmt(need)}`;
-  $('#h-expbar').style.width = (p.lv >= LV_CAP ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
+  $('#h-exp').textContent = p.lv >= lvCapOf(p) ? 'MAX' : `${fmt(p.exp)} / ${fmt(need)}`;
+  $('#h-expbar').style.width = (p.lv >= lvCapOf(p) ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
   $('#h-hp').textContent = `${fmt(p.hp)} / ${fmt(mh)}`;
   $('#h-hpbar').style.width = clamp(p.hp / mh * 100, 0, 100) + '%';
   $('#h-hpg').classList.toggle('low', p.hp / mh < 0.3);
@@ -10751,8 +10789,8 @@ function renderBattle() {
   { const mm = maxMp(p), need = expNeed(p.lv), pw = playerPower(p);
     $('#b-pmp').style.width = clamp(p.mp / mm * 100, 0, 100) + '%';
     $('#b-pmpn').textContent = `${fmt(p.mp)}/${fmt(mm)}`;
-    $('#b-pxp').style.width = (p.lv >= LV_CAP ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
-    $('#b-pxpn').textContent = p.lv >= LV_CAP ? 'MAX' : `${fmt(p.exp)}/${fmt(need)}`;
+    $('#b-pxp').style.width = (p.lv >= lvCapOf(p) ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
+    $('#b-pxpn').textContent = p.lv >= lvCapOf(p) ? 'MAX' : `${fmt(p.exp)}/${fmt(need)}`;
     $('#b-pwv').textContent = fmt(pw); $('#b-pw').style.setProperty('--rc', powerRank(pw).color);
   }
   const en = run.enemy;
@@ -12121,6 +12159,18 @@ function openTowerShopModal() {
         <div><div><b>${esc(am.name)}</b> <span class="badge">Lv ${lv}／${am.prices.length}</span></div><div class="sub">${esc(am.desc)}（いま ${k === 'def' ? '−' : '+'}${Math.round(am.per * lv * 100)}%）</div></div>
         <button class="btn small" data-act="buyTowerAmulet" data-id="${k}" ${!max && (tw.coins || 0) >= am.prices[lv] ? '' : 'disabled'}>${max ? '最大' : '🪙 ' + am.prices[lv]}</button>
       </div>`; }).join('')}</div>
+    ${p.ending ? `<p class="slot-t">鍛錬（常時有効・このキャラの分）</p>
+    <div style="display:grid;gap:8px;margin-bottom:12px">${['hp', 'atk', 'def'].map(k => { const lv = trainLv(p, k), max = lv >= TRAIN_CFG.maxLv, now = Math.round(TRAIN_CFG.max[k] * lv / TRAIN_CFG.maxLv * 1000) / 10, nx = Math.round(TRAIN_CFG.max[k] * (lv + 1) / TRAIN_CFG.maxLv * 1000) / 10;
+      return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div><b>${esc(TRAIN_CFG.names[k])}の鍛錬</b> <span class="badge">Lv ${lv}／${TRAIN_CFG.maxLv}</span></div><div class="sub">${k === 'hp' ? '最大HP' : k === 'atk' ? '攻撃力' : '防御力'} +${now}%${max ? '（最大）' : ` → +${nx}%`}</div></div>
+        <button class="btn small" data-act="buyTrain" data-id="${k}" ${!max && (tw.coins || 0) >= TRAIN_CFG.prices[lv] ? '' : 'disabled'}>${max ? '最大' : '🪙 ' + fmt(TRAIN_CFG.prices[lv])}</button>
+      </div>`; }).join('')}</div>
+    <p class="slot-t">レベル上限の解放（このキャラの分）</p>
+    <div style="display:grid;gap:8px;margin-bottom:12px">${(() => { const n = lvBreakN(p), st = LV_BREAK.steps[n], cap = lvCapOf(p);
+      return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div><b>上限解放</b> <span class="badge">いまの上限 Lv${cap}／${LV_CAP + 10 * LV_BREAK.steps.length}</span></div><div class="sub">${st ? `Lv${cap}に到達すると、上限が Lv${st.cap} になる（いまLv${p.lv}）` : 'これ以上は解放できません'}</div></div>
+        <button class="btn small" data-act="buyLvBreak" ${st && p.lv >= cap && (tw.coins || 0) >= st.price ? '' : 'disabled'}>${st ? '🪙 ' + fmt(st.price) : '最大'}</button>
+      </div>`; })()}</div>` : ''}
     <p class="slot-t">称号（ステータス画面に表示）</p>
     <div style="display:grid;gap:6px;max-height:36vh;overflow:auto;margin-bottom:10px">${TOWER_TITLES.map(t => {
       const owned = (tw.titles || []).includes(t.id);
@@ -16398,7 +16448,7 @@ window.__rogue = {
   skinFrames, CHAR_FRAMES, OUTFIT_FRAMES, charModalHtml, openCharModal, openTitleModal, extraFrame, poseFlash, poseSync, poseIdle, gifIdleTick, playAttackMotion, hitFlash,
   NPC_ORDER, NPC_PROFILE, NPC_PNG, npcMet, openNpcViewer, npcSecretMaybe, playStory, openStoryList, initEpilogueReplay, CG_LIST, CG_IMG, GIF_MOTION, handleBack, openCgViewer, monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
-  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, potCount, spendPotion, towerSupplyTick, redeemTry, redeemVerify, redeemTag, redeemEnabled, redeemLockLeft, REDEEM_CFG, sha256Bytes, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, REVIEW_CFG, reviewAsked, reviewEligible, reviewRequest, reviewTry, bugUserInfo, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  TRAIN_CFG, LV_BREAK, trainLv, trainMult, lvBreakN, lvCapOf, checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, potCount, spendPotion, towerSupplyTick, redeemTry, redeemVerify, redeemTag, redeemEnabled, redeemLockLeft, REDEEM_CFG, sha256Bytes, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, REVIEW_CFG, reviewAsked, reviewEligible, reviewRequest, reviewTry, bugUserInfo, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_PREP, TOWER_AMULETS, TOWER_TITLES, TOWER_LULU, TOWER_GOAL_FLOORS, towerNextGoal, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   saveSignature,

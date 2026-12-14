@@ -860,10 +860,10 @@ function onKill() {
 
 function gainExp(n) {
   const p = G.p, run = G.run;
-  if (p.lv >= LV_CAP) return;
+  if (p.lv >= lvCapOf(p)) return;
   const lv0 = p.lv;
   p.exp += n;
-  while (p.lv < LV_CAP && p.exp >= expNeed(p.lv)) {
+  while (p.lv < lvCapOf(p) && p.exp >= expNeed(p.lv)) {
     p.exp -= expNeed(p.lv);
     const oh = maxHp(p), om = maxMp(p);
     p.lv++; p.sp++; run.sp++;
@@ -872,7 +872,7 @@ function gainExp(n) {
     p.mp = Math.min(maxMp(p), p.mp + dm);
     addLog(`レベルアップ！ Lv${p.lv} になった。SP+1`, 'l-gold'); Sound.play('levelup'); levelBand(p.lv);
   }
-  if (p.lv >= LV_CAP) p.exp = 0;
+  if (p.lv >= lvCapOf(p)) p.exp = 0;
   if (p.lv > lv0) checkAchievements('lv');
 }
 

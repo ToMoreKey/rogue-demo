@@ -793,6 +793,28 @@ const ACTS = {
     p.tower.coins -= am.prices[lv]; p.tower[key] = lv + 1;
     save(); toast(`${am.name}がLv${lv + 1}になった！`); openTowerShopModal();
   },
+  buyTrain(d) {   // 鍛錬（クリア後・キャラ別・回廊コイン）
+    const p = G.p, k = d.id, key = TRAIN_CFG.keys[k];
+    if (!key || !p.ending) return;
+    p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    const lv = trainLv(p, k);
+    if (lv >= TRAIN_CFG.maxLv) return;
+    const price = TRAIN_CFG.prices[lv];
+    if (p.tower.coins < price) { toast('回廊コインが足りません'); return; }
+    p.tower.coins -= price; p.tower[key] = lv + 1;
+    save(); toast(`鍛錬「${TRAIN_CFG.names[k]}」がLv${lv + 1}になった！`); openTowerShopModal();
+  },
+  buyLvBreak() {   // 上限解放（クリア後・キャラ別・回廊コイン）
+    const p = G.p;
+    if (!p.ending) return;
+    p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    const n = lvBreakN(p), st = LV_BREAK.steps[n];
+    if (!st) return;
+    if (p.lv < lvCapOf(p)) { toast(`Lv${lvCapOf(p)}に到達すると解放できます`); return; }
+    if (p.tower.coins < st.price) { toast('回廊コインが足りません'); return; }
+    p.tower.coins -= st.price; p.tower.lvBrk = n + 1;
+    save(); toast(`レベル上限が${st.cap}になった！`); openTowerShopModal();
+  },
   masteryUp(d) {
     const p = G.p, item = MASTERY_LIST.find(x => x.id === d.id);
     if (!item) return;

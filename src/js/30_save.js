@@ -200,7 +200,7 @@ function load() {
     const base = newPlayer(), s = d.p;
     const num = (v, def, lo = 0, hi = 1e12) => { v = Number(v); return isFinite(v) ? clamp(Math.floor(v), lo, hi) : def; };
     const p = base;
-    p.lv = num(s.lv, 1, 1, LV_CAP); p.exp = num(s.exp, 0); p.sp = num(s.sp, 0); p.gold = num(s.gold, 50); p.bank = num(s.bank, 0);
+    p.lv = num(s.lv, 1, 1, LV_CAP + 10 * LV_BREAK.steps.length); p.exp = num(s.exp, 0); p.sp = num(s.sp, 0); p.gold = num(s.gold, 50); p.bank = num(s.bank, 0);
     p.bagCap = num(s.bagCap, BAG_CAP, BAG_CAP, MAX_BAG_CAP);
     p.weapon = cleanItem(s.weapon); p.armor = cleanItem(s.armor);
     p.accs = [0, 1].map(i => { const a = Array.isArray(s.accs) ? cleanItem(s.accs[i]) : null; return a && a.slot === 'acc' ? a : null; });
@@ -227,6 +227,7 @@ function load() {
         coins: num(s.tower.coins, 0),
         totalCoins: num(s.tower.totalCoins, 0),
         packs: num(s.tower.packs, 0, 0, TOWER_PREP.pack.maxStock), book: num(s.tower.book, 0, 0, TOWER_PREP.book.maxStock),
+        trHp: num(s.tower.trHp, 0, 0, TRAIN_CFG.maxLv), trAtk: num(s.tower.trAtk, 0, 0, TRAIN_CFG.maxLv), trDef: num(s.tower.trDef, 0, 0, TRAIN_CFG.maxLv), lvBrk: num(s.tower.lvBrk, 0, 0, LV_BREAK.steps.length), 
         amDef: num(s.tower.amDef, 0, 0, TOWER_AMULETS.def.prices.length), amAtk: num(s.tower.amAtk, 0, 0, TOWER_AMULETS.atk.prices.length),
         title: s.tower.title && ts.includes(s.tower.title) ? s.tower.title : null,
         titles: ts,
@@ -303,8 +304,8 @@ function load() {
             if (raw > v) { p.sp += raw - v; routeRefund += raw - v; }   // ルート式になる前の分（共通枠の上限を超えたSP）は返却
           }
         }
-        { const c = p.chars[cid]; c.lv = num(sc.lv, 1, 1, LV_CAP); c.exp = num(sc.exp, 0); c.sp = num(sc.sp, 0);
-          const st = sc.tower && typeof sc.tower === 'object' ? sc.tower : {}; c.tower = { best: num(st.best, 0), coins: num(st.coins, 0), totalCoins: num(st.totalCoins, 0), packs: num(st.packs, 0, 0, TOWER_PREP.pack.maxStock), book: num(st.book, 0, 0, TOWER_PREP.book.maxStock), amDef: num(st.amDef, 0, 0, TOWER_AMULETS.def.prices.length), amAtk: num(st.amAtk, 0, 0, TOWER_AMULETS.atk.prices.length) }; }
+        { const c = p.chars[cid]; c.lv = num(sc.lv, 1, 1, LV_CAP + 10 * LV_BREAK.steps.length); c.exp = num(sc.exp, 0); c.sp = num(sc.sp, 0);
+          const st = sc.tower && typeof sc.tower === 'object' ? sc.tower : {}; c.tower = { trHp: num(st.trHp, 0, 0, TRAIN_CFG.maxLv), trAtk: num(st.trAtk, 0, 0, TRAIN_CFG.maxLv), trDef: num(st.trDef, 0, 0, TRAIN_CFG.maxLv), lvBrk: num(st.lvBrk, 0, 0, LV_BREAK.steps.length), best: num(st.best, 0), coins: num(st.coins, 0), totalCoins: num(st.totalCoins, 0), packs: num(st.packs, 0, 0, TOWER_PREP.pack.maxStock), book: num(st.book, 0, 0, TOWER_PREP.book.maxStock), amDef: num(st.amDef, 0, 0, TOWER_AMULETS.def.prices.length), amAtk: num(st.amAtk, 0, 0, TOWER_AMULETS.atk.prices.length) }; }
         if (Array.isArray(sc.equippedSkills)) {
           for (let i = 0; i < 3; i++) {
             const sid = sc.equippedSkills[i];

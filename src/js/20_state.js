@@ -94,7 +94,7 @@ function abyssEff(run) {
   };
 }
 
-const maxHp = p => Math.round((60 + p.lv * 12) * (1 + accBonus(p).hp) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1) * weeklyHpMult());
+const maxHp = p => Math.round((60 + p.lv * 12) * (1 + accBonus(p).hp) * (p.passiveSkills ? passiveBonus(p).hpMult : 1) * (p.mastery ? masteryBonus(p).hpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).hpMult : 1) * weeklyHpMult() * trainMult(p, 'hp'));
 const maxMp = p => Math.round((16 + p.lv * 4) * (1 + accBonus(p).mp) * (p.passiveSkills ? passiveBonus(p).mpMult : 1) * (p.mastery ? masteryBonus(p).mpMult : 1) * (G.run && G.run.tower ? towerEff(G.run).mpMult : 1) * (G.run && G.run.abyss ? abyssEff(G.run).mpMult : 1));
 const baseAtk = p => 8 + p.lv * 2;
 const baseDef = p => 2 + p.lv;
@@ -160,8 +160,8 @@ const bestGearItem = (p, slot) => {
   return best;
 };
 const skillMpCost = (p, s) => (!s || !s.mp) ? 0 : Math.max(1, Math.round(s.mp * (p && p.passiveSkills ? passiveBonus(p).mpCostMult : 1) * (G.run && G.run.gen && G.run.gen.turns > 0 && G.run.gen.mpCostMult ? G.run.gen.mpCostMult : 1)));
-const playerAtk = p => Math.round((baseAtk(p) + weaponAtk(p.weapon)) * (p.passiveSkills ? passiveBonus(p).atkMult : 1) * (p.mastery ? masteryBonus(p).atkMult : 1) * (G.run && G.run.tower ? towerEff(G.run).atkMult : 1));
-const playerDef = p => Math.round((baseDef(p) + armorDef(p.armor)) * (p.mastery ? masteryBonus(p).defMult : 1) * (G.run && G.run.tower ? towerEff(G.run).defMult : 1));
+const playerAtk = p => Math.round((baseAtk(p) + weaponAtk(p.weapon)) * trainMult(p, 'atk') * (p.passiveSkills ? passiveBonus(p).atkMult : 1) * (p.mastery ? masteryBonus(p).atkMult : 1) * (G.run && G.run.tower ? towerEff(G.run).atkMult : 1));
+const playerDef = p => Math.round((baseDef(p) + armorDef(p.armor)) * trainMult(p, 'def') * (p.mastery ? masteryBonus(p).defMult : 1) * (G.run && G.run.tower ? towerEff(G.run).defMult : 1));
 // 総合戦力（UI表示用）: 攻撃力＋防御力＋最大HP/8＋最大MP/20。装備・Lv・スキル・極意の強化が一目でわかる指標（戦闘計算には使わない）
 const playerPower = p => Math.round(playerAtk(p) + playerDef(p) + maxHp(p) / 8 + maxMp(p) / 20);
 // ---- 戦闘力（総合戦力）のランクと、ダンジョン別の目安 ----
@@ -255,7 +255,7 @@ function stashStats(p) {
   if (!o || !p.chars || !p.chars[o]) return;
   const c = p.chars[o], t = p.tower || {};
   c.lv = p.lv; c.exp = p.exp; c.sp = p.sp;
-  c.tower = { best: t.best || 0, coins: t.coins || 0, totalCoins: t.totalCoins || 0, packs: t.packs || 0, book: t.book || 0, amDef: t.amDef || 0, amAtk: t.amAtk || 0 };
+  c.tower = { best: t.best || 0, coins: t.coins || 0, totalCoins: t.totalCoins || 0, packs: t.packs || 0, book: t.book || 0, amDef: t.amDef || 0, amAtk: t.amAtk || 0, trHp: t.trHp || 0, trAtk: t.trAtk || 0, trDef: t.trDef || 0, lvBrk: t.lvBrk || 0 };
 }
 function switchStats(p, cid) {
   if (!p.chars || !p.chars[cid]) return;
@@ -267,6 +267,7 @@ function switchStats(p, cid) {
   p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
   p.tower.best = c.tower.best; p.tower.coins = c.tower.coins; p.tower.totalCoins = c.tower.totalCoins;
   p.tower.packs = c.tower.packs || 0; p.tower.book = c.tower.book || 0; p.tower.amDef = c.tower.amDef || 0; p.tower.amAtk = c.tower.amAtk || 0;
+  p.tower.trHp = c.tower.trHp || 0; p.tower.trAtk = c.tower.trAtk || 0; p.tower.trDef = c.tower.trDef || 0; p.tower.lvBrk = c.tower.lvBrk || 0;
   p.statOwner = cid;
 }
 function maxLvAll(p) {

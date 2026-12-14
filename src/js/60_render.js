@@ -32,8 +32,8 @@ function renderHUD() {
     if (G._pwPrev != null && pw !== G._pwPrev && G._pwArm && Date.now() - G._pwArm < 900 && !G.run && !G.headless) showPowerChange(G._pwPrev, pw);
     G._pwPrev = pw; }
   $('#h-lv').textContent = p.lv;
-  $('#h-exp').textContent = p.lv >= LV_CAP ? 'MAX' : `${fmt(p.exp)} / ${fmt(need)}`;
-  $('#h-expbar').style.width = (p.lv >= LV_CAP ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
+  $('#h-exp').textContent = p.lv >= lvCapOf(p) ? 'MAX' : `${fmt(p.exp)} / ${fmt(need)}`;
+  $('#h-expbar').style.width = (p.lv >= lvCapOf(p) ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
   $('#h-hp').textContent = `${fmt(p.hp)} / ${fmt(mh)}`;
   $('#h-hpbar').style.width = clamp(p.hp / mh * 100, 0, 100) + '%';
   $('#h-hpg').classList.toggle('low', p.hp / mh < 0.3);
@@ -1413,8 +1413,8 @@ function renderBattle() {
   { const mm = maxMp(p), need = expNeed(p.lv), pw = playerPower(p);
     $('#b-pmp').style.width = clamp(p.mp / mm * 100, 0, 100) + '%';
     $('#b-pmpn').textContent = `${fmt(p.mp)}/${fmt(mm)}`;
-    $('#b-pxp').style.width = (p.lv >= LV_CAP ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
-    $('#b-pxpn').textContent = p.lv >= LV_CAP ? 'MAX' : `${fmt(p.exp)}/${fmt(need)}`;
+    $('#b-pxp').style.width = (p.lv >= lvCapOf(p) ? 100 : clamp(p.exp / need * 100, 0, 100)) + '%';
+    $('#b-pxpn').textContent = p.lv >= lvCapOf(p) ? 'MAX' : `${fmt(p.exp)}/${fmt(need)}`;
     $('#b-pwv').textContent = fmt(pw); $('#b-pw').style.setProperty('--rc', powerRank(pw).color);
   }
   const en = run.enemy;
@@ -2783,6 +2783,18 @@ function openTowerShopModal() {
         <div><div><b>${esc(am.name)}</b> <span class="badge">Lv ${lv}／${am.prices.length}</span></div><div class="sub">${esc(am.desc)}（いま ${k === 'def' ? '−' : '+'}${Math.round(am.per * lv * 100)}%）</div></div>
         <button class="btn small" data-act="buyTowerAmulet" data-id="${k}" ${!max && (tw.coins || 0) >= am.prices[lv] ? '' : 'disabled'}>${max ? '最大' : '🪙 ' + am.prices[lv]}</button>
       </div>`; }).join('')}</div>
+    ${p.ending ? `<p class="slot-t">鍛錬（常時有効・このキャラの分）</p>
+    <div style="display:grid;gap:8px;margin-bottom:12px">${['hp', 'atk', 'def'].map(k => { const lv = trainLv(p, k), max = lv >= TRAIN_CFG.maxLv, now = Math.round(TRAIN_CFG.max[k] * lv / TRAIN_CFG.maxLv * 1000) / 10, nx = Math.round(TRAIN_CFG.max[k] * (lv + 1) / TRAIN_CFG.maxLv * 1000) / 10;
+      return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div><b>${esc(TRAIN_CFG.names[k])}の鍛錬</b> <span class="badge">Lv ${lv}／${TRAIN_CFG.maxLv}</span></div><div class="sub">${k === 'hp' ? '最大HP' : k === 'atk' ? '攻撃力' : '防御力'} +${now}%${max ? '（最大）' : ` → +${nx}%`}</div></div>
+        <button class="btn small" data-act="buyTrain" data-id="${k}" ${!max && (tw.coins || 0) >= TRAIN_CFG.prices[lv] ? '' : 'disabled'}>${max ? '最大' : '🪙 ' + fmt(TRAIN_CFG.prices[lv])}</button>
+      </div>`; }).join('')}</div>
+    <p class="slot-t">レベル上限の解放（このキャラの分）</p>
+    <div style="display:grid;gap:8px;margin-bottom:12px">${(() => { const n = lvBreakN(p), st = LV_BREAK.steps[n], cap = lvCapOf(p);
+      return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div><b>上限解放</b> <span class="badge">いまの上限 Lv${cap}／${LV_CAP + 10 * LV_BREAK.steps.length}</span></div><div class="sub">${st ? `Lv${cap}に到達すると、上限が Lv${st.cap} になる（いまLv${p.lv}）` : 'これ以上は解放できません'}</div></div>
+        <button class="btn small" data-act="buyLvBreak" ${st && p.lv >= cap && (tw.coins || 0) >= st.price ? '' : 'disabled'}>${st ? '🪙 ' + fmt(st.price) : '最大'}</button>
+      </div>`; })()}</div>` : ''}
     <p class="slot-t">称号（ステータス画面に表示）</p>
     <div style="display:grid;gap:6px;max-height:36vh;overflow:auto;margin-bottom:10px">${TOWER_TITLES.map(t => {
       const owned = (tw.titles || []).includes(t.id);

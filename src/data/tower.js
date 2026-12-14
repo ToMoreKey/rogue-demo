@@ -69,6 +69,20 @@ const TOWER_SHOP = [
   { id: 'mythic_w8', kind: 'mythic', slot: 'weapon', star: 8, name: '神話の魔王殺しの神剣', desc: '★8 神話レア武器（基礎ATK190 × 6.0）', price: 600 },
   { id: 'mythic_a8', kind: 'mythic', slot: 'armor',  star: 8, name: '神話の機神の鎧',       desc: '★8 神話レア防具（基礎DEF95 × 6.0）',  price: 600 }
 ];
+// 鍛錬（クリア後・キャラ別・回廊コインで恒久強化。通常ダンジョンも塔も深淵も有効）
+const TRAIN_CFG = {
+  maxLv: 15,
+  prices: [300, 600, 1200, 2400, 4000, 6500, 10000, 16000, 25000, 40000, 50000, 65000, 85000, 110000, 150000],
+  max: { hp: 0.05, atk: 0.10, def: 0.10 },                       // Lv最大のときの上昇率
+  keys: { hp: 'trHp', atk: 'trAtk', def: 'trDef' },
+  names: { hp: '体力', atk: '攻撃', def: '守り' }
+};
+// 上限解放（クリア後・キャラ別・回廊コイン）: 基本のLv上限 LV_CAP から 10Lvずつ最大180まで
+const LV_BREAK = { steps: [{ cap: 150, price: 20000 }, { cap: 160, price: 40000 }, { cap: 170, price: 70000 }, { cap: 180, price: 110000 }] };
+const trainLv = (p, k) => Math.min(TRAIN_CFG.maxLv, Math.max(0, Number(p && p.tower && p.tower[TRAIN_CFG.keys[k]]) || 0));
+const trainMult = (p, k) => 1 + TRAIN_CFG.max[k] * trainLv(p, k) / TRAIN_CFG.maxLv;
+const lvBreakN = p => Math.min(LV_BREAK.steps.length, Math.max(0, Number(p && p.tower && p.tower.lvBrk) || 0));
+const lvCapOf = p => LV_CAP + 10 * lvBreakN(p);
 // 塔の準備品・護符（コインはキャラごと。買ったぶんも、そのキャラの持ち分）
 const TOWER_PREP = {
   pack: { name: '補給パック', price: 100, maxStock: 3, hp: 8, mp: 4,
