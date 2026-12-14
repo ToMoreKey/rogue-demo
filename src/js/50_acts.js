@@ -34,7 +34,8 @@ const ACTS = {
     else if (v === 'status') G.statusTab = 'hero';
     else if (v === 'help') G.helpTab = 'intro';
     G.view = v; renderAll(); ensureLoop();
-    try { window.scrollTo(0, 0); } catch (e) {}
+    // 画面のスクロールは #app の中で起きるので、両方を先頭へ（同じタブをもう一度押したときも先頭へ戻る）
+    try { const app = document.getElementById('app'); if (app) app.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {}
     if (v === 'town') npcSecretMaybe('guide');   // エンディング後、広場でルルの話
   },
   statusTab(d) {

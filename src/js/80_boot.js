@@ -163,7 +163,20 @@ function initBackButton() {
     setInterval(() => { if (backTouched && !backSent && Date.now() - backArm > 2500) keep(); }, 400);
   } catch (e) {}
 }
+// 起動後に裏で読む絵のデータ（トドメ演出のカットイン・CG）。読めたら、本体の空のオブジェクトに中身を入れる
+function loadLazyArt() {
+  const list = window.__KAL || []; window.__KAL = [];
+  list.forEach(([name, src, target]) => {
+    const done = () => { const v = window.__KA && window.__KA[name]; if (v) { Object.assign(target, v); delete window.__KA[name]; } };
+    if (window.__KA && window.__KA[name]) { done(); return; }
+    const sc = document.createElement('script'); sc.src = src; sc.async = true;
+    sc.onload = done;
+    sc.onerror = () => { setTimeout(() => { (window.__KAL = window.__KAL || []).push([name, src, target]); loadLazyArt(); }, 15000); };   // 失敗したら、しばらくして取り直す
+    document.head.appendChild(sc);
+  });
+}
 boot();
+setTimeout(loadLazyArt, 400);
 initBackButton();
 initEpilogueReplay();
 initUpdateCheck();

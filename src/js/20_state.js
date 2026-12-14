@@ -281,7 +281,8 @@ function towerBestAll(p) {
   return m;
 }
 function expCatchup(p) {
-  const gap = maxLvAll(p) - (p.lv || 1);
+  // 基準は全キャラの最高Lv。ただし上限解放（141〜180）の分は数えない（1人を180にしても、ほかのキャラが育ちすぎないように）
+  const gap = Math.min(maxLvAll(p), LV_CAP) - (p.lv || 1);
   for (const [g, m] of CATCHUP) if (gap >= g) return m;
   return 1;
 }

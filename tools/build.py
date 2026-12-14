@@ -86,10 +86,45 @@ JS_ORDER = [
 ]
 CSS_ORDER = ['css/main.css']
 
+# 大きな絵のデータは index.html に埋め込まず、art/<名前>.<内容のハッシュ>.js に分けて出す。
+#   ・絵が変わらない更新では、ブラウザ／Service Worker のキャッシュがそのまま使われ、再ダウンロードは本体（index.html）だけになる。
+#   ・SPLIT_SYNC: 本体より先に読む（<script src>）。本体の中では const 名前 = window.__KA.名前 になる。
+#   ・SPLIT_LAZY: 起動後に裏で読む。本体の中では空のオブジェクトで始まり、読めたら中身が入る（無いあいだは各機能の代わりの表示）。
+SPLIT_SYNC = ['assets/enemy_images.js', 'assets/char_frames.js', 'assets/gif_motion.js', 'assets/outfit_frames.js',
+              'assets/outfit_images.js', 'assets/scene_images.js']
+SPLIT_LAZY = ['assets/cg_images.js', 'assets/finisher_art.js']
+ART_DIR = 'art'
+
 
 def read(rel):
     with open(os.path.join(SRC, rel), encoding='utf-8', newline='') as f:
         return f.read().replace('\r\n', '\n')
+
+
+def const_name(rel, txt):
+    names = re.findall(r'^const ([A-Za-z_$][A-Za-z0-9_$]*)\s*=', txt, re.M)
+    if len(names) != 1:
+        sys.exit('%s: 分割する絵のファイルには const がちょうど1つ必要です（%d）' % (rel, len(names)))
+    return names[0]
+
+
+def split_art():
+    """分割する絵のファイルを作る。戻り値: (本体に入れる差し替え {rel: 文字列}, [(art/ファイル名, 中身)], 先読みの <script> 群)"""
+    import hashlib
+    stubs, files, tags = {}, [], []
+    for rel in SPLIT_SYNC + SPLIT_LAZY:
+        txt = read(rel)
+        name = const_name(rel, txt)
+        body = 'window.__KA=window.__KA||{};(function(){\n' + txt.rstrip('\n') + '\nwindow.__KA.' + name + '=' + name + ';})();\n'
+        h = hashlib.sha256(body.encode('utf-8')).hexdigest()[:10]
+        fn = '%s/%s.%s.js' % (ART_DIR, os.path.splitext(os.path.basename(rel))[0], h)
+        files.append((fn, body))
+        if rel in SPLIT_SYNC:
+            stubs[rel] = 'const %s = window.__KA.%s;\n' % (name, name)
+            tags.append('<script src="%s"></script>' % fn)
+        else:
+            stubs[rel] = "const %s = {}; (window.__KAL = window.__KAL || []).push(['%s', '%s', %s]);\n" % (name, name, fn, name)
+    return stubs, files, tags
 
 
 def build():
@@ -105,7 +140,8 @@ def build():
             if rel not in listed:
                 sys.exit('src/%s が build.py の JS_ORDER/CSS_ORDER に未登録です' % rel)
     css = ''.join(read(p) for p in CSS_ORDER)
-    js = ''.join(read(p) for p in JS_ORDER)
+    stubs, art_files, art_tags = split_art()
+    js = ''.join(stubs.get(p) or read(p) for p in JS_ORDER)
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     m_cache = re.search(r"const CACHE = '([^']+)';", sw_txt)
     if not m_cache:
@@ -114,7 +150,43 @@ def build():
     if n_ver != 1:
         sys.exit('APP_VERSION の置換が1箇所ではありません（%d）' % n_ver)
     # str.replace は置換文字列を解釈しないので、base64やバックスラッシュも安全
-    return tpl.replace('{{CSS}}', css.rstrip('\n')).replace('{{JS}}', js.rstrip('\n'))
+    if tpl.count('<script>\n{{JS}}') != 1:
+        sys.exit('template の {{JS}} の直前に <script> が必要です')
+    tpl = tpl.replace('<script>\n{{JS}}', '\n'.join(art_tags) + '\n<script>\n{{JS}}')
+    html = tpl.replace('{{CSS}}', css.rstrip('\n')).replace('{{JS}}', js.rstrip('\n'))
+    return html, art_files
+
+
+def write_art(out_dir, art_files, prune):
+    """art/ に絵のファイルを書く（同じ内容なら書き直さない）。prune=True なら、使わなくなった古いファイルを消す。"""
+    d = os.path.join(out_dir, ART_DIR)
+    os.makedirs(d, exist_ok=True)
+    keep = set()
+    for fn, body in art_files:
+        path = os.path.join(out_dir, fn); keep.add(os.path.basename(fn))
+        if os.path.exists(path):
+            continue
+        tmp = path + '.tmp%d' % os.getpid()
+        with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(body)
+        os.replace(tmp, path)
+    if prune:
+        for f in os.listdir(d):
+            if f.endswith('.js') and f not in keep:
+                os.remove(os.path.join(d, f))
+
+
+def update_sw_art(art_files):
+    """sw.js の ART（オフライン用に先読みする絵のファイル一覧）を、今のビルドに合わせる。"""
+    p = os.path.join(ROOT, 'sw.js')
+    s = open(p, encoding='utf-8').read()
+    line = 'const ART = [%s];' % ', '.join("'./%s'" % fn for fn, _ in art_files)
+    s2, n = re.subn(r'^const ART = \[[^\n]*\];$', line, s, flags=re.M)
+    if n != 1:
+        sys.exit('sw.js に const ART = [...]; の行が必要です')
+    if s2 != s:
+        with open(p, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(s2)
 
 
 def sub_once(html, old, new):
@@ -181,11 +253,15 @@ def main():
     if variant not in ('prod', 'dev'):
         sys.exit('--variant は prod か dev')
     out = os.path.abspath(args[0]) if args else os.path.join(ROOT, 'index.html')
-    html = build()
+    html, art_files = build()
     if variant == 'dev':
         html = to_dev(html)
     with open(out, 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
+    is_repo = out == os.path.join(ROOT, 'index.html')
+    write_art(os.path.dirname(out), art_files, prune=is_repo)
+    if is_repo:
+        update_sw_art(art_files)
     print('built %s (%d bytes)' % (out, len(html.encode('utf-8'))))
 
 

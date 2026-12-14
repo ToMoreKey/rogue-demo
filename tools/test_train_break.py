@@ -51,6 +51,11 @@ with sync_playwright() as pw:
     other = ev("() => (G.p.skin === 'stella') ? 'ruby' : 'stella'")
     ev(f"() => __rogue.ACTS.changeSkin({{ id: '{other}' }})")
     check('別キャラは鍛錬・上限が別', ev("() => [G.p.tower.trHp, G.p.tower.trAtk, G.p.tower.lvBrk || 0]") == [0, 0, 0], str(ev("() => [G.p.tower.trHp, G.p.tower.trAtk, G.p.tower.lvBrk]")))
+    # 追いつき補正: 上限解放ぶん（141〜180）は基準に数えない
+    gap = ev("""() => { const R = __rogue, p = G.p, me = p.skin; const o = R.CHAR_SKINS.find(s => s.id !== me).id;
+      p.chars = p.chars || {}; p.chars[o] = Object.assign(p.chars[o] || {}, { lv: 180 }); const keep = p.lv;
+      p.lv = 140; const a = R.expCatchup(p); p.lv = 120; const b = R.expCatchup(p); p.lv = 100; const c = R.expCatchup(p); p.lv = keep; return [a, b, c]; }""")
+    check('追いつき補正は140を基準（180のキャラがいても）', gap == [1, 2, 3], str(gap))
     # クリア前は買えない
     ev("() => { G.p.ending = false; G.p.tower.coins = 99999999; }"); ev(f"() => {A}.buyTrain({{ id: 'atk' }})")
     check('本編クリア前は買えない', ev("() => G.p.tower.trAtk || 0") == 0)

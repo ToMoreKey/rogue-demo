@@ -69,10 +69,11 @@ with sync_playwright() as pw:
     ev("() => { __rogue.ACTS.dexTab({ tab: 'npc' }); }"); pg.wait_for_timeout(80)
 
     # TEST版のデバッグ：エンディング後の状態を切り替えられる（データ・設定画面）。TEST版判定だけ true にした一時コピーで確認
-    import tempfile
+    import tempfile, atexit
     src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
     assert 'const IS_DEV_BUILD = false;' in src
-    tmpf = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8'); tmpf.write(src.replace('const IS_DEV_BUILD = false;', 'const IS_DEV_BUILD = true;')); tmpf.close()
+    tmpf = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8', dir=ROOT, prefix='.tmp_test_'); tmpf.write(src.replace('const IS_DEV_BUILD = false;', 'const IS_DEV_BUILD = true;')); tmpf.close()
+    atexit.register(lambda o=os, n=tmpf.name: o.path.exists(n) and o.remove(n))
     pd = b.new_page(viewport={'width': 390, 'height': 844}); pd.goto('file://' + tmpf.name + '?notitle'); pd.wait_for_timeout(400)
     pd.evaluate("() => { G.tutorial = { done: true }; G._charSelectOpen = false; G.run = null; G.p = __rogue.newPlayer(); G.view = 'status'; G.statusTab = 'data'; __rogue.renderAll(); }")
     check('TEST版にエンディング後の状態ボタンと後日談ボタンがある', pd.evaluate("() => !!document.querySelector('[data-act=debugEnding]') && !!document.querySelector('[data-act=debugEpilogue]')"))

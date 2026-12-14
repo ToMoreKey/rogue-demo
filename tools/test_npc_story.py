@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """エンディング後の住人の話（施設に入ると1人ずつ流れる）と、キャラ別の後日談（ニヒル撃破後）の検証"""
-import os, sys, tempfile
+import os, sys, tempfile, atexit, glob
+_TMPPAT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '.tmp_test_*.html')
+atexit.register(lambda g=glob, o=os, pat=_TMPPAT: [o.remove(f) for f in g.glob(pat)])
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -105,7 +107,7 @@ with sync_playwright() as pw:
 
     # --- TEST版デバッグ：未視聴に戻す ---
     src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
-    tmpf = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8'); tmpf.write(src.replace('const IS_DEV_BUILD = false;', 'const IS_DEV_BUILD = true;')); tmpf.close()
+    tmpf = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8', dir=ROOT, prefix='.tmp_test_'); tmpf.write(src.replace('const IS_DEV_BUILD = false;', 'const IS_DEV_BUILD = true;')); tmpf.close()
     pd = b.new_page(viewport={'width': 390, 'height': 844}); pd.goto('file://' + tmpf.name + '?notitle'); pd.wait_for_timeout(400)
     pd.evaluate("() => { G.tutorial = { done: true }; G.p = __rogue.newPlayer(); G.p.story = { seen: { NPC_smith: true, EPI_ruby: true, A: true } }; G.view = 'status'; G.statusTab = 'data'; __rogue.renderAll(); }")
     pd.click('[data-act=debugStoryReset]'); pd.wait_for_timeout(100)

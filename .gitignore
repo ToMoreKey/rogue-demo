@@ -2,3 +2,4 @@ __pycache__/
 native/node_modules/
 native/android/
 native/www/
+.tmp_test_*.html

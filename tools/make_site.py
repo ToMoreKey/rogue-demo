@@ -18,6 +18,10 @@ def copy_common(src, dst):
         if os.path.exists(sp):
             shutil.copy2(sp, os.path.join(dst, f))
     os.makedirs(os.path.join(dst, 'data'), exist_ok=True)
+    # 絵のデータ（分割した art/。無い版＝分割前の版なら何もしない）
+    ad = os.path.join(src, 'art')
+    if os.path.isdir(ad):
+        shutil.copytree(ad, os.path.join(dst, 'art'), dirs_exist_ok=True)
     rk = os.path.join(src, 'data', 'ranking.json')
     if os.path.exists(rk):
         shutil.copy2(rk, os.path.join(dst, 'data', 'ranking.json'))

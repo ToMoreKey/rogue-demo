@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """TEST版のデバッグ「CG全開放」: ON で全CG解放、OFF で戻る。本番ビルドでは効かない"""
-import os, sys, tempfile
+import os, sys, tempfile, atexit, glob
+_TMPPAT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '.tmp_test_*.html')
+atexit.register(lambda g=glob, o=os, pat=_TMPPAT: [o.remove(f) for f in g.glob(pat)])
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 F = 0
@@ -11,7 +13,7 @@ src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     def mk(dev):
-        t = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8')
+        t = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8', dir=ROOT, prefix='.tmp_test_')
         t.write(src.replace('const IS_DEV_BUILD = false;', 'const IS_DEV_BUILD = true;') if dev else src); t.close()
         pg = b.new_page(viewport={'width': 390, 'height': 844}); pg.goto('file://' + t.name + '?notitle'); pg.wait_for_timeout(400)
         pg.evaluate("() => { G.tutorial = { done: true }; G.run = null; G.p = __rogue.newPlayer(); G.view = 'status'; G.statusTab = 'data'; __rogue.renderAll(); }")

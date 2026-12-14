@@ -12,6 +12,8 @@ if os.path.exists(out): shutil.rmtree(out)
 os.makedirs(out)
 for f in ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png', 'privacy.html']:
     shutil.copy2(os.path.join(ROOT, f), os.path.join(out, f))
+if os.path.isdir(os.path.join(ROOT, 'art')):   # 分割した絵のデータ
+    shutil.copytree(os.path.join(ROOT, 'art'), os.path.join(out, 'art'))
 os.makedirs(os.path.join(out, 'data'), exist_ok=True)
 shutil.copy2(os.path.join(ROOT, 'data', 'ranking.json'), os.path.join(out, 'data', 'ranking.json'))
 print('www ready:', out)
