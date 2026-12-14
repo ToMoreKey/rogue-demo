@@ -30,6 +30,8 @@ with sync_playwright() as pw:
     ev("() => __rogue.ACTS.dexTab({ tab: 'chr' })"); pg.wait_for_timeout(100)
     check('図鑑に「キャラ」タブとカード6枚', ev("() => document.querySelectorAll('[data-act=chrView]').length") == 6 and ev("() => !!document.querySelector('[data-act=dexTab][data-tab=chr]')"))
     pg.click('[data-act=chrView]'); pg.wait_for_timeout(150)
+    pg.wait_for_timeout(400)
+    check('ステラのカードは中央寄せ（左寄りを補正）', ev("() => { const t = document.getElementById('chc-stella').style.transform; return /translateX\\(\\d/.test(t) && parseFloat(t.slice(11)) > 5; }"))
     check('ビューアが開く', ev("() => !!document.getElementById('chr-viewer')"))
     check('衣装チップ2つ', ev("() => document.querySelectorAll('#chv-outs .chip').length") == 2)
     check('胸ゆれの重ね絵がある', ev("() => !!document.querySelector('#chv-stage .cw-ov')"))

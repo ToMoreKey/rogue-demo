@@ -14220,6 +14220,23 @@ function chrStageHtml(src) {
   const cs = src ? chestFor(src) : null;
   return `<span class="cw"><img class="sprite sprite-img cw-base" id="chv-img" src="${src}" alt="" draggable="false"><img class="cw-ov" src="${src}" alt="" aria-hidden="true" draggable="false" style="${cs ? chestVars(cs) : 'visibility:hidden'}"></span>`;
 }
+// 立ち絵が枠の左右どちらかに寄っているキャラ（ステラなど）を、見た目の中心に揃えるための横ずれ（%）。絵の不透明な範囲の中心から求める
+const _chrShift = new Map();
+function chrShiftOf(src, cb) {
+  if (_chrShift.has(src)) { cb(_chrShift.get(src)); return; }
+  const im = new Image();
+  im.onload = () => {
+    let s = 0;
+    try {
+      const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h).data; let lo = w, hi = -1;
+      for (let y = 0; y < h; y += 2) for (let xx = 0; xx < w; xx++) if (d[(y * w + xx) * 4 + 3] > 40) { if (xx < lo) lo = xx; if (xx > hi) hi = xx; }
+      if (hi >= 0) s = clamp((w / 2 - (lo + hi) / 2) / w * 100, -25, 25);
+    } catch (e) { s = 0; }
+    _chrShift.set(src, s); cb(s);
+  };
+  im.src = src;
+}
 let _chv = null;
 function chrClose() {
   const el = document.getElementById('chr-viewer'); if (el) el.remove();
@@ -14270,11 +14287,15 @@ function chrPlay() {
   };
   tick(); chrPaint();
 }
+function chrApplyShift() {
+  const v = _chv; if (!v) return; const base = v.fr.poses.idle[0], fr = v.fr;
+  chrShiftOf(base, s => { const cw = _chv && _chv.fr === fr && document.querySelector('#chv-stage .cw'); if (cw) cw.style.transform = s ? `translateX(${s.toFixed(1)}%)` : ''; });
+}
 function chrSetOutfit(i) {
   const v = _chv, el = document.getElementById('chr-viewer'); if (!v || !el) return;
   clearTimeout(v.timer); v.timer = null; v.oi = i;
   v.fr = chrFrames(v.sk, v.outs[i][0]); v.pose = 'idle'; v.fi = 0;
-  el.querySelector('#chv-stage').innerHTML = chrStageHtml(v.fr.poses.idle[0]);
+  el.querySelector('#chv-stage').innerHTML = chrStageHtml(v.fr.poses.idle[0]); chrApplyShift();
   el.querySelectorAll('#chv-outs .chip').forEach((b, k) => b.classList.toggle('on', k === i));
   chrPaint();
 }
@@ -14309,16 +14330,23 @@ function openCharViewer(cid) {
   el.addEventListener('touchend', e => { if (sx == null || !_chv) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) { chrStop(); chrStep(dx < 0 ? 1 : -1); } }, { passive: true });
   document.addEventListener('keydown', chrKey, true);
   document.body.appendChild(el);
-  chrPaint();
+  chrPaint(); chrApplyShift();
 }
 // 図鑑「キャラ」タブの本文
 function dexCharBodyHtml(p) {
+  // 横ずれは、計算済みならそのまま、まだなら描いたあとで当てる
+  const shiftStyle = (id, src) => {
+    const tr = v => v ? `transform:translateX(${v.toFixed(1)}%)` : '';
+    if (_chrShift.has(src)) return tr(_chrShift.get(src));
+    chrShiftOf(src, v => { const im = document.getElementById('chc-' + id); if (im && v) im.style.transform = `translateX(${v.toFixed(1)}%)`; });
+    return '';
+  };
   const total = CHAR_SKINS.length;
   return `<div class="dex-gh"><span class="sub">キャラ <b>${total} / ${total}</b></span></div>
     <div class="dex-hint">タップすると、そのキャラの絵を大きく見られます。コマ送りや再生もできます。見られるのは、持っている衣装だけです。</div>
     <div class="dex-scroll"><div class="npc-grid chr-grid">${CHAR_SKINS.map(sk => { const fr = chrFrames(sk, 0), n = chrOutfits(sk, p).length;
       return `<button class="npc-card" data-act="chrView" data-id="${sk.id}" aria-label="${esc(sk.name)} 衣装${n}着">
-        <span class="npc-card-pt"><img src="${fr.poses.idle[0]}" alt="" draggable="false" style="object-fit:contain;object-position:center"></span>
+        <span class="npc-card-pt"><img id="chc-${sk.id}" src="${fr.poses.idle[0]}" alt="" draggable="false" style="object-fit:contain;object-position:center;${shiftStyle(sk.id, fr.poses.idle[0])}"></span>
         <b>${esc(sk.name)}</b><small>衣装 ${n}着</small></button>`; }).join('')}</div></div>`;
 }
 /* 街の施設NPC：立ち絵（インライン SVG）とセリフ選択 */
