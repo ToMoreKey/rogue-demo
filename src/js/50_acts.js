@@ -489,6 +489,15 @@ const ACTS = {
     playStory('EPI');
   },
   // テスト用: スキル習得の確認用にSPを+100（テスト版のみ）
+  debugCoins() {   // テスト用: 回廊コイン +200,000（このキャラの分・TEST版のみ）
+    if (!IS_DEV_BUILD) return;
+    const p = G.p; p.tower = p.tower || { best: 0, coins: 0, totalCoins: 0, title: null, titles: [] };
+    p.tower.coins = (p.tower.coins || 0) + 200000; save(); renderAll(); toast('テスト用：回廊コインを+200,000しました');
+  },
+  debugLvCap() {   // テスト用: いまのキャラのLvを、いまの上限まで上げる（TEST版のみ）
+    if (!IS_DEV_BUILD) return;
+    const p = G.p; p.lv = lvCapOf(p); p.exp = 0; save(); renderAll(); toast(`テスト用：Lv${p.lv}にしました`);
+  },
   debugSp() {
     if (!IS_DEV_BUILD) return;
     G.p.sp = (G.p.sp || 0) + 100; save(); toast('テスト用：SPを+100しました'); renderAll();
