@@ -2612,13 +2612,14 @@ function openBugReportModal(statusMsg, isErr) {
     </div>
     <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;margin:8px 0;cursor:pointer">
       <input type="checkbox" id="br-agree" style="margin-top:2px">
-      <span>内容と診断情報（端末情報・セーブデータの概要を含みます。ニックネームは含みません）を送信することに同意します</span>
+      <span>内容と診断情報（端末情報・セーブデータの概要・購入状況・匿名のユーザーIDを含みます。氏名・メールアドレス・ニックネームは含みません）を送信することに同意します</span>
     </label>
     <p id="br-hint" style="color:#e3b341;font-size:12px;margin:6px 0;min-height:16px"></p>
     <div class="act" style="gap:8px">
       <button class="btn primary" id="br-send" data-act="submitBugReport"${configured ? '' : ' disabled'}>送信する</button>
       <button class="btn" data-act="closeTowerModal">キャンセル</button>
-    </div>`;
+    </div>
+    <div class="sub" style="font-size:11px;margin-top:10px">返事が必要なとき（購入のトラブルなど）は、メールでもお問い合わせいただけます。上の診断情報が本文に入ります。<br><button class="btn small" data-act="mailInquiry" style="margin-top:6px">✉️ メールで問い合わせる</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
   const ta = $('#br-text'), cnt = $('#br-count'), agr = $('#br-agree'), btn = $('#br-send');
   const syncState = () => {
@@ -3628,6 +3629,7 @@ function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
 function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
 function closeModal() {
   if (G._charSelectOpen) return;
+  if (G._reviewPending) setTimeout(() => reviewTry(0), 800);
   G._brPick = null; G._skPick = null;
   G._charModal = false; G._titleModal = false; G._lookModal = false; G._skinPick = null; G._slideIdx = null;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon', 'skfs'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }

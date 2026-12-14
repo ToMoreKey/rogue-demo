@@ -3,6 +3,7 @@ const BUGREPORT_CFG = {
   entryKind: 'entry.1918085854',
   entryText: 'entry.947697768',
   entryDiag: 'entry.1511050774',
+  contactMail: 'tomorekey1111@gmail.com',   // 返信が必要な問い合わせ用（メールアプリで開く）
   rateLimitSec: 60,
   textMin: 5,
   textMax: 500,

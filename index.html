@@ -3755,6 +3755,7 @@ const BUGREPORT_CFG = {
   entryKind: 'entry.1918085854',
   entryText: 'entry.947697768',
   entryDiag: 'entry.1511050774',
+  contactMail: 'tomorekey1111@gmail.com',   // 返信が必要な問い合わせ用（メールアプリで開く）
   rateLimitSec: 60,
   textMin: 5,
   textMax: 500,
@@ -6245,6 +6246,24 @@ function parseUaShort() {
   else if (/Linux/i.test(ua)) os = 'Linux';
   return `${br} ${os}`;
 }
+// アプリ版（Capacitor）の本体バージョン。起動後に1度だけ読み込む（問い合わせの診断に添える）
+let _nativeInfo = null;
+async function bugLoadNativeInfo() {
+  try {
+    const C = typeof window !== 'undefined' ? window.Capacitor : null;
+    if (!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform())) return;
+    const info = await C.registerPlugin('App').getInfo();
+    if (info) _nativeInfo = { v: bugClean(info.version, 20), b: bugClean(info.build, 10) };
+  } catch (e) {}
+}
+if (typeof window !== 'undefined') setTimeout(bugLoadNativeInfo, 1500);
+// 問い合わせに添える利用者情報（匿名のID・購入状況・本体の版）。氏名・メール・ニックネームは含めない
+function bugUserInfo() {
+  let uid = '-'; try { uid = getOrCreateAnonId(); } catch (e) {}
+  const iap = G && G.p && G.p.iap ? G.p.iap : {};
+  const ap = typeof _nativeInfo === 'object' && _nativeInfo ? `${_nativeInfo.v}(${_nativeInfo.b})` : '-';
+  return `uid=${uid}; appv=${ap}; iap=s4:${iap.speed4 ? 1 : 0},af:${iap.adfree ? 1 : 0},bd:${iap.bundle ? 1 : 0}`;
+}
 function buildBugDiag() {
   const p = G && G.p ? G.p : null;
   const run = G && G.run ? G.run : null;
@@ -6262,7 +6281,7 @@ function buildBugDiag() {
   const tut = G && G.tutorial ? (G.tutorial.done ? 'done' : 's' + G.tutorial.step) : '-';
   const hp = run && p ? `${Math.round(Number(p.hp) || 0)}/${maxHp(p)}` : '-';
   const base = `build=${b}; ver=${ver}; plat=${plat}; vp=${vw}x${vh}; ua=${parseUaShort()}; lv=${lv}; dg=${dg}; df=${df}; fl=${fl}; hp=${hp}; tut=${tut}; spd=${G && G.opts ? G.opts.speed : 1}; paused=${G && G.paused ? 1 : 0}; view=${view}; err=${err}`;
-  return base + '; ' + bugDeviceInfo() + '; ' + bugSaveInfo();
+  return base + '; ' + bugUserInfo() + '; ' + bugDeviceInfo() + '; ' + bugSaveInfo();
 }
 // 値の中の「; 」「=」は区切りと混ざるので置き換える
 function bugClean(v, max) { return String(v == null ? '-' : v).replace(/;\s*/g, ',').replace(/[\r\n]+/g, ' ').slice(0, max || 80) || '-'; }
@@ -7844,6 +7863,7 @@ function finishRun(result) {
     queueStory(p, run.d.id, run.df.id, firstClear);
     if (SMITH_RULE.on && run.df.id === 'extreme' && SMITH_RULE.charmDungeons.includes(run.d.id) && rnd() < SMITH_RULE.charmDropChance) { p.charms = Math.min(SMITH_RULE.charmMax, (p.charms || 0) + 1); addLog('🛡️ 鍛冶の守り札を手に入れた！', 'l-sys'); toast('🛡️ 鍛冶の守り札を手に入れた！'); }
     if (firstClear && FIRST_CLEAR_DROPS[run.df.id]) addDrops(FIRST_CLEAR_DROPS[run.df.id], '初踏破');
+    if (!G.headless && reviewEligible(run)) G._reviewPending = true;   // ストアレビューのお願い（結果画面を閉じたあと一度だけ）
     p.hp = maxHp(p);  // 街帰還: HP全回復
   } else if (result === 'retreat') {
     p.hp = maxHp(p);  // 街帰還: HP全回復
@@ -9270,6 +9290,14 @@ const ACTS = {
   },
   openBugReport() {
     openBugReportModal('', false);
+  },
+  mailInquiry() {
+    const diag = ($('#br-diag') && $('#br-diag').value) || buildBugDiag();
+    const kind = ($('#br-kind') && $('#br-kind').value) || 'お問い合わせ';
+    const subj = `【鐘鳴りのダンジョン】${kind}`;
+    const body = `（ここに内容をご記入ください）\n\n\n--- 診断情報（削除しないでください。氏名・メールアドレスは含まれません）---\n${diag}`;
+    const url = `mailto:${BUGREPORT_CFG.contactMail}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+    try { location.href = url; } catch (e) { toast(`メールアプリを開けませんでした。${BUGREPORT_CFG.contactMail} までご連絡ください`); }
   },
   redeemSubmit() {
     const el = document.getElementById('redeem-input'), r = redeemTry(el ? el.value : '');
@@ -11922,13 +11950,14 @@ function openBugReportModal(statusMsg, isErr) {
     </div>
     <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;margin:8px 0;cursor:pointer">
       <input type="checkbox" id="br-agree" style="margin-top:2px">
-      <span>内容と診断情報（端末情報・セーブデータの概要を含みます。ニックネームは含みません）を送信することに同意します</span>
+      <span>内容と診断情報（端末情報・セーブデータの概要・購入状況・匿名のユーザーIDを含みます。氏名・メールアドレス・ニックネームは含みません）を送信することに同意します</span>
     </label>
     <p id="br-hint" style="color:#e3b341;font-size:12px;margin:6px 0;min-height:16px"></p>
     <div class="act" style="gap:8px">
       <button class="btn primary" id="br-send" data-act="submitBugReport"${configured ? '' : ' disabled'}>送信する</button>
       <button class="btn" data-act="closeTowerModal">キャンセル</button>
-    </div>`;
+    </div>
+    <div class="sub" style="font-size:11px;margin-top:10px">返事が必要なとき（購入のトラブルなど）は、メールでもお問い合わせいただけます。上の診断情報が本文に入ります。<br><button class="btn small" data-act="mailInquiry" style="margin-top:6px">✉️ メールで問い合わせる</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
   const ta = $('#br-text'), cnt = $('#br-count'), agr = $('#br-agree'), btn = $('#br-send');
   const syncState = () => {
@@ -12938,6 +12967,7 @@ function refreshLaunchModal() { $('#m-sheet').innerHTML = launchModalHtml(); }
 function setSkillMode(m) { G.opts.skillMode = ['on', 'boss', 'off'].includes(m) ? m : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; save(); }
 function closeModal() {
   if (G._charSelectOpen) return;
+  if (G._reviewPending) setTimeout(() => reviewTry(0), 800);
   G._brPick = null; G._skPick = null;
   G._charModal = false; G._titleModal = false; G._lookModal = false; G._skinPick = null; G._slideIdx = null;
   { const sh = $('#m-sheet'); if (sh) { sh.classList.remove('dxon', 'skfs'); sh.removeAttribute('data-dx'); sh.style.removeProperty('--dxb'); sh.style.removeProperty('--dxg'); sh.style.removeProperty('--dxbg'); } }
@@ -15899,6 +15929,34 @@ function adButtonHtml(kind) {
   const label = kind === 'drops' ? `鐘のしずく +${AD_CFG.dropsReward}` : kind === 'charm' ? '鍛冶の守り札 +1' : '挑戦回数 +1';
   return `<button class="btn small wide" data-act="monetReward" data-kind="${kind}" ${left > 0 ? '' : 'disabled'}>${skip ? '🎁' : '📺'} ${skip ? '受け取る' : '広告を見て'}：${label}<br><small>（今日 あと${left}回）</small></button>`;
 }
+
+
+/* ================= ストアレビューのお願い（アプリ版のみ・一度だけ） =================
+   ダンジョンCの上級を初めて（または未依頼のまま）クリアして、結果画面を閉じたあと、街に戻ったところで一度だけ Google Play のレビュー画面を出す。
+   Play 側にも表示回数の制限があるため、出ない場合もある。依頼したかどうかは端末内に記録し、2回目以降は出さない。
+   プラグイン: @capacitor-community/in-app-review（InAppReview.requestReview）。ウェブ版では出さない。テスト版は ?monet=mock で疑似表示 */
+const REVIEW_CFG = { key: 'rogue_review_asked_v1', dungeon: 'C', diff: 'high', retryMs: 1500, retryMax: 20 };
+function reviewAsked() { try { return localStorage.getItem(REVIEW_CFG.key) === '1'; } catch (e) { return false; } }
+function reviewMark() { try { localStorage.setItem(REVIEW_CFG.key, '1'); } catch (e) {} }
+function reviewEligible(run) { return !!(run && run.d && run.df && run.d.id === REVIEW_CFG.dungeon && run.df.id === REVIEW_CFG.diff && monetMode() !== 'free' && !reviewAsked()); }
+async function reviewRequest() {
+  const mode = monetMode();
+  if (mode === 'free' || reviewAsked()) return false;
+  reviewMark();   // 先に記録する（二重に出さない）
+  if (mode === 'mock') { try { toast('（テスト）ここで Google Play のレビュー依頼が出ます'); } catch (e) {} return true; }
+  try {
+    const C = window.Capacitor, P = C.registerPlugin ? C.registerPlugin('InAppReview') : C.Plugins.InAppReview;
+    await P.requestReview();
+    return true;
+  } catch (e) { console.warn('review', e); return false; }
+}
+// 結果画面や会話シーンが終わって、街で操作できる状態になってから出す
+function reviewTry(n) {
+  if (!G._reviewPending || G.headless) return;
+  if (G.modalOpen || G._storyUp || G._titleUp || G.run) { if ((n || 0) < REVIEW_CFG.retryMax) setTimeout(() => reviewTry((n || 0) + 1), REVIEW_CFG.retryMs); return; }
+  G._reviewPending = false;
+  reviewRequest();
+}
 /* ================= 解除コード（テスターへのお礼：4倍速） =================
    形式 XXXXX-XXXXX（32種の文字）。前5文字＝通し番号(25bit)、後5文字＝検査値＝SHA-256(秘密 + ':' + 番号の5文字) の先頭25bit。
    秘密はリポジトリに入れない（Android ビルド時に GitHub シークレット UNLOCK_CODE_SECRET を埋め込む）。未置換のまま・ウェブ版では機能しない。
@@ -16340,7 +16398,7 @@ window.__rogue = {
   skinFrames, CHAR_FRAMES, OUTFIT_FRAMES, charModalHtml, openCharModal, openTitleModal, extraFrame, poseFlash, poseSync, poseIdle, gifIdleTick, playAttackMotion, hitFlash,
   NPC_ORDER, NPC_PROFILE, NPC_PNG, npcMet, openNpcViewer, npcSecretMaybe, playStory, openStoryList, initEpilogueReplay, CG_LIST, CG_IMG, GIF_MOTION, handleBack, openCgViewer, monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
-  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, potCount, spendPotion, towerSupplyTick, redeemTry, redeemVerify, redeemTag, redeemEnabled, redeemLockLeft, REDEEM_CFG, sha256Bytes, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, potCount, spendPotion, towerSupplyTick, redeemTry, redeemVerify, redeemTag, redeemEnabled, redeemLockLeft, REDEEM_CFG, sha256Bytes, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, REVIEW_CFG, reviewAsked, reviewEligible, reviewRequest, reviewTry, bugUserInfo, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_PREP, TOWER_AMULETS, TOWER_TITLES, TOWER_LULU, TOWER_GOAL_FLOORS, towerNextGoal, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   saveSignature,

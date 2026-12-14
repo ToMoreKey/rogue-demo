@@ -949,6 +949,14 @@ const ACTS = {
   openBugReport() {
     openBugReportModal('', false);
   },
+  mailInquiry() {
+    const diag = ($('#br-diag') && $('#br-diag').value) || buildBugDiag();
+    const kind = ($('#br-kind') && $('#br-kind').value) || 'お問い合わせ';
+    const subj = `【鐘鳴りのダンジョン】${kind}`;
+    const body = `（ここに内容をご記入ください）\n\n\n--- 診断情報（削除しないでください。氏名・メールアドレスは含まれません）---\n${diag}`;
+    const url = `mailto:${BUGREPORT_CFG.contactMail}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+    try { location.href = url; } catch (e) { toast(`メールアプリを開けませんでした。${BUGREPORT_CFG.contactMail} までご連絡ください`); }
+  },
   redeemSubmit() {
     const el = document.getElementById('redeem-input'), r = redeemTry(el ? el.value : '');
     if (r === 'ok') { toast('4倍速を解除しました！ありがとうございます'); renderAll(); }

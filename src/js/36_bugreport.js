@@ -44,6 +44,24 @@ function parseUaShort() {
   else if (/Linux/i.test(ua)) os = 'Linux';
   return `${br} ${os}`;
 }
+// アプリ版（Capacitor）の本体バージョン。起動後に1度だけ読み込む（問い合わせの診断に添える）
+let _nativeInfo = null;
+async function bugLoadNativeInfo() {
+  try {
+    const C = typeof window !== 'undefined' ? window.Capacitor : null;
+    if (!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform())) return;
+    const info = await C.registerPlugin('App').getInfo();
+    if (info) _nativeInfo = { v: bugClean(info.version, 20), b: bugClean(info.build, 10) };
+  } catch (e) {}
+}
+if (typeof window !== 'undefined') setTimeout(bugLoadNativeInfo, 1500);
+// 問い合わせに添える利用者情報（匿名のID・購入状況・本体の版）。氏名・メール・ニックネームは含めない
+function bugUserInfo() {
+  let uid = '-'; try { uid = getOrCreateAnonId(); } catch (e) {}
+  const iap = G && G.p && G.p.iap ? G.p.iap : {};
+  const ap = typeof _nativeInfo === 'object' && _nativeInfo ? `${_nativeInfo.v}(${_nativeInfo.b})` : '-';
+  return `uid=${uid}; appv=${ap}; iap=s4:${iap.speed4 ? 1 : 0},af:${iap.adfree ? 1 : 0},bd:${iap.bundle ? 1 : 0}`;
+}
 function buildBugDiag() {
   const p = G && G.p ? G.p : null;
   const run = G && G.run ? G.run : null;
@@ -61,7 +79,7 @@ function buildBugDiag() {
   const tut = G && G.tutorial ? (G.tutorial.done ? 'done' : 's' + G.tutorial.step) : '-';
   const hp = run && p ? `${Math.round(Number(p.hp) || 0)}/${maxHp(p)}` : '-';
   const base = `build=${b}; ver=${ver}; plat=${plat}; vp=${vw}x${vh}; ua=${parseUaShort()}; lv=${lv}; dg=${dg}; df=${df}; fl=${fl}; hp=${hp}; tut=${tut}; spd=${G && G.opts ? G.opts.speed : 1}; paused=${G && G.paused ? 1 : 0}; view=${view}; err=${err}`;
-  return base + '; ' + bugDeviceInfo() + '; ' + bugSaveInfo();
+  return base + '; ' + bugUserInfo() + '; ' + bugDeviceInfo() + '; ' + bugSaveInfo();
 }
 // 値の中の「; 」「=」は区切りと混ざるので置き換える
 function bugClean(v, max) { return String(v == null ? '-' : v).replace(/;\s*/g, ',').replace(/[\r\n]+/g, ' ').slice(0, max || 80) || '-'; }

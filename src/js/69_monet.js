@@ -169,3 +169,31 @@ function adButtonHtml(kind) {
   const label = kind === 'drops' ? `鐘のしずく +${AD_CFG.dropsReward}` : kind === 'charm' ? '鍛冶の守り札 +1' : '挑戦回数 +1';
   return `<button class="btn small wide" data-act="monetReward" data-kind="${kind}" ${left > 0 ? '' : 'disabled'}>${skip ? '🎁' : '📺'} ${skip ? '受け取る' : '広告を見て'}：${label}<br><small>（今日 あと${left}回）</small></button>`;
 }
+
+
+/* ================= ストアレビューのお願い（アプリ版のみ・一度だけ） =================
+   ダンジョンCの上級を初めて（または未依頼のまま）クリアして、結果画面を閉じたあと、街に戻ったところで一度だけ Google Play のレビュー画面を出す。
+   Play 側にも表示回数の制限があるため、出ない場合もある。依頼したかどうかは端末内に記録し、2回目以降は出さない。
+   プラグイン: @capacitor-community/in-app-review（InAppReview.requestReview）。ウェブ版では出さない。テスト版は ?monet=mock で疑似表示 */
+const REVIEW_CFG = { key: 'rogue_review_asked_v1', dungeon: 'C', diff: 'high', retryMs: 1500, retryMax: 20 };
+function reviewAsked() { try { return localStorage.getItem(REVIEW_CFG.key) === '1'; } catch (e) { return false; } }
+function reviewMark() { try { localStorage.setItem(REVIEW_CFG.key, '1'); } catch (e) {} }
+function reviewEligible(run) { return !!(run && run.d && run.df && run.d.id === REVIEW_CFG.dungeon && run.df.id === REVIEW_CFG.diff && monetMode() !== 'free' && !reviewAsked()); }
+async function reviewRequest() {
+  const mode = monetMode();
+  if (mode === 'free' || reviewAsked()) return false;
+  reviewMark();   // 先に記録する（二重に出さない）
+  if (mode === 'mock') { try { toast('（テスト）ここで Google Play のレビュー依頼が出ます'); } catch (e) {} return true; }
+  try {
+    const C = window.Capacitor, P = C.registerPlugin ? C.registerPlugin('InAppReview') : C.Plugins.InAppReview;
+    await P.requestReview();
+    return true;
+  } catch (e) { console.warn('review', e); return false; }
+}
+// 結果画面や会話シーンが終わって、街で操作できる状態になってから出す
+function reviewTry(n) {
+  if (!G._reviewPending || G.headless) return;
+  if (G.modalOpen || G._storyUp || G._titleUp || G.run) { if ((n || 0) < REVIEW_CFG.retryMax) setTimeout(() => reviewTry((n || 0) + 1), REVIEW_CFG.retryMs); return; }
+  G._reviewPending = false;
+  reviewRequest();
+}
