@@ -264,6 +264,13 @@ function nextFloor() {
 }
 
 const cellPow = run => run.d.pow[DIFFS.indexOf(run.df)];
+// 塔の敵EXP用の倍率。from階までは S のまま、それより先は伸びを k 乗に抑える（連続）
+function expScaleOf(run, S) {
+  const c = run.tower && TOWER_CFG.expCurve;
+  if (!c || run.floor <= c.from) return S;
+  const S0 = scaleOf(run, c.from);
+  return S0 * Math.pow(S / S0, c.k);
+}
 function scaleOf(run, floor) {
   if (run.tower) {
     // 100階（growth2From）より先は growth2 で伸ばす。既定は growth と同じ（＝従来どおり）
@@ -315,7 +322,7 @@ function spawnEnemy(boss, miniboss = false) {
     id: base.id, name, shape: base.shape, boss, miniboss, bossFilter, hp, maxHp: hp, firstHit: true,
     atk: Math.max(1, Math.round(base.atk * Sa * TUNE.atkScale * atkMult * (ae ? ae.enAtkMult : 1) * ease.atk)),
     def: Math.round(base.def * Sa * TUNE.defScale * defMult),
-    exp: Math.max(1, Math.round(base.exp * S * TUNE.expScale * (run.df.expMult || 1) * (run.cycle ? CYCLE_CFG.rounds[run.cycle].expM : 1) * (run.daily ? run.daily.expM : 1) * (miniboss ? 1.5 : 1))),
+    exp: Math.max(1, Math.round(base.exp * expScaleOf(run, S) * TUNE.expScale * (run.df.expMult || 1) * (run.cycle ? CYCLE_CFG.rounds[run.cycle].expM : 1) * (run.daily ? run.daily.expM : 1) * (miniboss ? 1.5 : 1))),
     gold: Math.max(1, Math.round(base.gold * S * TUNE.goldScale * (run.cycle ? CYCLE_CFG.rounds[run.cycle].expM : 1) * (run.daily ? run.daily.goldM : 1) * ((!run.tower && !run.abyss && !run.daily && run.d && DUNGEON_GOLD_MULT[run.d.id]) || 1) * (0.8 + rnd() * 0.4) * (miniboss ? 1.5 : 1)))
   };
   run.phase = 'battle';
