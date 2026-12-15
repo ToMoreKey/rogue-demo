@@ -271,3 +271,24 @@ function maybeShowBackupToast() {
     toast('セーブの書き出しをおすすめします（設定）');
   }
 }
+
+// アプリ版（Capacitor）のセーブファイル書き出し。WebView は <a download> を受け付けないため、
+// アプリのキャッシュにファイルを書いてから、Android の「共有」画面（ドライブ・LINE・メール・ファイルに保存 など）を開く。
+// 戻り値: 'ok'＝共有画面を開いた／'cancel'＝利用者が閉じた／'fail'＝失敗（呼び出し側でコード書き出しに切り替える）
+async function shareSaveFileNative(fname, json) {
+  try {
+    const C = window.Capacitor; if (!C) return 'fail';
+    const reg = n => (C.registerPlugin ? C.registerPlugin(n) : (C.Plugins && C.Plugins[n]));
+    const FS = reg('Filesystem'), SH = reg('Share');
+    if (!FS || !SH) return 'fail';
+    const w = await FS.writeFile({ path: fname, data: json, directory: 'CACHE', encoding: 'utf8' });
+    await SH.share({ title: 'セーブファイル', text: '鐘鳴りのダンジョンのセーブファイル', files: [w.uri], dialogTitle: 'セーブファイルを保存・送る' });
+    return 'ok';
+  } catch (e) {
+    const m = String((e && (e.message || e.errorMessage)) || e);
+    if (/cancel/i.test(m)) return 'cancel';
+    console.warn('shareSaveFileNative', e); return 'fail';
+  }
+}
+// 「この端末」（アプリ版）／「このブラウザ」（ウェブ版）
+function saveWhere() { try { return monetMode() === 'native' ? 'この端末' : 'このブラウザ'; } catch (e) { return 'このブラウザ'; } }

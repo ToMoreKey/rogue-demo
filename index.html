@@ -6015,6 +6015,27 @@ function maybeShowBackupToast() {
     toast('セーブの書き出しをおすすめします（設定）');
   }
 }
+
+// アプリ版（Capacitor）のセーブファイル書き出し。WebView は <a download> を受け付けないため、
+// アプリのキャッシュにファイルを書いてから、Android の「共有」画面（ドライブ・LINE・メール・ファイルに保存 など）を開く。
+// 戻り値: 'ok'＝共有画面を開いた／'cancel'＝利用者が閉じた／'fail'＝失敗（呼び出し側でコード書き出しに切り替える）
+async function shareSaveFileNative(fname, json) {
+  try {
+    const C = window.Capacitor; if (!C) return 'fail';
+    const reg = n => (C.registerPlugin ? C.registerPlugin(n) : (C.Plugins && C.Plugins[n]));
+    const FS = reg('Filesystem'), SH = reg('Share');
+    if (!FS || !SH) return 'fail';
+    const w = await FS.writeFile({ path: fname, data: json, directory: 'CACHE', encoding: 'utf8' });
+    await SH.share({ title: 'セーブファイル', text: '鐘鳴りのダンジョンのセーブファイル', files: [w.uri], dialogTitle: 'セーブファイルを保存・送る' });
+    return 'ok';
+  } catch (e) {
+    const m = String((e && (e.message || e.errorMessage)) || e);
+    if (/cancel/i.test(m)) return 'cancel';
+    console.warn('shareSaveFileNative', e); return 'fail';
+  }
+}
+// 「この端末」（アプリ版）／「このブラウザ」（ウェブ版）
+function saveWhere() { try { return monetMode() === 'native' ? 'この端末' : 'このブラウザ'; } catch (e) { return 'このブラウザ'; } }
 /* ================= bugreport ================= */
 const _bugErrors = [];
 
@@ -9056,12 +9077,21 @@ const ACTS = {
       G.view = 'status'; renderAll(); openDexModal('enemies');
     }
   },
-  exportSaveFile() {
+  async exportSaveFile() {
     const payload = buildSavePayload();
     const d = new Date();
     const pad = n => String(n).padStart(2, '0');
     const fname = `rogue-save-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const json = JSON.stringify(payload, null, 2);
+    // アプリ版: ダウンロードは使えないので、共有の画面からファイルを保存・送信してもらう
+    if (monetMode() === 'native' || G._forceShareExport) {
+      const r = G._forceShareExport ? G._forceShareExport(fname, json) : await shareSaveFileNative(fname, json);
+      if (r === 'ok') { writeBackupMeta({ lastExportAt: Date.now() }); toast('共有の画面から、セーブファイルを保存・送信してください'); if (G.view === 'status') renderStatus(); }
+      else if (r === 'cancel') { toast('書き出しをやめました'); }
+      else { toast('ファイルを書き出せませんでした。コードで書き出します'); await ACTS.exportSaveCode(); }
+      return;
+    }
+    const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = fname;
@@ -11714,11 +11744,11 @@ function renderStatus() {
           <div style="margin-top:8px"><button class="btn small danger" data-act="masteryReset">極意リセット (${fmt(skillResetCost(p))}G)</button></div>`}
     </div>`;
   const dataPanels = `
-    <div class="panel"><h2>データ・設定</h2><p class="sub">進行状況はこのブラウザに自動保存されます。</p>
+    <div class="panel"><h2>データ・設定</h2><p class="sub">進行状況は${saveWhere()}に自動保存されます。</p>
       <h3 class="set-h">💾 セーブ・バックアップ</h3>
       ${IS_DEV_BUILD ? `<button class="btn small" data-act="debugAllGear">テスト用：全装備を入手</button> <button class="btn small" data-act="debugCoins">テスト用：回廊コイン+200,000</button> <button class="btn small" data-act="debugLvCap">テスト用：Lvを今の上限にする</button> <button class="btn small" data-act="openFxDebug">🎬 エフェクト確認</button> <button class="btn small${p.ending ? ' on' : ''}" data-act="debugEnding" aria-pressed="${!!p.ending}">テスト用：エンディング後の状態 ${p.ending ? 'ON' : 'OFF'}</button> <button class="btn small" data-act="debugEpilogue">テスト用：後日談（エンディング）を見る</button> <button class="btn small" data-act="debugStoryReset">テスト用：住人の話・後日談を未視聴に戻す</button> <button class="btn small" data-act="debugEpiAll">テスト用：キャラ別の後日談を全解放 ${G.epiAll ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugGif3">テスト用：攻撃モーションを3枚版にする ${G.gif3 ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugGifIdle">テスト用：GIF版の立ち絵・待機を止めて元の立ち絵に戻す ${G.gifIdleOff ? "ON→OFF" : "OFF→ON"}</button> <button class="btn small" data-act="debugCgAll">テスト用：CG全開放 ${G.cgAll ? "ON→OFF" : "OFF→ON"}</button>` : ''}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2b3245">
-        <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? (le ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : '　<span class="bk-warn">⚠ バックアップをおすすめします</span>') : ''; })()}<br>自動バックアップ：このブラウザ内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
+        <div class="sub" style="margin-bottom:6px;font-size:12px">セーブの書き出し・読み込み（バックアップ／引き継ぎ）<br>最終書き出し：<b>${formatBackupDate(readBackupMeta().lastExportAt)}</b>${(() => { const le = readBackupMeta().lastExportAt; return (!le || Date.now() - le >= BACKUP_REMIND_MS) && hasAnyDungeonClear(p) ? (le ? '　<span class="bk-warn">⚠ 1週間以上書き出していません</span>' : '　<span class="bk-warn">⚠ バックアップをおすすめします</span>') : ''; })()}<br>自動バックアップ：${saveWhere()}内に直近${SAVE_HIST_MAX}世代を保存${G._lastBackupAt ? `（最新 ${formatBackupDate(G._lastBackupAt)}）` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px">
           <button class="btn small" data-act="exportSaveFile">セーブを書き出す（ファイル）</button>
           <button class="btn small" data-act="exportSaveCode">セーブを書き出す（コード）</button>
@@ -16430,7 +16460,7 @@ window.__rogue = {
   skinFrames, CHAR_FRAMES, OUTFIT_FRAMES, charModalHtml, openCharModal, openTitleModal, extraFrame, poseFlash, poseSync, poseIdle, gifIdleTick, playAttackMotion, hitFlash,
   NPC_ORDER, NPC_PROFILE, NPC_PNG, npcMet, openNpcViewer, npcSecretMaybe, playStory, openStoryList, initEpilogueReplay, CG_LIST, CG_IMG, GIF_MOTION, handleBack, openCgViewer, monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
-  openCharViewer, chrFrames, chrOutfits, expScaleOf, TRAIN_CFG, LV_BREAK, trainLv, trainMult, lvBreakN, lvCapOf, checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, potCount, spendPotion, towerSupplyTick, redeemTry, redeemVerify, redeemTag, redeemEnabled, redeemLockLeft, REDEEM_CFG, sha256Bytes, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, REVIEW_CFG, reviewAsked, reviewEligible, reviewRequest, reviewTry, bugUserInfo, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  shareSaveFileNative, saveWhere, openCharViewer, chrFrames, chrOutfits, expScaleOf, TRAIN_CFG, LV_BREAK, trainLv, trainMult, lvBreakN, lvCapOf, checkForUpdate, parseSwVersion, isNewerVersion, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, potCount, spendPotion, towerSupplyTick, redeemTry, redeemVerify, redeemTag, redeemEnabled, redeemLockLeft, REDEEM_CFG, sha256Bytes, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, REVIEW_CFG, reviewAsked, reviewEligible, reviewRequest, reviewTry, bugUserInfo, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_PREP, TOWER_AMULETS, TOWER_TITLES, TOWER_LULU, TOWER_GOAL_FLOORS, towerNextGoal, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   saveSignature,

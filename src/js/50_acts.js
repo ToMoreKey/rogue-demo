@@ -892,12 +892,21 @@ const ACTS = {
       G.view = 'status'; renderAll(); openDexModal('enemies');
     }
   },
-  exportSaveFile() {
+  async exportSaveFile() {
     const payload = buildSavePayload();
     const d = new Date();
     const pad = n => String(n).padStart(2, '0');
     const fname = `rogue-save-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const json = JSON.stringify(payload, null, 2);
+    // アプリ版: ダウンロードは使えないので、共有の画面からファイルを保存・送信してもらう
+    if (monetMode() === 'native' || G._forceShareExport) {
+      const r = G._forceShareExport ? G._forceShareExport(fname, json) : await shareSaveFileNative(fname, json);
+      if (r === 'ok') { writeBackupMeta({ lastExportAt: Date.now() }); toast('共有の画面から、セーブファイルを保存・送信してください'); if (G.view === 'status') renderStatus(); }
+      else if (r === 'cancel') { toast('書き出しをやめました'); }
+      else { toast('ファイルを書き出せませんでした。コードで書き出します'); await ACTS.exportSaveCode(); }
+      return;
+    }
+    const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = fname;
