@@ -1,7 +1,7 @@
 // Service Worker: オフライン対応。更新したら CACHE のバージョンを上げる。
 const CACHE = 'rogue-v345';
 // 絵のデータ（art/ のファイル。名前に内容のハッシュが付く）。tools/build.py が書き換える。版が変わっても、同じ名前のファイルは取り直さない
-const ART = ['./art/enemy_images.452b7c3c2e.js', './art/char_frames.95bf9d1ee8.js', './art/gif_motion.8c3ea9be6c.js', './art/outfit_frames.d30f1ef4c9.js', './art/outfit_images.b40d9724c6.js', './art/scene_images.87483baa04.js', './art/cg_images.5107286315.js', './art/finisher_art.deffe61e52.js'];
+const ART = ['./art/enemy_images.452b7c3c2e.js', './art/char_frames.8f9d2abfab.js', './art/gif_motion.9f1eacd163.js', './art/outfit_frames.95be9931b0.js', './art/outfit_images.b40d9724c6.js', './art/scene_images.87483baa04.js', './art/cg_images.5107286315.js', './art/finisher_art.deffe61e52.js'];
 const ART_CACHE = CACHE.replace(/v\d+$/, 'art');   // rogue-art（本番）／rogue-dev-art（テスト版）
 const FAM = CACHE.replace(/v\d+$/, '');           // rogue-（本番）／rogue-dev-（テスト版）
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon-32.png'];

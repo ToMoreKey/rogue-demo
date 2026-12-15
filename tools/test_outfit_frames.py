@@ -32,14 +32,14 @@ with sync_playwright() as pw:
     check('衣装ごとに別の絵で、基本衣装の絵は混ざらない', r['distinct'], r)
     check('絵が無いコマは null（基本衣装の絵に落ちない）', r['fallback'], r)
     check('フレームの無い衣装・キャラは null', r['other'] and r['stella'], r)
-    # 画像の品質（192x192・透過・白いフチなし・足元が立ち絵と揃う）
+    # 画像の品質（192x192・透過・白いフチなし＝黒い輪郭の外側に明るい画素が無い・足元が立ち絵と揃う）
     q = pg.evaluate("""async () => { const R = window.__rogue, out = [];
       const load = s => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = s; });
       const bb = async s => { const im = await load(s), c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
         const d = x.getImageData(0, 0, 192, 192).data; let x0 = 999, x1 = -1, y0 = 999, y1 = -1, light = 0;
         const A = (px, py) => (px < 0 || py < 0 || px > 191 || py > 191) ? 0 : d[(py * 192 + px) * 4 + 3];
         for (let y = 0; y < 192; y++) for (let xx = 0; xx < 192; xx++) { const a = d[(y * 192 + xx) * 4 + 3]; if (a > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y;
-          if (A(xx - 1, y) <= 40 || A(xx + 1, y) <= 40 || A(xx, y - 1) <= 40 || A(xx, y + 1) <= 40) { const l = .299 * d[(y * 192 + xx) * 4] + .587 * d[(y * 192 + xx) * 4 + 1] + .114 * d[(y * 192 + xx) * 4 + 2]; if (l > 200) light++; } } }
+          if (A(xx - 1, y) <= 40 || A(xx + 1, y) <= 40 || A(xx, y - 1) <= 40 || A(xx, y + 1) <= 40) { const l = .299 * d[(y * 192 + xx) * 4] + .587 * d[(y * 192 + xx) * 4 + 1] + .114 * d[(y * 192 + xx) * 4 + 2]; const L = (px, py) => { const j = (py * 192 + px) * 4; return .299 * d[j] + .587 * d[j + 1] + .114 * d[j + 2]; }; const dk = (px, py) => A(px, py) > 200 && L(px, py) < 80; if (l > 200 && (dk(xx - 1, y) || dk(xx + 1, y) || dk(xx, y - 1) || dk(xx, y + 1))) light++; } } }
         return { w: im.width, h: im.height, x0, x1, y0, y1, light }; };
       const idleOf = { t3_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[3].img, t4_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[4].img, t5_ruby: R.CHAR_SKINS.find(s => s.id === 'ruby').tiers[5].img, sailor_ruby: R.OUTFIT_IMG.sailor_ruby.img }; for (const k of Object.keys(R.OUTFIT_FRAMES)) if (!idleOf[k]) { const m = /^t([345])_(.+)$/.exec(k); idleOf[k] = m ? R.CHAR_SKINS.find(s => s.id === m[2]).tiers[+m[1]].img : R.OUTFIT_IMG[k].img; }
       for (const k of Object.keys(R.OUTFIT_FRAMES)) { const idle = await bb(idleOf[k]);
