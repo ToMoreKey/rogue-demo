@@ -5746,7 +5746,7 @@ function load() {
     G.p = p;
     if (migrated || !s.ach) checkAchievements(null, true);
     if (p.ending && p.pendingAchCoins > 0) flushPendingAchCoins(p, true);
-    if (d.opts) { G.opts.auto = autoSanitize(d.opts.auto); G.opts.speed = [1, 2, 4].includes(d.opts.speed) ? d.opts.speed : 1; G.opts.skillMode = ['on', 'boss', 'off'].includes(d.opts.skillMode) ? d.opts.skillMode : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; G.opts.skipLaunchConfirm = d.opts.skipLaunchConfirm === true; G.opts.skipCg = d.opts.skipCg === true; G.opts.finisher = d.opts.finisher !== false; /* 旧「スキル自動」のOFFは戦闘に効いていなかったため、旧値は引き継がない */ G.opts.autoEquipV2 = d.opts.autoEquipV2 === true; G.opts.autoEquip = d.opts.autoEquipV2 === true && d.opts.autoEquip === true; /* 旧版は既定ONだったため、V2以前の保存値は手動装備(OFF)に移行 */ if (typeof d.opts.fx === 'boolean') G.opts.fx = d.opts.fx; else delete G.opts.fx; if (typeof d.opts.se === 'boolean') G.opts.se = d.opts.se; else delete G.opts.se; if (typeof d.opts.bgm === 'boolean') G.opts.bgm = d.opts.bgm; else delete G.opts.bgm; for (const k of ['seVol', 'bgmVol']) { if ([0, 1, 2].includes(d.opts[k])) G.opts[k] = d.opts[k]; else delete G.opts[k]; } }
+    if (d.opts) { G.opts.auto = autoSanitize(d.opts.auto); G.opts.speed = [1, 2, 4].includes(d.opts.speed) ? d.opts.speed : 1; G.opts.skillMode = ['on', 'boss', 'off'].includes(d.opts.skillMode) ? d.opts.skillMode : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; G.opts.skipLaunchConfirm = d.opts.skipLaunchConfirm === true; G.opts.skipCg = d.opts.skipCg === true; G.opts.finisher = d.opts.finisher !== false; /* 旧「スキル自動」のOFFは戦闘に効いていなかったため、旧値は引き継がない */ G.opts.autoEquipV2 = d.opts.autoEquipV2 === true; G.opts.autoEquip = d.opts.autoEquipV2 === true && d.opts.autoEquip === true; /* 旧版は既定ONだったため、V2以前の保存値は手動装備(OFF)に移行 */ if (typeof d.opts.fx === 'boolean') G.opts.fx = d.opts.fx; else delete G.opts.fx; if (d.opts.fxLite === true) G.opts.fxLite = true; else delete G.opts.fxLite; if (typeof d.opts.se === 'boolean') G.opts.se = d.opts.se; else delete G.opts.se; if (typeof d.opts.bgm === 'boolean') G.opts.bgm = d.opts.bgm; else delete G.opts.bgm; for (const k of ['seVol', 'bgmVol']) { if ([0, 1, 2].includes(d.opts[k])) G.opts[k] = d.opts[k]; else delete G.opts[k]; } }
     if (d.sel) for (const dg of DUNGEONS) {
       const df = diffOf(d.sel[dg.id]);
       if (df && isDiffUnlocked(p, dg, df)) G.sel[dg.id] = df.id;
@@ -8622,6 +8622,13 @@ const ACTS = {
   bgmToggle() { G.opts.bgm = !G.opts.bgm; Sound.unlock(); Sound.bgmUpdate(); save(); refreshSoundUi(); },
   seVolSet(d) { G.opts.seVol = Number(d.v); save(); refreshSoundUi(); Sound.play('heal'); },
   bgmVolSet(d) { G.opts.bgmVol = Number(d.v); Sound.bgmUpdate(); save(); refreshSoundUi(); },
+  fxMode(d) {
+    const v = d && d.v; if (!['off', 'lite', 'full'].includes(v)) return;
+    G.opts.fx = v !== 'off';
+    if (v === 'lite') G.opts.fxLite = true; else if (v === 'full') delete G.opts.fxLite;
+    if ((v === 'off' || v === 'lite') && typeof clearAllBattleFx === 'function') clearAllBattleFx();
+    save(); renderStatus(); if (G.run) renderBattle();
+  },
   fxToggle() { G.opts.fx = G.opts.fx === false; if (!G.opts.fx && typeof clearAllBattleFx === 'function') clearAllBattleFx(); save(); renderStatus(); if (G.run) renderBattle(); },
   reset() {
     if (G.run) { toast('探索中は初期化できません'); return; }
@@ -10021,6 +10028,9 @@ const _fxDbgState = { speed: 1, raged: false, buff: 'none', enemy: 'mob', cleanu
 function isFxEnabled() {
   return !(G && G.opts && G.opts.fx === false);
 }
+// 戦闘エフェクトの軽量版（入れ替え前の軽い演出を使う）
+function isFxLite() { return !!(G && G.opts && G.opts.fxLite === true); }
+function fxModeOf() { return !isFxEnabled() ? 'off' : isFxLite() ? 'lite' : 'full'; }
 function isReducedMotion() {
   try {
     if (G && G._forceReducedMotion) return true;
@@ -10197,7 +10207,7 @@ function playSkillFx(id, hitCount, target) {
     };
 
     // 新しい演出（型方式・61_fx_all.js）。減らす設定のときと、旧演出の確認用フラグ G._fxLegacy のときは従来どおり
-    if (!red && !G._fxLegacy && typeof fxAllPlay === 'function' && fxAllPlay(t, id, hitCount)) {
+    if (!red && !G._fxLegacy && !isFxLite() && typeof fxAllPlay === 'function' && fxAllPlay(t, id, hitCount)) {
       if (cat === 'buff') { if (t.isDebug) { _fxDbgState.buff = spec.tone || 'all'; renderFxDebugControls(); } syncBuffAura(t); }
       return;
     }
@@ -10219,7 +10229,7 @@ function playSkillFx(id, hitCount, target) {
     } else if (sig === 'slash_t1_single_heavy') {
       // 強撃 (T1, 3 nodes, 88px): 1本の太い斜め斬撃（白金）と小さな火花2個
       // v2: 三日月の軌跡＋閃光・衝撃の輪・火花・ヒットストップ（61_fx_slash2.js）。片付けは fx2 側で行う
-      if (typeof fx2Play === 'function' && fx2Play(t, 'strike')) return;
+      if (!isFxLite() && typeof fx2Play === 'function' && fx2Play(t, 'strike')) return;
       addNode('fx-slash fx-side-enemy sig-strike', `<svg viewBox="0 0 100 100" class="fx-svg"><line x1="12" y1="88" x2="88" y2="12" class="fx-slash-line heavy"/></svg>`, box(88, '--fx-rot:-22deg'));
       addNode('fx-magic-orb fx-side-enemy fx-elem-holy', '', '--dx:-26px;--dy:-18px');
       addNode('fx-magic-orb fx-side-enemy fx-elem-holy', '', '--dx:28px;--dy:16px');
@@ -11796,9 +11806,10 @@ function renderStatus() {
         <div class="row" style="margin-bottom:12px"><button class="btn small ${!G.opts.skipLaunchConfirm ? 'on' : ''}" data-act="launchConfirmTog" aria-pressed="${!G.opts.skipLaunchConfirm}">挑戦前に設定を確認する：${!G.opts.skipLaunchConfirm ? 'ON' : 'OFF'}</button></div>
         <h3 class="set-h">🎬 表示</h3>
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
-          <button class="btn small ${G.opts.fx !== false ? 'on' : ''}" data-act="fxToggle" aria-pressed="${G.opts.fx !== false}">戦闘エフェクト：${G.opts.fx !== false ? 'ON' : 'OFF'}</button>
+          <span class="sub" style="font-size:12px">戦闘エフェクト</span>
+          <span class="row" style="gap:6px" id="fx-mode-row">${[['off', 'なし'], ['lite', '軽量版'], ['full', '通常版']].map(([v, l]) => `<button class="btn small ${fxModeOf() === v ? 'on' : ''}" data-act="fxMode" data-v="${v}" aria-pressed="${fxModeOf() === v}">${l}</button>`).join('')}</span>
         </div>
-        <p class="sub" style="margin:6px 0 0;font-size:11px">スキル発動時のエフェクトやボス激昂時の閃光・オーラ表示を切り替えます（ダメージ数字やログは常に表示されます）。</p>
+        <p class="sub" style="margin:6px 0 0;font-size:11px">スキルや攻撃のエフェクト、ボス激昂時の閃光・オーラ表示を切り替えます。動きが重いときは「軽量版」にしてください（ダメージ数字やログは常に表示されます）。</p>
         <label class="sub" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" id="opt-finisher" data-act="finToggle" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」（カットイン）を表示</label>
         <p class="sub" style="margin:4px 0 0;font-size:11px">ボスを倒した瞬間のカットイン演出です。演出の種類は、ステータス › 勇者 › 見た目の着せ替え で変えられます。</p>
       </div>
@@ -13952,7 +13963,7 @@ const FX_ATTACK_KIND = { stella: 'attack_sword', ruby: 'attack_wand', silia: 'at
 function playAttackFx(target) {
   try {
     const t = resolveFxTarget(target);
-    if (G.headless || (!t.forceFx && !isFxEnabled()) || isReducedMotion()) return;
+    if (G.headless || (!t.forceFx && !isFxEnabled()) || isReducedMotion() || isFxLite()) return;
     const skin = t.isDebug ? (_fxDbgState.pchar || (G.p && G.p.skin)) : (G.p && G.p.skin);
     const kind = FX_ATTACK_KIND[skin]; if (!kind) return;
     clearSkillFxLayer(t);
@@ -26045,7 +26056,7 @@ window.__rogue = {
   saveSignature,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
   maxHp, maxMp, playerAtk, playerDef, armorDef, skillMpCost, expNeed, renderAll, renderBattle, renderEnemy, save, load, equipBest, newPlayer, usePotion, scaleOf,
-  COS_SLOTS, RETIRED_DYE_IDS, smithRerollQuality, rerollQualityCost, showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, playAttackFx, fx2Play, fx2Stop, FX2_CONFIG, fx3PlayAttack, fx3Stop, FX3, fxAllPlay, fxAllStop, FX_ALL_MAP, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isReducedMotion, openFxDebugModal, fxDebugTarget,
+  COS_SLOTS, RETIRED_DYE_IDS, smithRerollQuality, rerollQualityCost, showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, playAttackFx, fx2Play, fx2Stop, FX2_CONFIG, fx3PlayAttack, fx3Stop, FX3, fxAllPlay, fxAllStop, FX_ALL_MAP, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isFxLite, fxModeOf, isReducedMotion, openFxDebugModal, fxDebugTarget,
   playerAct, enemyAct, useSkillEffect, genBuffMult, genBlocked, genConflictNames, canUse, renderSkillSlots, skillPickHtml, statSnap, playerPower, powerRank, powerVerdict, refPower, powerAfterimage, POWER_RANKS, openModal, dropsHtml, growthHtml, sceneUri, SCENE_ACCENT, weaponAtk,
   setHeadless(v) { G.headless = !!v; },
   setRng(f) { rng = f || Math.random; },

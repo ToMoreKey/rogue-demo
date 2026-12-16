@@ -276,9 +276,9 @@ with sync_playwright() as pw:
         R.ACTS.closeTowerModal();
         R.ACTS.nav({ v: 'status' });
         R.ACTS.statusTab({ tab: 'data' });
-        const btnBefore = document.querySelector('[data-act="fxToggle"]').innerText;
-        R.ACTS.fxToggle();
-        const btnAfter = document.querySelector('[data-act="fxToggle"]').innerText;
+        const btnBefore = document.querySelector('[data-act="fxMode"].on').innerText;
+        R.ACTS.fxMode({ v: 'off' });
+        const btnAfter = document.querySelector('[data-act="fxMode"].on').innerText;
         const savedFx = JSON.parse(localStorage.getItem(R.SAVE_KEY)).opts.fx;
         // リロード相当の load() で保持されるか
         G.opts.fx = true;
@@ -290,15 +290,15 @@ with sync_playwright() as pw:
         R.nextFloor();
         R.playSkillFx('meteorNova', 1);
         const offNodes = document.getElementById('fx-layer').children.length;
-        // ONに戻す
-        R.ACTS.fxToggle();
+        // 通常版に戻す
+        R.ACTS.fxMode({ v: 'full' });
         return { rmCount, rmOnlyFade, enemyShaking, rageBurstOnRm, btnBefore, btnAfter, savedFx, loadedFx, offNodes };
     }''')
     check('基準5_prefers-reduced-motionで閃光・ぶれを出さず短いフェードのみ',
           rm_res['rmCount'] == 1 and rm_res['rmOnlyFade'] and (not rm_res['enemyShaking']) and (not rm_res['rageBurstOnRm']),
           rm_res)
     check('基準5_エフェクトOFF設定で演出抑止＆セーブ保持',
-          'ON' in rm_res['btnBefore'] and 'OFF' in rm_res['btnAfter']
+          '通常版' in rm_res['btnBefore'] and 'なし' in rm_res['btnAfter']
           and rm_res['savedFx'] is False and rm_res['loadedFx'] is False and rm_res['offNodes'] == 0,
           rm_res)
 

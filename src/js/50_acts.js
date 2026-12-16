@@ -421,6 +421,13 @@ const ACTS = {
   bgmToggle() { G.opts.bgm = !G.opts.bgm; Sound.unlock(); Sound.bgmUpdate(); save(); refreshSoundUi(); },
   seVolSet(d) { G.opts.seVol = Number(d.v); save(); refreshSoundUi(); Sound.play('heal'); },
   bgmVolSet(d) { G.opts.bgmVol = Number(d.v); Sound.bgmUpdate(); save(); refreshSoundUi(); },
+  fxMode(d) {
+    const v = d && d.v; if (!['off', 'lite', 'full'].includes(v)) return;
+    G.opts.fx = v !== 'off';
+    if (v === 'lite') G.opts.fxLite = true; else if (v === 'full') delete G.opts.fxLite;
+    if ((v === 'off' || v === 'lite') && typeof clearAllBattleFx === 'function') clearAllBattleFx();
+    save(); renderStatus(); if (G.run) renderBattle();
+  },
   fxToggle() { G.opts.fx = G.opts.fx === false; if (!G.opts.fx && typeof clearAllBattleFx === 'function') clearAllBattleFx(); save(); renderStatus(); if (G.run) renderBattle(); },
   reset() {
     if (G.run) { toast('探索中は初期化できません'); return; }

@@ -782,6 +782,9 @@ const _fxDbgState = { speed: 1, raged: false, buff: 'none', enemy: 'mob', cleanu
 function isFxEnabled() {
   return !(G && G.opts && G.opts.fx === false);
 }
+// 戦闘エフェクトの軽量版（入れ替え前の軽い演出を使う）
+function isFxLite() { return !!(G && G.opts && G.opts.fxLite === true); }
+function fxModeOf() { return !isFxEnabled() ? 'off' : isFxLite() ? 'lite' : 'full'; }
 function isReducedMotion() {
   try {
     if (G && G._forceReducedMotion) return true;
@@ -958,7 +961,7 @@ function playSkillFx(id, hitCount, target) {
     };
 
     // 新しい演出（型方式・61_fx_all.js）。減らす設定のときと、旧演出の確認用フラグ G._fxLegacy のときは従来どおり
-    if (!red && !G._fxLegacy && typeof fxAllPlay === 'function' && fxAllPlay(t, id, hitCount)) {
+    if (!red && !G._fxLegacy && !isFxLite() && typeof fxAllPlay === 'function' && fxAllPlay(t, id, hitCount)) {
       if (cat === 'buff') { if (t.isDebug) { _fxDbgState.buff = spec.tone || 'all'; renderFxDebugControls(); } syncBuffAura(t); }
       return;
     }
@@ -980,7 +983,7 @@ function playSkillFx(id, hitCount, target) {
     } else if (sig === 'slash_t1_single_heavy') {
       // 強撃 (T1, 3 nodes, 88px): 1本の太い斜め斬撃（白金）と小さな火花2個
       // v2: 三日月の軌跡＋閃光・衝撃の輪・火花・ヒットストップ（61_fx_slash2.js）。片付けは fx2 側で行う
-      if (typeof fx2Play === 'function' && fx2Play(t, 'strike')) return;
+      if (!isFxLite() && typeof fx2Play === 'function' && fx2Play(t, 'strike')) return;
       addNode('fx-slash fx-side-enemy sig-strike', `<svg viewBox="0 0 100 100" class="fx-svg"><line x1="12" y1="88" x2="88" y2="12" class="fx-slash-line heavy"/></svg>`, box(88, '--fx-rot:-22deg'));
       addNode('fx-magic-orb fx-side-enemy fx-elem-holy', '', '--dx:-26px;--dy:-18px');
       addNode('fx-magic-orb fx-side-enemy fx-elem-holy', '', '--dx:28px;--dy:16px');
@@ -2557,9 +2560,10 @@ function renderStatus() {
         <div class="row" style="margin-bottom:12px"><button class="btn small ${!G.opts.skipLaunchConfirm ? 'on' : ''}" data-act="launchConfirmTog" aria-pressed="${!G.opts.skipLaunchConfirm}">挑戦前に設定を確認する：${!G.opts.skipLaunchConfirm ? 'ON' : 'OFF'}</button></div>
         <h3 class="set-h">🎬 表示</h3>
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
-          <button class="btn small ${G.opts.fx !== false ? 'on' : ''}" data-act="fxToggle" aria-pressed="${G.opts.fx !== false}">戦闘エフェクト：${G.opts.fx !== false ? 'ON' : 'OFF'}</button>
+          <span class="sub" style="font-size:12px">戦闘エフェクト</span>
+          <span class="row" style="gap:6px" id="fx-mode-row">${[['off', 'なし'], ['lite', '軽量版'], ['full', '通常版']].map(([v, l]) => `<button class="btn small ${fxModeOf() === v ? 'on' : ''}" data-act="fxMode" data-v="${v}" aria-pressed="${fxModeOf() === v}">${l}</button>`).join('')}</span>
         </div>
-        <p class="sub" style="margin:6px 0 0;font-size:11px">スキル発動時のエフェクトやボス激昂時の閃光・オーラ表示を切り替えます（ダメージ数字やログは常に表示されます）。</p>
+        <p class="sub" style="margin:6px 0 0;font-size:11px">スキルや攻撃のエフェクト、ボス激昂時の閃光・オーラ表示を切り替えます。動きが重いときは「軽量版」にしてください（ダメージ数字やログは常に表示されます）。</p>
         <label class="sub" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" id="opt-finisher" data-act="finToggle" ${G.opts.finisher !== false ? 'checked' : ''}> ボス撃破の「トドメ演出」（カットイン）を表示</label>
         <p class="sub" style="margin:4px 0 0;font-size:11px">ボスを倒した瞬間のカットイン演出です。演出の種類は、ステータス › 勇者 › 見た目の着せ替え で変えられます。</p>
       </div>

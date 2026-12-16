@@ -219,7 +219,7 @@ const FX_ATTACK_KIND = { stella: 'attack_sword', ruby: 'attack_wand', silia: 'at
 function playAttackFx(target) {
   try {
     const t = resolveFxTarget(target);
-    if (G.headless || (!t.forceFx && !isFxEnabled()) || isReducedMotion()) return;
+    if (G.headless || (!t.forceFx && !isFxEnabled()) || isReducedMotion() || isFxLite()) return;
     const skin = t.isDebug ? (_fxDbgState.pchar || (G.p && G.p.skin)) : (G.p && G.p.skin);
     const kind = FX_ATTACK_KIND[skin]; if (!kind) return;
     clearSkillFxLayer(t);
