@@ -493,7 +493,7 @@ function renderDungeonSelect() {
 /* ================= render: battle ================= */
 const SKILL_FX_MAP = {
   // 斬撃（剣系 6種）
-  strike:         { cat: 'slash', tier: 'T1', rank: 1, durMs: 360, nodes: 3,  span: 88,  sig: 'slash_t1_single_heavy',   color: 'gold' },
+  strike:         { cat: 'slash', tier: 'T1', rank: 1, durMs: 460, nodes: 4,  span: 88,  sig: 'slash_t1_single_heavy',   color: 'gold' },
   doubleStab:     { cat: 'slash', tier: 'T1', rank: 1, durMs: 380, nodes: 3,  span: 90,  sig: 'slash_t1_double_stab',    color: 'gold' },
   multi:          { cat: 'slash', tier: 'T1', rank: 1, durMs: 420, nodes: 3,  span: 92,  sig: 'slash_t1_triple_rapid',   color: 'gold' },
   flameSlash:     { cat: 'slash', tier: 'T2', rank: 2, durMs: 480, nodes: 5,  span: 102, sig: 'slash_t2_flame_arc',      color: 'fire' },
@@ -829,6 +829,7 @@ function clearSkillFxLayer(target) {
   try {
     const t = resolveFxTarget(target);
     if (t.timerHost && t.timerHost.cleanupTimer) { clearTimeout(t.timerHost.cleanupTimer); t.timerHost.cleanupTimer = null; }
+    if (t.layer && typeof fx2Stop === 'function') fx2Stop(t.layer);
     if (t.layer) t.layer.innerHTML = '';
     if (t.fe) t.fe.classList.remove('fx-hit-white', 'fx-shake-sm', 'fx-shake-big');
   } catch (e) {}
@@ -971,6 +972,8 @@ function playSkillFx(id, hitCount, target) {
       syncBuffAura(t);
     } else if (sig === 'slash_t1_single_heavy') {
       // 強撃 (T1, 3 nodes, 88px): 1本の太い斜め斬撃（白金）と小さな火花2個
+      // v2: 三日月の軌跡＋閃光・衝撃の輪・火花・ヒットストップ（61_fx_slash2.js）。片付けは fx2 側で行う
+      if (typeof fx2Play === 'function' && fx2Play(t, 'strike')) return;
       addNode('fx-slash fx-side-enemy sig-strike', `<svg viewBox="0 0 100 100" class="fx-svg"><line x1="12" y1="88" x2="88" y2="12" class="fx-slash-line heavy"/></svg>`, box(88, '--fx-rot:-22deg'));
       addNode('fx-magic-orb fx-side-enemy fx-elem-holy', '', '--dx:-26px;--dy:-18px');
       addNode('fx-magic-orb fx-side-enemy fx-elem-holy', '', '--dx:28px;--dy:16px');

@@ -608,6 +608,7 @@ function playerAct() {
   if (id !== 'attack' && !s.stackMult && run.gen && run.gen.stackAtk && run.gen.stackAtk.on === 'cast' && run.gen.turns > 0) run.gen.stk = Math.min(run.gen.stackAtk.max, (run.gen.stk || 0) + 1);   // 剣気（攻撃スキルを使うたび層）
   hitFlash('enemy'); playAttackMotion();
   if (id !== 'attack' && typeof playSkillFx === 'function') playSkillFx(id, Math.max(1, hits || s.hits || 1));
+  else if (id === 'attack' && hits > 0 && typeof playAttackFx === 'function') playAttackFx();
   addLog(`${id === 'attack' ? '' : s.name + '！ '}${en.name}に${hits > 1 ? hits + '回で合計' : ''}${dealt}ダメージ${crits ? '（会心！）' : ''}`, 'l-hit');
   if (hits > 0 && en.hp > 0) {
     const pz = s.poison || (gA && gA.poison);   // 毒（ターン毎に攻撃力×pct。ボスは半減）
