@@ -214,14 +214,16 @@ function fx2Play(t, kind) {
   return { totalMs, nodes: st.nodes.length };
 }
 
-// 通常攻撃のエフェクト（今は剣＝ステラのみ。ほかの武器は従来どおり無し）
+// 通常攻撃のエフェクト（キャラごとの武器に合わせる）
+const FX_ATTACK_KIND = { stella: 'attack_sword', ruby: 'attack_wand', silia: 'attack_pray', chloe: 'attack_dagger', dain: 'attack_hammer', rio: 'attack_bow' };
 function playAttackFx(target) {
   try {
     const t = resolveFxTarget(target);
     if (G.headless || (!t.forceFx && !isFxEnabled()) || isReducedMotion()) return;
     const skin = t.isDebug ? (_fxDbgState.pchar || (G.p && G.p.skin)) : (G.p && G.p.skin);
-    if (skin !== 'stella') return;
+    const kind = FX_ATTACK_KIND[skin]; if (!kind) return;
     clearSkillFxLayer(t);
-    fx2Play(t, 'attack_sword');
+    if (kind === 'attack_sword') fx2Play(t, 'attack_sword');
+    else if (typeof fx3PlayAttack === 'function') fx3PlayAttack(t, kind);
   } catch (e) {}
 }

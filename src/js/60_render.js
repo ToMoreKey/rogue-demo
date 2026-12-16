@@ -830,6 +830,7 @@ function clearSkillFxLayer(target) {
     const t = resolveFxTarget(target);
     if (t.timerHost && t.timerHost.cleanupTimer) { clearTimeout(t.timerHost.cleanupTimer); t.timerHost.cleanupTimer = null; }
     if (t.layer && typeof fx2Stop === 'function') fx2Stop(t.layer);
+    if (t.layer && typeof fx3Stop === 'function') fx3Stop(t.layer);
     if (t.layer) t.layer.innerHTML = '';
     if (t.fe) t.fe.classList.remove('fx-hit-white', 'fx-shake-sm', 'fx-shake-big');
   } catch (e) {}
