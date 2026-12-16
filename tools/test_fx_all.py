@@ -29,8 +29,11 @@ with sync_playwright() as pw:
     check('最後の演出が終わったら片付く', ev(n) == 0, ev(n))
     ev("() => __rogue.playSkillFx('thousandCuts', 8)"); pg.wait_for_timeout(450)
     check('多段攻撃: 敵が光る', ev("() => document.getElementById('f-enemy').classList.contains('fx-hit-white')"))
-    ev("() => __rogue.playSkillFx('giantCrush', 1)"); pg.wait_for_timeout(500)
+    ev("() => __rogue.playSkillFx('giantCrush', 1)"); pg.wait_for_timeout(700)
     check('鎚の大技: 大きく揺れる', ev("() => document.getElementById('f-enemy').classList.contains('fx-shake-big')"))
+    pg.wait_for_timeout(700)
+    ev("() => __rogue.playSkillFx('ultima', 1)"); pg.wait_for_timeout(60)
+    check('大技は大技の型（アルテマ＝闇の収束）', ev("() => document.getElementById('fx-layer').dataset.sig") == 'v3:ult_void')
     for _ in range(30):
         ev("() => { const ks=Object.keys(__rogue.FX_ALL_MAP); __rogue.playSkillFx(ks[Math.floor(Math.random()*ks.length)], 6); }")
     check('連打しても溜まらない', ev(n) <= 10, ev(n))

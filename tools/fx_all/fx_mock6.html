@@ -1,0 +1,2900 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>鐘鳴りのダンジョン - 大技・奥義エフェクト モック (fx_mock6)</title>
+<style>
+  :root {
+    --bg: #0b0d14;
+    --panel: #141824;
+    --panel-border: #262e42;
+    --text: #e8edf7;
+    --muted: #93a0ba;
+    --accent: #6da8ff;
+    --accent-active: #3b82f6;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    line-height: 1.45;
+  }
+  .wrap {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 10px 10px 28px;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 15px;
+    margin: 0;
+    letter-spacing: 0.04em;
+    color: #f3f6ff;
+  }
+  .sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* アリーナ（改善後・単一表示） */
+  .arena-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 210px;
+    max-height: 410px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #2b3550;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 42%, #1d243b 0%, #101422 58%, #070910 100%);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    user-select: none;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  .arena-floor {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 44%;
+    background:
+      linear-gradient(180deg, rgba(44, 56, 88, 0.18) 0%, rgba(12, 16, 28, 0.85) 100%),
+      repeating-linear-gradient(90deg, rgba(120, 145, 200, 0.05) 0 1px, transparent 1px 44px);
+    border-top: 1px solid rgba(130, 160, 225, 0.14);
+    pointer-events: none;
+  }
+  .arena-shake-heavy {
+    animation: arenaShakeHeavy 260ms cubic-bezier(.36,.07,.19,.97) both;
+  }
+  .arena-shake-light {
+    animation: arenaShakeLight 140ms ease-out both;
+  }
+  @keyframes arenaShakeHeavy {
+    0%   { transform: translate3d(0, 0, 0); }
+    18%  { transform: translate3d(-7px, 5px, 0); }
+    36%  { transform: translate3d(7px, -4px, 0); }
+    54%  { transform: translate3d(-5px, -3px, 0); }
+    72%  { transform: translate3d(4px, 3px, 0); }
+    88%  { transform: translate3d(-2px, 1px, 0); }
+    100% { transform: translate3d(0, 0, 0); }
+  }
+  @keyframes arenaShakeLight {
+    0%   { transform: translate3d(0, 0, 0); }
+    35%  { transform: translate3d(-3px, 2px, 0); }
+    70%  { transform: translate3d(2px, -1px, 0); }
+    100% { transform: translate3d(0, 0, 0); }
+  }
+
+  /* キャラクター配置（味方: 左25%・縦44%、敵: 右75%・縦44%） */
+  .actor {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .actor-player { left: 25%; top: 44%; }
+  .actor-enemy  { left: 75%; top: 44%; }
+
+  .actor-shadow {
+    position: absolute;
+    bottom: -10px;
+    width: 66px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.65), transparent 72%);
+  }
+  .actor-sprite {
+    width: 66px;
+    height: 76px;
+    position: relative;
+    transition: filter 60ms linear;
+    will-change: transform, filter;
+  }
+  .actor-enemy .actor-sprite {
+    width: 86px;
+    height: 92px;
+  }
+  .actor-label {
+    margin-top: 6px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: rgba(220, 232, 255, 0.72);
+    background: rgba(8, 11, 20, 0.6);
+    padding: 1px 7px;
+    border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  /* デモ側の敵ヒット反応（playFx2の外からクラス付与） */
+  .actor-enemy.is-hit-flash .actor-sprite {
+    filter: brightness(3.2) contrast(1.1) drop-shadow(0 0 12px rgba(255,255,255,0.9));
+  }
+  .actor-enemy.is-hit-light .actor-sprite {
+    animation: enemyShakeLight 140ms ease-out;
+  }
+  .actor-enemy.is-hit-heavy .actor-sprite {
+    animation: enemyShakeHeavy 280ms cubic-bezier(.36,.07,.19,.97);
+  }
+  @keyframes enemyShakeLight {
+    0%   { transform: translate3d(0, 0, 0); }
+    30%  { transform: translate3d(6px, -2px, 0); }
+    65%  { transform: translate3d(-4px, 1px, 0); }
+    100% { transform: translate3d(0, 0, 0); }
+  }
+  @keyframes enemyShakeHeavy {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    16%  { transform: translate3d(13px, -5px, 0) scale(1.07, 0.94); }
+    34%  { transform: translate3d(-11px, 4px, 0) scale(0.95, 1.05); }
+    54%  { transform: translate3d(8px, -3px, 0); }
+    74%  { transform: translate3d(-5px, 2px, 0); }
+    100% { transform: translate3d(0, 0, 0) scale(1); }
+  }
+
+  /* エフェクト専用レイヤー */
+  .fx-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .fx2-veil {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    will-change: opacity;
+  }
+  .fx2-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .fx2-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    mix-blend-mode: screen;
+    will-change: transform, opacity;
+  }
+  .fx2-flash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    will-change: opacity;
+  }
+  .fx2-ring {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    will-change: transform, opacity;
+  }
+
+  /* アリーナ内バッジ */
+  .arena-hud {
+    position: absolute;
+    left: 10px; top: 8px;
+    z-index: 20;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    pointer-events: none;
+  }
+  .hud-pill {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(10, 14, 24, 0.72);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #cfe0ff;
+    font-variant-numeric: tabular-nums;
+  }
+  .tap-hint {
+    position: absolute;
+    right: 10px; bottom: 8px;
+    z-index: 20;
+    font-size: 10px;
+    color: rgba(200, 215, 245, 0.55);
+    pointer-events: none;
+  }
+
+  /* 操作パネル */
+  .panel {
+    margin-top: 10px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sec-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.05em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* 型ボタン群 */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  @media (min-width: 560px) {
+    .arch-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+  .arch-btn {
+    appearance: none;
+    background: #1b2234;
+    color: #dce6fa;
+    border: 1px solid #2d3854;
+    border-radius: 8px;
+    padding: 7px 6px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 120ms, border-color 120ms, transform 80ms;
+  }
+  .arch-btn:active { transform: scale(0.97); }
+  .arch-btn.active {
+    background: #23375e;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(109, 168, 255, 0.35);
+  }
+  .arch-name {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #f4f8ff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .arch-id {
+    display: block;
+    font-size: 9.5px;
+    color: #93a7cc;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    margin-top: 1px;
+  }
+
+  /* 属性ボタン群 */
+  .elem-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  @media (min-width: 560px) {
+    .elem-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  .elem-btn {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #191f30;
+    color: #d6e0f5;
+    border: 1px solid #2c3650;
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .elem-btn.active {
+    background: #243352;
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 6px currentColor;
+  }
+
+  /* スライダー＆速度・オプション行 */
+  .controls-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (min-width: 560px) {
+    .controls-row { grid-template-columns: 1fr 1fr; }
+  }
+  .slider-box {
+    background: #101420;
+    border: 1px solid #232b40;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .slider-val {
+    font-weight: 700;
+    color: #8cc0ff;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #6da8ff;
+    margin: 2px 0 0;
+  }
+
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .seg-btn {
+    appearance: none;
+    background: #1a2133;
+    color: #ced9f0;
+    border: 1px solid #2e3954;
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .seg-btn.active {
+    background: #274378;
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 700;
+  }
+  .play-btn {
+    appearance: none;
+    background: linear-gradient(180deg, #4b8dff, #2d66d6);
+    color: #fff;
+    border: 1px solid #74abff;
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: auto;
+  }
+  .play-btn:active { transform: scale(0.97); }
+  .stop-btn {
+    appearance: none;
+    background: #2b1d28;
+    color: #ffb8c8;
+    border: 1px solid #593244;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #cbd7f0;
+    background: #101420;
+    border: 1px solid #263048;
+    border-radius: 7px;
+    padding: 5px 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* テレメトリ出力 */
+  .telemetry {
+    background: #0d101a;
+    border: 1px solid #20283d;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: #a9bcdf;
+    word-break: break-all;
+  }
+  .telemetry strong { color: #eef4ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>鐘鳴りのダンジョン — 大技・奥義エフェクト 10型</h1>
+    <span class="sub">fx_mock6.html / playFx2 単体検証</span>
+  </header>
+
+  <div class="arena-wrap" id="arena" title="タップで再生">
+    <div class="arena-floor"></div>
+
+    <div class="arena-hud">
+      <span class="hud-pill" id="hudArch">ult_cleave</span>
+      <span class="hud-pill" id="hudDom">DOM: 0/10</span>
+      <span class="hud-pill" id="hudPart">粒最大: 0/60</span>
+      <span class="hud-pill" id="hudFps">FPS: --</span>
+    </div>
+
+    <!-- 味方（左25%・縦44%） -->
+    <div class="actor actor-player" id="playerEl">
+      <div class="actor-shadow"></div>
+      <div class="actor-sprite">
+        <svg viewBox="0 0 64 74" width="100%" height="100%">
+          <defs>
+            <linearGradient id="heroCloak" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4d82e8"/>
+              <stop offset="100%" stop-color="#1e356e"/>
+            </linearGradient>
+          </defs>
+          <path d="M22 28 L42 28 L49 66 L15 66 Z" fill="url(#heroCloak)" stroke="#8cb6ff" stroke-width="1.5"/>
+          <circle cx="32" cy="18" r="11" fill="#dbe6ff" stroke="#7aa7f7" stroke-width="1.5"/>
+          <path d="M21 15 Q32 4 43 15" fill="#2c4c94"/>
+          <path d="M44 36 L60 18 L57 15 L41 33 Z" fill="#e6f0ff" stroke="#7fb2ff" stroke-width="1"/>
+          <rect x="38" y="33" width="9" height="4" rx="1.5" transform="rotate(-45 42 35)" fill="#f0c869"/>
+        </svg>
+      </div>
+      <span class="actor-label">味方 (25%, 44%)</span>
+    </div>
+
+    <!-- 敵（右75%・縦44%） -->
+    <div class="actor actor-enemy" id="enemyEl">
+      <div class="actor-shadow" style="width:82px;"></div>
+      <div class="actor-sprite">
+        <svg viewBox="0 0 84 90" width="100%" height="100%">
+          <defs>
+            <linearGradient id="bossBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#7c3a62"/>
+              <stop offset="100%" stop-color="#2c1428"/>
+            </linearGradient>
+          </defs>
+          <path d="M18 14 L31 28 L25 32 Z M66 14 L53 28 L59 32 Z" fill="#d9a66c"/>
+          <path d="M24 30 Q42 18 60 30 L68 78 Q42 86 16 78 Z" fill="url(#bossBody)" stroke="#c775a4" stroke-width="1.8"/>
+          <circle cx="34" cy="44" r="4" fill="#ff5a7a"/>
+          <circle cx="50" cy="44" r="4" fill="#ff5a7a"/>
+          <path d="M31 58 Q42 64 53 58" fill="none" stroke="#ff9db0" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="actor-label">敵 (75%, 44%)</span>
+    </div>
+
+    <!-- エフェクト描画レイヤー -->
+    <div class="fx-layer" id="fxLayer"></div>
+    <div class="tap-hint">画面タップ / Space で再生（連打OK）</div>
+  </div>
+
+  <div class="panel">
+    <div>
+      <div class="sec-title">
+        <span>大技・奥義の型（10型）</span>
+        <span id="archDesc" style="font-weight:400; color:#b7c9ea;"></span>
+      </div>
+      <div class="arch-grid" id="archGrid"></div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>属性カラー（FX2_PALETTE 12色）</span></div>
+      <div class="elem-grid" id="elemGrid"></div>
+    </div>
+
+    <div class="controls-row">
+      <div class="slider-box">
+        <div class="slider-head">
+          <span>強さ (power)</span>
+          <span class="slider-val" id="powerVal">3</span>
+        </div>
+        <input type="range" id="powerSlider" min="1" max="5" step="1" value="3">
+      </div>
+      <div class="slider-box">
+        <div class="slider-head">
+          <span>ヒット数 (hits) <small id="hitsNote" style="color:#8ea3c9;"></small></span>
+          <span class="slider-val" id="hitsVal">6</span>
+        </div>
+        <input type="range" id="hitsSlider" min="1" max="12" step="1" value="6">
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="seg-btn active" data-speed="1">1x</button>
+      <button class="seg-btn" data-speed="2">2x</button>
+      <button class="seg-btn" data-speed="4">4x</button>
+      <button class="seg-btn" id="slowBtn">スロー 0.25x</button>
+
+      <label class="toggle-label">
+        <input type="checkbox" id="reducedChk">
+        reduced-motion確認
+      </label>
+
+      <button class="stop-btn" id="stopBtn">停止</button>
+      <button class="play-btn" id="playBtn">再生</button>
+    </div>
+
+    <div class="telemetry" id="telemetry">
+      戻り値待ち...
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * 1. 属性パレット（12色：芯の色・光の色・粒の色）
+   * ========================================================================= */
+  const FX2_PALETTE = {
+    gold:    { core: '#fffbe6', glow: '#ffbf2e', particle: '#ffe07d' }, // 金・覇道
+    fire:    { core: '#fff5e0', glow: '#ff4e1a', particle: '#ff9d3b' }, // 炎
+    ice:     { core: '#f0fdff', glow: '#29c7ff', particle: '#9ceeff' }, // 氷
+    thunder: { core: '#fffff0', glow: '#ffe119', particle: '#fff27a' }, // 雷
+    wind:    { core: '#ecfff5', glow: '#2be38a', particle: '#8effc4' }, // 風
+    holy:    { core: '#ffffff', glow: '#ffe999', particle: '#fff7d1' }, // 聖・光
+    dark:    { core: '#f3d9ff', glow: '#8d2bff', particle: '#c37dff' }, // 闇
+    arcane:  { core: '#f2e8ff', glow: '#6652ff', particle: '#b1a3ff' }, // 秘術・星
+    poison:  { core: '#f0ffe0', glow: '#78e024', particle: '#b9ff6b' }, // 毒
+    rainbow: { core: '#ffffff', glow: '#ff5ec4', particle: '#5ceeff', rainbow: true }, // 虹
+    earth:   { core: '#fff0d6', glow: '#d47c2a', particle: '#f2b872' }, // 土・岩
+    nature:  { core: '#eaffea', glow: '#36c959', particle: '#99f5a8' }  // 自然・森
+  };
+
+  /* 幕や闇球など共通の無彩色定数（型関数に直書きしないための参照） */
+  const FX2_NEUTRAL = {
+    veilBg: '#03040a',
+    voidCore: '#040208',
+    flashWhite: '#ffffff'
+  };
+
+  /* 上限ルール */
+  const FX2_MAX_DOM = 10;       // レイヤー直下要素の上限
+  const FX2_MAX_PARTICLES = 60; // canvas同時粒数の上限
+  const FX2_MAX_MS = 1200;      // 通常速度での大技上限時間
+
+  /* =========================================================================
+   * 2. 大技・奥義の型定義（FX2_ARCH）
+   * ========================================================================= */
+  const FX2_ARCH = {
+    ult_cleave: {
+      label: '巨大一閃',
+      example: '破軍の剣・剣神の一閃',
+      durationMs: [760, 1140],   // power1〜5の長さ
+      chargeRatio: 0.24,         // ため割合
+      hitRatio: 0.56,            // 一拍遅れて爆ぜるヒット位置
+      hitMode: 'single',         // 単発1ヒット
+      heavy: true,               // 強揺れ
+      veilPeak: 0.58,            // 幕の暗転濃さ
+      particleBase: 56,          // power5時の粒上限
+      fn: archUltCleave
+    },
+    ult_blades: {
+      label: '星剣降臨',
+      example: '星剣の極意・蒼穹星剣',
+      durationMs: [780, 1180],   // power1〜5の長さ
+      chargeRatio: 0.22,         // 上空召喚のため割合
+      hitRange: [0.30, 0.80],    // 連続突き刺し区間
+      hitMode: 'multi',          // hits連動
+      heavy: true,               // 最終ヒット強揺れ
+      veilPeak: 0.56,            // 幕の暗転濃さ
+      particleBase: 60,          // power5時の粒上限
+      fn: archUltBlades
+    },
+    ult_storm: {
+      label: '刃の嵐',
+      example: '千刃・百鬼夜行・切り札',
+      durationMs: [780, 1180],   // power1〜5の長さ
+      chargeRatio: 0.20,         // 渦巻き発生のため割合
+      hitRange: [0.24, 0.78],    // 周回連斬〜最終炸裂区間
+      hitMode: 'multi',          // hits連動
+      heavy: true,               // 最終ヒット強揺れ
+      veilPeak: 0.55,            // 幕の暗転濃さ
+      particleBase: 60,          // power5時の粒上限
+      fn: archUltStorm
+    },
+    ult_sigil: {
+      label: '魔法陣大技',
+      example: '天魔滅殺斬・終焉の大魔法',
+      durationMs: [800, 1180],   // power1〜5の長さ
+      chargeRatio: 0.26,         // 魔法陣展開のため割合
+      hitRange: [0.30, 0.80],    // 光噴出のヒット区間
+      hitMode: 'multi',          // hits連動
+      heavy: true,               // 最終ヒット強揺れ
+      veilPeak: 0.62,            // 幕の暗転濃さ
+      particleBase: 58,          // power5時の粒上限
+      fn: archUltSigil
+    },
+    ult_void: {
+      label: '闇の収束',
+      example: 'アルテマ',
+      durationMs: [760, 1160],   // power1〜5の長さ
+      chargeRatio: 0.46,         // 吸引・臨界圧縮のため割合
+      hitRatio: 0.52,            // 限界で白く弾ける位置
+      hitMode: 'single',         // 単発1ヒット
+      heavy: true,               // 強揺れ
+      veilPeak: 0.72,            // 深い暗転
+      particleBase: 60,          // power5時の粒上限
+      fn: archUltVoid
+    },
+    ult_nova: {
+      label: '星の爆発',
+      example: 'コズミックノヴァ',
+      durationMs: [740, 1140],   // power1〜5の長さ
+      chargeRatio: 0.34,         // 星集束のため割合
+      hitRatio: 0.38,            // 超新星爆発位置
+      hitMode: 'single',         // 単発1ヒット
+      heavy: true,               // 強揺れ
+      veilPeak: 0.68,            // 宇宙暗転
+      particleBase: 60,          // power5時の粒上限
+      fn: archUltNova
+    },
+    ult_meteor_swarm: {
+      label: '流星群',
+      example: 'メテオノヴァ・蒼穹の流星群',
+      durationMs: [800, 1180],   // power1〜5の長さ
+      chargeRatio: 0.20,         // 夜空暗転のため割合
+      hitRange: [0.28, 0.84],    // 流星着弾区間
+      hitMode: 'multi',          // hits連動
+      heavy: true,               // 最終メテオ強揺れ
+      veilPeak: 0.62,            // 幕の暗転濃さ
+      particleBase: 60,          // power5時の粒上限
+      fn: archUltMeteorSwarm
+    },
+    ult_genesis: {
+      label: '聖なる大光柱',
+      example: '創世の光・神罰',
+      durationMs: [720, 1140],   // power1〜5の長さ
+      chargeRatio: 0.26,         // 天門展開のため割合
+      hitRatio: 0.28,            // 大光柱降臨位置
+      hitMode: 'single',         // 単発1ヒット
+      heavy: true,               // 強揺れ
+      veilPeak: 0.56,            // 荘厳な暗転
+      particleBase: 54,          // power5時の粒上限（羽根+光粒）
+      fn: archUltGenesis
+    },
+    ult_arrow_storm: {
+      label: '矢の嵐',
+      example: '矢の嵐・星の雨',
+      durationMs: [760, 1160],   // power1〜5の長さ
+      chargeRatio: 0.20,         // 上空展開のため割合
+      hitRange: [0.24, 0.82],    // 矢の雨着弾区間
+      hitMode: 'multi',          // hits連動
+      heavy: true,               // 最終斉射強揺れ
+      veilPeak: 0.52,            // 幕の暗転濃さ
+      particleBase: 60,          // power5時の粒上限
+      fn: archUltArrowStorm
+    },
+    ult_giant_hammer: {
+      label: '巨大な鎚',
+      example: '巨人の鉄槌・巨神の鉄槌',
+      durationMs: [800, 1180],   // power1〜5の長さ
+      chargeRatio: 0.28,         // 振りかぶりのため割合
+      hitRange: [0.34, 0.78],    // 振り下ろし・追撃粉砕区間
+      hitMode: 'multi',          // hits連動
+      heavy: true,               // 最終衝撃強揺れ
+      veilPeak: 0.58,            // 幕の暗転濃さ
+      particleBase: 56,          // power5時の粒上限
+      fn: archUltGiantHammer
+    }
+  };
+
+  /* =========================================================================
+   * 3. 共通ユーティリティ・軽量Canvasパーティクル制御
+   * ========================================================================= */
+  const activeRuns = new WeakMap(); // レイヤーごとの稼働状態（連打停止用）
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0 || 1e-6), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInCubic = t => { const x = clamp(t, 0, 1); return x * x * x; };
+  const easeOutQuart = t => 1 - Math.pow(1 - clamp(t, 0, 1), 4);
+  const easeInExpo = t => (t <= 0 ? 0 : Math.pow(2, 10 * (clamp(t, 0, 1) - 1)));
+
+  /* 決定論的な擬似乱数（フレーム再現性と軽量化） */
+  function makeRng(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  /* 虹属性の色相回転を含むパレット色取得 */
+  function pickColor(pal, role, phase = 0) {
+    if (!pal.rainbow) return pal[role];
+    if (role === 'core') return pal.core;
+    const hue = ((phase * 360) + (role === 'particle' ? 55 : 0)) % 360;
+    return `hsl(${hue.toFixed(0)}, 95%, ${role === 'glow' ? 60 : 72}%)`;
+  }
+
+  /* hex色をrgbaへ変換（幕やグラデーション用） */
+  function hexToRgba(hex, alpha) {
+    if (!hex || hex[0] !== '#') return `rgba(255,255,255,${alpha})`;
+    let c = hex.slice(1);
+    if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+    const n = parseInt(c, 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  /* 強さ1〜5の段階スケール計算 */
+  function getPowerMetrics(power, cfg) {
+    const p = clamp(Math.round(Number(power) || 3), 1, 5);
+    const k = (p - 1) / 4; // 0.0〜1.0
+    const baseMs = Math.min(FX2_MAX_MS, Math.round(lerp(cfg.durationMs[0], cfg.durationMs[1], k)));
+    return {
+      power: p,
+      k,
+      baseMs,
+      scale: lerp(0.68, 1.32, k),         // 大きさ（1と5で約2倍差）
+      bright: lerp(0.62, 1.12, k),        // 明るさ・線太さ補正
+      veilAlpha: lerp(cfg.veilPeak * 0.62, cfg.veilPeak, k),
+      maxParticles: Math.min(FX2_MAX_PARTICLES, Math.max(12, Math.round(cfg.particleBase * lerp(0.36, 1.0, k))))
+    };
+  }
+
+  /* 要素生成ヘルパー（直下10個上限を監視） */
+  function createEl(layerEl, tag, className, isSvg = false) {
+    if (layerEl.childElementCount >= FX2_MAX_DOM) return null;
+    const el = isSvg ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
+    if (className) {
+      if (isSvg) el.setAttribute('class', className);
+      else el.className = className;
+    }
+    layerEl.appendChild(el);
+    return el;
+  }
+
+  /* SVG子要素生成ヘルパー */
+  function svgChild(parent, tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    parent.appendChild(el);
+    return el;
+  }
+
+  /* 画面暗転・色かけ用の幕（div 1枚）を生成 */
+  function createVeil(layerEl, pal, coords) {
+    const veil = createEl(layerEl, 'div', 'fx2-veil');
+    if (veil) {
+      const cx = coords ? `${Math.round(coords.hitX)}px` : '75%';
+      const cy = coords ? `${Math.round(coords.hitY)}px` : '44%';
+      veil.style.background =
+        `radial-gradient(ellipse 80% 70% at ${cx} ${cy}, ${hexToRgba(pal.glow, 0.24)} 0%, ${hexToRgba(FX2_NEUTRAL.veilBg, 0.94)} 78%)`;
+      veil.style.opacity = '0';
+    }
+    return veil;
+  }
+
+  /* 閃光用divを生成 */
+  function createFlash(layerEl, pal, coords) {
+    const fl = createEl(layerEl, 'div', 'fx2-flash');
+    if (fl) {
+      const cx = coords ? `${Math.round(coords.hitX)}px` : '75%';
+      const cy = coords ? `${Math.round(coords.hitY)}px` : '44%';
+      fl.style.background =
+        `radial-gradient(circle at ${cx} ${cy}, ${pal.core} 0%, ${hexToRgba(pal.glow, 0.55)} 36%, transparent 74%)`;
+      fl.style.opacity = '0';
+    }
+    return fl;
+  }
+
+  /* 衝撃波リングdivを生成 */
+  function createRing(layerEl, x, y, color, borderPx) {
+    const el = createEl(layerEl, 'div', 'fx2-ring');
+    if (el) {
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.width = '120px';
+      el.style.height = '120px';
+      el.style.border = `${borderPx}px solid ${color}`;
+      el.style.boxShadow = `0 0 18px ${color}, inset 0 0 10px ${color}`;
+      el.style.opacity = '0';
+      el.style.transform = 'translate(-50%, -50%) scale(0.05)';
+    }
+    return el;
+  }
+
+  /* 高DPI対応の軽量Canvasをセットアップ（DPRは2上限） */
+  function createCanvas(layerEl, w, h) {
+    const canvas = createEl(layerEl, 'canvas', 'fx2-canvas');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { canvas, ctx, w, h };
+  }
+
+  /* 粒描画を60fpsに保つ軽量パーティクルプール（同時最大60個厳守） */
+  class ParticlePool {
+    constructor(cap) {
+      this.cap = Math.min(FX2_MAX_PARTICLES, cap);
+      this.list = [];
+      this.peak = 0;
+    }
+    spawn(p) {
+      if (this.list.length >= this.cap) {
+        // 上限到達時は最も寿命が近い粒を置換し60個を超えない
+        let oldestIdx = 0, maxAge = -1;
+        for (let i = 0; i < this.list.length; i++) {
+          const ratio = this.list[i].age / this.list[i].life;
+          if (ratio > maxAge) { maxAge = ratio; oldestIdx = i; }
+        }
+        this.list[oldestIdx] = p;
+      } else {
+        this.list.push(p);
+      }
+      if (this.list.length > this.peak) this.peak = this.list.length;
+    }
+    updateAndDraw(ctx, dt, pal, globalPhase) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = this.list.length - 1; i >= 0; i--) {
+        const p = this.list[i];
+        p.age += dt;
+        if (p.age >= p.life) {
+          this.list.splice(i, 1);
+          continue;
+        }
+        const u = p.age / p.life;
+        // 吸引モードまたは通常移動
+        if (p.attractX !== undefined) {
+          p.x = lerp(p.startX, p.attractX, easeInCubic(u));
+          p.y = lerp(p.startY, p.attractY, easeInCubic(u));
+        } else {
+          const dMul = Math.pow(p.drag ?? 0.96, dt * 60);
+          p.vx *= dMul;
+          p.vy = p.vy * dMul + (p.gravity ?? 0) * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+        const alpha = (p.fadeIn ? smoothstep(0, 0.18, u) : 1) * (1 - u) * (p.alpha ?? 1);
+        if (alpha <= 0.01) continue;
+        const col = p.color || pickColor(pal, p.role || 'particle', globalPhase + (p.hueOff || 0));
+        const r = Math.max(0.6, p.size * (p.shrink ? (1 - u * 0.7) : 1));
+
+        ctx.globalAlpha = clamp(alpha, 0, 1);
+        if (p.shape === 'spark') {
+          // 速度方向へ伸びる光の火花線
+          const len = (p.len || 12) * (1 - u * 0.5);
+          const ang = Math.atan2(p.vy, p.vx);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = r;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p.x - Math.cos(ang) * len, p.y - Math.sin(ang) * len);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        } else if (p.shape === 'feather') {
+          // 聖なる羽根（揺らめきながら上昇）
+          const sway = Math.sin(u * 8 + (p.phase || 0)) * 0.45;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot || -0.4) + sway);
+          ctx.fillStyle = pal.core;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 2.4, r * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = clamp(alpha * 0.45, 0, 1);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 3.1, r * 1.15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (p.shape === 'star') {
+          // 十字星粒
+          ctx.strokeStyle = pal.core;
+          ctx.lineWidth = Math.max(1, r * 0.45);
+          ctx.beginPath();
+          ctx.moveTo(p.x - r * 2, p.y); ctx.lineTo(p.x + r * 2, p.y);
+          ctx.moveTo(p.x, p.y - r * 2); ctx.lineTo(p.x, p.y + r * 2);
+          ctx.stroke();
+          ctx.globalAlpha = clamp(alpha * 0.55, 0, 1);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r * 1.35, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // ソフトな光粒（2層円でshadowBlurを使わず高速描画）
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = clamp(alpha * 0.9, 0, 1);
+          ctx.fillStyle = pal.core;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r * 0.75, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  /* 汎用グロー線描画（外光＋芯線の2パス・軽量） */
+  function drawGlowLine(ctx, x1, y1, x2, y2, width, coreCol, glowCol, alpha = 1) {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = clamp(alpha * 0.42, 0, 1);
+    ctx.strokeStyle = glowCol;
+    ctx.lineWidth = width * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.strokeStyle = coreCol;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 十字閃光（クロスフレア）描画 */
+  function drawStarFlare(ctx, x, y, radius, coreCol, glowCol, alpha, rot = 0) {
+    if (alpha <= 0.01 || radius <= 1) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalCompositeOperation = 'lighter';
+    const rays = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4];
+    rays.forEach((ang, idx) => {
+      const len = idx < 2 ? radius : radius * 0.56;
+      const w = idx < 2 ? radius * 0.09 : radius * 0.05;
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.globalAlpha = clamp(alpha * 0.55, 0, 1);
+      ctx.fillStyle = glowCol;
+      ctx.beginPath();
+      ctx.moveTo(-len, 0); ctx.quadraticCurveTo(0, w * 1.9, len, 0);
+      ctx.quadraticCurveTo(0, -w * 1.9, -len, 0);
+      ctx.fill();
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.fillStyle = coreCol;
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.85, 0); ctx.quadraticCurveTo(0, w * 0.75, len * 0.85, 0);
+      ctx.quadraticCurveTo(0, -w * 0.75, -len * 0.85, 0);
+      ctx.fill();
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  /* ヒットタイミング配列を生成（ため明けから配置） */
+  function buildHitTimes(cfg, totalMs, reqHits) {
+    if (cfg.hitMode === 'single') {
+      const t = Math.round(totalMs * cfg.hitRatio);
+      return { hitTimes: [t], heavyIndex: 0 };
+    }
+    const count = clamp(Math.round(Number(reqHits) || 1), 1, 12);
+    const [r0, r1] = cfg.hitRange;
+    const hitTimes = [];
+    if (count === 1) {
+      hitTimes.push(Math.round(totalMs * lerp(r0, r1, 0.55)));
+    } else {
+      for (let i = 0; i < count; i++) {
+        const u = i / (count - 1);
+        // 最後の1撃だけ一拍溜めるリズム
+        const eased = u < 0.85 ? u * 0.92 : lerp(0.782, 1.0, (u - 0.85) / 0.15);
+        hitTimes.push(Math.round(totalMs * lerp(r0, r1, eased)));
+      }
+    }
+    return { hitTimes, heavyIndex: count - 1 };
+  }
+
+  /* =========================================================================
+   * 4. 大技・奥義 10型の実装（型ごとに関数分離）
+   * ========================================================================= */
+
+  /* 1) ult_cleave: 巨大な一撃の斬撃（斬った後に一拍遅れて線が光って爆ぜる） */
+  function archUltCleave(ctxObj) {
+    const { layerEl, w, h, coords, pal, pm, cfg, totalMs, baseSec, hitTimes } = ctxObj;
+    const veil = createVeil(layerEl, pal, coords);
+    const { ctx } = createCanvas(layerEl, w, h);
+    const svg = createEl(layerEl, 'svg', 'fx2-svg', true);
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const flash = createFlash(layerEl, pal, coords);
+    const pool = new ParticlePool(pm.maxParticles);
+    const rng = makeRng(101);
+
+    // 敵中心を通る画面横断の斜め斬撃ライン
+    const ang = -0.34;
+    const span = Math.hypot(w, h) * 0.62;
+    const x1 = coords.hitX - Math.cos(ang) * span;
+    const y1 = coords.hitY - Math.sin(ang) * span;
+    const x2 = coords.hitX + Math.cos(ang) * span;
+    const y2 = coords.hitY + Math.sin(ang) * span;
+
+    const gGlow = svgChild(svg, 'line', { x1, y1, x2, y2, stroke: pal.glow, 'stroke-width': 0, 'stroke-linecap': 'round', opacity: 0 });
+    const gCore = svgChild(svg, 'line', { x1, y1, x2, y2, stroke: pal.core, 'stroke-width': 0, 'stroke-linecap': 'round', opacity: 0 });
+
+    const hitU = hitTimes[0] / totalMs;
+    let chargeSpawned = false;
+    let burstDone = false;
+
+    return {
+      pool,
+      frame(u, dt) {
+        const glowCol = pickColor(pal, 'glow', u * 1.4);
+        // 幕：ためで暗転→爆ぜ後にゆっくり復帰
+        const veilA = u < cfg.chargeRatio
+          ? smoothstep(0, cfg.chargeRatio, u) * pm.veilAlpha
+          : (1 - smoothstep(0.76, 1.0, u)) * pm.veilAlpha;
+        veil.style.opacity = veilA.toFixed(3);
+
+        // ためフェーズ（0〜0.24）：味方側・斬撃起点へ光粒が収束
+        if (!chargeSpawned) {
+          chargeSpawned = true;
+          const cnt = Math.round(16 * (pm.maxParticles / 56));
+          for (let i = 0; i < cnt; i++) {
+            const a = rng() * Math.PI * 2;
+            const d = (45 + rng() * 90) * pm.scale;
+            pool.spawn({
+              startX: coords.fromX + Math.cos(a) * d,
+              startY: coords.fromY + Math.sin(a) * d,
+              attractX: coords.fromX,
+              attractY: coords.fromY,
+              x: coords.fromX, y: coords.fromY,
+              age: 0, life: baseSec * cfg.chargeRatio * 0.95,
+              size: (2 + rng() * 2.5) * pm.scale,
+              fadeIn: true, role: 'particle', hueOff: i * 0.04
+            });
+          }
+        }
+
+        ctx.clearRect(0, 0, w, h);
+
+        // ため中心の光球（ため終了で消滅）
+        if (u < cfg.chargeRatio) {
+          const cu = u / cfg.chargeRatio;
+          drawStarFlare(ctx, coords.fromX, coords.fromY, (18 + cu * 34) * pm.scale, pal.core, glowCol, cu * pm.bright, cu * 1.2);
+        }
+
+        // 巨大斬撃の閃走（0.24〜0.43）
+        if (u >= cfg.chargeRatio && u < hitU) {
+          const su = clamp((u - cfg.chargeRatio) / 0.19, 0, 1);
+          const headT = easeOutQuart(su);
+          const tailT = easeInCubic(clamp(su * 1.15 - 0.15, 0, 1));
+          const hx = lerp(x1, x2, headT), hy = lerp(y1, y2, headT);
+          const tx = lerp(x1, x2, tailT), ty = lerp(y1, y2, tailT);
+
+          // 閃走する巨大刃の弧（動き終わったら先端光は残さない）
+          if (su < 0.96) {
+            const bladeA = (1 - smoothstep(0.75, 0.96, su)) * pm.bright;
+            drawGlowLine(ctx, tx, ty, hx, hy, 13 * pm.scale, pal.core, glowCol, bladeA);
+          }
+
+          // 斬撃後に残る緊張した傷跡ライン（一拍のタメで細く白熱）
+          const waitU = clamp((u - 0.40) / (hitU - 0.40), 0, 1);
+          const pulse = 1 + Math.sin(waitU * Math.PI * 4) * 0.25;
+          gGlow.setAttribute('stroke', glowCol);
+          gGlow.setAttribute('stroke-width', (8 * pm.scale * pulse * (1 - waitU * 0.35)).toFixed(1));
+          gGlow.setAttribute('opacity', (smoothstep(0.28, 0.42, u) * 0.85).toFixed(3));
+          gCore.setAttribute('stroke-width', (2.6 * pm.scale * (1 + waitU * 0.5)).toFixed(1));
+          gCore.setAttribute('opacity', smoothstep(0.28, 0.42, u).toFixed(3));
+        }
+
+        // 一拍遅れて斬撃線が爆ぜる（hitU〜1.0）
+        if (u >= hitU) {
+          const bu = clamp((u - hitU) / (1 - hitU), 0, 1);
+          if (!burstDone) {
+            burstDone = true;
+            const sparkCnt = Math.min(40, pm.maxParticles);
+            for (let i = 0; i < sparkCnt; i++) {
+              const along = lerp(0.18, 0.86, rng());
+              const bx = lerp(x1, x2, along);
+              const by = lerp(y1, y2, along);
+              // 斬撃線と垂直方向中心に弾け飛ぶ
+              const perp = ang + (rng() < 0.5 ? Math.PI / 2 : -Math.PI / 2) + (rng() - 0.5) * 1.1;
+              const spd = (120 + rng() * 340) * pm.scale;
+              pool.spawn({
+                x: bx, y: by,
+                vx: Math.cos(perp) * spd,
+                vy: Math.sin(perp) * spd,
+                age: 0, life: (0.28 + rng() * 0.32) * baseSec,
+                size: (2.2 + rng() * 2.8) * pm.scale,
+                len: (14 + rng() * 22) * pm.scale,
+                shape: i % 3 === 0 ? 'star' : 'spark',
+                drag: 0.93, shrink: true, hueOff: i * 0.03
+              });
+            }
+          }
+          // 斬撃線が一気に膨張して爆裂消滅
+          const expand = easeOutQuart(bu);
+          const fade = 1 - smoothstep(0.12, 0.72, bu);
+          gGlow.setAttribute('stroke', glowCol);
+          gGlow.setAttribute('stroke-width', ((28 + expand * 54) * pm.scale).toFixed(1));
+          gGlow.setAttribute('opacity', (fade * 0.92).toFixed(3));
+          gCore.setAttribute('stroke-width', ((12 + expand * 20) * pm.scale * (1 - bu)).toFixed(1));
+          gCore.setAttribute('opacity', (fade).toFixed(3));
+
+          // 敵中心の十字大閃光＋衝撃波
+          drawStarFlare(ctx, coords.hitX, coords.hitY, (72 + expand * 55) * pm.scale, pal.core, glowCol, fade * pm.bright, 0.25);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = clamp(fade * 0.85, 0, 1);
+          ctx.strokeStyle = glowCol;
+          ctx.lineWidth = Math.max(1.5, 6 * pm.scale * (1 - bu));
+          ctx.beginPath();
+          ctx.arc(coords.hitX, coords.hitY, (18 + expand * 135) * pm.scale, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          flash.style.opacity = ((1 - smoothstep(0, 0.32, bu)) * 0.72 * pm.bright).toFixed(3);
+        }
+
+        pool.updateAndDraw(ctx, dt, pal, u);
+      }
+    };
+  }
+
+  /* 2) ult_blades: 上空に光の剣が並び、ヒットごとに敵へ突き刺さる */
+  function archUltBlades(ctxObj) {
+    const { layerEl, w, h, coords, pal, pm, cfg, totalMs, baseSec, hitTimes, heavyIndex } = ctxObj;
+    const veil = createVeil(layerEl, pal, coords);
+    const { ctx } = createCanvas(layerEl, w, h);
+    const svg = createEl(layerEl, 'svg', 'fx2-svg', true);
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const flash = createFlash(layerEl, pal, coords);
+    const pool = new ParticlePool(pm.maxParticles);
+    const rng = makeRng(202);
+
+    // 上空の召喚光輪（SVG）
+    const gateY = Math.max(26, coords.hitY - 108 * Math.min(1.1, pm.scale));
+    const gateEllipse = svgChild(svg, 'ellipse', {
+      cx: coords.hitX - 18, cy: gateY,
+      rx: 110 * pm.scale, ry: 20 * pm.scale,
+      fill: 'none', stroke: pal.glow, 'stroke-width': 2.5 * pm.scale,
+      'stroke-dasharray': '10 6', opacity: 0
+    });
+
+    const count = hitTimes.length;
+    const blades = [];
+    for (let i = 0; i < count; i++) {
+      const isFinal = i === heavyIndex;
+      const spread = count === 1 ? 0 : (i / (count - 1) - 0.5);
+      const sx = coords.hitX - 24 + spread * 185 * pm.scale + (rng() - 0.5) * 14;
+      const sy = gateY + Math.abs(spread) * 26 - (isFinal ? 18 : 0);
+      const tx = coords.hitX + (isFinal ? 0 : (rng() - 0.5) * 44 * pm.scale);
+      const ty = coords.hitY + (isFinal ? 0 : (rng() - 0.5) * 34 * pm.scale);
+      const hitU = hitTimes[i] / totalMs;
+      const launchU = Math.max(cfg.chargeRatio * 0.7, hitU - 0.12);
+      const appearU = (i / Math.max(1, count)) * cfg.chargeRatio * 0.85;
+      blades.push({ sx, sy, tx, ty, appearU, launchU, hitU, isFinal, hitDone: false, hueOff: i / Math.max(1, count) });
+    }
+
+    const impacts = [];
+
+    return {
+      pool,
+      frame(u, dt) {
+        const glowCol = pickColor(pal, 'glow', u * 1.5);
+        const veilA = u < cfg.chargeRatio
+          ? smoothstep(0, cfg.chargeRatio, u) * pm.veilAlpha
+          : (1 - smoothstep(0.82, 1.0, u)) * pm.veilAlpha;
+        veil.style.opacity = veilA.toFixed(3);
+
+        // 上空ゲート光輪
+        const gateA = smoothstep(0.02, 0.18, u) * (1 - smoothstep(0.75, 0.94, u));
+        gateEllipse.setAttribute('stroke', glowCol);
+        gateEllipse.setAttribute('opacity', (gateA * 0.85).toFixed(3));
+        gateEllipse.setAttribute('stroke-dashoffset', (u * 140).toFixed(1));
+
+        ctx.clearRect(0, 0, w, h);
+        let flashPeak = 0;
+
+        for (const b of blades) {
+          const bGlow = pickColor(pal, 'glow', u + b.hueOff);
+          const bLen = (b.isFinal ? 56 : 36) * pm.scale;
+          const bWid = (b.isFinal ? 6.5 : 3.8) * pm.scale;
+          const ang = Math.atan2(b.ty - b.sy, b.tx - b.sx);
+
+          // 出現＆待機（appearU 〜 launchU）
+          if (u >= b.appearU && u < b.launchU) {
+            const au = smoothstep(b.appearU, Math.min(b.launchU, b.appearU + 0.08), u);
+            drawSword(ctx, b.sx, b.sy, ang, bLen * (0.7 + au * 0.3), bWid, pal.core, bGlow, au * pm.bright);
+          }
+          // 降下突き刺し（launchU 〜 hitU）※着弾したら刃先光を残さない
+          else if (u >= b.launchU && u < b.hitU) {
+            const lu = clamp((u - b.launchU) / (b.hitU - b.launchU), 0, 1);
+            const posT = easeInCubic(lu);
+            const cx = lerp(b.sx, b.tx, posT);
+            const cy = lerp(b.sy, b.ty, posT);
+            const tailT = Math.max(0, posT - 0.35);
+            drawGlowLine(ctx, lerp(b.sx, b.tx, tailT), lerp(b.sy, b.ty, tailT), cx, cy, bWid * 0.9, pal.core, bGlow, 0.85);
+            drawSword(ctx, cx, cy, ang, bLen * 1.15, bWid, pal.core, bGlow, pm.bright);
+          }
+          // 着弾瞬間
+          else if (u >= b.hitU && !b.hitDone) {
+            b.hitDone = true;
+            impacts.push({ x: b.tx, y: b.ty, startU: b.hitU, isFinal: b.isFinal, hueOff: b.hueOff });
+            const n = b.isFinal ? Math.min(24, Math.ceil(pm.maxParticles * 0.45)) : Math.max(3, Math.floor(pm.maxParticles / Math.max(4, count + 2)));
+            for (let k = 0; k < n; k++) {
+              const a = rng() * Math.PI * 2;
+              const spd = (b.isFinal ? 150 + rng() * 290 : 80 + rng() * 170) * pm.scale;
+              pool.spawn({
+                x: b.tx, y: b.ty,
+                vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+                age: 0, life: (b.isFinal ? 0.34 : 0.22) * baseSec,
+                size: (b.isFinal ? 3.0 : 2.0) * pm.scale,
+                len: (b.isFinal ? 20 : 12) * pm.scale,
+                shape: b.isFinal && k % 3 === 0 ? 'star' : 'spark',
+                drag: 0.92, shrink: true, hueOff: b.hueOff
+              });
+            }
+          }
+        }
+
+        // 着弾フレア＆衝撃波リング描画
+        for (const imp of impacts) {
+          const span = imp.isFinal ? 0.24 : 0.14;
+          const iu = (u - imp.startU) / span;
+          if (iu < 0 || iu > 1) continue;
+          const fade = 1 - easeOutCubic(iu);
+          const col = pickColor(pal, 'glow', u + imp.hueOff);
+          const rad = (imp.isFinal ? 125 : 44) * pm.scale * easeOutQuart(iu);
+
+          drawStarFlare(ctx, imp.x, imp.y, (imp.isFinal ? 86 : 36) * pm.scale * (0.4 + iu * 0.6), pal.core, col, fade * pm.bright, 0.35);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = clamp(fade * 0.85, 0, 1);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = Math.max(1.2, (imp.isFinal ? 5 : 2.5) * pm.scale * (1 - iu));
+          ctx.beginPath();
+          ctx.arc(imp.x, imp.y, rad, 0, Math.PI * 2);
+          ctx.stroke();
+          if (imp.isFinal) {
+            ctx.strokeStyle = pal.core;
+            ctx.lineWidth = Math.max(1, 3 * pm.scale * (1 - iu));
+            ctx.beginPath();
+            ctx.arc(imp.x, imp.y, rad * 0.65, 0, Math.PI * 2);
+            ctx.stroke();
+            flashPeak = Math.max(flashPeak, fade * 0.65 * pm.bright);
+          } else {
+            flashPeak = Math.max(flashPeak, fade * 0.18 * pm.bright);
+          }
+          ctx.restore();
+        }
+
+        flash.style.opacity = clamp(flashPeak, 0, 0.85).toFixed(3);
+        pool.updateAndDraw(ctx, dt, pal, u);
+      }
+    };
+  }
+
+  /* 光の剣シルエット描画ヘルパー */
+  function drawSword(ctx, x, y, angle, len, wid, coreCol, glowCol, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.globalCompositeOperation = 'lighter';
+    // 外光
+    ctx.globalAlpha = clamp(alpha * 0.45, 0, 1);
+    ctx.fillStyle = glowCol;
+    ctx.beginPath();
+    ctx.moveTo(len * 0.6, 0);
+    ctx.lineTo(-len * 0.35, wid * 1.4);
+    ctx.lineTo(-len * 0.55, 0);
+    ctx.lineTo(-len * 0.35, -wid * 1.4);
+    ctx.closePath();
+    ctx.fill();
+    // 芯
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.fillStyle = coreCol;
+    ctx.beginPath();
+    ctx.moveTo(len * 0.55, 0);
+    ctx.lineTo(-len * 0.32, wid * 0.55);
+    ctx.lineTo(-len * 0.45, 0);
+    ctx.lineTo(-len * 0.32, -wid * 0.55);
+    ctx.closePath();
+    ctx.fill();
+    // 十字の鍔
+    ctx.strokeStyle = glowCol;
+    ctx.lineWidth = Math.max(1.5, wid * 0.45);
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.32, -wid * 2.1);
+    ctx.lineTo(-len * 0.32, wid * 2.1);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 3) ult_storm: 刃が渦のように回りながら次々に斬り、最後にまとめて弾ける */
+  function archUltStorm(ctxObj) {
+    const { layerEl, w, h, coords, pal, pm, cfg, totalMs, baseSec, hitTimes, heavyIndex } = ctxObj;
+    const veil = createVeil(layerEl, pal, coords);
+    const { ctx } = createCanvas(layerEl, w, h);
+    const flash = createFlash(layerEl, pal, coords);
+    const pool = new ParticlePool(pm.maxParticles);
+    const rng = makeRng(303);
+
+    const finalU = hitTimes[heavyIndex] / totalMs;
+    const orbitCount = Math.min(12, Math.max(5, Math.round(5 + pm.power * 1.4)));
+    const hitStates = hitTimes.map((ms, idx) => ({
+      u: ms / totalMs,
+      isFinal: idx === heavyIndex,
+      done: false,
+      ang: (idx * 1.15) - 0.8 + (rng() - 0.5) * 0.4,
+      ox: (rng() - 0.5) * 34 * pm.scale,
+      oy: (rng() - 0.5) * 28 * pm.scale
+    }));
+
+    return {
+      pool,
+      frame(u, dt) {
+        const glowCol = pickColor(pal, 'glow', u * 1.8);
+        const veilA = u < cfg.chargeRatio
+          ? smoothstep(0, cfg.chargeRatio, u) * pm.veilAlpha
+          : (1 - smoothstep(0.84, 1.0, u)) * pm.veilAlpha;
+        veil.style.opacity = veilA.toFixed(3);
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 渦の軌道＋周回する刃（0〜finalU、最終炸裂で一気に収束して消滅）
+        if (u < finalU + 0.04) {
+          const gather = u < cfg.chargeRatio
+            ? smoothstep(0, cfg.chargeRatio, u)
+            : 1;
+          const squeeze = u > finalU - 0.08
+            ? 1 - smoothstep(finalU - 0.08, finalU, u) * 0.65
+            : 1;
+          const fadeOut = 1 - smoothstep(finalU, finalU + 0.04, u);
+          const rx = (88 * pm.scale) * squeeze;
+          const ry = (48 * pm.scale) * squeeze;
+
+          // 風渦リング
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = clamp(gather * fadeOut * 0.45 * pm.bright, 0, 1);
+          ctx.strokeStyle = glowCol;
+          ctx.lineWidth = 2.4 * pm.scale;
+          for (let r = 0; r < 2; r++) {
+            ctx.beginPath();
+            const startA = u * 18 + r * Math.PI;
+            ctx.ellipse(coords.hitX, coords.hitY, rx * (1 - r * 0.22), ry * (1 - r * 0.22), -0.18, startA, startA + Math.PI * 1.45);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // 渦を巻いて回る光刃
+          for (let i = 0; i < orbitCount; i++) {
+            const theta = (i / orbitCount) * Math.PI * 2 + u * 16.5;
+            const bx = coords.hitX + Math.cos(theta) * rx;
+            const by = coords.hitY + Math.sin(theta) * ry;
+            const tangent = Math.atan2(Math.cos(theta) * ry, -Math.sin(theta) * rx);
+            const bCol = pickColor(pal, 'glow', u + i * 0.08);
+            const prevTheta = theta - 0.42;
+            const px = coords.hitX + Math.cos(prevTheta) * rx;
+            const py = coords.hitY + Math.sin(prevTheta) * ry;
+            drawGlowLine(ctx, px, py, bx, by, 3.2 * pm.scale, pal.core, bCol, gather * fadeOut * 0.9);
+            // 刃の弧
+            drawSword(ctx, bx, by, tangent, 26 * pm.scale, 3.2 * pm.scale, pal.core, bCol, gather * fadeOut * pm.bright);
+          }
+        }
+
+        // 各ヒットの斬撃線と最終一斉炸裂
+        let flashA = 0;
+        for (const hs of hitStates) {
+          if (u >= hs.u && !hs.done) {
+            hs.done = true;
+            const cnt = hs.isFinal ? Math.min(36, pm.maxParticles) : Math.max(3, Math.floor(pm.maxParticles / (hitStates.length + 3)));
+            for (let k = 0; k < cnt; k++) {
+              const a = hs.isFinal ? (k / cnt) * Math.PI * 2 + (rng() - 0.5) * 0.25 : hs.ang + (rng() - 0.5) * 0.9;
+              const spd = (hs.isFinal ? 170 + rng() * 320 : 100 + rng() * 160) * pm.scale;
+              pool.spawn({
+                x: coords.hitX + (hs.isFinal ? 0 : hs.ox),
+                y: coords.hitY + (hs.isFinal ? 0 : hs.oy),
+                vx: Math.cos(a) * spd,
+                vy: Math.sin(a) * spd,
+                age: 0, life: (hs.isFinal ? 0.32 : 0.18) * baseSec,
+                size: (hs.isFinal ? 2.8 : 2.0) * pm.scale,
+                len: (hs.isFinal ? 24 : 15) * pm.scale,
+                shape: 'spark', drag: 0.92, shrink: true, hueOff: k * 0.03
+              });
+            }
+          }
+
+          const span = hs.isFinal ? 0.22 : 0.11;
+          const lu = (u - hs.u) / span;
+          if (lu < 0 || lu > 1) continue;
+          const fade = 1 - easeOutCubic(lu);
+          const col = pickColor(pal, 'glow', u + hs.u);
+
+          if (!hs.isFinal) {
+            const len = 62 * pm.scale * (0.65 + lu * 0.45);
+            const cx = coords.hitX + hs.ox, cy = coords.hitY + hs.oy;
+            drawGlowLine(ctx,
+              cx - Math.cos(hs.ang) * len, cy - Math.sin(hs.ang) * len,
+              cx + Math.cos(hs.ang) * len, cy + Math.sin(hs.ang) * len,
+              4.2 * pm.scale * (1 - lu * 0.5), pal.core, col, fade * pm.bright);
+            flashA = Math.max(flashA, fade * 0.14 * pm.bright);
+          } else {
+            // 最終：まとめて弾ける放射斬撃バースト＋衝撃波
+            const expand = easeOutQuart(lu);
+            for (let s = 0; s < 6; s++) {
+              const a = (s / 6) * Math.PI + 0.2;
+              const len = (50 + expand * 95) * pm.scale;
+              drawGlowLine(ctx,
+                coords.hitX - Math.cos(a) * len, coords.hitY - Math.sin(a) * len,
+                coords.hitX + Math.cos(a) * len, coords.hitY + Math.sin(a) * len,
+                5.5 * pm.scale * (1 - lu), pal.core, pickColor(pal, 'glow', u + s * 0.12), fade * pm.bright);
+            }
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = clamp(fade * 0.9, 0, 1);
+            ctx.strokeStyle = glowCol;
+            ctx.lineWidth = Math.max(1.5, 6 * pm.scale * (1 - lu));
+            ctx.beginPath();
+            ctx.arc(coords.hitX, coords.hitY, (22 + expand * 140) * pm.scale, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+            drawStarFlare(ctx, coords.hitX, coords.hitY, (95 * pm.scale) * (0.5 + expand * 0.5), pal.core, glowCol, fade * pm.bright, lu);
+            flashA = Math.max(flashA, fade * 0.72 * pm.bright);
+          }
+        }
+
+        flash.style.opacity = clamp(flashA, 0, 0.85).toFixed(3);
+        pool.updateAndDraw(ctx, dt, pal, u);
+      }
+    };
+  }
+
+  /* 4) ult_sigil: 敵の足元に大きな魔法陣が回りながら現れ、陣から光が噴き上がる */
+  function archUltSigil(ctxObj) {
+    const { layerEl, w, h, coords, pal, pm, cfg, totalMs, baseSec, hitTimes, heavyIndex } = ctxObj;
+    const veil = createVeil(layerEl, pal, coords);
+
+    // 敵の足元の3Dパース魔法陣（SVG 1要素）
+    const svg = createEl(layerEl, 'svg', 'fx2-svg', true);
+    svg.setAttribute('viewBox', '-120 -120 240 240');
+    const footY = coords.hitY + 36;
+    const sigilSize = Math.round(210 * pm.scale);
+    svg.style.left = `${coords.hitX}px`;
+    svg.style.top = `${footY}px`;
+    svg.style.width = `${sigilSize}px`;
+    svg.style.height = `${sigilSize}px`;
+    svg.style.inset = 'auto';
+
+    const gRot = svgChild(svg, 'g', {});
+    const cOuter = svgChild(gRot, 'circle', { cx: 0, cy: 0, r: 108, fill: 'none', stroke: pal.glow, 'stroke-width': 4 });
+    const cMid   = svgChild(gRot, 'circle', { cx: 0, cy: 0, r: 92, fill: 'none', stroke: pal.core, 'stroke-width': 2, 'stroke-dasharray': '14 8' });
+    const cInner = svgChild(gRot, 'circle', { cx: 0, cy: 0, r: 58, fill: 'none', stroke: pal.glow, 'stroke-width': 2.5 });
+    // 六芒星（2つの正三角形）
+    const tri1 = svgChild(gRot, 'polygon', { points: '0,-92 79.7,46 -79.7,46', fill: 'none', stroke: pal.core, 'stroke-width': 2.4 });
+    const tri2 = svgChild(gRot, 'polygon', { points: '0,92 79.7,-46 -79.7,-46', fill: 'none', stroke: pal.glow, 'stroke-width': 2.4 });
+    // 12方向のルーン刻み
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      svgChild(gRot, 'line', {
+        x1: Math.cos(a) * 94, y1: Math.sin(a) * 94,
+        x2: Math.cos(a) * 106, y2: Math.sin(a) * 106,
+        stroke: pal.core, 'stroke-width': 2.5
+      });
+    }
+
+    const { ctx } = createCanvas(layerEl, w, h);
+    const ring = createRing(layerEl, coords.hitX, footY, pal.glow, Math.max(2, Math.round(3 * pm.scale)));
+    const flash = createFlash(layerEl, pal, coords);
+    const pool = new ParticlePool(pm.maxParticles);
+    const rng = makeRng(404);
+
+    const hitStates = hitTimes.map((ms, idx) => ({
+      u: ms / totalMs,
+      isFinal: idx === heavyIndex,
+      done: false
+    }));
+    const finalU = hitStates[heavyIndex].u;
+    let emitAcc = 0;
+
+    return {
+      pool,
+      frame(u, dt) {
+        const glowCol = pickColor(pal, 'glow', u * 1.4);
+        const veilA = u < cfg.chargeRatio
+          ? smoothstep(0, cfg.chargeRatio, u) * pm.veilAlpha
+          : (1 - smoothstep(0.84, 1.0, u)) * pm.veilAlpha;
+        veil.style.opacity = veilA.toFixed(3);
+
+        // 魔法陣の拡大・回転・消滅
+        const appear = easeOutCubic(clamp(u / cfg.chargeRatio, 0, 1));
+        const fade = 1 - smoothstep(0.82, 1.0, u);
+        const rotDeg = u * 210;
+        svg.style.opacity = (appear * fade * pm.bright).toFixed(3);
+        svg.style.transform = `translate(-50%, -50%) scaleY(0.42) scale(${(0.35 + appear * 0.65).toFixed(3)}) rotate(${rotDeg.toFixed(1)}deg)`;
+        cOuter.setAttribute('stroke', glowCol);
+        cInner.setAttribute('stroke', glowCol);
+        tri2.setAttribute('stroke', glowCol);
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 陣から立ち昇る光粒（ため中も継続）
+        if (u < 0.85) {
+          emitAcc += dt * (u >= cfg.chargeRatio ? 45 : 22) * (pm.maxParticles / 58);
+          while (emitAcc >= 1) {
+            emitAcc -= 1;
+            const rx = (rng() - 0.5) * 140 * pm.scale;
+            pool.spawn({
+              x: coords.hitX + rx,
+              y: footY + (rng() - 0.5) * 20,
+              vx: (rng() - 0.5) * 22,
+              vy: -(160 + rng() * 260) * pm.scale,
+              age: 0, life: (0.28 + rng() * 0.24) * baseSec,
+              size: (2.2 + rng() * 2.2) * pm.scale,
+              len: (16 + rng() * 18) * pm.scale,
+              shape: rng() < 0.45 ? 'spark' : 'dot',
+              drag: 0.97, shrink: true, hueOff: rng() * 0.4
+            });
+          }
+        }
+
+        // 噴き上がる光の奔流（ため明け〜終盤）
+        if (u >= cfg.chargeRatio * 0.9) {
+          const eruptIn = smoothstep(cfg.chargeRatio * 0.9, cfg.chargeRatio + 0.08, u);
+          const eruptOut = 1 - smoothstep(0.78, 0.96, u);
+          const beamA = eruptIn * eruptOut * pm.bright;
+          const baseW = (44 + (u >= finalU ? 28 * (1 - smoothstep(finalU, 0.95, u)) : 0)) * pm.scale;
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const grad = ctx.createLinearGradient(coords.hitX, footY, coords.hitX, 0);
+          grad.addColorStop(0, hexToRgba(pal.core, 0.95));
+          grad.addColorStop(0.35, hexToRgba(pal.glow, 0.65));
+          grad.addColorStop(1, hexToRgba(pal.glow, 0));
+          ctx.globalAlpha = clamp(beamA * 0.85, 0, 1);
+          ctx.fillStyle = grad;
+          ctx.fillRect(coords.hitX - baseW * 0.95, 0, baseW * 1.9, footY);
+
+          ctx.globalAlpha = clamp(beamA, 0, 1);
+          ctx.fillStyle = pal.core;
+          ctx.fillRect(coords.hitX - baseW * 0.34, 0, baseW * 0.68, footY);
+
+          // 螺旋の光条が陣から上昇
+          for (let s = 0; s < 2; s++) {
+            ctx.beginPath();
+            ctx.strokeStyle = s === 0 ? pal.core : glowCol;
+            ctx.lineWidth = (s === 0 ? 2.4 : 4.2) * pm.scale;
+            ctx.globalAlpha = clamp(beamA * 0.8, 0, 1);
+            for (let y = footY; y >= 0; y -= 14) {
+              const prog = (footY - y) / Math.max(1, footY);
+              const sx = coords.hitX + Math.sin(prog * 11 - u * 26 + s * Math.PI) * baseW * 0.72;
+              if (y === footY) ctx.moveTo(sx, y);
+              else ctx.lineTo(sx, y);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 各ヒットの噴出パルス＋最終大爆光
+        let flashA = 0;
+        for (const hs of hitStates) {
+          if (u >= hs.u && !hs.done) {
+            hs.done = true;
+            const n = hs.isFinal ? 18 : 4;
+            for (let k = 0; k < n; k++) {
+              const a = rng() * Math.PI * 2;
+              const spd = (hs.isFinal ? 140 + rng() * 260 : 70 + rng() * 120) * pm.scale;
+              pool.spawn({
+                x: coords.hitX + (rng() - 0.5) * 40 * pm.scale,
+                y: coords.hitY + (rng() - 0.5) * 30,
+                vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 90,
+                age: 0, life: 0.32 * baseSec,
+                size: (hs.isFinal ? 3.0 : 2.2) * pm.scale,
+                shape: 'star', drag: 0.93, shrink: true, hueOff: k * 0.05
+              });
+            }
+          }
+          const span = hs.isFinal ? 0.22 : 0.11;
+          const lu = (u - hs.u) / span;
+          if (lu >= 0 && lu <= 1) {
+            const f = 1 - easeOutCubic(lu);
+            drawStarFlare(ctx, coords.hitX, coords.hitY, (hs.isFinal ? 96 : 44) * pm.scale, pal.core, glowCol, f * pm.bright, lu);
+            flashA = Math.max(flashA, f * (hs.isFinal ? 0.68 : 0.18) * pm.bright);
+          }
+        }
+
+        // 最終ヒット時の接地衝撃波リング
+        if (ring && u >= finalU) {
+          const ru = clamp((u - finalU) / (1 - finalU), 0, 1);
+          const sc = 0.2 + easeOutQuart(ru) * (2.5 * pm.scale);
+          ring.style.borderColor = glowCol;
+          ring.style.opacity = ((1 - ru) * 0.9).toFixed(3);
+          ring.style.transform = `translate(-50%, -50%) scaleY(0.42) scale(${sc.toFixed(3)})`;
+        }
+
+        flash.style.opacity = clamp(flashA, 0, 0.85).toFixed(3);
+        pool.updateAndDraw(ctx, dt, pal, u);
+      }
+    };
+  }
+
+  /* 5) ult_void: 敵中心に黒い球が生まれ、周りの光を吸い込み、限界で白く弾ける */
+  function archUltVoid(ctxObj) {
+    const { layerEl, w, h, coords, pal, pm, cfg, totalMs, baseSec, hitTimes } = ctxObj;
+    const veil = createVeil(layerEl, pal, coords);
+    const { ctx } = createCanvas(layerEl, w, h);
+    const ring = createRing(layerEl, coords.hitX, coords.hitY, pal.core, Math.max(2, Math.round(4 * pm.scale)));
+    const flash = createFlash(layerEl, pal, coords);
+    const pool = new ParticlePool(pm.maxParticles);
+    const rng = makeRng(505);
+
+    const hitU = hitTimes[0] / totalMs;
+    let suckAcc = 0;
+    let burstDone = false;
+
+    return {
+      pool,
+      frame(u, dt) {
+        const glowCol = pickColor(pal, 'glow', u * 1.3);
+        // 収束中に最も暗く沈み込む
+        const veilA = u < hitU
+          ? smoothstep(0, cfg.chargeRatio * 0.75, u) * pm.veilAlpha
+          : (1 - smoothstep(hitU + 0.18, 1.0, u)) * pm.veilAlpha;
+        veil.style.opacity = veilA.toFixed(3);
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 吸引フェーズ（0〜hitU）：黒球生成＋周囲の光を吸い込む
+        if (u < hitU) {
+          const su = u / hitU;
+          // 最後の12%で限界までギュッと極小収縮
+          const collapse = smoothstep(0.84, 1.0, su);
+          const baseR = lerp(8, 52 * pm.scale, easeOutCubic(Math.min(1, su / 0.84)));
+          const voidR = baseR * (1 - collapse * 0.78);
+          const jitterX = collapse > 0 ? (rng() - 0.5) * 6 * pm.scale : 0;
+          const jitterY = collapse > 0 ? (rng() - 0.5) * 6 * pm.scale : 0;
+          const cx = coords.hitX + jitterX;
+          const cy = coords.hitY + jitterY;
+
+          // 周囲から吸い込まれる光粒
+          if (su < 0.88) {
+            suckAcc += dt * 78 * (pm.maxParticles / 60);
+            while (suckAcc >= 1) {
+              suckAcc -= 1;
+              const a = rng() * Math.PI * 2;
+              const dist = (90 + rng() * 130) * pm.scale;
+              pool.spawn({
+                startX: coords.hitX + Math.cos(a) * dist,
+                startY: coords.hitY + Math.sin(a) * dist,
+                attractX: coords.hitX,
+                attractY: coords.hitY,
+                x: coords.hitX, y: coords.hitY,
+                age: 0, life: Math.max(0.12, (hitU - u) * baseSec * 0.82),
+                size: (2 + rng() * 2.5) * pm.scale,
+                fadeIn: true, role: 'particle', hueOff: rng()
+              });
+            }
+          }
+
+          // 吸い込み歪みライン（放射状に中心へ引き込まれる線）
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = glowCol;
+          ctx.globalAlpha = clamp(su * 0.65 * pm.bright, 0, 1);
+          ctx.lineWidth = 1.8 * pm.scale;
+          for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2 + u * 3.5;
+            const rOut = (145 - (su * 85)) * pm.scale;
+            const rIn = voidR * 1.15;
+            if (rOut > rIn) {
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(a) * rOut, cy + Math.sin(a) * rOut);
+              ctx.lineTo(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          // 降着コロナ（外輪の光）
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const halo = ctx.createRadialGradient(cx, cy, voidR * 0.7, cx, cy, voidR * 2.35);
+          halo.addColorStop(0, pal.core);
+          halo.addColorStop(0.32, hexToRgba(pal.glow, 0.85));
+          halo.addColorStop(1, hexToRgba(pal.glow, 0));
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(cx, cy, voidR * 2.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // 中心の漆黒球（source-overで完全に黒く抜く）
+          ctx.save();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = FX2_NEUTRAL.voidCore;
+          ctx.beginPath();
+          ctx.arc(cx, cy, voidR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = pal.core;
+          ctx.lineWidth = (1.5 + collapse * 3.5) * pm.scale;
+          ctx.stroke();
+          ctx.restore();
+        }
+        // 限界突破：白く弾ける大爆発（hitU〜1.0）
+        else {
+          const bu = clamp((u - hitU) / (1 - hitU), 0, 1);
+          if (!burstDone) {
+            burstDone = true;
+            const cnt = pm.maxParticles;
+            for (let i = 0; i < cnt; i++) {
+              const a = (i / cnt) * Math.PI * 2 + (rng() - 0.5) * 0.16;
+              const spd = (140 + rng() * 340) * pm.scale;
+              pool.spawn({
+                x: coords.hitX, y: coords.hitY,
+                vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+                age: 0, life: (0.30 + rng() * 0.25) * baseSec,
+                size: (2.4 + rng() * 2.8) * pm.scale,
+                len: (18 + rng() * 24) * pm.scale,
+                shape: i % 3 === 0 ? 'spark' : 'dot',
+                drag: 0.93, shrink: true, hueOff: i * 0.02
+              });
+            }
+          }
+
+          const expand = easeOutQuart(bu);
+          const fade = 1 - smoothstep(0.15, 0.92, bu);
+          // 白熱球状爆発
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const blastR = (30 + expand * 165) * pm.scale;
+          const g = ctx.createRadialGradient(coords.hitX, coords.hitY, 0, coords.hitX, coords.hitY, blastR);
+          g.addColorStop(0, hexToRgba(FX2_NEUTRAL.flashWhite, fade));
+          g.addColorStop(0.42, hexToRgba(pal.core, fade * 0.85));
+          g.addColorStop(0.75, hexToRgba(pal.glow, fade * 0.55));
+          g.addColorStop(1, hexToRgba(pal.glow, 0));
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(coords.hitX, coords.hitY, blastR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          drawStarFlare(ctx, coords.hitX, coords.hitY, (115 * pm.scale) * (0.5 + expand * 0.7), FX2_NEUTRAL.flashWhite, glowCol, fade * pm.bright, bu * 0.8);
+
+          if (ring) {
+            ring.style.borderColor = pal.core;
+            ring.style.boxShadow = `0 0 24px ${glowCol}, inset 0 0 14px ${pal.core}`;
+            ring.style.opacity = (fade * 0.95).toFixed(3);
+            ring.style.transform = `translate(-50%, -50%) scale(${(0.2 + expand * 3.1 * pm.scale).toFixed(3)})`;
+          }
+          // 白く弾ける全画面フラッシュ
+          flash.style.background = `radial-gradient(circle at ${Math.round(coords.hitX)}px ${Math.round(coords.hitY)}px, ${FX2_NEUTRAL.flashWhite} 0%, ${hexToRgba(pal.core, 0.78)} 48%, ${hexToRgba(pal.glow, 0.35)} 100%)`;
+          flash.style.opacity = ((1 - smoothstep(0, 0.42, bu)) * 0.88 * pm.bright).toFixed(3);
+        }
+
+        pool.updateAndDraw(ctx, dt, pal, u);
+      }
+    };
+  }
+
+  /* 6) ult_nova: 星が集まり、超新星のように大きく爆発。輪が二重に広がる */
+  function archUltNova(ctxObj) {
+    const { layerEl, w, h, coords, pal, pm, cfg, totalMs, baseSec, hitTimes } = ctxObj;
+    const veil = createVeil(layerEl, pal, coords);
+    const { ctx } = createCanvas(layerEl, w, h);
+    const ringOuter = createRing(layerEl, coords.hitX, coords.hitY, pal.glow, Math.max(2, Math.round(4 * pm.scale)));
+    const ringInner = createRing(layerEl, coords.hitX, coords.hitY, pal.core, Math.max(2, Math.round(3 * pm.scale)));
+    const flash = createFlash(layerEl, pal, coords);
+    const pool = new ParticlePool(pm.maxParticles);
+    const rng = makeRng(606);
+
+    const hitU = hitTimes[0] / totalMs;
+    let starsInit = false;
+    let burstDone = false;
+
+    return {
+      pool,
+      frame(u, dt) {
+        const glowCol = pickColor(pal, 'glow', u * 1.6);
+        const veilA = u < hitU
+          ? smoothstep(0, cfg.chargeRatio * 0.85, u) * pm.veilAlpha
+          : (1 - smoothstep(hitU + 0.25, 1.0, u)) * pm.veilAlpha;
+        veil.style.opacity = veilA.toFixed(3);
+
+        ctx.clearRect(0, 0, w, h);
+
+        // ため（0〜hitU）：四方から星粒が集束し、中心の恒星コアが膨張
+        if (!starsInit) {
+          starsInit = true;
+          const cnt = Math.min(28, Math.round(pm.maxParticles * 0.5));
+          for (let i = 0; i < cnt; i++) {
+            const a = (i / cnt) * Math.PI * 2 + rng() * 0.3;
+            const d = (110 + rng() * 140) * pm.scale;
+            pool.spawn({
+              startX: coords.hitX + Math.cos(a) * d,
+              startY: coords.hitY + Math.sin(a) * d,
+              attractX: coords.hitX,
+              attractY: coords.hitY,
+              x: coords.hitX, y: coords.hitY,
+              age: 0, life: hitU * baseSec * 0.96,
+              size: (2.2 + rng() * 2.5) * pm.scale,
+              shape: 'star', fadeIn: true, hueOff: i * 0.04
+            });
+          }
+        }
+
+        if (u < hitU) {
+          const su = u / hitU;
+          const coreR = (10 + easeInCubic(su) * 34) * pm.scale;
+          drawStarFlare(ctx, coords.hitX, coords.hitY, coreR * 2.4, pal.core, glowCol, (0.35 + su * 0.65) * pm.bright, su * 2.2);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = pal.core;
+          ctx.globalAlpha = clamp(0.4 + su * 0.6, 0, 1);
+          ctx.beginPath();
+          ctx.arc(coords.hitX, coords.hitY, coreR * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        // 超新星大爆発＋二重の衝撃波リング（hitU〜1.0）
+        else {
+          const bu = clamp((u - hitU) / (1 - hitU), 0, 1);
+          if (!burstDone) {
+            burstDone = true;
+            const cnt = pm.maxParticles;
+            for (let i = 0; i < cnt; i++) {
+              const a = (i / cnt) * Math.PI * 2 + (rng() - 0.5) * 0.2;
+              const spd = (110 + rng() * 340) * pm.scale;
+              pool.spawn({
+                x: coords.hitX, y: coords.hitY,
+                vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+                age: 0, life: (0.35 + rng() * 0.35) * baseSec,
+                size: (2.2 + rng() * 2.8) * pm.scale,
+                len: (16 + rng() * 20) * pm.scale,
+                shape: i % 2 === 0 ? 'star' : 'spark',
+                drag: 0.94, shrink: true, hueOff: i * 0.03
+              });
+            }
+          }
+
+          const ex1 = easeOutQuart(bu);
+          const ex2 = easeOutQuart(clamp((bu - 0.09) / 0.91, 0, 1));
+          const fade = 1 - smoothstep(0.18, 0.92, bu);
+
+          // 超新星コア＆8方向光芒
+          const novaR = (38 + ex1 * 145) * pm.scale;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const grad = ctx.createRadialGradient(coords.hitX, coords.hitY, 0, coords.hitX, coords.hitY, novaR);
+          grad.addColorStop(0, hexToRgba(pal.core, fade));
+          grad.addColorStop(0.45, hexToRgba(pal.glow, fade * 0.72));
+          grad.addColorStop(1, hexToRgba(pal.glow, 0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(coords.hitX, coords.hitY, novaR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          drawStarFlare(ctx, coords.hitX, coords.hitY, (120 + ex1 * 55) * pm.scale, pal.core, glowCol, fade * pm.bright, bu * 0.6);
+
+          // 二重リング（外輪＝光色、内輪＝芯色・わずかに遅れて広がる）
+          if (ringOuter) {
+            ringOuter.style.borderColor = glowCol;
+            ringOuter.style.boxShadow = `0 0 22px ${glowCol}, inset 0 0 12px ${glowCol}`;
+            ringOuter.style.opacity = ((1 - smoothstep(0.1, 0.92, bu)) * 0.95).toFixed(3);
+            ringOuter.style.transform = `translate(-50%, -50%) scale(${(0.2 + ex1 * 3.4 * pm.scale).toFixed(3)})`;
+          }
+          if (ringInner) {
+            ringInner.style.borderColor = pal.core;
+            ringInner.style.boxShadow = `0 0 18px ${pal.core}, inset 0 0 10px ${glowCol}`;
+            ringInner.style.opacity = (bu > 0.07 ? (1 - smoothstep(0.18, 0.96, bu)) * 0.95 : 0).toFixed(3);
+            ringInner.style.transform = `translate(-50%, -50%) scale(${(0.15 + ex2 * 2.45 * pm.scale).toFixed(3)})`;
+          }
+
+          flash.style.opacity = ((1 - smoothstep(0, 0.36, bu)) * 0.76 * pm.bright).toFixed(3);
+        }
+
+        pool.updateAndDraw(ctx, dt, pal, u);
+      }
+    };
+  }
+
+  /* 7) ult_meteor_swarm: 多数の隕石が時間差で斜めに降り、それぞれ爆発する */
+  function archUltMeteorSwarm(ctxObj) {
+    const { layerEl, w, h, coords, pal, pm, cfg, totalMs, baseSec, hitTimes, heavyIndex } = ctxObj;
+    const veil = createVeil(layerEl, pal, coords);
+    const { ctx } = createCanvas(layerEl, w, h);
+    const flash = createFlash(layerEl, pal, coords);
+    const pool = new ParticlePool(pm.maxParticles);
+    const rng = makeRng(707);
+
+    const count = hitTimes.length;
+    const meteors = hitTimes.map((ms, i) => {
+      const isFinal = i === heavyIndex;
+      const hitU = ms / totalMs;
+      const fallDur = isFinal ? 0.20 : 0.16;
+      const startU = Math.max(0.06, hitU - fallDur);
+      const tx = coords.hitX + (isFinal ? 0 : (rng() - 0.5) * 95 * pm.scale);
+      const ty = coords.hitY + (isFinal ? 4 : (rng() - 0.5) * 65 * pm.scale);
+      // 左上（味方側上空）から斜めに降下
+      const dx = 180 + rng() * 60;
+      const dy = 210 + rng() * 55;
+      return {
+        sx: tx - dx, sy: ty - dy, tx, ty,
+        startU, hitU, isFinal, hitDone: false,
+        rad: (isFinal ? 22 : 10 + rng() * 4) * pm.scale,
+        hueOff: i / Math.max(1, count)
+      };
+    });
+    const blasts = [];
+
+    return {
+      pool,
+      frame(u, dt) {
+        const glowCol = pickColor(pal, 'glow', u * 1.5);
+        const veilA = u < cfg.chargeRatio
+          ? smoothstep(0, cfg.chargeRatio, u) * pm.veilAlpha
+          : (1 - smoothstep(0.86, 1.0, u)) * pm.veilAlpha;
+        veil.style.opacity = veilA.toFixed(3);
+
+        ctx.clearRect(0, 0, w, h);
+
+        // ためフェーズ：上空に流星出現の閃光予兆
+        if (u < cfg.chargeRatio + 0.06) {
+          const cu = smoothstep(0, cfg.chargeRatio, u) * (1 - smoothstep(cfg.chargeRatio, cfg.chargeRatio + 0.06, u));
+          drawStarFlare(ctx, coords.hitX - 165, Math.max(24, coords.hitY - 125), 55 * pm.scale * cu, pal.core, glowCol, cu * 0.85, u * 2);
+        }
+
+        // 各隕石の斜め降下＆着弾爆発
+        for (const m of meteors) {
+          const mGlow = pickColor(pal, 'glow', u + m.hueOff);
+          if (u >= m.startU && u < m.hitU) {
+            const mu = clamp((u - m.startU) / (m.hitU - m.startU), 0, 1);
+            const pt = easeInCubic(mu * 0.65 + 0.35 * mu);
+            const cx = lerp(m.sx, m.tx, pt);
+            const cy = lerp(m.sy, m.ty, pt);
+            const tailT = Math.max(0, pt - 0.42);
+            const lx = lerp(m.sx, m.tx, tailT);
+            const ly = lerp(m.sy, m.ty, tailT);
+
+            // 炎・光の尾
+            drawGlowLine(ctx, lx, ly, cx, cy, m.rad * 0.85, pal.core, mGlow, 0.9 * pm.bright);
+            // 隕石コア（着弾で即消滅し残らない）
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, m.rad * 1.8);
+            g.addColorStop(0, pal.core);
+            g.addColorStop(0.5, hexToRgba(pal.glow, 0.85));
+            g.addColorStop(1, hexToRgba(pal.glow, 0));
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(cx, cy, m.rad * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (u >= m.hitU && !m.hitDone) {
+            m.hitDone = true;
+            blasts.push({ x: m.tx, y: m.ty, startU: m.hitU, isFinal: m.isFinal, hueOff: m.hueOff });
+            const n = m.isFinal ? Math.min(26, Math.round(pm.maxParticles * 0.45)) : Math.max(3, Math.floor(pm.maxParticles / Math.max(4, count + 2)));
+            for (let k = 0; k < n; k++) {
+              const a = -Math.PI + rng() * Math.PI * 2;
+              const spd = (m.isFinal ? 130 + rng() * 280 : 75 + rng() * 150) * pm.scale;
+              pool.spawn({
+                x: m.tx, y: m.ty,
+                vx: Math.cos(a) * spd,
+                vy: Math.sin(a) * spd - (m.isFinal ? 60 : 30),
+                gravity: 260,
+                age: 0, life: (m.isFinal ? 0.34 : 0.22) * baseSec,
+                size: (m.isFinal ? 3.2 : 2.1) * pm.scale,
+                len: (m.isFinal ? 18 : 11) * pm.scale,
+                shape: k % 2 === 0 ? 'spark' : 'dot',
+                drag: 0.94, shrink: true, hueOff: m.hueOff
+              });
+            }
+          }
+        }
+
+        // 各着弾爆発の描画
+        let flashA = 0;
+        for (const bl of blasts) {
+          const span = bl.isFinal ? 0.22 : 0.16;
+          const bu = (u - bl.startU) / span;
+          if (bu < 0 || bu > 1) continue;
+          const ex = easeOutQuart(bu);
+          const fade = 1 - easeOutCubic(bu);
+          const col = pickColor(pal, 'glow', u + bl.hueOff);
+          const maxR = (bl.isFinal ? 132 : 56) * pm.scale;
+          const r = maxR * (0.25 + ex * 0.75);
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const grad = ctx.createRadialGradient(bl.x, bl.y, 0, bl.x, bl.y, r);
+          grad.addColorStop(0, hexToRgba(pal.core, fade));
+          grad.addColorStop(0.55, hexToRgba(pal.glow, fade * 0.72));
+          grad.addColorStop(1, hexToRgba(pal.glow, 0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(bl.x, bl.y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 衝撃リング
+          ctx.globalAlpha = clamp(fade * 0.85, 0, 1);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = Math.max(1.2, (bl.isFinal ? 5 : 2.4) * pm.scale * (1 - bu));
+          ctx.beginPath();
+          ctx.ellipse(bl.x, bl.y + 8, r * 1.1, r * 0.45, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          if (bl.isFinal) {
+            drawStarFlare(ctx, bl.x, bl.y, 92 * pm.scale, pal.core, col, fade * pm.bright, 0.2);
+            flashA = Math.max(flashA, fade * 0.72 * pm.bright);
+          } else {
+            flashA = Math.max(flashA, fade * 0.22 * pm.bright);
+          }
+        }
+
+        flash.style.opacity = clamp(flashA, 0, 0.85).toFixed(3);
+        pool.updateAndDraw(ctx, dt, pal, u);
+      }
+    };
+  }
+
+  /* 8) ult_genesis: 画面の上から下まで届く太い光の柱。周りに羽根と光の粒 */
+  function archUltGenesis(ctxObj) {
+    const { layerEl, w, h, coords, pal, pm, cfg, totalMs, baseSec, hitTimes } = ctxObj;
+    const veil = createVeil(layerEl, pal, coords);
+    const svg = createEl(layerEl, 'svg', 'fx2-svg', true);
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+    // 上空の聖輪（天門）
+    const haloOuter = svgChild(svg, 'ellipse', {
+      cx: coords.hitX, cy: 18, rx: 92 * pm.scale, ry: 16 * pm.scale,
+      fill: 'none', stroke: pal.glow, 'stroke-width': 3 * pm.scale, opacity: 0
+    });
+    const haloInner = svgChild(svg, 'ellipse', {
+      cx: coords.hitX, cy: 18, rx: 56 * pm.scale, ry: 9 * pm.scale,
+      fill: 'none', stroke: pal.core, 'stroke-width': 2 * pm.scale, opacity: 0
+    });
+    // 画面上端から下端まで貫く大光柱（外光＋中光＋白芯）
+    const colOuter = svgChild(svg, 'rect', { x: coords.hitX, y: 0, width: 0, height: h, fill: pal.glow, opacity: 0 });
+    const colCore  = svgChild(svg, 'rect', { x: coords.hitX, y: 0, width: 0, height: h, fill: pal.core, opacity: 0 });
+
+    const { ctx } = createCanvas(layerEl, w, h);
+    const ring = createRing(layerEl, coords.hitX, coords.hitY + 38, pal.core, Math.max(2, Math.round(3.5 * pm.scale)));
+    const flash = createFlash(layerEl, pal, coords);
+    const pool = new ParticlePool(pm.maxParticles);
+    const rng = makeRng(808);
+
+    const hitU = hitTimes[0] / totalMs;
+    let featherDone = false;
+
+    return {
+      pool,
+      frame(u, dt) {
+        const glowCol = pickColor(pal, 'glow', u * 1.2);
+        const veilA = u < cfg.chargeRatio
+          ? smoothstep(0, cfg.chargeRatio, u) * pm.veilAlpha
+          : (1 - smoothstep(0.82, 1.0, u)) * pm.veilAlpha;
+        veil.style.opacity = veilA.toFixed(3);
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 天門の表示
+        const haloA = smoothstep(0.02, cfg.chargeRatio, u) * (1 - smoothstep(0.80, 0.98, u));
+        haloOuter.setAttribute('stroke', glowCol);
+        haloOuter.setAttribute('opacity', (haloA * 0.9).toFixed(3));
+        haloInner.setAttribute('opacity', haloA.toFixed(3));
+
+        // ためフェーズ（0〜hitU）：細い照射ガイド光線
+        if (u < hitU) {
+          const cu = u / hitU;
+          const gw = (3 + cu * 7) * pm.scale;
+          colOuter.setAttribute('x', (coords.hitX - gw * 1.5).toFixed(1));
+          colOuter.setAttribute('width', (gw * 3).toFixed(1));
+          colOuter.setAttribute('fill', glowCol);
+          colOuter.setAttribute('opacity', (cu * 0.55).toFixed(3));
+          colCore.setAttribute('x', (coords.hitX - gw * 0.45).toFixed(1));
+          colCore.setAttribute('width', (gw * 0.9).toFixed(1));
+          colCore.setAttribute('opacity', (cu * 0.85).toFixed(3));
+        }
+        // 大光柱降臨（hitU〜1.0）
+        else {
+          const bu = clamp((u - hitU) / (1 - hitU), 0, 1);
+          if (!featherDone) {
+            featherDone = true;
+            const featherCnt = Math.max(8, Math.round(pm.maxParticles * 0.34));
+            const moteCnt = Math.min(pm.maxParticles - featherCnt, Math.round(pm.maxParticles * 0.66));
+            // 周りを舞う光の羽根
+            for (let i = 0; i < featherCnt; i++) {
+              const side = (i % 2 === 0 ? -1 : 1) * (36 + rng() * 78) * pm.scale;
+              pool.spawn({
+                x: coords.hitX + side,
+                y: h * (0.18 + rng() * 0.72),
+                vx: (rng() - 0.5) * 32,
+                vy: -(40 + rng() * 70) * pm.scale,
+                age: 0, life: (0.48 + rng() * 0.35) * baseSec,
+                size: (3.2 + rng() * 2.2) * pm.scale,
+                shape: 'feather', rot: (rng() - 0.5) * 1.4, phase: rng() * 6,
+                drag: 0.99, fadeIn: true, hueOff: i * 0.05
+              });
+            }
+            // 上昇する光の粒
+            for (let i = 0; i < moteCnt; i++) {
+              const ox = (rng() - 0.5) * 130 * pm.scale;
+              pool.spawn({
+                x: coords.hitX + ox,
+                y: h * (0.25 + rng() * 0.72),
+                vx: (rng() - 0.5) * 24,
+                vy: -(90 + rng() * 190) * pm.scale,
+                age: 0, life: (0.36 + rng() * 0.36) * baseSec,
+                size: (1.8 + rng() * 2.4) * pm.scale,
+                shape: i % 3 === 0 ? 'star' : 'dot',
+                drag: 0.98, shrink: true, fadeIn: true, hueOff: i * 0.03
+              });
+            }
+          }
+
+          // 太い大光柱（降臨で一気に拡がり、脈動しながら終盤で細く収束）
+          const open = easeOutQuart(clamp(bu / 0.14, 0, 1));
+          const close = 1 - smoothstep(0.68, 1.0, bu);
+          const pulse = 1 + Math.sin(bu * Math.PI * 7) * 0.07;
+          const pillarW = (118 * pm.scale) * open * close * pulse;
+          const coreW = pillarW * 0.46;
+
+          colOuter.setAttribute('x', (coords.hitX - pillarW / 2).toFixed(1));
+          colOuter.setAttribute('width', pillarW.toFixed(1));
+          colOuter.setAttribute('fill', glowCol);
+          colOuter.setAttribute('opacity', (close * 0.62 * pm.bright).toFixed(3));
+
+          colCore.setAttribute('x', (coords.hitX - coreW / 2).toFixed(1));
+          colCore.setAttribute('width', coreW.toFixed(1));
+          colCore.setAttribute('opacity', (close * 0.96).toFixed(3));
+
+          // 光柱内部を走る垂直ライトストリーク（Canvas）
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = clamp(close * 0.72 * pm.bright, 0, 1);
+          for (let s = -2; s <= 2; s++) {
+            const sx = coords.hitX + s * (pillarW * 0.2);
+            ctx.strokeStyle = s === 0 ? pal.core : glowCol;
+            ctx.lineWidth = (s === 0 ? 4 : 2) * pm.scale;
+            ctx.beginPath();
+            ctx.moveTo(sx, 0);
+            ctx.lineTo(sx, h);
+            ctx.stroke();
+          }
+          // 接地地点の聖光フレア
+          drawStarFlare(ctx, coords.hitX, coords.hitY + 14, (98 * pm.scale) * close, pal.core, glowCol, close * pm.bright, 0);
+          ctx.restore();
+
+          // 足元の聖なる接地リング
+          if (ring) {
+            const ex = easeOutQuart(bu);
+            ring.style.borderColor = glowCol;
+            ring.style.boxShadow = `0 0 22px ${glowCol}, inset 0 0 14px ${pal.core}`;
+            ring.style.opacity = ((1 - smoothstep(0.12, 0.9, bu)) * 0.95).toFixed(3);
+            ring.style.transform = `translate(-50%, -50%) scaleY(0.38) scale(${(0.3 + ex * 2.8 * pm.scale).toFixed(3)})`;
+          }
+
+          flash.style.opacity = ((1 - smoothstep(0, 0.34, bu)) * 0.74 * pm.bright).toFixed(3);
+        }
+
+        pool.updateAndDraw(ctx, dt, pal, u);
+      }
+    };
+  }
+
+  /* 9) ult_arrow_storm: 空を覆う大量の光の矢が降り注ぐ */
+  function archUltArrowStorm(ctxObj) {
+    const { layerEl, w, h, coords, pal, pm, cfg, totalMs, baseSec, hitTimes, heavyIndex } = ctxObj;
+    const veil = createVeil(layerEl, pal, coords);
+    const { ctx } = createCanvas(layerEl, w, h);
+    const flash = createFlash(layerEl, pal, coords);
+    const pool = new ParticlePool(pm.maxParticles);
+    const rng = makeRng(909);
+
+    const count = hitTimes.length;
+    // ヒットに紐づく主矢＋空を覆う雨矢（軽量ストローク描画）
+    const mainArrows = hitTimes.map((ms, i) => {
+      const isFinal = i === heavyIndex;
+      const hitU = ms / totalMs;
+      const dur = isFinal ? 0.13 : 0.11;
+      const tx = coords.hitX + (isFinal ? 0 : (rng() - 0.5) * 90 * pm.scale);
+      const ty = coords.hitY + (isFinal ? 0 : (rng() - 0.5) * 65 * pm.scale);
+      return {
+        sx: tx - 140 - rng() * 55, sy: ty - 230 - rng() * 40,
+        tx, ty, startU: Math.max(cfg.chargeRatio * 0.65, hitU - dur), hitU,
+        isFinal, hitDone: false, hueOff: i / Math.max(1, count)
+      };
+    });
+
+    // 空を覆う装飾雨矢（強さに応じて本数増・粒上限とは独立した純線描画）
+    const rainCount = Math.round(14 + pm.power * 7);
+    const rainArrows = [];
+    for (let i = 0; i < rainCount; i++) {
+      const hitU = lerp(cfg.chargeRatio, 0.85, rng());
+      const tx = coords.hitX + (rng() - 0.5) * 210 * pm.scale;
+      const ty = coords.hitY + (rng() - 0.5) * 115 * pm.scale;
+      rainArrows.push({
+        sx: tx - 150, sy: ty - 240, tx, ty,
+        startU: Math.max(0.08, hitU - 0.11), hitU,
+        hueOff: rng()
+      });
+    }
+
+    const impacts = [];
+
+    return {
+      pool,
+      frame(u, dt) {
+        const glowCol = pickColor(pal, 'glow', u * 1.6);
+        const veilA = u < cfg.chargeRatio
+          ? smoothstep(0, cfg.chargeRatio, u) * pm.veilAlpha
+          : (1 - smoothstep(0.84, 1.0, u)) * pm.veilAlpha;
+        veil.style.opacity = veilA.toFixed(3);
+
+        ctx.clearRect(0, 0, w, h);
+
+        // ためフェーズ：空一面の発射光帯
+        if (u < 0.84) {
+          const skyA = smoothstep(0, cfg.chargeRatio, u) * (1 - smoothstep(0.72, 0.84, u));
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const skyG = ctx.createLinearGradient(0, 0, 0, h * 0.32);
+          skyG.addColorStop(0, hexToRgba(pal.glow, skyA * 0.45 * pm.bright));
+          skyG.addColorStop(1, hexToRgba(pal.glow, 0));
+          ctx.fillStyle = skyG;
+          ctx.fillRect(0, 0, w, h * 0.32);
+          ctx.restore();
+        }
+
+        // 装飾雨矢（着弾したら即消滅し矢先光は残らない）
+        for (const a of rainArrows) {
+          if (u < a.startU || u >= a.hitU) continue;
+          const au = (u - a.startU) / (a.hitU - a.startU);
+          const hx = lerp(a.sx, a.tx, au), hy = lerp(a.sy, a.ty, au);
+          const tt = Math.max(0, au - 0.32);
+          const tx = lerp(a.sx, a.tx, tt), ty = lerp(a.sy, a.ty, tt);
+          drawGlowLine(ctx, tx, ty, hx, hy, 1.7 * pm.scale, pal.core, pickColor(pal, 'glow', u + a.hueOff), 0.72 * pm.bright);
+        }
+
+        // 主矢の飛来＆着弾
+        for (const a of mainArrows) {
+          const aGlow = pickColor(pal, 'glow', u + a.hueOff);
+          if (u >= a.startU && u < a.hitU) {
+            const au = (u - a.startU) / (a.hitU - a.startU);
+            const hx = lerp(a.sx, a.tx, au), hy = lerp(a.sy, a.ty, au);
+            const tt = Math.max(0, au - 0.42);
+            const tx = lerp(a.sx, a.tx, tt), ty = lerp(a.sy, a.ty, tt);
+            const lw = (a.isFinal ? 6.5 : 3.0) * pm.scale;
+            drawGlowLine(ctx, tx, ty, hx, hy, lw, pal.core, aGlow, pm.bright);
+            // 矢尻（飛来中のみ表示）
+            const ang = Math.atan2(a.ty - a.sy, a.tx - a.sx);
+            drawArrowHead(ctx, hx, hy, ang, (a.isFinal ? 18 : 10) * pm.scale, pal.core, aGlow, pm.bright);
+          } else if (u >= a.hitU && !a.hitDone) {
+            a.hitDone = true;
+            impacts.push({ x: a.tx, y: a.ty, startU: a.hitU, isFinal: a.isFinal, hueOff: a.hueOff });
+            const n = a.isFinal ? Math.min(24, Math.round(pm.maxParticles * 0.42)) : Math.max(3, Math.floor(pm.maxParticles / Math.max(4, count + 2)));
+            for (let k = 0; k < n; k++) {
+              const ang = -Math.PI + rng() * Math.PI * 2;
+              const spd = (a.isFinal ? 150 + rng() * 270 : 80 + rng() * 150) * pm.scale;
+              pool.spawn({
+                x: a.tx, y: a.ty,
+                vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                age: 0, life: (a.isFinal ? 0.30 : 0.18) * baseSec,
+                size: (a.isFinal ? 2.8 : 1.9) * pm.scale,
+                len: (a.isFinal ? 20 : 12) * pm.scale,
+                shape: 'spark', drag: 0.92, shrink: true, hueOff: a.hueOff
+              });
+            }
+          }
+        }
+
+        // 着弾しぶき＆最終斉射バースト
+        let flashA = 0;
+        for (const imp of impacts) {
+          const span = imp.isFinal ? 0.20 : 0.12;
+          const iu = (u - imp.startU) / span;
+          if (iu < 0 || iu > 1) continue;
+          const fade = 1 - easeOutCubic(iu);
+          const col = pickColor(pal, 'glow', u + imp.hueOff);
+          drawStarFlare(ctx, imp.x, imp.y, (imp.isFinal ? 95 : 34) * pm.scale, pal.core, col, fade * pm.bright, 0.4);
+          if (imp.isFinal) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = clamp(fade * 0.9, 0, 1);
+            ctx.strokeStyle = col;
+            ctx.lineWidth = Math.max(1.5, 5 * pm.scale * (1 - iu));
+            ctx.beginPath();
+            ctx.arc(imp.x, imp.y, (20 + easeOutQuart(iu) * 130) * pm.scale, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+            flashA = Math.max(flashA, fade * 0.65 * pm.bright);
+          } else {
+            flashA = Math.max(flashA, fade * 0.14 * pm.bright);
+          }
+        }
+
+        flash.style.opacity = clamp(flashA, 0, 0.85).toFixed(3);
+        pool.updateAndDraw(ctx, dt, pal, u);
+      }
+    };
+  }
+
+  /* 光の矢尻描画ヘルパー */
+  function drawArrowHead(ctx, x, y, ang, size, coreCol, glowCol, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.fillStyle = coreCol;
+    ctx.beginPath();
+    ctx.moveTo(size * 0.5, 0);
+    ctx.lineTo(-size * 0.7, size * 0.42);
+    ctx.lineTo(-size * 0.35, 0);
+    ctx.lineTo(-size * 0.7, -size * 0.42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = glowCol;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 10) ult_giant_hammer: 巨大な鎚の光が振り下ろされ、地面が割れて衝撃波が二重に広がる */
+  function archUltGiantHammer(ctxObj) {
+    const { layerEl, w, h, coords, pal, pm, cfg, totalMs, baseSec, hitTimes, heavyIndex } = ctxObj;
+    const veil = createVeil(layerEl, pal, coords);
+
+    // 巨大な光の戦鎚（SVG 1要素）
+    const svg = createEl(layerEl, 'svg', 'fx2-svg', true);
+    svg.setAttribute('viewBox', '-160 -170 240 220');
+    const hSize = Math.round(240 * pm.scale);
+    const pivotX = coords.hitX - 64 * pm.scale;
+    const pivotY = coords.hitY + 18;
+    svg.style.inset = 'auto';
+    svg.style.left = `${pivotX}px`;
+    svg.style.top = `${pivotY}px`;
+    svg.style.width = `${hSize}px`;
+    svg.style.height = `${hSize}px`;
+    svg.style.transformOrigin = '66% 78%';
+
+    // 鎚の柄＋巨大な鎚頭（外光レイヤー＋芯レイヤー）
+    const hHandleGlow = svgChild(svg, 'rect', { x: -8, y: -120, width: 16, height: 140, rx: 6, fill: pal.glow, opacity: 0.7 });
+    const hHandleCore = svgChild(svg, 'rect', { x: -3.5, y: -116, width: 7, height: 132, rx: 3, fill: pal.core });
+    const hHeadGlow   = svgChild(svg, 'polygon', {
+      points: '-78,-154 78,-154 88,-132 88,-96 78,-74 -78,-74 -88,-96 -88,-132',
+      fill: pal.glow, opacity: 0.65
+    });
+    const hHeadCore   = svgChild(svg, 'polygon', {
+      points: '-68,-144 68,-144 76,-126 76,-102 68,-84 -68,-84 -76,-102 -76,-126',
+      fill: pal.core, opacity: 0.92
+    });
+    const hBand = svgChild(svg, 'rect', { x: -16, y: -152, width: 32, height: 76, rx: 4, fill: pal.glow, stroke: pal.core, 'stroke-width': 2.5 });
+
+    const { ctx } = createCanvas(layerEl, w, h);
+    const groundY = coords.hitY + 34;
+    const ringOuter = createRing(layerEl, coords.hitX, groundY, pal.glow, Math.max(2, Math.round(4.5 * pm.scale)));
+    const flash = createFlash(layerEl, pal, coords);
+    const pool = new ParticlePool(pm.maxParticles);
+    const rng = makeRng(1010);
+
+    const firstHitU = hitTimes[0] / totalMs;
+    const finalHitU = hitTimes[heavyIndex] / totalMs;
+    const hitStates = hitTimes.map((ms, idx) => ({ u: ms / totalMs, isFinal: idx === heavyIndex, done: false }));
+
+    // 地面に走る放射状の亀裂データ（7本）
+    const cracks = [];
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + (rng() - 0.5) * 0.25;
+      const pts = [{ x: 0, y: 0 }];
+      let dist = 0;
+      for (let s = 1; s <= 4; s++) {
+        dist += (24 + rng() * 18) * pm.scale;
+        const j = (rng() - 0.5) * 0.34;
+        pts.push({
+          x: Math.cos(a + j) * dist,
+          y: Math.sin(a + j) * dist * 0.42
+        });
+      }
+      cracks.push(pts);
+    }
+
+    return {
+      pool,
+      frame(u, dt) {
+        const glowCol = pickColor(pal, 'glow', u * 1.4);
+        const veilA = u < cfg.chargeRatio
+          ? smoothstep(0, cfg.chargeRatio, u) * pm.veilAlpha
+          : (1 - smoothstep(0.84, 1.0, u)) * pm.veilAlpha;
+        veil.style.opacity = veilA.toFixed(3);
+
+        // 巨鎚のモーション：振りかぶり（-78deg）→ 初撃振り下ろし（+86deg）→ 連撃バウンド → 最終強打 → 霧散
+        let hammerDeg = -78;
+        let hammerA = 0;
+        if (u < cfg.chargeRatio) {
+          const cu = u / cfg.chargeRatio;
+          hammerDeg = lerp(-42, -82, easeOutCubic(cu));
+          hammerA = smoothstep(0, 0.16, u);
+        } else if (u < firstHitU) {
+          const su = (u - cfg.chargeRatio) / Math.max(0.01, firstHitU - cfg.chargeRatio);
+          hammerDeg = lerp(-82, 86, easeInExpo(su));
+          hammerA = 1;
+        } else if (u < finalHitU) {
+          // 多段ヒット時：反動で小さく振り上げて叩きつけ直す
+          const span = (u - firstHitU) / Math.max(0.01, finalHitU - firstHitU);
+          const bounces = Math.max(1, hitStates.length - 1);
+          const cyc = (span * bounces) % 1;
+          hammerDeg = 86 - Math.sin(cyc * Math.PI) * 44;
+          hammerA = 1;
+        } else {
+          const fu = clamp((u - finalHitU) / (1 - finalHitU), 0, 1);
+          hammerDeg = 86 + Math.sin(fu * Math.PI * 3) * (1 - fu) * 5;
+          hammerA = 1 - smoothstep(0.18, 0.72, fu);
+        }
+
+        hHandleGlow.setAttribute('fill', glowCol);
+        hHeadGlow.setAttribute('fill', glowCol);
+        hBand.setAttribute('fill', glowCol);
+        svg.style.opacity = (hammerA * pm.bright).toFixed(3);
+        svg.style.transform = `translate(-66%, -78%) rotate(${hammerDeg.toFixed(1)}deg)`;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 各ヒット時の砕石・光片噴出
+        let flashA = 0;
+        for (const hs of hitStates) {
+          if (u >= hs.u && !hs.done) {
+            hs.done = true;
+            const cnt = hs.isFinal ? Math.min(28, Math.round(pm.maxParticles * 0.55)) : Math.max(4, Math.floor(pm.maxParticles / (hitStates.length + 2)));
+            for (let k = 0; k < cnt; k++) {
+              const ang = -Math.PI + rng() * Math.PI; // 上半円へ噴き上げ
+              const spd = (hs.isFinal ? 150 + rng() * 290 : 85 + rng() * 165) * pm.scale;
+              pool.spawn({
+                x: coords.hitX + (rng() - 0.5) * 42 * pm.scale,
+                y: groundY,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd - 45,
+                gravity: 420,
+                age: 0, life: (hs.isFinal ? 0.36 : 0.22) * baseSec,
+                size: (hs.isFinal ? 3.2 : 2.1) * pm.scale,
+                len: (hs.isFinal ? 18 : 11) * pm.scale,
+                shape: k % 2 === 0 ? 'spark' : 'dot',
+                drag: 0.95, shrink: true, hueOff: k * 0.04
+              });
+            }
+          }
+          const span = hs.isFinal ? 0.24 : 0.12;
+          const lu = (u - hs.u) / span;
+          if (lu >= 0 && lu <= 1) {
+            const f = 1 - easeOutCubic(lu);
+            flashA = Math.max(flashA, f * (hs.isFinal ? 0.72 : 0.24) * pm.bright);
+          }
+        }
+
+        // 地面の亀裂（初撃で割れ、最終撃で最大に発光）
+        if (u >= firstHitU) {
+          const crackIn = smoothstep(firstHitU, firstHitU + 0.06, u);
+          const crackOut = 1 - smoothstep(0.76, 1.0, u);
+          const boost = u >= finalHitU ? 1.35 : 0.85;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          for (const pts of cracks) {
+            // 外光
+            ctx.globalAlpha = clamp(crackIn * crackOut * 0.65 * boost, 0, 1);
+            ctx.strokeStyle = glowCol;
+            ctx.lineWidth = 5.2 * pm.scale;
+            ctx.beginPath();
+            pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(coords.hitX + p.x, groundY + p.y) : ctx.lineTo(coords.hitX + p.x, groundY + p.y));
+            ctx.stroke();
+            // 芯線
+            ctx.globalAlpha = clamp(crackIn * crackOut * 0.95, 0, 1);
+            ctx.strokeStyle = pal.core;
+            ctx.lineWidth = 2.0 * pm.scale;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 二重の衝撃波リング（最終ヒットで内輪Canvas＋外輪DOMの2重波）
+        if (u >= finalHitU) {
+          const bu = clamp((u - finalHitU) / (1 - finalHitU), 0, 1);
+          const ex1 = easeOutQuart(bu);
+          const ex2 = easeOutQuart(clamp((bu - 0.10) / 0.90, 0, 1));
+          const fade1 = 1 - smoothstep(0.10, 0.90, bu);
+          const fade2 = bu > 0.08 ? 1 - smoothstep(0.20, 0.96, bu) : 0;
+
+          if (ringOuter) {
+            ringOuter.style.borderColor = glowCol;
+            ringOuter.style.boxShadow = `0 0 24px ${glowCol}, inset 0 0 12px ${glowCol}`;
+            ringOuter.style.opacity = (fade1 * 0.95).toFixed(3);
+            ringOuter.style.transform = `translate(-50%, -50%) scaleY(0.40) scale(${(0.25 + ex1 * 3.2 * pm.scale).toFixed(3)})`;
+          }
+          // 内輪の衝撃波（Canvas楕円リング）
+          if (fade2 > 0.01) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = clamp(fade2 * 0.95, 0, 1);
+            ctx.strokeStyle = pal.core;
+            ctx.lineWidth = Math.max(1.5, 4.5 * pm.scale * (1 - bu));
+            ctx.beginPath();
+            ctx.ellipse(coords.hitX, groundY, (24 + ex2 * 140) * pm.scale, (10 + ex2 * 56) * pm.scale, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          drawStarFlare(ctx, coords.hitX, groundY - 12, (92 * pm.scale) * fade1, pal.core, glowCol, fade1 * pm.bright, 0);
+        }
+
+        flash.style.opacity = clamp(flashA, 0, 0.85).toFixed(3);
+        pool.updateAndDraw(ctx, dt, pal, u);
+      }
+    };
+  }
+
+  /* =========================================================================
+   * 5. 公開API：stopFx2(layerEl) / playFx2(layerEl, enemyEl, playerEl, opts)
+   * ========================================================================= */
+
+  /* 進行中の演出を即座に停止し追加要素をすべて消す */
+  function stopFx2(layerEl) {
+    if (!layerEl) return;
+    const prev = activeRuns.get(layerEl);
+    if (prev) {
+      prev.stopped = true;
+      if (prev.rafId) cancelAnimationFrame(prev.rafId);
+      activeRuns.delete(layerEl);
+    }
+    layerEl.textContent = '';
+  }
+
+  /* 大技エフェクト再生（敵へのクラス付与はここでは行わない） */
+  function playFx2(layerEl, enemyEl, playerEl, opts = {}) {
+    stopFx2(layerEl);
+
+    const archKey = FX2_ARCH[opts.arch] ? opts.arch : 'ult_cleave';
+    const cfg = FX2_ARCH[archKey];
+    const elemKey = FX2_PALETTE[opts.elem] ? opts.elem : 'gold';
+    const pal = FX2_PALETTE[elemKey];
+    const pm = getPowerMetrics(opts.power, cfg);
+
+    // 速度補正（2x/4xは1/2・1/4、最短150ms、スロー0.25xは4倍延長）
+    const speed = Math.max(0.1, Number(opts.speed) || 1);
+    const reduced = Boolean(opts.reducedMotion) ||
+      (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    const rawMs = reduced ? 260 : pm.baseMs;
+    const totalMs = speed >= 1
+      ? Math.max(150, Math.min(FX2_MAX_MS, Math.round(rawMs / speed)))
+      : Math.round(rawMs / speed);
+
+    // 座標計算（指定が無いときは味方25%/44%、敵75%/44%）
+    const rect = layerEl.getBoundingClientRect();
+    const w = Math.max(1, rect.width);
+    const h = Math.max(1, rect.height);
+    const coords = {
+      fromX: opts.coords?.fromX ?? w * 0.25,
+      fromY: opts.coords?.fromY ?? h * 0.44,
+      hitX:  opts.coords?.hitX  ?? w * 0.75,
+      hitY:  opts.coords?.hitY  ?? h * 0.44
+    };
+
+    const { hitTimes, heavyIndex } = buildHitTimes(cfg, totalMs, opts.hits);
+
+    // prefers-reduced-motion: 閃光・揺れ・粒を出さず、短いフェードのみ
+    if (reduced) {
+      const veil = createVeil(layerEl, pal, coords);
+      const halo = createEl(layerEl, 'div', 'fx2-ring');
+      if (halo) {
+        const d = Math.round(110 * pm.scale);
+        halo.style.left = `${coords.hitX}px`;
+        halo.style.top = `${coords.hitY}px`;
+        halo.style.width = `${d}px`;
+        halo.style.height = `${d}px`;
+        halo.style.border = 'none';
+        halo.style.background = `radial-gradient(circle, ${hexToRgba(pal.core, 0.75)} 0%, ${hexToRgba(pal.glow, 0.45)} 50%, transparent 72%)`;
+        halo.style.transform = 'translate(-50%, -50%)';
+        halo.style.opacity = '0';
+      }
+      const state = { stopped: false, rafId: 0, domCount: layerEl.childElementCount, peakParticles: 0 };
+      activeRuns.set(layerEl, state);
+      const start = performance.now();
+      const step = (now) => {
+        if (state.stopped) return;
+        const u = clamp((now - start) / totalMs, 0, 1);
+        const a = Math.sin(u * Math.PI);
+        if (veil) veil.style.opacity = (a * 0.35).toFixed(3);
+        if (halo) halo.style.opacity = (a * 0.85).toFixed(3);
+        if (typeof opts.onMetrics === 'function') opts.onMetrics(state.domCount, 0);
+        if (u < 1) state.rafId = requestAnimationFrame(step);
+        else stopFx2(layerEl);
+      };
+      state.rafId = requestAnimationFrame(step);
+      return { totalMs, hitTimes, heavy: false, heavyIndex: -1 };
+    }
+
+    // 通常・大技の型関数を初期化
+    const baseSec = pm.baseMs / 1000;
+    const timeScale = pm.baseMs / totalMs;
+    const runner = cfg.fn({
+      layerEl, w, h, coords, pal, pm, cfg, totalMs, baseSec, hitTimes, heavyIndex
+    });
+    const state = {
+      stopped: false,
+      rafId: 0,
+      domCount: layerEl.childElementCount
+    };
+    activeRuns.set(layerEl, state);
+
+    const start = performance.now();
+    let prevTime = start;
+
+    const tick = (now) => {
+      if (state.stopped) return;
+      const elapsed = now - start;
+      const u = clamp(elapsed / totalMs, 0, 1);
+      const dt = Math.min(0.05, (now - prevTime) / 1000) * timeScale;
+      prevTime = now;
+
+      runner.frame(u, dt);
+      if (typeof opts.onMetrics === 'function') {
+        opts.onMetrics(state.domCount, runner.pool ? runner.pool.peak : 0);
+      }
+      if (u < 1) {
+        state.rafId = requestAnimationFrame(tick);
+      } else {
+        stopFx2(layerEl);
+      }
+    };
+    state.rafId = requestAnimationFrame(tick);
+
+    return {
+      totalMs,
+      hitTimes,
+      heavy: Boolean(cfg.heavy),
+      heavyIndex
+    };
+  }
+
+  /* グローバル公開（外部ゲーム統合向け） */
+  window.FX2_PALETTE = FX2_PALETTE;
+  window.FX2_ARCH = FX2_ARCH;
+  window.playFx2 = playFx2;
+  window.stopFx2 = stopFx2;
+
+  /* =========================================================================
+   * 6. デモUIコントローラー（敵の反応はここで hitTimes / heavy に応じて付与）
+   * ========================================================================= */
+  const arenaEl = document.getElementById('arena');
+  const fxLayer = document.getElementById('fxLayer');
+  const enemyEl = document.getElementById('enemyEl');
+  const playerEl = document.getElementById('playerEl');
+  const archGrid = document.getElementById('archGrid');
+  const elemGrid = document.getElementById('elemGrid');
+  const archDesc = document.getElementById('archDesc');
+  const powerSlider = document.getElementById('powerSlider');
+  const powerVal = document.getElementById('powerVal');
+  const hitsSlider = document.getElementById('hitsSlider');
+  const hitsVal = document.getElementById('hitsVal');
+  const hitsNote = document.getElementById('hitsNote');
+  const slowBtn = document.getElementById('slowBtn');
+  const reducedChk = document.getElementById('reducedChk');
+  const telemetry = document.getElementById('telemetry');
+  const hudArch = document.getElementById('hudArch');
+  const hudDom = document.getElementById('hudDom');
+  const hudPart = document.getElementById('hudPart');
+  const hudFps = document.getElementById('hudFps');
+
+  const uiState = {
+    arch: 'ult_cleave',
+    elem: 'gold',
+    power: 3,
+    hits: 6,
+    speed: 1,
+    slow: false,
+    reduced: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  };
+  reducedChk.checked = uiState.reduced;
+
+  let enemyTimers = [];
+  function clearEnemyReactions() {
+    enemyTimers.forEach(clearTimeout);
+    enemyTimers = [];
+    enemyEl.classList.remove('is-hit-flash', 'is-hit-light', 'is-hit-heavy');
+    arenaEl.classList.remove('arena-shake-light', 'arena-shake-heavy');
+  }
+
+  /* デモ側の敵ヒット演出（playFx2の外側で実行） */
+  function scheduleEnemyReactions(res, isReduced) {
+    clearEnemyReactions();
+    if (isReduced) return;
+    res.hitTimes.forEach((ms, idx) => {
+      const isHeavyHit = res.heavy && (res.heavyIndex === undefined || idx === res.heavyIndex);
+      const t1 = setTimeout(() => {
+        enemyEl.classList.remove('is-hit-flash', 'is-hit-light', 'is-hit-heavy');
+        arenaEl.classList.remove('arena-shake-light', 'arena-shake-heavy');
+        void enemyEl.offsetWidth; // アニメ再発火
+        enemyEl.classList.add('is-hit-flash', isHeavyHit ? 'is-hit-heavy' : 'is-hit-light');
+        arenaEl.classList.add(isHeavyHit ? 'arena-shake-heavy' : 'arena-shake-light');
+
+        const t2 = setTimeout(() => {
+          enemyEl.classList.remove('is-hit-flash');
+        }, isHeavyHit ? 120 : 75);
+        enemyTimers.push(t2);
+      }, ms);
+      enemyTimers.push(t1);
+    });
+  }
+
+  /* 型ボタン生成 */
+  Object.entries(FX2_ARCH).forEach(([key, cfg]) => {
+    const btn = document.createElement('button');
+    btn.className = 'arch-btn' + (key === uiState.arch ? ' active' : '');
+    btn.dataset.arch = key;
+    btn.innerHTML = `<span class="arch-name">${cfg.label}</span><span class="arch-id">${key}</span>`;
+    btn.addEventListener('click', () => {
+      uiState.arch = key;
+      document.querySelectorAll('.arch-btn').forEach(b => b.classList.toggle('active', b.dataset.arch === key));
+      updateArchInfo();
+      triggerPlay();
+    });
+    archGrid.appendChild(btn);
+  });
+
+  /* 属性ボタン生成 */
+  const ELEM_JP = {
+    gold: '金', fire: '炎', ice: '氷', thunder: '雷', wind: '風', holy: '聖',
+    dark: '闇', arcane: '秘術', poison: '毒', rainbow: '虹', earth: '土', nature: '自然'
+  };
+  Object.entries(FX2_PALETTE).forEach(([key, pal]) => {
+    const btn = document.createElement('button');
+    btn.className = 'elem-btn' + (key === uiState.elem ? ' active' : '');
+    btn.dataset.elem = key;
+    const swBg = pal.rainbow
+      ? 'conic-gradient(#ff4d4d, #ffe119, #36c959, #29c7ff, #8d2bff, #ff4d4d)'
+      : pal.glow;
+    btn.innerHTML = `<span class="swatch" style="background:${swBg}; color:${pal.glow};"></span><span>${ELEM_JP[key]} (${key})</span>`;
+    btn.addEventListener('click', () => {
+      uiState.elem = key;
+      document.querySelectorAll('.elem-btn').forEach(b => b.classList.toggle('active', b.dataset.elem === key));
+      triggerPlay();
+    });
+    elemGrid.appendChild(btn);
+  });
+
+  function updateArchInfo() {
+    const cfg = FX2_ARCH[uiState.arch];
+    archDesc.textContent = `${cfg.example}（${cfg.hitMode === 'single' ? '単発1hit' : '多段hits連動'}）`;
+    hitsNote.textContent = cfg.hitMode === 'single' ? '※単発型は1hit' : '';
+    hudArch.textContent = uiState.arch;
+  }
+  updateArchInfo();
+
+  function triggerPlay() {
+    const effectiveSpeed = uiState.slow ? 0.25 : uiState.speed;
+    const res = playFx2(fxLayer, enemyEl, playerEl, {
+      arch: uiState.arch,
+      elem: uiState.elem,
+      power: uiState.power,
+      hits: uiState.hits,
+      speed: effectiveSpeed,
+      reducedMotion: uiState.reduced,
+      onMetrics(domCount, peakPart) {
+        hudDom.textContent = `DOM: ${domCount}/${FX2_MAX_DOM}`;
+        hudPart.textContent = `粒最大: ${peakPart}/${FX2_MAX_PARTICLES}`;
+      }
+    });
+    scheduleEnemyReactions(res, uiState.reduced);
+    telemetry.innerHTML =
+      `<strong>return:</strong> { totalMs: <strong>${res.totalMs}</strong>, heavy: <strong>${res.heavy}</strong>, heavyIndex: <strong>${res.heavyIndex}</strong>, hitTimes(${res.hitTimes.length}): [${res.hitTimes.join(', ')}] }`;
+  }
+
+  /* スライダー・速度・チェック操作 */
+  powerSlider.addEventListener('input', () => {
+    uiState.power = Number(powerSlider.value);
+    powerVal.textContent = uiState.power;
+  });
+  powerSlider.addEventListener('change', triggerPlay);
+
+  hitsSlider.addEventListener('input', () => {
+    uiState.hits = Number(hitsSlider.value);
+    hitsVal.textContent = uiState.hits;
+  });
+  hitsSlider.addEventListener('change', triggerPlay);
+
+  document.querySelectorAll('.seg-btn[data-speed]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      uiState.speed = Number(btn.dataset.speed);
+      uiState.slow = false;
+      slowBtn.classList.remove('active');
+      document.querySelectorAll('.seg-btn[data-speed]').forEach(b => b.classList.toggle('active', b === btn));
+      triggerPlay();
+    });
+  });
+
+  slowBtn.addEventListener('click', () => {
+    uiState.slow = !uiState.slow;
+    slowBtn.classList.toggle('active', uiState.slow);
+    document.querySelectorAll('.seg-btn[data-speed]').forEach(b => {
+      b.classList.toggle('active', !uiState.slow && Number(b.dataset.speed) === uiState.speed);
+    });
+    triggerPlay();
+  });
+
+  reducedChk.addEventListener('change', () => {
+    uiState.reduced = reducedChk.checked;
+    triggerPlay();
+  });
+
+  document.getElementById('playBtn').addEventListener('click', triggerPlay);
+  document.getElementById('stopBtn').addEventListener('click', () => {
+    stopFx2(fxLayer);
+    clearEnemyReactions();
+  });
+  arenaEl.addEventListener('click', triggerPlay);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && document.activeElement?.tagName !== 'BUTTON') {
+      e.preventDefault();
+      triggerPlay();
+    }
+  });
+
+  /* 軽量FPS計測 */
+  let fpsFrames = 0, fpsLast = performance.now();
+  function fpsLoop(now) {
+    fpsFrames++;
+    if (now - fpsLast >= 500) {
+      const fps = Math.round((fpsFrames * 1000) / (now - fpsLast));
+      hudFps.textContent = `FPS: ${fps}`;
+      fpsFrames = 0;
+      fpsLast = now;
+    }
+    requestAnimationFrame(fpsLoop);
+  }
+  requestAnimationFrame(fpsLoop);
+
+  /* 初回デモ再生 */
+  setTimeout(triggerPlay, 250);
+})();
+</script>
+</body>
+</html>

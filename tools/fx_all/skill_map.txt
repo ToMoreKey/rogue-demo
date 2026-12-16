@@ -1,16 +1,16 @@
 # スキルID:型:色[:pN 強さ][:hN ヒット数]  （強さを書かないときは消費MPから決める。ヒット数はスキルの回数）
-# 大技（ult）は fx_mock6 が届くまで、既存の型の強さ5で仮に出す
+# 大技・奥義は ult_* の型（fx_mock6）
 # ---- ステラ（剣）----
 multi:slash_multi:gold
 ult:slash:gold
 flameSlash:slash_cross:fire
 skySlash:slash:wind:p4
 heroic:slash_multi:holy
-hagun:slash:fire:p5
-starSword:slash_multi:holy:p5
-tenma:slash_cross:dark:p5
-skyStar:slash_multi:ice:p5
-swordGod:slash:holy:p5
+hagun:ult_cleave:fire:p3
+starSword:ult_blades:holy:p4
+tenma:ult_sigil:dark:p5
+skyStar:ult_blades:ice:p5
+swordGod:ult_cleave:holy:p5
 shuraSlash:slash_multi:fire
 counterBlade:slash_cross:gold
 fightSlash:slash:fire
@@ -20,11 +20,11 @@ swordSaint:slash:holy
 auraSlash:slash:arcane
 swordAuraBurst:slash_cross:arcane
 shuraFlurry:slash_multi:fire
-manySwords:flurry:fire
-warGodPeak:slash:fire:p5
+manySwords:ult_storm:fire:p4
+warGodPeak:ult_cleave:fire:p5
 swordGodSlash:slash:gold
-heavenSwordBurst:slash_cross:holy:p5
-conquerorSlash:slash_cross:gold:p5
+heavenSwordBurst:ult_cleave:holy:p5
+conquerorSlash:ult_cleave:gold:p4
 # ---- ルビィ（魔法）----
 fireball:bolt:fire
 thunder:lightning:thunder
@@ -34,13 +34,13 @@ iceAge:freeze:ice:p4
 zeroAbs:freeze:ice:p5
 blaze:pillar:fire
 lightningStorm:lightning:thunder
-ultima:burst:dark:p5
-cosmicNova:burst:arcane:p5
-meteorNova:meteor:fire:p5
+ultima:ult_void:dark:p3
+cosmicNova:ult_nova:arcane:p4
+meteorNova:ult_meteor_swarm:fire:p5
 arcaneMiracle:bolt:arcane
-starDust:bolt:arcane:p5
-skyMeteorite:meteor:fire:p5
-endMagic:beam:dark:p5
+starDust:ult_nova:arcane:p4
+skyMeteorite:ult_meteor_swarm:fire:p5
+endMagic:ult_sigil:dark:p5
 thunderGod:lightning:thunder:p5
 manaCannon:beam:arcane
 manaRelease:beam:arcane
@@ -52,18 +52,18 @@ endMagicCannon:beam:dark:p5
 drainBarrage:drain:arcane
 manaTide:burst:arcane
 overflowMana:burst:arcane
-mageSummit:burst:rainbow:p5
+mageSummit:ult_sigil:arcane:p4
 # ---- シリア（聖）----
 holyBolt:bolt:holy
 judgment:pillar:holy
 holyNova:burst:holy
-divineWrath:pillar:holy:p5
+divineWrath:ult_genesis:holy:p5
 angelMiracle:pillar:holy
-celestialLance:arrow_rain:holy:p5
-heavenStars:arrow_rain:holy:p5
-genesisRay:pillar:holy:p5
+celestialLance:ult_blades:holy:p4
+heavenStars:ult_blades:holy:p5
+genesisRay:ult_genesis:holy:p5
 holyBarrage:bolt:holy
-heavenLight:pillar:holy:p4
+heavenLight:ult_genesis:holy:p4
 smite:lightning:holy
 mirrorStrike:shield_bash:holy
 holyMirrorJudgment:burst:holy
@@ -72,9 +72,9 @@ judgmentShield:shield_bash:holy
 sanctuaryHammer:smash:holy
 shieldBreakLight:shield_bash:holy
 heavenPenaltyShield:shield_bash:holy:p5
-holyVerdictHammer:smash:holy:p5
+holyVerdictHammer:ult_giant_hammer:holy:p5
 graceJudgment:pillar:holy
-heavenFavor:pillar:holy:p5
+heavenFavor:ult_sigil:holy:p4
 # ---- クロエ（短剣）----
 doubleStab:slash_multi:wind
 rush:slash_multi:wind
@@ -82,11 +82,11 @@ bladeDance:flurry:wind
 phantomSlash:afterimage:dark
 shadowPierce:thrust:dark
 grandHeist:flurry:gold
-thousandCuts:flurry:wind:p5
-nightParade:flurry:dark:p5
-trumpCard:flurry:rainbow:p5
-thousandMask:afterimage:arcane:p5
-nightSky:flurry:dark:p5
+thousandCuts:ult_storm:wind:p3
+nightParade:ult_storm:dark:p5
+trumpCard:ult_storm:rainbow:p4
+thousandMask:ult_storm:arcane:p5
+nightSky:ult_storm:dark:p5
 assassinate:thrust:dark
 nightFall:slash:dark:p4
 mirageBlade:afterimage:arcane
@@ -97,13 +97,13 @@ phantomDance:afterimage:dark
 venomSlash:poison_cut:poison
 deathVenom:poison_cut:poison:p5
 assassinFlurry:flurry:dark
-shadowThousand:flurry:dark:p5
+shadowThousand:ult_storm:dark:p5
 shadowClone:afterimage:dark
-voidBlade:slash_cross:dark:p5
+voidBlade:ult_cleave:dark:p5
 paralysisSlash:poison_cut:thunder
 shadowBind:thrust:dark:p5
 sneakAttack:thrust:dark
-assassinFlash:slash_cross:dark:p5
+assassinFlash:ult_cleave:dark:p3
 absoluteShade:thrust:dark:p5
 # ---- ダイン（鎚・盾）----
 shieldBash:shield_bash:gold
@@ -111,11 +111,11 @@ ironSmash:smash:earth
 counterSmash:smash:earth
 crushBlow:smash:earth
 earthBreaker:smash:earth:p4
-giantCrush:smash:earth:p5
+giantCrush:ult_giant_hammer:earth:p3
 guardianMiracle:shield_bash:holy
-shieldStorm:shield_bash:gold:p5
-titanFall:smash:earth:p5
-guardianGod:smash:holy:p5
+shieldStorm:ult_storm:gold:p4
+titanFall:ult_giant_hammer:earth:p5
+guardianGod:ult_giant_hammer:holy:p5
 sacrificeStrike:smash:fire
 lastStandHammer:smash:fire
 unyieldingHammer:smash:gold
@@ -125,11 +125,11 @@ shieldRipple:shield_bash:gold
 bastionBreaker:smash:gold
 riposteFlurry:shield_bash:gold
 retaliationHammer:smash:gold
-eternalGuardian:smash:holy:p5
+eternalGuardian:ult_giant_hammer:holy:p5
 siegeHammer:smash:earth
-skyCollapse:smash:thunder:p5
+skyCollapse:ult_giant_hammer:thunder:p5
 reverseHammer:smash:earth
-martyrBlow:slash:fire:p5
+martyrBlow:ult_cleave:fire:p4
 # ---- リオ（弓）----
 aimShot:arrow:wind
 tripleShot:arrow_multi:wind
@@ -138,13 +138,13 @@ rainArrows:arrow_rain:wind
 piercingShot:arrow_pierce:wind
 sniperShot:arrow_pierce:gold
 windArrow:arrow_pierce:wind:p5
-barrage:arrow_multi:wind:p5
-stormOfArrows:arrow_rain:wind:p5
+barrage:ult_arrow_storm:wind:p3
+stormOfArrows:ult_arrow_storm:wind:p4
 phantomVolley:arrow_multi:dark
 arrowMiracle:arrow_rain:holy
-meteorArrow:arrow_rain:fire:p5
-starShower:arrow_rain:arcane:p5
-skyArrow:arrow_rain:ice:p5
+meteorArrow:ult_arrow_storm:fire:p4
+starShower:ult_arrow_storm:arcane:p4
+skyArrow:ult_arrow_storm:ice:p5
 vitalArrow:arrow:fire
 piercingTruth:arrow_pierce:gold
 preemptArrow:arrow:wind

@@ -4,13 +4,14 @@ const FX_ALL_RANGED = ['bolt', 'lightning', 'pillar', 'burst', 'freeze', 'meteor
 function fxAllModFor(arch) {
   if (FX_ALL_MELEE.includes(arch)) return FXA;
   if (FX_ALL_RANGED.includes(arch)) return FXB;
+  if (FXD.ARCH[arch]) return FXD;
   return FXC.ARCH[arch] ? FXC : null;
 }
 const _fxAllTimers = new WeakMap();
 // 全モジュールの演出と、敵の反応タイマーを止める
 function fxAllStop(layer) {
   if (!layer) return;
-  for (const m of [FXA, FXB, FXC]) { try { m.stop(layer); } catch (e) {} }
+  for (const m of [FXA, FXB, FXC, FXD]) { try { m.stop(layer); } catch (e) {} }
   const ts = _fxAllTimers.get(layer);
   if (ts) { ts.forEach(clearTimeout); _fxAllTimers.delete(layer); }
 }
@@ -46,11 +47,12 @@ function fxAllPlay(t, id, hitCount) {
   layer.dataset.sig = 'v3:' + arch;
   // 攻撃は当たる瞬間ごとに敵を光らせて揺らす（回復・強化・弱体では敵を光らせない）
   const isAtk = mod !== FXC;
+  const hvIdx = typeof res.heavyIndex === 'number' ? res.heavyIndex : -1;
   if (isAtk && t.fe) {
     const fe = t.fe, last = res.hitTimes.length - 1;
     const ts = res.hitTimes.map((ms, i) => setTimeout(() => {
       fe.classList.remove('fx-hit-white', 'fx-shake-sm', 'fx-shake-big'); void fe.offsetWidth;
-      fe.classList.add('fx-hit-white', (res.heavy && (i === last || res.hitTimes.length <= 3)) ? 'fx-shake-big' : 'fx-shake-sm');
+      fe.classList.add('fx-hit-white', (res.heavy && (hvIdx >= 0 ? i === hvIdx : (i === last || res.hitTimes.length <= 3))) ? 'fx-shake-big' : 'fx-shake-sm');
     }, ms));
     _fxAllTimers.set(layer, ts);
   }
