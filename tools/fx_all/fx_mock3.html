@@ -1,0 +1,2485 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>鐘鳴りのダンジョン FX Mock 3 — 近接攻撃の型</title>
+<style>
+  /* 全体レイアウトとダークテーマ */
+  :root {
+    --bg-main: #0c0e14;
+    --bg-panel: #151924;
+    --bg-card: #1c2231;
+    --border: #2c354b;
+    --text-main: #e8edf7;
+    --text-sub: #95a2bd;
+    --accent: #f5c242;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    line-height: 1.4;
+  }
+  .app {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 10px 10px 28px;
+  }
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .header .sub {
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+
+  /* アリーナ（改善後のみ・暗いダンジョン背景） */
+  .arena-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 220px;
+    max-height: 360px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #303a52;
+    background:
+      radial-gradient(ellipse 70% 50% at 50% 72%, rgba(56, 70, 110, 0.28) 0%, rgba(12, 15, 24, 0) 70%),
+      radial-gradient(circle at 50% 20%, #1c2236 0%, #0d1019 65%, #07090f 100%);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  /* 床の遠近グリッド */
+  .arena-floor {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: -14%;
+    height: 48%;
+    background:
+      repeating-linear-gradient(90deg, rgba(130, 155, 210, 0.08) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(0deg, rgba(130, 155, 210, 0.08) 0 1px, transparent 1px 24px);
+    transform: perspective(260px) rotateX(55deg);
+    pointer-events: none;
+  }
+  .arena-hint {
+    position: absolute;
+    left: 10px;
+    top: 8px;
+    font-size: 10px;
+    color: rgba(210, 222, 245, 0.55);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .arena-badge {
+    position: absolute;
+    right: 10px;
+    top: 8px;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(10, 14, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #d8e2f8;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* キャラ配置（味方:左25%縦44% / 敵:右75%縦44%） */
+  .unit {
+    position: absolute;
+    width: 78px;
+    height: 92px;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .unit-player { left: 25%; top: 44%; }
+  .unit-enemy  { left: 75%; top: 44%; }
+
+  .unit-shadow {
+    position: absolute;
+    bottom: 2px;
+    width: 58px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    filter: blur(2px);
+  }
+  .unit-sprite {
+    width: 68px;
+    height: 76px;
+    position: relative;
+    transition: transform 0.06s ease-out;
+  }
+  .unit-label {
+    margin-top: 2px;
+    font-size: 10px;
+    color: rgba(220, 230, 250, 0.7);
+    text-shadow: 0 1px 3px #000;
+  }
+
+  /* デモ側の敵リアクション（関数外でクラス付与） */
+  .unit-enemy.demo-flash .unit-sprite {
+    filter: brightness(3.6) saturate(0.25) drop-shadow(0 0 10px #fff);
+  }
+  .unit-enemy.demo-shake-light {
+    animation: demoShakeLight 140ms ease-out;
+  }
+  .unit-enemy.demo-shake-heavy {
+    animation: demoShakeHeavy 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  @keyframes demoShakeLight {
+    0%   { transform: translate(-50%, -50%) translate(0, 0); }
+    25%  { transform: translate(-50%, -50%) translate(6px, -2px); }
+    55%  { transform: translate(-50%, -50%) translate(-4px, 2px); }
+    80%  { transform: translate(-50%, -50%) translate(2px, 0); }
+    100% { transform: translate(-50%, -50%) translate(0, 0); }
+  }
+  @keyframes demoShakeHeavy {
+    0%   { transform: translate(-50%, -50%) translate(0, 0) scale(1); }
+    18%  { transform: translate(-50%, -50%) translate(13px, 5px) scale(0.95, 1.05); }
+    38%  { transform: translate(-50%, -50%) translate(-10px, -4px) scale(1.03, 0.96); }
+    58%  { transform: translate(-50%, -50%) translate(7px, 3px); }
+    78%  { transform: translate(-50%, -50%) translate(-4px, -1px); }
+    100% { transform: translate(-50%, -50%) translate(0, 0) scale(1); }
+  }
+
+  /* デモ用ダメージ数字 */
+  .demo-dmg {
+    position: absolute;
+    font-weight: 800;
+    font-size: 16px;
+    color: #fff;
+    text-shadow: 0 1px 0 #000, 0 0 8px rgba(0,0,0,0.85);
+    pointer-events: none;
+    z-index: 20;
+    transform: translate(-50%, -50%);
+    animation: demoDmgFloat 460ms ease-out forwards;
+  }
+  .demo-dmg.is-heavy {
+    font-size: 21px;
+    color: #ffe37a;
+  }
+  @keyframes demoDmgFloat {
+    0%   { opacity: 0; transform: translate(-50%, -40%) scale(0.75); }
+    18%  { opacity: 1; transform: translate(-50%, -75%) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -145%) scale(0.95); }
+  }
+
+  /* エフェクト描画レイヤー（直下は常に最大10要素以下） */
+  .fx-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 10;
+  }
+  .fx2-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+  .fx2-bloom {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    mix-blend-mode: screen;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .fx2-ring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    mix-blend-mode: screen;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .fx2-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    mix-blend-mode: screen;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  /* テレメトリバー（計測値確認用） */
+  .telemetry {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+  .telemetry strong {
+    color: var(--text-main);
+    font-weight: 700;
+  }
+  .telemetry .ok { color: #5ce69a; }
+  .telemetry .warn { color: #ff7b7b; }
+  .telemetry .hits-list {
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    color: #b7c4df;
+    word-break: break-all;
+  }
+
+  /* 操作パネル */
+  .panel {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .sec-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* 型ボタン群 */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .arch-btn {
+    padding: 7px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .arch-btn:hover { border-color: #4b5a7d; }
+  .arch-btn.active {
+    border-color: var(--accent);
+    background: rgba(245, 194, 66, 0.14);
+  }
+  .arch-btn .name {
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .arch-btn .meta {
+    font-size: 10px;
+    color: var(--text-sub);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* 属性ボタン群 */
+  .elem-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  @media (min-width: 560px) {
+    .elem-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  .elem-btn {
+    padding: 5px 6px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .elem-btn.active {
+    border-color: #fff;
+    background: #273047;
+    font-weight: 700;
+  }
+  .elem-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+  }
+
+  /* スライダー行 */
+  .sliders {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (min-width: 540px) {
+    .sliders { grid-template-columns: 1fr 1fr; }
+  }
+  .slider-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .slider-head .val {
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    margin: 0;
+  }
+  .lock-label {
+    font-size: 10px;
+    color: var(--text-sub);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+
+  /* 再生・速度・オプション行 */
+  .ctrl-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .btn {
+    padding: 7px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.active {
+    border-color: var(--accent);
+    background: rgba(245, 194, 66, 0.18);
+    color: #fff3c4;
+  }
+  .btn-primary {
+    background: #d99c1e;
+    border-color: #f5c242;
+    color: #111;
+    font-weight: 800;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    font-size: 11.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-pill input { accent-color: var(--accent); margin: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>鐘鳴りのダンジョン FX Mock 3（近接攻撃の型）</h1>
+    <span class="sub">DOM≦10 / 粒≦60 / 共通API playFx2</span>
+  </div>
+
+  <!-- アリーナ（改善後1面のみ） -->
+  <div class="arena-wrap" id="arena" title="タップで再生（連打テスト可）">
+    <div class="arena-floor"></div>
+    <div class="arena-hint">アリーナタップで再生・連打可</div>
+    <div class="arena-badge" id="arenaBadge">slash / gold / P3 / H1</div>
+
+    <!-- 味方（左25%・縦44%） -->
+    <div class="unit unit-player" id="playerEl">
+      <div class="unit-shadow"></div>
+      <svg class="unit-sprite" viewBox="0 0 68 76" aria-hidden="true">
+        <path d="M22 64 L26 42 L42 42 L46 64 Z" fill="#3a4d78" stroke="#8fb3ff" stroke-width="1.6"/>
+        <circle cx="34" cy="24" r="11" fill="#d9e4ff" stroke="#7aa2f7" stroke-width="1.6"/>
+        <path d="M22 21 Q34 8 46 21 L44 26 Q34 22 24 26 Z" fill="#4f6bb0"/>
+        <path d="M46 44 L61 24 L64 27 L49 48 Z" fill="#cfd9f2" stroke="#ffffff" stroke-width="1"/>
+        <rect x="43" y="42" width="10" height="4" rx="1.5" transform="rotate(-48 48 44)" fill="#f5c242"/>
+      </svg>
+      <div class="unit-label">味方</div>
+    </div>
+
+    <!-- 敵（右75%・縦44%） -->
+    <div class="unit unit-enemy" id="enemyEl">
+      <div class="unit-shadow"></div>
+      <svg class="unit-sprite" viewBox="0 0 68 76" aria-hidden="true">
+        <path d="M16 64 L20 30 L34 18 L48 30 L52 64 Z" fill="#462b3d" stroke="#b66e99" stroke-width="1.8"/>
+        <path d="M20 26 L12 12 L26 20 Z" fill="#7d4467"/>
+        <path d="M48 26 L56 12 L42 20 Z" fill="#7d4467"/>
+        <ellipse cx="27" cy="36" rx="4" ry="2.6" fill="#ff5a6e"/>
+        <ellipse cx="41" cy="36" rx="4" ry="2.6" fill="#ff5a6e"/>
+        <path d="M25 49 Q34 45 43 49" fill="none" stroke="#d993b8" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div class="unit-label">敵</div>
+    </div>
+
+    <!-- エフェクト描画用レイヤー -->
+    <div class="fx-layer" id="fxLayer"></div>
+  </div>
+
+  <!-- 計測テレメトリ -->
+  <div class="telemetry" id="telemetry">
+    <span>長さ: <strong id="tDur">-</strong></span>
+    <span>heavy: <strong id="tHeavy">-</strong></span>
+    <span>DOM最大: <strong id="tDom">0 / 10</strong></span>
+    <span>粒最大: <strong id="tParts">0 / 60</strong></span>
+    <span>FPS: <strong id="tFps">--</strong></span>
+    <div class="hits-list" id="tHits">hitTimes: []</div>
+  </div>
+
+  <!-- 操作パネル -->
+  <div class="panel">
+    <div>
+      <div class="sec-title"><span>近接攻撃の型（9種）</span><span id="archDesc">剣の大きな一撃</span></div>
+      <div class="arch-grid" id="archGrid"></div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>属性カラー（12色）</span><span id="elemLabel">gold</span></div>
+      <div class="elem-grid" id="elemGrid"></div>
+    </div>
+
+    <div class="sliders">
+      <div class="slider-box">
+        <div class="slider-head">
+          <span>強さ (power)</span>
+          <span class="val" id="powerVal">3</span>
+        </div>
+        <input type="range" id="powerSlider" min="1" max="5" step="1" value="3">
+      </div>
+      <div class="slider-box">
+        <div class="slider-head">
+          <span>ヒット数 (hits)</span>
+          <span>
+            <label class="lock-label"><input type="checkbox" id="lockHits"> 固定</label>
+            &nbsp;<span class="val" id="hitsVal">1</span>
+          </span>
+        </div>
+        <input type="range" id="hitsSlider" min="1" max="12" step="1" value="1">
+      </div>
+    </div>
+
+    <div class="ctrl-row">
+      <button class="btn btn-primary" id="playBtn">再生</button>
+      <button class="btn" id="rapidBtn">連打3回</button>
+      <button class="btn" id="stopBtn">停止</button>
+      <span style="width:6px"></span>
+      <button class="btn speed-btn active" data-speed="1">1x</button>
+      <button class="btn speed-btn" data-speed="2">2x</button>
+      <button class="btn speed-btn" data-speed="4">4x</button>
+      <label class="toggle-pill"><input type="checkbox" id="slowCheck"> スロー 0.25x</label>
+      <label class="toggle-pill"><input type="checkbox" id="reduceCheck"> reduced-motion確認</label>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+ * 鐘鳴りのダンジョン — FX2 共通システム（近接攻撃の型）
+ * ゲーム本体へそのまま組み込める独立モジュール構成
+ * ========================================================================== */
+
+// 属性ごとの3色パレット（芯の色・光の色・粒の色）
+const FX2_PALETTE = {
+  gold:    { core: '#fffdf2', glow: '#f5c242', spark: '#ff9d1c' }, // 金
+  fire:    { core: '#fff4eb', glow: '#ff5722', spark: '#ff9e2c' }, // 火
+  ice:     { core: '#f2fcff', glow: '#4fd8ff', spark: '#a8ecff' }, // 氷
+  thunder: { core: '#fffff0', glow: '#ffe135', spark: '#7df9ff' }, // 雷
+  wind:    { core: '#f2fff8', glow: '#38e59d', spark: '#b8ffd8' }, // 風
+  holy:    { core: '#ffffff', glow: '#ffe88a', spark: '#fff6cc' }, // 聖
+  dark:    { core: '#f4e6ff', glow: '#8b3dff', spark: '#d64bff' }, // 闇
+  arcane:  { core: '#f0f4ff', glow: '#5e7bff', spark: '#c06bff' }, // 秘術
+  poison:  { core: '#f2ffe8', glow: '#5ee028', spark: '#b8ff3b' }, // 毒
+  rainbow: { core: '#ffffff', glow: '#ff66cc', spark: '#5ef2ff' }, // 虹
+  earth:   { core: '#fff6e8', glow: '#c8823c', spark: '#e6b16a' }, // 土
+  nature:  { core: '#f5fff0', glow: '#4cc95b', spark: '#a4eb57' }  // 自然
+};
+
+// 虹属性の循環に使う既存パレットキー一覧
+const FX2_RAINBOW_KEYS = ['fire', 'gold', 'wind', 'ice', 'arcane', 'dark'];
+
+// 型ごとの設定テーブル
+const FX2_ARCH = {
+  slash: {
+    label: '斬撃',
+    desc: '剣の大きな一撃（三日月の斬撃）',
+    durationMs: [340, 660],       // [power1の長さ, power5の長さ]
+    defaultHits: 1,               // デモ切替時の推奨ヒット数
+    hitRange: [0.24, 0.44],       // ヒット発生の正規化時間範囲
+    heavyMinPower: 4,             // heavy=trueになる最小power（nullなら常にfalse）
+    maxSparks: [16, 54],          // [power1の粒目安, power5の粒上限]
+    scaleRange: [0.70, 1.32],     // [power1の倍率, power5の倍率]
+    domCount: 3                   // 直下DOM要素数（canvas + bloom + svg）
+  },
+  slash_multi: {
+    label: '連続斬り',
+    desc: '角度を交互に変えた素早い連続斬撃',
+    durationMs: [360, 680],
+    defaultHits: 4,
+    hitRange: [0.12, 0.68],
+    heavyMinPower: 5,
+    maxSparks: [16, 56],
+    scaleRange: [0.68, 1.24],
+    domCount: 2                   // canvas + bloom
+  },
+  slash_cross: {
+    label: '十字斬り',
+    desc: '2本の斬撃が×に交差し交点で閃光',
+    durationMs: [360, 680],
+    defaultHits: 2,
+    hitRange: [0.18, 0.38],
+    heavyMinPower: 4,
+    maxSparks: [18, 54],
+    scaleRange: [0.70, 1.30],
+    domCount: 3                   // canvas + bloom + svg
+  },
+  thrust: {
+    label: '突き',
+    desc: '細い一直線が敵を貫き後方へ光が抜ける',
+    durationMs: [310, 610],
+    defaultHits: 1,
+    hitRange: [0.20, 0.56],
+    heavyMinPower: 5,
+    maxSparks: [14, 52],
+    scaleRange: [0.70, 1.28],
+    domCount: 3                   // canvas + bloom + ring
+  },
+  afterimage: {
+    label: '残像斬',
+    desc: '半透明の斬撃がずれて遅れて重なる',
+    durationMs: [360, 680],
+    defaultHits: 3,
+    hitRange: [0.14, 0.58],
+    heavyMinPower: 5,
+    maxSparks: [14, 50],
+    scaleRange: [0.68, 1.26],
+    domCount: 2                   // canvas + bloom
+  },
+  flurry: {
+    label: '千刃・乱舞',
+    desc: '周囲に短い斬り傷が連発し最後に小閃光',
+    durationMs: [390, 700],
+    defaultHits: 8,
+    hitRange: [0.08, 0.74],
+    heavyMinPower: 5,
+    maxSparks: [18, 58],
+    scaleRange: [0.68, 1.25],
+    domCount: 3                   // canvas + bloom + svg
+  },
+  smash: {
+    label: '叩きつけ',
+    desc: '上から強打・横楕円衝撃波・ひび割れ・土ぼこり',
+    durationMs: [380, 690],
+    defaultHits: 1,
+    hitRange: [0.22, 0.58],
+    heavyMinPower: 1,             // 常にheavy=true
+    maxSparks: [20, 56],
+    scaleRange: [0.72, 1.34],
+    domCount: 3                   // canvas + bloom + ring
+  },
+  shield_bash: {
+    label: '盾撃',
+    desc: '盾の光が押し出され命中して波紋が広がる',
+    durationMs: [330, 640],
+    defaultHits: 1,
+    hitRange: [0.26, 0.56],
+    heavyMinPower: 4,
+    maxSparks: [14, 48],
+    scaleRange: [0.72, 1.28],
+    domCount: 3                   // canvas + bloom + svg
+  },
+  poison_cut: {
+    label: '毒・痺刃',
+    desc: '細い斬撃のあと泡または痺れ火花が残る',
+    durationMs: [360, 680],
+    defaultHits: 2,
+    hitRange: [0.14, 0.38],
+    heavyMinPower: null,          // 軽い異常付与系のため通常はlight
+    maxSparks: [18, 54],
+    scaleRange: [0.70, 1.24],
+    domCount: 2                   // canvas + bloom
+  }
+};
+
+// 安全上限（仕様固定）
+const FX2_LIMITS = {
+  maxDomChildren: 10, // レイヤー直下の最大DOM数
+  maxParticles: 60,   // canvas同時最大粒数
+  minDurationMs: 150, // 2x/4x時の最短長さ
+  maxHits: 12         // ヒット数上限
+};
+
+// レイヤーごとの再生状態管理
+const fx2StateMap = new WeakMap();
+
+// デモ用計測値（最新のDOM最大・粒最大を保持）
+const fx2Metrics = { peakDom: 0, peakParticles: 0 };
+
+// 数値補間ユーティリティ
+function fx2Lerp(a, b, t) { return a + (b - a) * t; }
+function fx2Clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+// 属性パレット取得（虹のみ既存パレットを順番に参照）
+function fx2GetColor(elem, index) {
+  if (elem === 'rainbow') {
+    const key = FX2_RAINBOW_KEYS[Math.abs(index || 0) % FX2_RAINBOW_KEYS.length];
+    return FX2_PALETTE[key];
+  }
+  return FX2_PALETTE[elem] || FX2_PALETTE.gold;
+}
+
+// 16進カラーをrgba文字列へ変換
+function fx2Rgba(hex, alpha) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return `rgba(${r},${g},${b},${fx2Clamp(alpha, 0, 1).toFixed(3)})`;
+}
+
+// 疑似乱数（再現性と軽さの両立）
+function fx2MakeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return function () {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+// レイヤー上の演出を即座に停止・全消去する
+function stopFx2(layerEl) {
+  if (!layerEl) return;
+  const st = fx2StateMap.get(layerEl);
+  if (st) {
+    st.cancelled = true;
+    if (st.rafId) cancelAnimationFrame(st.rafId);
+    fx2StateMap.delete(layerEl);
+  }
+  while (layerEl.firstChild) {
+    layerEl.removeChild(layerEl.firstChild);
+  }
+}
+
+// Canvas生成（古いスマホでも60fpsを維持するためDPRは最大2）
+function fx2CreateCanvas(layerEl, w, h) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cvs = document.createElement('canvas');
+  cvs.className = 'fx2-canvas';
+  cvs.width = Math.max(1, Math.round(w * dpr));
+  cvs.height = Math.max(1, Math.round(h * dpr));
+  layerEl.appendChild(cvs);
+  const ctx = cvs.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { cvs, ctx, w, h };
+}
+
+// 発光ブルーム用div生成（mix-blend-mode: screen）
+function fx2CreateBloom(layerEl, pal) {
+  const el = document.createElement('div');
+  el.className = 'fx2-bloom';
+  el.style.background = `radial-gradient(circle, ${fx2Rgba(pal.core, 0.95)} 0%, ${fx2Rgba(pal.glow, 0.72)} 34%, ${fx2Rgba(pal.spark, 0.18)} 64%, rgba(0,0,0,0) 74%)`;
+  layerEl.appendChild(el);
+  return el;
+}
+
+// ブルーム配置・サイズ・不透明度更新
+function fx2SetBloom(el, x, y, size, opacity) {
+  if (!el) return;
+  if (opacity <= 0.005 || size <= 1) {
+    el.style.opacity = '0';
+    return;
+  }
+  el.style.opacity = opacity.toFixed(3);
+  el.style.transform = `translate3d(${(x - 60).toFixed(1)}px, ${(y - 60).toFixed(1)}px, 0) scale(${(size / 120).toFixed(3)})`;
+}
+
+// 衝撃波リング用div生成（mix-blend-mode: screen）
+function fx2CreateRing(layerEl, pal) {
+  const el = document.createElement('div');
+  el.className = 'fx2-ring';
+  el.style.border = `3px solid ${pal.core}`;
+  el.style.boxShadow = `0 0 14px ${pal.glow}, inset 0 0 10px ${pal.glow}`;
+  layerEl.appendChild(el);
+  return el;
+}
+
+// リング更新（横長楕円にも使えるscaleX/scaleY対応）
+function fx2SetRing(el, x, y, sx, sy, opacity) {
+  if (!el) return;
+  if (opacity <= 0.005) {
+    el.style.opacity = '0';
+    return;
+  }
+  el.style.opacity = opacity.toFixed(3);
+  el.style.transform = `translate3d(${(x - 50).toFixed(1)}px, ${(y - 50).toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+}
+
+// ベクター演出用SVG生成
+function fx2CreateSvg(layerEl, w, h, innerHtml) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'fx2-svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.innerHTML = innerHtml;
+  layerEl.appendChild(svg);
+  return svg;
+}
+
+// 粒プール管理（同時最大60個を厳守）
+function fx2CreateParticlePool(cap) {
+  const hardCap = Math.min(cap, FX2_LIMITS.maxParticles);
+  const list = [];
+  return {
+    list,
+    // 粒を追加（上限超過時は古い粒から上書き）
+    add(p) {
+      if (list.length >= hardCap) list.shift();
+      list.push(p);
+      if (list.length > fx2Metrics.peakParticles) {
+        fx2Metrics.peakParticles = list.length;
+      }
+    },
+    // 全粒を更新してcanvasに描画
+    stepAndDraw(ctx, dtSec) {
+      let alive = 0;
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        p.age += dtSec;
+        if (p.age >= p.life) continue;
+        const u = p.age / p.life;
+        const inv = 1 - u;
+
+        // 物理移動
+        p.vx *= Math.pow(p.drag || 0.94, dtSec * 60);
+        p.vy *= Math.pow(p.drag || 0.94, dtSec * 60);
+        p.vy += (p.gravity || 0) * dtSec;
+        p.x += p.vx * dtSec;
+        p.y += p.vy * dtSec;
+
+        const alpha = (p.alpha || 1) * (p.fadeIn && u < 0.18 ? (u / 0.18) : inv);
+
+        if (p.kind === 'bubble') {
+          // 毒の泡（中空リング＋ハイライト）
+          const rad = p.size * (0.7 + u * 0.55);
+          ctx.beginPath();
+          ctx.arc(p.x + Math.sin(p.age * 11 + p.phase) * 3.5, p.y, rad, 0, Math.PI * 2);
+          ctx.strokeStyle = fx2Rgba(p.color, alpha * 0.95);
+          ctx.lineWidth = Math.max(1.2, rad * 0.22);
+          ctx.stroke();
+          ctx.fillStyle = fx2Rgba(p.core, alpha * 0.35);
+          ctx.fill();
+        } else if (p.kind === 'zap') {
+          // 痺れの極小ジグザグ火花
+          const len = p.size * (0.8 + inv * 0.6);
+          const ang = p.angle + Math.sin(p.age * 45 + p.phase) * 0.9;
+          const mx = p.x + Math.cos(ang + 0.5) * len * 0.55;
+          const my = p.y + Math.sin(ang + 0.5) * len * 0.55;
+          const ex = p.x + Math.cos(ang) * len;
+          const ey = p.y + Math.sin(ang) * len;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(mx, my);
+          ctx.lineTo(ex, ey);
+          ctx.strokeStyle = fx2Rgba(p.color, alpha);
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.strokeStyle = fx2Rgba(p.core, alpha * 0.95);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else if (p.kind === 'dust') {
+          // 土ぼこり・衝撃煙（柔らかい円）
+          const rad = p.size * (0.65 + u * 1.15);
+          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+          grad.addColorStop(0, fx2Rgba(p.color, alpha * 0.55));
+          grad.addColorStop(1, fx2Rgba(p.color, 0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === 'wisp') {
+          // 残像用の細長い揺らぎ粒
+          const len = p.size * (1.2 + inv * 1.4);
+          ctx.strokeStyle = fx2Rgba(p.color, alpha * 0.78);
+          ctx.lineWidth = Math.max(1.2, p.size * 0.25 * inv);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p.x - Math.cos(p.angle) * len, p.y - Math.sin(p.angle) * len);
+          ctx.lineTo(p.x + Math.cos(p.angle) * len * 0.35, p.y + Math.sin(p.angle) * len * 0.35);
+          ctx.stroke();
+        } else {
+          // 標準の鋭い火花（進行方向へ伸びる線状スパーク）
+          const spd = Math.hypot(p.vx, p.vy);
+          const tail = Math.min(26, Math.max(4, spd * 0.032)) * inv;
+          const ang = spd > 1 ? Math.atan2(p.vy, p.vx) : (p.angle || 0);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - Math.cos(ang) * tail, p.y - Math.sin(ang) * tail);
+          ctx.strokeStyle = fx2Rgba(p.color, alpha * 0.92);
+          ctx.lineWidth = Math.max(1.2, p.size * (0.4 + inv * 0.6));
+          ctx.stroke();
+          ctx.strokeStyle = fx2Rgba(p.core, alpha * 0.9);
+          ctx.lineWidth = Math.max(0.8, p.size * 0.35 * inv);
+          ctx.stroke();
+        }
+        list[alive++] = p;
+      }
+      list.length = alive;
+    }
+  };
+}
+
+// 三日月型の斬撃アークをCanvasに描画（先端の玉は残さない）
+function fx2DrawCrescent(ctx, cx, cy, radius, startAng, endAng, prog, maxWidth, pal, alpha, showTipGlow) {
+  if (alpha <= 0.01 || prog <= 0.01) return;
+  // 進行度に応じて先端が進み、後半で尾が追いついて細く消える
+  const head = fx2Clamp(prog * 1.38, 0, 1);
+  const tail = fx2Clamp((prog - 0.28) * 1.45, 0, 1);
+  if (head <= tail + 0.015) return;
+
+  const segs = 16;
+  const a0 = fx2Lerp(startAng, endAng, tail);
+  const a1 = fx2Lerp(startAng, endAng, head);
+
+  // 外周と内周の三日月ポリゴンを構築
+  const outer = [];
+  const inner = [];
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    const ang = fx2Lerp(a0, a1, f);
+    // 先端と尾が鋭く尖る厚みカーブ
+    const belly = Math.sin(f * Math.PI);
+    const taper = Math.pow(belly, 0.72) * (1 - tail * 0.62);
+    const w = maxWidth * taper;
+    outer.push([cx + Math.cos(ang) * (radius + w * 0.55), cy + Math.sin(ang) * (radius + w * 0.55)]);
+    inner.push([cx + Math.cos(ang) * (radius - w * 0.72), cy + Math.sin(ang) * (radius - w * 0.72)]);
+  }
+
+  // 外側グロウ層
+  ctx.beginPath();
+  ctx.moveTo(outer[0][0], outer[0][1]);
+  for (let i = 1; i <= segs; i++) ctx.lineTo(outer[i][0], outer[i][1]);
+  for (let i = segs; i >= 0; i--) ctx.lineTo(inner[i][0], inner[i][1]);
+  ctx.closePath();
+  ctx.fillStyle = fx2Rgba(pal.glow, alpha * 0.58);
+  ctx.fill();
+
+  // 中間エッジ層
+  ctx.beginPath();
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    const ang = fx2Lerp(a0, a1, f);
+    const x = cx + Math.cos(ang) * radius;
+    const y = cy + Math.sin(ang) * radius;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = fx2Rgba(pal.spark, alpha * 0.78);
+  ctx.lineWidth = Math.max(1.5, maxWidth * 0.45 * (1 - tail * 0.5));
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // 鋭い白い芯
+  ctx.strokeStyle = fx2Rgba(pal.core, alpha * 0.96);
+  ctx.lineWidth = Math.max(1, maxWidth * 0.2 * (1 - tail * 0.6));
+  ctx.stroke();
+
+  // 先端の小さな光は掃引中のみ表示し、到達後は残さない
+  if (showTipGlow && head < 0.96) {
+    const tipX = cx + Math.cos(a1) * radius;
+    const tipY = cy + Math.sin(a1) * radius;
+    const tipR = Math.max(6, maxWidth * 0.75);
+    const g = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, tipR);
+    g.addColorStop(0, fx2Rgba(pal.core, alpha * 0.95));
+    g.addColorStop(0.45, fx2Rgba(pal.glow, alpha * 0.5));
+    g.addColorStop(1, fx2Rgba(pal.glow, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, tipR, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// 直線〜微湾曲の鋭い斬撃ストロークを描画
+function fx2DrawBladeLine(ctx, x1, y1, x2, y2, curve, prog, thickness, pal, alpha) {
+  if (alpha <= 0.01 || prog <= 0.01 || prog >= 0.999) return;
+  const head = fx2Clamp(prog * 1.75, 0, 1);
+  const tail = fx2Clamp((prog - 0.30) * 1.55, 0, 1);
+  if (head <= tail + 0.02) return;
+
+  const mx = (x1 + x2) * 0.5;
+  const my = (y1 + y2) * 0.5;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const cpx = mx + nx * curve;
+  const cpy = my + ny * curve;
+
+  // 2次ベジェ上の部分区間をサンプリング
+  const steps = 10;
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const u = fx2Lerp(tail, head, i / steps);
+    const iu = 1 - u;
+    pts.push([
+      iu * iu * x1 + 2 * iu * u * cpx + u * u * x2,
+      iu * iu * y1 + 2 * iu * u * cpy + u * u * y2
+    ]);
+  }
+
+  const wScale = Math.max(0.12, 1 - tail * 0.85);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // 外光
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.strokeStyle = fx2Rgba(pal.glow, alpha * 0.65);
+  ctx.lineWidth = thickness * 2.2 * wScale;
+  ctx.stroke();
+
+  // 芯線
+  ctx.strokeStyle = fx2Rgba(pal.core, alpha * 0.98);
+  ctx.lineWidth = Math.max(1.2, thickness * 0.68 * wScale);
+  ctx.stroke();
+}
+
+// ヒット時刻配列（ミリ秒整数・長さ === hits）を算出
+function fx2ComputeHitTimes(arch, totalMs, hits, hitRange) {
+  const arr = [];
+  const [startF, endF] = hitRange;
+  if (hits === 1) {
+    arr.push(Math.round(totalMs * startF));
+    return arr;
+  }
+  for (let i = 0; i < hits; i++) {
+    const f = i / (hits - 1);
+    // flurryは後半に向けてわずかに加速するテンポ
+    const eased = arch === 'flurry' ? Math.pow(f, 0.92) : f;
+    arr.push(Math.round(totalMs * fx2Lerp(startF, endF, eased)));
+  }
+  return arr;
+}
+
+/* ============================================================================
+ * 各型の実装関数（すべてFX2_PALETTEから色を取得し直書きしない）
+ * ========================================================================== */
+
+// 0. reduced-motion用（閃光・揺れ・粒なしの短いフェードのみ）
+function archReducedMotion(env) {
+  const { layerEl, hitX, hitY, pal, scale } = env;
+  const ring = fx2CreateRing(layerEl, pal);
+  const size = 56 * scale;
+  return {
+    render(u) {
+      const alpha = Math.sin(u * Math.PI) * 0.72;
+      const sc = (size / 100) * (0.88 + u * 0.24);
+      fx2SetRing(ring, hitX, hitY, sc, sc, alpha);
+    }
+  };
+}
+
+// 1. slash: 剣の大きな一撃（三日月斬撃＋火花＋星型閃光）
+function archSlash(env) {
+  const { layerEl, w, h, hitX, hitY, elem, pal, scale, bright, hits, hitFracs, maxSparks, rng } = env;
+  const { ctx } = fx2CreateCanvas(layerEl, w, h);
+  const bloom = fx2CreateBloom(layerEl, pal);
+  const svg = fx2CreateSvg(layerEl, w, h, `
+    <g id="fx2SlashStar" opacity="0">
+      <path d="M0,-44 L5,-5 L44,0 L5,5 L0,44 L-5,5 L-44,0 L-5,-5 Z" fill="${pal.core}"/>
+      <path d="M0,-58 L9,-9 L58,0 L9,9 L0,58 L-9,9 L-58,0 L-9,-9 Z" fill="${pal.glow}" opacity="0.55"/>
+    </g>
+  `);
+  const starEl = svg.querySelector('#fx2SlashStar');
+  const pool = fx2CreateParticlePool(maxSparks);
+  const fired = new Array(hits).fill(false);
+
+  // 大きな三日月の基準半径と幅
+  const radius = 62 * scale;
+  const arcWidth = 22 * scale;
+  const cx = hitX - 18 * scale;
+  const cy = hitY + 10 * scale;
+
+  return {
+    render(u, dtSec) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 0.00〜0.17: 振りかぶりの小さな収束光
+      if (u < 0.17) {
+        const cu = u / 0.17;
+        const gx = cx + Math.cos(-2.15) * radius;
+        const gy = cy + Math.sin(-2.15) * radius;
+        const r = (18 * scale) * (1 - cu * 0.65);
+        const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);
+        grad.addColorStop(0, fx2Rgba(pal.core, cu * 0.9 * bright));
+        grad.addColorStop(1, fx2Rgba(pal.glow, 0));
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(gx, gy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 各ヒットの火花放出
+      const perHit = Math.max(3, Math.floor(maxSparks / Math.max(1, hits)));
+      for (let i = 0; i < hits; i++) {
+        if (!fired[i] && u >= hitFracs[i]) {
+          fired[i] = true;
+          const spPal = fx2GetColor(elem, i);
+          for (let k = 0; k < perHit; k++) {
+            const ang = -0.35 + (rng() - 0.5) * 1.9 + (k % 2 === 0 ? 0 : Math.PI);
+            const spd = (110 + rng() * 260) * scale;
+            pool.add({
+              x: hitX + (rng() - 0.5) * 18,
+              y: hitY + (rng() - 0.5) * 18,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 20,
+              gravity: 160,
+              drag: 0.92,
+              size: (2.2 + rng() * 2.8) * scale,
+              color: fx2GetColor(elem, i + k).spark,
+              core: fx2GetColor(elem, i + k).core,
+              life: 0.24 + rng() * 0.26,
+              age: 0,
+              alpha: bright
+            });
+          }
+        }
+      }
+
+      // 0.13〜0.72: メイン三日月斬撃の掃引
+      if (u >= 0.13 && u <= 0.74) {
+        const su = (u - 0.13) / 0.61;
+        const fade = su < 0.72 ? 1 : (1 - (su - 0.72) / 0.28);
+        fx2DrawCrescent(ctx, cx, cy, radius, -2.18, 0.78, su, arcWidth, pal, fade * bright, true);
+        // powerが高いほど外側に副斬撃ラインを重ねる
+        if (env.power >= 3) {
+          fx2DrawCrescent(ctx, cx, cy, radius * 1.15, -2.05, 0.68, su, arcWidth * 0.36, fx2GetColor(elem, 1), fade * 0.62 * bright, false);
+        }
+      }
+
+      // 多段ヒット指定時は追加斬撃線を素早く重ねる
+      if (hits > 1) {
+        for (let i = 1; i < hits; i++) {
+          const lu = (u - hitFracs[i] + 0.04) / 0.18;
+          if (lu > 0 && lu < 1) {
+            const ang = -0.75 + (i % 2 === 0 ? 0.35 : -0.45);
+            const len = 54 * scale;
+            fx2DrawBladeLine(
+              ctx,
+              hitX - Math.cos(ang) * len, hitY - Math.sin(ang) * len,
+              hitX + Math.cos(ang) * len, hitY + Math.sin(ang) * len,
+              14 * (i % 2 === 0 ? 1 : -1), lu, 5.5 * scale, fx2GetColor(elem, i), (1 - lu) * bright
+            );
+          }
+        }
+      }
+
+      // ヒット瞬間の星型閃光（SVG）とブルーム（div）
+      const fu = (u - hitFracs[0]) / 0.26;
+      if (fu >= 0 && fu <= 1) {
+        const flashA = Math.pow(1 - fu, 1.7) * bright;
+        const flashS = (0.48 + fu * 0.72) * scale;
+        starEl.setAttribute('opacity', flashA.toFixed(3));
+        starEl.setAttribute('transform', `translate(${hitX.toFixed(1)},${hitY.toFixed(1)}) rotate(${(-18 + fu * 16).toFixed(1)}) scale(${flashS.toFixed(3)})`);
+        fx2SetBloom(bloom, hitX, hitY, (135 + fu * 55) * scale, flashA * 0.92);
+      } else {
+        starEl.setAttribute('opacity', '0');
+        fx2SetBloom(bloom, hitX, hitY, 0, 0);
+      }
+
+      pool.stepAndDraw(ctx, dtSec);
+    }
+  };
+}
+
+// 2. slash_multi: 連続斬り（角度を交互に変えた素早い斬撃）
+function archSlashMulti(env) {
+  const { layerEl, w, h, hitX, hitY, elem, pal, scale, bright, hits, hitFracs, maxSparks, rng } = env;
+  const { ctx } = fx2CreateCanvas(layerEl, w, h);
+  const bloom = fx2CreateBloom(layerEl, pal);
+  const pool = fx2CreateParticlePool(maxSparks);
+
+  // ヒットごとに交互の角度とオフセットを事前決定
+  const slashes = [];
+  for (let i = 0; i < hits; i++) {
+    const dir = i % 2 === 0 ? 1 : -1;
+    const isLast = i === hits - 1;
+    const baseAng = dir > 0 ? (-0.68 + (rng() - 0.5) * 0.28) : (0.68 + (rng() - 0.5) * 0.28);
+    const len = (50 + (isLast ? 16 : rng() * 10)) * scale;
+    const ox = (rng() - 0.5) * 26 * scale;
+    const oy = (rng() - 0.5) * 24 * scale;
+    slashes.push({
+      t0: Math.max(0, hitFracs[i] - 0.045),
+      dur: isLast ? 0.22 : 0.145, // 前の斬撃を素早く消す
+      x1: hitX + ox - Math.cos(baseAng) * len * dir,
+      y1: hitY + oy - Math.sin(baseAng) * len * dir,
+      x2: hitX + ox + Math.cos(baseAng) * len * dir,
+      y2: hitY + oy + Math.sin(baseAng) * len * dir,
+      curve: (16 + rng() * 10) * dir * scale,
+      thick: (isLast ? 8.5 : 5.8) * scale,
+      pal: fx2GetColor(elem, i),
+      fired: false,
+      hitU: hitFracs[i],
+      ox, oy, baseAng
+    });
+  }
+
+  return {
+    render(u, dtSec) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+
+      let bloomA = 0;
+      let bloomX = hitX;
+      let bloomY = hitY;
+      const perHit = Math.max(3, Math.floor(maxSparks / Math.max(1, hits)));
+
+      for (let i = 0; i < slashes.length; i++) {
+        const s = slashes[i];
+        // ヒット時の火花放出
+        if (!s.fired && u >= s.hitU) {
+          s.fired = true;
+          for (let k = 0; k < perHit; k++) {
+            const ang = s.baseAng + (rng() - 0.5) * 1.1;
+            const spd = (120 + rng() * 210) * scale;
+            pool.add({
+              x: hitX + s.ox,
+              y: hitY + s.oy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              drag: 0.91,
+              gravity: 110,
+              size: (1.8 + rng() * 2.2) * scale,
+              color: fx2GetColor(elem, i + k).spark,
+              core: fx2GetColor(elem, i + k).core,
+              life: 0.16 + rng() * 0.18,
+              age: 0,
+              alpha: bright
+            });
+          }
+        }
+        // 斬撃線の描画
+        const lu = (u - s.t0) / s.dur;
+        if (lu > 0 && lu < 1) {
+          fx2DrawBladeLine(ctx, s.x1, s.y1, s.x2, s.y2, s.curve, lu, s.thick, s.pal, (1 - lu * 0.35) * bright);
+        }
+        // ヒット瞬間のブルーム計算
+        const bu = (u - s.hitU) / 0.11;
+        if (bu >= 0 && bu < 1) {
+          const a = (1 - bu) * 0.78 * bright;
+          if (a > bloomA) {
+            bloomA = a;
+            bloomX = hitX + s.ox;
+            bloomY = hitY + s.oy;
+          }
+        }
+      }
+
+      fx2SetBloom(bloom, bloomX, bloomY, 105 * scale, bloomA);
+      pool.stepAndDraw(ctx, dtSec);
+    }
+  };
+}
+
+// 3. slash_cross: 十字斬り・×字の大技（2本交差＋交点閃光）
+function archSlashCross(env) {
+  const { layerEl, w, h, hitX, hitY, elem, pal, scale, bright, hits, hitFracs, maxSparks, rng } = env;
+  const { ctx } = fx2CreateCanvas(layerEl, w, h);
+  const bloom = fx2CreateBloom(layerEl, pal);
+  const svg = fx2CreateSvg(layerEl, w, h, `
+    <g id="fx2CrossFlare" opacity="0">
+      <path d="M0,-54 L6,-6 L54,0 L6,6 L0,54 L-6,6 L-54,0 L-6,-6 Z" fill="${pal.core}"/>
+      <path d="M-34,-34 L-4,-8 L0,-66 L4,-8 L34,-34 L8,-4 L66,0 L8,4 L34,34 L4,8 L0,66 L-4,8 L-34,34 L-8,4 L-66,0 L-8,-4 Z" fill="${pal.glow}" opacity="0.62"/>
+    </g>
+  `);
+  const flareEl = svg.querySelector('#fx2CrossFlare');
+  const pool = fx2CreateParticlePool(maxSparks);
+  const fired = new Array(hits).fill(false);
+
+  const arm = 66 * scale;
+  const thick = 10.5 * scale;
+  const pal2 = fx2GetColor(elem, 2);
+  const crossU = hitFracs[hitFracs.length - 1]; // 交点閃光の基準時刻
+
+  return {
+    render(u, dtSec) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+
+      // ヒットごとの火花放出
+      const perHit = Math.max(4, Math.floor(maxSparks / Math.max(1, hits)));
+      for (let i = 0; i < hits; i++) {
+        if (!fired[i] && u >= hitFracs[i]) {
+          fired[i] = true;
+          const spPal = fx2GetColor(elem, i);
+          const isClimax = i === hits - 1;
+          for (let k = 0; k < perHit; k++) {
+            // 交点閃光時は×字4方向へ勢いよく飛ばす
+            const base = isClimax ? (Math.PI * 0.25 + (k % 4) * Math.PI * 0.5) : (i % 2 === 0 ? 0.78 : 2.35);
+            const ang = base + (rng() - 0.5) * 0.65;
+            const spd = (130 + rng() * 250) * scale;
+            pool.add({
+              x: hitX + (rng() - 0.5) * 10,
+              y: hitY + (rng() - 0.5) * 10,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              drag: 0.92,
+              gravity: 90,
+              size: (2.2 + rng() * 2.5) * scale,
+              color: fx2GetColor(elem, i + k).spark,
+              core: fx2GetColor(elem, i + k).core,
+              life: 0.24 + rng() * 0.24,
+              age: 0,
+              alpha: bright
+            });
+          }
+        }
+      }
+
+      // 第1斬（左上→右下）
+      const s1Start = Math.max(0.02, hitFracs[0] - 0.08);
+      const u1 = (u - s1Start) / 0.44;
+      if (u1 > 0 && u1 < 1) {
+        fx2DrawBladeLine(ctx, hitX - arm, hitY - arm * 0.85, hitX + arm, hitY + arm * 0.85, 10 * scale, u1, thick, pal, (1 - u1 * 0.3) * bright);
+      }
+
+      // 第2斬（右上→左下）
+      const s2Start = Math.max(0.10, crossU - 0.08);
+      const u2 = (u - s2Start) / 0.44;
+      if (u2 > 0 && u2 < 1) {
+        fx2DrawBladeLine(ctx, hitX + arm, hitY - arm * 0.85, hitX - arm, hitY + arm * 0.85, -10 * scale, u2, thick, pal2, (1 - u2 * 0.3) * bright);
+      }
+
+      // 3ヒット以上指定時の追加交差線
+      if (hits > 2) {
+        for (let i = 1; i < hits - 1; i++) {
+          const lu = (u - (hitFracs[i] - 0.04)) / 0.18;
+          if (lu > 0 && lu < 1) {
+            const ang = (i % 2 === 0 ? 0 : Math.PI * 0.5) + 0.2 * (i % 3 - 1);
+            const r = arm * 0.82;
+            fx2DrawBladeLine(
+              ctx,
+              hitX - Math.cos(ang) * r, hitY - Math.sin(ang) * r,
+              hitX + Math.cos(ang) * r, hitY + Math.sin(ang) * r,
+              0, lu, 5.5 * scale, fx2GetColor(elem, i), (1 - lu) * bright
+            );
+          }
+        }
+      }
+
+      // 交点の大閃光＋ひし形衝撃波
+      const cu = (u - crossU) / 0.36;
+      if (cu >= 0 && cu <= 1) {
+        const a = Math.pow(1 - cu, 1.55) * bright;
+        const sc = (0.42 + cu * 0.86) * scale;
+        flareEl.setAttribute('opacity', a.toFixed(3));
+        flareEl.setAttribute('transform', `translate(${hitX.toFixed(1)},${hitY.toFixed(1)}) rotate(${(45 + cu * 18).toFixed(1)}) scale(${sc.toFixed(3)})`);
+        fx2SetBloom(bloom, hitX, hitY, (150 + cu * 60) * scale, a * 0.95);
+
+        // 交点からのひし形パルス
+        const dr = (24 + cu * 66) * scale;
+        ctx.beginPath();
+        ctx.moveTo(hitX, hitY - dr);
+        ctx.lineTo(hitX + dr, hitY);
+        ctx.lineTo(hitX, hitY + dr);
+        ctx.lineTo(hitX - dr, hitY);
+        ctx.closePath();
+        ctx.strokeStyle = fx2Rgba(pal.core, a * 0.72);
+        ctx.lineWidth = Math.max(1, 3.2 * (1 - cu) * scale);
+        ctx.stroke();
+      } else {
+        flareEl.setAttribute('opacity', '0');
+        fx2SetBloom(bloom, hitX, hitY, 0, 0);
+      }
+
+      pool.stepAndDraw(ctx, dtSec);
+    }
+  };
+}
+
+// 4. thrust: 突き・急所突き・影縫い（敵を貫き後方へ抜ける一直線）
+function archThrust(env) {
+  const { layerEl, w, h, fromX, fromY, hitX, hitY, elem, pal, scale, bright, hits, hitFracs, maxSparks, rng } = env;
+  const { ctx } = fx2CreateCanvas(layerEl, w, h);
+  const bloom = fx2CreateBloom(layerEl, pal);
+  const ring = fx2CreateRing(layerEl, pal);
+  const pool = fx2CreateParticlePool(maxSparks);
+
+  const dx = hitX - fromX;
+  const dy = hitY - fromY;
+  const baseAng = Math.atan2(dy, dx);
+  const dist = Math.hypot(dx, dy) || 120;
+
+  // 各ヒットの突きラインを事前生成
+  const thrusts = [];
+  for (let i = 0; i < hits; i++) {
+    const oy = hits === 1 ? 0 : (rng() - 0.5) * 34 * scale;
+    const ang = baseAng + (hits === 1 ? 0 : (rng() - 0.5) * 0.14);
+    const startX = hitX - Math.cos(ang) * Math.min(dist * 0.62, 130 * scale);
+    const startY = hitY + oy - Math.sin(ang) * Math.min(dist * 0.62, 130 * scale);
+    // 敵の後方へ突き抜ける終点
+    const exitLen = (78 + 46 * (env.power - 1) / 4) * scale;
+    const endX = hitX + Math.cos(ang) * exitLen;
+    const endY = hitY + oy + Math.sin(ang) * exitLen;
+    thrusts.push({
+      t0: Math.max(0, hitFracs[i] - 0.08),
+      hitU: hitFracs[i],
+      dur: hits === 1 ? 0.54 : 0.24,
+      startX, startY, endX, endY, ang, oy,
+      pal: fx2GetColor(elem, i),
+      fired: false
+    });
+  }
+
+  return {
+    render(u, dtSec) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+
+      const perHit = Math.max(4, Math.floor(maxSparks / Math.max(1, hits)));
+      let bestBloom = 0;
+      let bestRing = 0;
+
+      for (let i = 0; i < thrusts.length; i++) {
+        const th = thrusts[i];
+        // 貫通時に後方へ抜ける火花を噴射
+        if (!th.fired && u >= th.hitU) {
+          th.fired = true;
+          for (let k = 0; k < perHit; k++) {
+            const spread = (rng() - 0.5) * 0.58;
+            const ang = th.ang + spread;
+            const spd = (190 + rng() * 320) * scale;
+            pool.add({
+              x: hitX + Math.cos(th.ang) * 14,
+              y: hitY + th.oy + Math.sin(th.ang) * 14,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              drag: 0.93,
+              gravity: 40,
+              size: (1.8 + rng() * 2.2) * scale,
+              color: fx2GetColor(elem, i + k).spark,
+              core: fx2GetColor(elem, i + k).core,
+              life: 0.20 + rng() * 0.22,
+              age: 0,
+              alpha: bright
+            });
+          }
+        }
+
+        const lu = (u - th.t0) / th.dur;
+        if (lu > 0 && lu < 1) {
+          const head = fx2Clamp(lu * 2.2, 0, 1);
+          const tail = fx2Clamp((lu - 0.26) * 1.45, 0, 1);
+          if (head > tail) {
+            const x1 = fx2Lerp(th.startX, th.endX, tail);
+            const y1 = fx2Lerp(th.startY, th.endY, tail);
+            const x2 = fx2Lerp(th.startX, th.endX, head);
+            const y2 = fx2Lerp(th.startY, th.endY, head);
+            const fade = Math.pow(1 - lu, 0.7) * bright;
+
+            // 外光ビーム
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = fx2Rgba(th.pal.glow, fade * 0.68);
+            ctx.lineWidth = (11 * scale) * (1 - tail * 0.75);
+            ctx.stroke();
+
+            // 鋭い白い貫通芯
+            ctx.strokeStyle = fx2Rgba(th.pal.core, fade * 0.98);
+            ctx.lineWidth = Math.max(1.2, 3.4 * scale * (1 - tail * 0.8));
+            ctx.stroke();
+
+            // 後方へ抜ける光のコーン（貫通直後のみ）
+            if (head > 0.55 && lu < 0.72) {
+              const coneA = (1 - (lu / 0.72)) * 0.55 * bright;
+              const backX = hitX + Math.cos(th.ang) * (76 * scale * head);
+              const backY = hitY + th.oy + Math.sin(th.ang) * (76 * scale * head);
+              const perpX = -Math.sin(th.ang) * 16 * scale * (1 - lu * 0.6);
+              const perpY = Math.cos(th.ang) * 16 * scale * (1 - lu * 0.6);
+              ctx.beginPath();
+              ctx.moveTo(hitX, hitY + th.oy);
+              ctx.lineTo(backX + perpX, backY + perpY);
+              ctx.lineTo(backX - perpX, backY - perpY);
+              ctx.closePath();
+              const cg = ctx.createLinearGradient(hitX, hitY + th.oy, backX, backY);
+              cg.addColorStop(0, fx2Rgba(th.pal.core, coneA));
+              cg.addColorStop(1, fx2Rgba(th.pal.glow, 0));
+              ctx.fillStyle = cg;
+              ctx.fill();
+            }
+          }
+        }
+
+        // ヒット点の縦楕円衝撃波＋ブルーム
+        const hu = (u - th.hitU) / 0.22;
+        if (hu >= 0 && hu < 1) {
+          const a = Math.pow(1 - hu, 1.5) * bright;
+          if (a > bestBloom) bestBloom = a;
+          if (i === thrusts.length - 1) bestRing = hu;
+        }
+      }
+
+      fx2SetBloom(bloom, hitX, hitY, 118 * scale, bestBloom * 0.9);
+      if (bestRing > 0 && bestRing < 1) {
+        // 進行方向に垂直な縦長リングで貫通感を演出
+        const ra = (1 - bestRing) * 0.82 * bright;
+        fx2SetRing(ring, hitX, hitY, (0.28 + bestRing * 0.35) * scale, (0.55 + bestRing * 0.85) * scale, ra);
+      } else {
+        fx2SetRing(ring, hitX, hitY, 0, 0, 0);
+      }
+
+      pool.stepAndDraw(ctx, dtSec);
+    }
+  };
+}
+
+// 5. afterimage: 幻影・残像・分身の斬撃（ずれて遅れて重なる半透明斬撃）
+function archAfterimage(env) {
+  const { layerEl, w, h, hitX, hitY, elem, pal, scale, bright, hits, hitFracs, maxSparks, rng } = env;
+  const { ctx } = fx2CreateCanvas(layerEl, w, h);
+  const bloom = fx2CreateBloom(layerEl, pal);
+  const pool = fx2CreateParticlePool(maxSparks);
+
+  // powerに応じて残像の枚数が増える（2〜3重）
+  const ghostLayers = env.power >= 4 ? 3 : 2;
+  const cuts = [];
+  for (let i = 0; i < hits; i++) {
+    const dir = i % 2 === 0 ? 1 : -1;
+    const rad = (54 + (i % 3) * 7) * scale;
+    const startA = dir > 0 ? -2.1 : 1.05;
+    const endA = dir > 0 ? 0.65 : -1.75;
+    cuts.push({
+      t0: Math.max(0, hitFracs[i] - 0.06),
+      hitU: hitFracs[i],
+      dur: 0.28,
+      cx: hitX + (dir > 0 ? -16 : 16) * scale + (rng() - 0.5) * 14,
+      cy: hitY + (rng() - 0.5) * 16,
+      rad, startA, endA, dir,
+      pal: fx2GetColor(elem, i),
+      fired: false
+    });
+  }
+
+  return {
+    render(u, dtSec) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+
+      const perHit = Math.max(3, Math.floor(maxSparks / Math.max(1, hits)));
+      let bloomA = 0;
+
+      for (let i = 0; i < cuts.length; i++) {
+        const c = cuts[i];
+        // ヒット時に揺らぎ残像ウィスプを発生
+        if (!c.fired && u >= c.hitU) {
+          c.fired = true;
+          for (let k = 0; k < perHit; k++) {
+            const ang = (c.dir > 0 ? 0 : Math.PI) + (rng() - 0.5) * 1.4;
+            const spd = (65 + rng() * 145) * scale;
+            pool.add({
+              kind: 'wisp',
+              x: hitX + (rng() - 0.5) * 34 * scale,
+              y: hitY + (rng() - 0.5) * 34 * scale,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd * 0.55 - 15,
+              angle: ang,
+              drag: 0.93,
+              gravity: -15,
+              size: (7 + rng() * 9) * scale,
+              color: fx2GetColor(elem, i + k).glow,
+              core: fx2GetColor(elem, i + k).core,
+              life: 0.28 + rng() * 0.22,
+              age: 0,
+              alpha: 0.85 * bright
+            });
+          }
+        }
+
+        // 本体斬撃＋遅れて位置ずれする半透明ゴースト斬撃を重ね描画
+        for (let g = ghostLayers; g >= 0; g--) {
+          const delay = g * 0.055;
+          const lu = (u - (c.t0 + delay)) / (c.dur + g * 0.05);
+          if (lu > 0 && lu < 1) {
+            const ghostAlpha = g === 0 ? 0.92 : (0.44 / g);
+            const fade = lu < 0.65 ? 1 : (1 - (lu - 0.65) / 0.35);
+            const offX = -c.dir * g * 13 * scale;
+            const offY = (g % 2 === 0 ? -1 : 1) * g * 6 * scale;
+            const gPal = g === 0 ? c.pal : fx2GetColor(elem, i + g);
+            fx2DrawCrescent(
+              ctx,
+              c.cx + offX,
+              c.cy + offY,
+              c.rad * (1 + g * 0.04),
+              c.startA,
+              c.endA,
+              lu,
+              (g === 0 ? 15 : 11) * scale,
+              gPal,
+              ghostAlpha * fade * bright,
+              g === 0
+            );
+          }
+        }
+
+        const bu = (u - c.hitU) / 0.14;
+        if (bu >= 0 && bu < 1) {
+          bloomA = Math.max(bloomA, (1 - bu) * 0.68 * bright);
+        }
+      }
+
+      fx2SetBloom(bloom, hitX, hitY, 112 * scale, bloomA);
+      pool.stepAndDraw(ctx, dtSec);
+    }
+  };
+}
+
+// 6. flurry: 千刃・乱舞（周囲に短い斬り傷連発＋最後に小さなまとめ閃光）
+function archFlurry(env) {
+  const { layerEl, w, h, hitX, hitY, elem, pal, scale, bright, hits, hitFracs, maxSparks, rng } = env;
+  const { ctx } = fx2CreateCanvas(layerEl, w, h);
+  const bloom = fx2CreateBloom(layerEl, pal);
+  const svg = fx2CreateSvg(layerEl, w, h, `
+    <g id="fx2FlurryFin" opacity="0">
+      <path d="M0,-32 L4,-4 L32,0 L4,4 L0,32 L-4,4 L-32,0 L-4,-4 Z" fill="${pal.core}"/>
+      <circle cx="0" cy="0" r="22" fill="none" stroke="${pal.glow}" stroke-width="2.6"/>
+    </g>
+  `);
+  const finEl = svg.querySelector('#fx2FlurryFin');
+  const pool = fx2CreateParticlePool(maxSparks);
+
+  // 敵の周囲に散らばる短い斬り傷を事前配置
+  const cuts = [];
+  for (let i = 0; i < hits; i++) {
+    const theta = rng() * Math.PI * 2;
+    const dist = (10 + rng() * 36) * scale;
+    const cx = hitX + Math.cos(theta) * dist;
+    const cy = hitY + Math.sin(theta) * dist * 0.85;
+    const ang = rng() * Math.PI * 2;
+    const half = (22 + rng() * 18) * scale;
+    cuts.push({
+      t0: Math.max(0, hitFracs[i] - 0.03),
+      hitU: hitFracs[i],
+      dur: 0.135,
+      x1: cx - Math.cos(ang) * half,
+      y1: cy - Math.sin(ang) * half,
+      x2: cx + Math.cos(ang) * half,
+      y2: cy + Math.sin(ang) * half,
+      cx, cy, ang,
+      pal: fx2GetColor(elem, i),
+      fired: false
+    });
+  }
+  const finU = Math.min(0.84, hitFracs[hits - 1] + 0.04);
+  let finFired = false;
+
+  return {
+    render(u, dtSec) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+
+      const perHit = Math.max(2, Math.floor((maxSparks - 10) / Math.max(1, hits)));
+      let bloomA = 0;
+
+      for (let i = 0; i < cuts.length; i++) {
+        const c = cuts[i];
+        if (!c.fired && u >= c.hitU) {
+          c.fired = true;
+          for (let k = 0; k < perHit; k++) {
+            const ang = c.ang + (rng() - 0.5) * 1.5;
+            const spd = (90 + rng() * 185) * scale;
+            pool.add({
+              x: c.cx,
+              y: c.cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              drag: 0.90,
+              gravity: 90,
+              size: (1.5 + rng() * 1.8) * scale,
+              color: fx2GetColor(elem, i + k).spark,
+              core: fx2GetColor(elem, i + k).core,
+              life: 0.15 + rng() * 0.16,
+              age: 0,
+              alpha: bright
+            });
+          }
+        }
+        const lu = (u - c.t0) / c.dur;
+        if (lu > 0 && lu < 1) {
+          fx2DrawBladeLine(ctx, c.x1, c.y1, c.x2, c.y2, 5 * scale, lu, 4.4 * scale, c.pal, (1 - lu * 0.25) * bright);
+        }
+      }
+
+      // 最後の小さなまとめ閃光＋仕上げ火花
+      if (!finFired && u >= finU) {
+        finFired = true;
+        const finSparks = Math.min(8, Math.max(4, env.power * 2 - 2));
+        for (let k = 0; k < finSparks; k++) {
+          const ang = (k / finSparks) * Math.PI * 2 + rng() * 0.35;
+          const spd = (120 + rng() * 140) * scale;
+          const fPal = fx2GetColor(elem, k);
+          pool.add({
+            x: hitX,
+            y: hitY,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            drag: 0.90,
+            gravity: 60,
+            size: (2.0 + rng() * 1.6) * scale,
+            color: fPal.spark,
+            core: fPal.core,
+            life: 0.18 + rng() * 0.14,
+            age: 0,
+            alpha: bright
+          });
+        }
+      }
+      const fu = (u - finU) / 0.24;
+      if (fu >= 0 && fu <= 1) {
+        const a = Math.pow(1 - fu, 1.6) * bright;
+        const sc = (0.45 + fu * 0.72) * scale;
+        finEl.setAttribute('opacity', a.toFixed(3));
+        finEl.setAttribute('transform', `translate(${hitX.toFixed(1)},${hitY.toFixed(1)}) rotate(${(fu * 35).toFixed(1)}) scale(${sc.toFixed(3)})`);
+        bloomA = a * 0.85;
+      } else {
+        finEl.setAttribute('opacity', '0');
+      }
+
+      fx2SetBloom(bloom, hitX, hitY, 110 * scale, bloomA);
+      pool.stepAndDraw(ctx, dtSec);
+    }
+  };
+}
+
+// 7. smash: 鎚の叩きつけ（上から強打・横楕円衝撃波・ひび割れ線・土ぼこり）
+function archSmash(env) {
+  const { layerEl, w, h, hitX, hitY, elem, pal, scale, bright, hits, hitFracs, maxSparks, rng } = env;
+  const { ctx } = fx2CreateCanvas(layerEl, w, h);
+  const bloom = fx2CreateBloom(layerEl, pal);
+  const ring = fx2CreateRing(layerEl, pal);
+  const pool = fx2CreateParticlePool(maxSparks);
+
+  const groundY = hitY + 34;
+  const fired = new Array(hits).fill(false);
+
+  // 地面に走るひび割れ線（放射状の折れ線）を事前生成
+  const crackCount = 4 + env.power; // power 1:5本 〜 power 5:9本
+  const cracks = [];
+  for (let i = 0; i < crackCount; i++) {
+    const ang = (i / crackCount) * Math.PI * 2 + (rng() - 0.5) * 0.35;
+    const totalLen = (36 + rng() * 48) * scale;
+    const pts = [[hitX, groundY]];
+    let px = hitX;
+    let py = groundY;
+    for (let s = 1; s <= 3; s++) {
+      const segLen = totalLen / 3;
+      const jit = (rng() - 0.5) * 0.45;
+      // 横長の地面遠近（Y方向を0.34倍に圧縮）
+      px += Math.cos(ang + jit) * segLen;
+      py += Math.sin(ang + jit) * segLen * 0.34;
+      pts.push([px, py]);
+    }
+    cracks.push(pts);
+  }
+
+  return {
+    render(u, dtSec) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+
+      const perHit = Math.max(6, Math.floor(maxSparks / Math.max(1, hits)));
+      let activeSlamU = -1;
+
+      for (let i = 0; i < hits; i++) {
+        const hu = hitFracs[i];
+        // 上からの叩きつけ軌跡（ヒット直前）
+        const dropStart = Math.max(0, hu - 0.16);
+        if (u >= dropStart && u <= hu + 0.08) {
+          const du = fx2Clamp((u - dropStart) / 0.18, 0, 1);
+          const topY = groundY - 125 * scale;
+          const curY = fx2Lerp(topY, groundY, Math.pow(du, 2.2));
+          const tailY = fx2Lerp(topY, groundY, Math.max(0, du - 0.45));
+          const fade = u > hu ? Math.max(0, 1 - (u - hu) / 0.08) : 1;
+          const g = ctx.createLinearGradient(hitX, tailY, hitX, curY);
+          g.addColorStop(0, fx2Rgba(pal.glow, 0));
+          g.addColorStop(0.75, fx2Rgba(pal.glow, 0.72 * fade * bright));
+          g.addColorStop(1, fx2Rgba(pal.core, 0.95 * fade * bright));
+          ctx.fillStyle = g;
+          const bw = 22 * scale;
+          ctx.beginPath();
+          ctx.moveTo(hitX - bw * 0.45, tailY);
+          ctx.lineTo(hitX + bw * 0.45, tailY);
+          ctx.lineTo(hitX + bw, curY);
+          ctx.lineTo(hitX - bw, curY);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 着弾時の土ぼこり＋火花噴出
+        if (!fired[i] && u >= hu) {
+          fired[i] = true;
+          const spPal = fx2GetColor(elem, i);
+          for (let k = 0; k < perHit; k++) {
+            const isDust = k % 2 === 0;
+            const ang = -Math.PI * (0.1 + rng() * 0.8);
+            const spd = (isDust ? (55 + rng() * 120) : (120 + rng() * 230)) * scale;
+            pool.add({
+              kind: isDust ? 'dust' : 'spark',
+              x: hitX + (rng() - 0.5) * 34 * scale,
+              y: groundY + (rng() - 0.5) * 8,
+              vx: Math.cos(ang) * spd * (isDust ? 1.25 : 1),
+              vy: Math.sin(ang) * spd * (isDust ? 0.55 : 0.95),
+              drag: isDust ? 0.91 : 0.93,
+              gravity: isDust ? 45 : 320,
+              size: (isDust ? (10 + rng() * 14) : (2.4 + rng() * 2.6)) * scale,
+              color: isDust ? fx2GetColor(elem, i + k).glow : fx2GetColor(elem, i + k).spark,
+              core: fx2GetColor(elem, i + k).core,
+              life: (isDust ? 0.34 : 0.26) + rng() * 0.22,
+              age: 0,
+              alpha: bright
+            });
+          }
+        }
+
+        if (u >= hu) {
+          const su = (u - hu) / (1 - hu);
+          if (su >= 0 && su <= 1) activeSlamU = su;
+        }
+      }
+
+      // 着弾後の横楕円衝撃波と地面ひび割れ線
+      if (activeSlamU >= 0) {
+        const waveU = fx2Clamp(activeSlamU / 0.55, 0, 1);
+        const waveA = Math.pow(1 - waveU, 1.45) * bright;
+
+        // DOM横長楕円リング（幅広・縦潰れ）
+        fx2SetRing(ring, hitX, groundY, (0.45 + waveU * 1.45) * scale, (0.15 + waveU * 0.42) * scale, waveA * 0.92);
+
+        // 2重目の横楕円衝撃波（Canvas描画）
+        if (waveU < 0.95) {
+          ctx.beginPath();
+          ctx.ellipse(hitX, groundY, (24 + waveU * 92) * scale, (8 + waveU * 28) * scale, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = fx2Rgba(pal.spark, waveA * 0.72);
+          ctx.lineWidth = Math.max(1.2, 4.5 * (1 - waveU) * scale);
+          ctx.stroke();
+        }
+
+        // 地面のひび割れ線（着弾直後に広がり後半で消える）
+        const crackGrow = fx2Clamp(activeSlamU * 4.5, 0, 1);
+        const crackFade = activeSlamU < 0.45 ? 1 : Math.max(0, 1 - (activeSlamU - 0.45) / 0.52);
+        if (crackFade > 0.01) {
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          for (let c = 0; c < cracks.length; c++) {
+            const pts = cracks[c];
+            ctx.beginPath();
+            ctx.moveTo(pts[0][0], pts[0][1]);
+            for (let s = 1; s < pts.length; s++) {
+              const segProg = fx2Clamp(crackGrow * 3 - (s - 1), 0, 1);
+              if (segProg <= 0) break;
+              const nx = fx2Lerp(pts[s - 1][0], pts[s][0], segProg);
+              const ny = fx2Lerp(pts[s - 1][1], pts[s][1], segProg);
+              ctx.lineTo(nx, ny);
+            }
+            ctx.strokeStyle = fx2Rgba(pal.glow, crackFade * 0.85 * bright);
+            ctx.lineWidth = 3.6 * scale;
+            ctx.stroke();
+            ctx.strokeStyle = fx2Rgba(pal.core, crackFade * 0.95 * bright);
+            ctx.lineWidth = 1.4 * scale;
+            ctx.stroke();
+          }
+        }
+
+        // 着弾中心ブルーム
+        const bloomU = fx2Clamp(activeSlamU / 0.34, 0, 1);
+        fx2SetBloom(bloom, hitX, groundY - 8, (145 + bloomU * 50) * scale, Math.pow(1 - bloomU, 1.6) * bright);
+      } else {
+        fx2SetRing(ring, hitX, groundY, 0, 0, 0);
+        fx2SetBloom(bloom, hitX, groundY, 0, 0);
+      }
+
+      pool.stepAndDraw(ctx, dtSec);
+    }
+  };
+}
+
+// 8. shield_bash: 盾で殴る・盾の光（盾形の光が前へ押し出され波紋が広がる）
+function archShieldBash(env) {
+  const { layerEl, w, h, fromX, hitX, hitY, elem, pal, scale, bright, hits, hitFracs, maxSparks, rng } = env;
+  const { ctx } = fx2CreateCanvas(layerEl, w, h);
+  const bloom = fx2CreateBloom(layerEl, pal);
+  // 盾シルエットのSVG（パレット色のみ使用）
+  const svg = fx2CreateSvg(layerEl, w, h, `
+    <g id="fx2Shield" opacity="0">
+      <path d="M0,-34 L25,-22 L22,8 C19,22 10,31 0,37 C-10,31 -19,22 -22,8 L-25,-22 Z"
+            fill="${fx2Rgba(pal.glow, 0.38)}" stroke="${pal.core}" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M0,-25 L17,-16 L15,5 C13,15 7,22 0,27 C-7,22 -13,15 -15,5 L-17,-16 Z"
+            fill="none" stroke="${pal.spark}" stroke-width="1.8" opacity="0.9"/>
+      <path d="M0,-22 L0,22 M-14,-4 L14,-4" stroke="${pal.core}" stroke-width="2.2" stroke-linecap="round" opacity="0.88"/>
+    </g>
+  `);
+  const shieldEl = svg.querySelector('#fx2Shield');
+  const pool = fx2CreateParticlePool(maxSparks);
+  const fired = new Array(hits).fill(false);
+
+  const pushStartX = fx2Lerp(fromX, hitX, 0.32);
+  const firstHitU = hitFracs[0];
+
+  return {
+    render(u, dtSec) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 盾の前進モーション（押し出し→命中停止→跳ね返り消滅）
+      const shieldEndU = Math.min(0.88, hitFracs[hits - 1] + 0.24);
+      if (u <= shieldEndU) {
+        let sx = hitX;
+        let sa = 1;
+        let sc = scale;
+        if (u < firstHitU) {
+          const pu = u / Math.max(0.01, firstHitU);
+          const eased = 1 - Math.pow(1 - pu, 2.4);
+          sx = fx2Lerp(pushStartX, hitX - 8 * scale, eased);
+          sa = Math.min(1, pu * 2.5) * bright;
+          sc = scale * (0.78 + eased * 0.28);
+
+          // 押し出し時のスピード線
+          ctx.lineCap = 'round';
+          for (let l = -1; l <= 1; l++) {
+            const ly = hitY + l * 18 * scale;
+            ctx.beginPath();
+            ctx.moveTo(sx - 56 * scale, ly);
+            ctx.lineTo(sx - 18 * scale, ly);
+            ctx.strokeStyle = fx2Rgba(pal.glow, sa * 0.52);
+            ctx.lineWidth = 2.4 * scale;
+            ctx.stroke();
+          }
+        } else {
+          const ru = (u - firstHitU) / Math.max(0.05, shieldEndU - firstHitU);
+          sx = hitX - 8 * scale - Math.sin(ru * Math.PI) * 10 * scale;
+          sa = Math.pow(1 - ru, 1.35) * bright;
+          sc = scale * (1.06 + ru * 0.14);
+        }
+        shieldEl.setAttribute('opacity', sa.toFixed(3));
+        shieldEl.setAttribute('transform', `translate(${sx.toFixed(1)},${hitY.toFixed(1)}) scale(${sc.toFixed(3)})`);
+      } else {
+        shieldEl.setAttribute('opacity', '0');
+      }
+
+      // 各ヒットで波紋（2重リング）と弾き飛ばし火花を発生
+      const perHit = Math.max(4, Math.floor(maxSparks / Math.max(1, hits)));
+      let bloomA = 0;
+
+      for (let i = 0; i < hits; i++) {
+        const hu = hitFracs[i];
+        const spPal = fx2GetColor(elem, i);
+        if (!fired[i] && u >= hu) {
+          fired[i] = true;
+          for (let k = 0; k < perHit; k++) {
+            const ang = (rng() - 0.5) * 2.2;
+            const spd = (110 + rng() * 210) * scale;
+            pool.add({
+              x: hitX,
+              y: hitY + (rng() - 0.5) * 28 * scale,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              drag: 0.91,
+              gravity: 70,
+              size: (2.0 + rng() * 2.2) * scale,
+              color: fx2GetColor(elem, i + k).spark,
+              core: fx2GetColor(elem, i + k).core,
+              life: 0.22 + rng() * 0.20,
+              age: 0,
+              alpha: bright
+            });
+          }
+        }
+
+        // 命中波紋（2重に広がる同心円）
+        const wu = (u - hu) / 0.42;
+        if (wu >= 0 && wu <= 1) {
+          const wa = Math.pow(1 - wu, 1.45) * bright;
+          bloomA = Math.max(bloomA, Math.pow(1 - Math.min(1, wu * 1.8), 1.5) * bright * 0.9);
+          for (let rIdx = 0; rIdx < 2; rIdx++) {
+            const rw = wu - rIdx * 0.14;
+            if (rw > 0 && rw < 1) {
+              const rad = (18 + rw * 72) * scale;
+              ctx.beginPath();
+              ctx.arc(hitX, hitY, rad, 0, Math.PI * 2);
+              ctx.strokeStyle = fx2Rgba(rIdx === 0 ? spPal.core : spPal.glow, (1 - rw) * 0.85 * bright);
+              ctx.lineWidth = Math.max(1.2, (rIdx === 0 ? 3.8 : 2.6) * (1 - rw) * scale);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      fx2SetBloom(bloom, hitX, hitY, 128 * scale, bloomA);
+      pool.stepAndDraw(ctx, dtSec);
+    }
+  };
+}
+
+// 9. poison_cut: 毒の刃・痺れの刃（細い斬撃のあと泡または痺れ火花が残る）
+function archPoisonCut(env) {
+  const { layerEl, w, h, hitX, hitY, elem, pal, scale, bright, hits, hitFracs, maxSparks, rng } = env;
+  const { ctx } = fx2CreateCanvas(layerEl, w, h);
+  const bloom = fx2CreateBloom(layerEl, pal);
+  const pool = fx2CreateParticlePool(maxSparks);
+
+  // 毒・自然・闇・氷系は上昇する泡、雷・金などその他は痺れ火花（色はすべてFX2_PALETTEから取得）
+  const isBubbleStyle = elem === 'poison' || elem === 'nature' || elem === 'dark' || elem === 'ice';
+  const cuts = [];
+  for (let i = 0; i < hits; i++) {
+    const dir = i % 2 === 0 ? 1 : -1;
+    const ang = dir * (0.55 + (rng() - 0.5) * 0.4);
+    const half = (44 + rng() * 14) * scale;
+    const oy = (rng() - 0.5) * 24 * scale;
+    cuts.push({
+      t0: Math.max(0, hitFracs[i] - 0.045),
+      hitU: hitFracs[i],
+      dur: 0.18,
+      x1: hitX - Math.cos(ang) * half * dir,
+      y1: hitY + oy - Math.sin(ang) * half * dir,
+      x2: hitX + Math.cos(ang) * half * dir,
+      y2: hitY + oy + Math.sin(ang) * half * dir,
+      curve: 12 * dir * scale,
+      pal: fx2GetColor(elem, i),
+      fired: false
+    });
+  }
+
+  // 後半に少しずつ追加で泡・痺れ火花を湧かせるスケジュール
+  const lingerCount = Math.min(18, Math.floor(maxSparks * 0.42));
+  const lingerSpawned = new Array(lingerCount).fill(false);
+
+  return {
+    render(u, dtSec) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+
+      const perHit = Math.max(3, Math.floor((maxSparks - lingerCount) / Math.max(1, hits)));
+      let bloomA = 0;
+
+      for (let i = 0; i < cuts.length; i++) {
+        const c = cuts[i];
+        // 斬撃命中時の初期しぶき／火花
+        if (!c.fired && u >= c.hitU) {
+          c.fired = true;
+          for (let k = 0; k < perHit; k++) {
+            if (isBubbleStyle) {
+              pool.add({
+                kind: 'bubble',
+                x: hitX + (rng() - 0.5) * 44 * scale,
+                y: hitY + (rng() - 0.5) * 38 * scale,
+                vx: (rng() - 0.5) * 28,
+                vy: -(28 + rng() * 52) * scale,
+                drag: 0.96,
+                gravity: -18,
+                size: (3.2 + rng() * 4.8) * scale,
+                color: c.pal.spark,
+                core: c.pal.core,
+                phase: rng() * Math.PI * 2,
+                life: 0.30 + rng() * 0.24,
+                age: 0,
+                fadeIn: true,
+                alpha: bright
+              });
+            } else {
+              pool.add({
+                kind: 'zap',
+                x: hitX + (rng() - 0.5) * 46 * scale,
+                y: hitY + (rng() - 0.5) * 44 * scale,
+                vx: (rng() - 0.5) * 42,
+                vy: (rng() - 0.5) * 42,
+                angle: rng() * Math.PI * 2,
+                drag: 0.90,
+                gravity: 0,
+                size: (9 + rng() * 11) * scale,
+                color: c.pal.glow,
+                core: c.pal.core,
+                phase: rng() * Math.PI * 2,
+                life: 0.22 + rng() * 0.22,
+                age: 0,
+                alpha: bright
+              });
+            }
+          }
+        }
+
+        // 細い鋭利な斬撃線
+        const lu = (u - c.t0) / c.dur;
+        if (lu > 0 && lu < 1) {
+          fx2DrawBladeLine(ctx, c.x1, c.y1, c.x2, c.y2, c.curve, lu, 3.6 * scale, c.pal, (1 - lu * 0.2) * bright);
+        }
+
+        const bu = (u - c.hitU) / 0.14;
+        if (bu >= 0 && bu < 1) {
+          bloomA = Math.max(bloomA, (1 - bu) * 0.72 * bright);
+        }
+      }
+
+      // 斬撃後に敵の周囲へ残留する泡・痺れ火花（0.24〜0.78で発生）
+      for (let m = 0; m < lingerCount; m++) {
+        const triggerU = 0.24 + (m / Math.max(1, lingerCount)) * 0.52;
+        if (!lingerSpawned[m] && u >= triggerU) {
+          lingerSpawned[m] = true;
+          const lPal = fx2GetColor(elem, m);
+          if (isBubbleStyle) {
+            pool.add({
+              kind: 'bubble',
+              x: hitX + (rng() - 0.5) * 52 * scale,
+              y: hitY + 14 * scale + (rng() - 0.5) * 32 * scale,
+              vx: (rng() - 0.5) * 18,
+              vy: -(34 + rng() * 48) * scale,
+              drag: 0.97,
+              gravity: -16,
+              size: (3.0 + rng() * 5.2) * scale,
+              color: lPal.spark,
+              core: lPal.core,
+              phase: rng() * Math.PI * 2,
+              life: 0.22 + rng() * 0.18,
+              age: 0,
+              fadeIn: true,
+              alpha: bright * 0.95
+            });
+          } else {
+            pool.add({
+              kind: 'zap',
+              x: hitX + (rng() - 0.5) * 54 * scale,
+              y: hitY + (rng() - 0.5) * 50 * scale,
+              vx: (rng() - 0.5) * 28,
+              vy: (rng() - 0.5) * 28,
+              angle: rng() * Math.PI * 2,
+              drag: 0.88,
+              gravity: 0,
+              size: (8 + rng() * 12) * scale,
+              color: lPal.glow,
+              core: lPal.core,
+              phase: rng() * Math.PI * 2,
+              life: 0.16 + rng() * 0.16,
+              age: 0,
+              alpha: bright * 0.95
+            });
+          }
+        }
+      }
+
+      fx2SetBloom(bloom, hitX, hitY, 96 * scale, bloomA);
+      pool.stepAndDraw(ctx, dtSec);
+    }
+  };
+}
+
+// 型名から実装関数を引くディスパッチ表
+const FX2_HANDLERS = {
+  slash: archSlash,
+  slash_multi: archSlashMulti,
+  slash_cross: archSlashCross,
+  thrust: archThrust,
+  afterimage: archAfterimage,
+  flurry: archFlurry,
+  smash: archSmash,
+  shield_bash: archShieldBash,
+  poison_cut: archPoisonCut
+};
+
+/**
+ * 全スキル共通の再生API
+ * 敵の白発光・揺れはこの関数内では行わず、hitTimes と heavy を返す。
+ */
+function playFx2(layerEl, enemyEl, playerEl, opts) {
+  const o = opts || {};
+  const arch = FX2_ARCH[o.arch] ? o.arch : 'slash';
+  const cfg = FX2_ARCH[arch];
+  const elem = FX2_PALETTE[o.elem] ? o.elem : 'gold';
+  const power = fx2Clamp(Math.round(o.power || 1), 1, 5);
+  const hits = fx2Clamp(Math.round(o.hits || cfg.defaultHits || 1), 1, FX2_LIMITS.maxHits);
+  const speed = Math.max(0.1, Number(o.speed) || 1);
+
+  // reduced-motion判定（OS設定またはopts指定）
+  const sysReduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = Boolean(o.reducedMotion || sysReduced);
+
+  // 連打対応：前の演出を即座に消去
+  stopFx2(layerEl);
+
+  // レイヤー寸法とデフォルト座標（左25%縦44% / 右75%縦44%）
+  const rect = layerEl ? layerEl.getBoundingClientRect() : { width: 640, height: 360 };
+  const w = Math.max(1, rect.width || 640);
+  const h = Math.max(1, rect.height || 360);
+  const coords = o.coords || {};
+  const fromX = typeof coords.fromX === 'number' ? coords.fromX : w * 0.25;
+  const fromY = typeof coords.fromY === 'number' ? coords.fromY : h * 0.44;
+  const hitX  = typeof coords.hitX  === 'number' ? coords.hitX  : w * 0.75;
+  const hitY  = typeof coords.hitY  === 'number' ? coords.hitY  : h * 0.44;
+
+  // power（1〜5）に応じた長さ・大きさ・明るさ・粒数
+  const pNorm = (power - 1) / 4;
+  const baseMs = reducedMotion ? 240 : Math.round(fx2Lerp(cfg.durationMs[0], cfg.durationMs[1], pNorm));
+  // 速度2x/4xは1/2・1/4（最短150ms）、スロー0.25xは4倍
+  const totalMs = Math.max(FX2_LIMITS.minDurationMs, Math.round(baseMs / speed));
+  const scale = fx2Lerp(cfg.scaleRange[0], cfg.scaleRange[1], pNorm);
+  const bright = fx2Lerp(0.66, 1.0, pNorm);
+  const maxSparks = reducedMotion ? 0 : Math.min(FX2_LIMITS.maxParticles, Math.round(fx2Lerp(cfg.maxSparks[0], cfg.maxSparks[1], pNorm)));
+
+  // ヒット時刻（ms）と正規化時刻（0..1）
+  const hitTimes = fx2ComputeHitTimes(arch, totalMs, hits, cfg.hitRange);
+  const hitFracs = hitTimes.map(ms => fx2Clamp(ms / totalMs, 0.01, 0.96));
+  const heavy = !reducedMotion && cfg.heavyMinPower !== null && power >= cfg.heavyMinPower;
+
+  // 計測リセット
+  fx2Metrics.peakDom = 0;
+  fx2Metrics.peakParticles = 0;
+
+  if (!layerEl) {
+    return { totalMs, hitTimes, heavy };
+  }
+
+  const pal = fx2GetColor(elem, 0);
+  const env = {
+    layerEl, w, h, fromX, fromY, hitX, hitY,
+    arch, elem, pal, power, hits, hitFracs,
+    scale, bright, maxSparks, totalMs,
+    rng: fx2MakeRng((Date.now() & 0xfffffff) ^ (hits * 997) ^ (power * 31))
+  };
+
+  // 型ハンドラを初期化
+  const handler = reducedMotion ? archReducedMotion : (FX2_HANDLERS[arch] || archSlash);
+  const instance = handler(env);
+
+  // レイヤー直下DOM要素数の確認（上限10を保証）
+  fx2Metrics.peakDom = layerEl.children.length;
+
+  const state = { cancelled: false, rafId: 0 };
+  fx2StateMap.set(layerEl, state);
+
+  let startTime = 0;
+  let lastTime = 0;
+
+  function frame(now) {
+    if (state.cancelled) return;
+    if (!startTime) {
+      startTime = now;
+      lastTime = now;
+    }
+    const elapsed = now - startTime;
+    const dtSec = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000)) * speed;
+    lastTime = now;
+
+    if (elapsed >= totalMs) {
+      // 演出終了時に追加した全要素を消去
+      stopFx2(layerEl);
+      return;
+    }
+
+    const u = fx2Clamp(elapsed / totalMs, 0, 1);
+    instance.render(u, dtSec);
+    if (layerEl.children.length > fx2Metrics.peakDom) {
+      fx2Metrics.peakDom = layerEl.children.length;
+    }
+    state.rafId = requestAnimationFrame(frame);
+  }
+
+  state.rafId = requestAnimationFrame(frame);
+  return { totalMs, hitTimes, heavy };
+}
+
+/* ============================================================================
+ * デモUI制御（敵リアクションはplayFx2の外側でhitTimes/heavyから実行）
+ * ========================================================================== */
+(function initDemo() {
+  const arena = document.getElementById('arena');
+  const fxLayer = document.getElementById('fxLayer');
+  const enemyEl = document.getElementById('enemyEl');
+  const playerEl = document.getElementById('playerEl');
+  const arenaBadge = document.getElementById('arenaBadge');
+  const archGrid = document.getElementById('archGrid');
+  const elemGrid = document.getElementById('elemGrid');
+  const archDesc = document.getElementById('archDesc');
+  const elemLabel = document.getElementById('elemLabel');
+  const powerSlider = document.getElementById('powerSlider');
+  const powerVal = document.getElementById('powerVal');
+  const hitsSlider = document.getElementById('hitsSlider');
+  const hitsVal = document.getElementById('hitsVal');
+  const lockHits = document.getElementById('lockHits');
+  const slowCheck = document.getElementById('slowCheck');
+  const reduceCheck = document.getElementById('reduceCheck');
+  const playBtn = document.getElementById('playBtn');
+  const rapidBtn = document.getElementById('rapidBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const speedBtns = Array.from(document.querySelectorAll('.speed-btn'));
+
+  const tDur = document.getElementById('tDur');
+  const tHeavy = document.getElementById('tHeavy');
+  const tDom = document.getElementById('tDom');
+  const tParts = document.getElementById('tParts');
+  const tFps = document.getElementById('tFps');
+  const tHits = document.getElementById('tHits');
+
+  const demo = {
+    arch: 'slash',
+    elem: 'gold', // 初期値はgold
+    power: 3,
+    hits: 1,
+    speed: 1,
+    slow: false,
+    reduced: false,
+    timers: []
+  };
+
+  // デモ側タイマー一括クリア
+  function clearDemoTimers() {
+    while (demo.timers.length) clearTimeout(demo.timers.pop());
+    enemyEl.classList.remove('demo-flash', 'demo-shake-light', 'demo-shake-heavy');
+  }
+
+  // デモ側：敵の白発光・揺れ・ダメージ数字
+  function triggerEnemyReaction(heavy, reduced) {
+    if (reduced) return;
+    enemyEl.classList.remove('demo-flash', 'demo-shake-light', 'demo-shake-heavy');
+    void enemyEl.offsetWidth; // アニメーション再発火用リフロー
+    enemyEl.classList.add('demo-flash', heavy ? 'demo-shake-heavy' : 'demo-shake-light');
+
+    const t1 = setTimeout(() => enemyEl.classList.remove('demo-flash'), 85);
+    const t2 = setTimeout(() => enemyEl.classList.remove('demo-shake-light', 'demo-shake-heavy'), heavy ? 260 : 145);
+    demo.timers.push(t1, t2);
+
+    // 簡易ダメージポップアップ
+    const dmg = document.createElement('div');
+    dmg.className = 'demo-dmg' + (heavy ? ' is-heavy' : '');
+    dmg.textContent = String(Math.round((45 + demo.power * 38) * (0.9 + Math.random() * 0.25)));
+    dmg.style.left = (75 + (Math.random() - 0.5) * 9) + '%';
+    dmg.style.top  = (34 + (Math.random() - 0.5) * 10) + '%';
+    arena.appendChild(dmg);
+    const t3 = setTimeout(() => dmg.remove(), 470);
+    demo.timers.push(t3);
+  }
+
+  // バッジとスライダー表示更新
+  function syncUI() {
+    const effSpeed = demo.slow ? 0.25 : demo.speed;
+    arenaBadge.textContent = `${demo.arch} / ${demo.elem} / P${demo.power} / H${demo.hits} / ${effSpeed}x`;
+    archDesc.textContent = FX2_ARCH[demo.arch].desc;
+    elemLabel.textContent = demo.elem;
+    powerVal.textContent = String(demo.power);
+    hitsVal.textContent = String(demo.hits);
+    powerSlider.value = String(demo.power);
+    hitsSlider.value = String(demo.hits);
+  }
+
+  // 現在の設定で1回再生
+  function triggerPlay() {
+    clearDemoTimers();
+    const effSpeed = demo.slow ? 0.25 : demo.speed;
+    const res = playFx2(fxLayer, enemyEl, playerEl, {
+      arch: demo.arch,
+      elem: demo.elem,
+      power: demo.power,
+      hits: demo.hits,
+      speed: effSpeed,
+      reducedMotion: demo.reduced
+    });
+
+    // hitTimes に合わせてデモ側の敵リアクションを予約
+    res.hitTimes.forEach(ms => {
+      const id = setTimeout(() => triggerEnemyReaction(res.heavy, demo.reduced), ms);
+      demo.timers.push(id);
+    });
+
+    // テレメトリ表示更新
+    tDur.textContent = `${res.totalMs}ms`;
+    tHeavy.textContent = String(res.heavy);
+    tHits.textContent = `hitTimes(${res.hitTimes.length}): [${res.hitTimes.join(', ')}]`;
+
+    // 演出完了直後にピーク値を反映
+    const mt = setTimeout(updatePeakReadout, Math.min(res.totalMs, 180));
+    const mt2 = setTimeout(updatePeakReadout, res.totalMs + 20);
+    demo.timers.push(mt, mt2);
+  }
+
+  function updatePeakReadout() {
+    tDom.textContent = `${fx2Metrics.peakDom} / ${FX2_LIMITS.maxDomChildren}`;
+    tDom.className = fx2Metrics.peakDom <= FX2_LIMITS.maxDomChildren ? 'ok' : 'warn';
+    tParts.textContent = `${fx2Metrics.peakParticles} / ${FX2_LIMITS.maxParticles}`;
+    tParts.className = fx2Metrics.peakParticles <= FX2_LIMITS.maxParticles ? 'ok' : 'warn';
+  }
+
+  // 型ボタン生成
+  Object.keys(FX2_ARCH).forEach(key => {
+    const cfg = FX2_ARCH[key];
+    const btn = document.createElement('button');
+    btn.className = 'arch-btn' + (key === demo.arch ? ' active' : '');
+    btn.dataset.arch = key;
+    btn.innerHTML = `<span class="name">${cfg.label}</span><span class="meta"><span>${key}</span><span>推奨${cfg.defaultHits}</span></span>`;
+    btn.addEventListener('click', () => {
+      demo.arch = key;
+      if (!lockHits.checked) demo.hits = cfg.defaultHits;
+      archGrid.querySelectorAll('.arch-btn').forEach(b => b.classList.toggle('active', b.dataset.arch === key));
+      syncUI();
+      triggerPlay();
+    });
+    archGrid.appendChild(btn);
+  });
+
+  // 属性ボタン生成
+  Object.keys(FX2_PALETTE).forEach(key => {
+    const pal = FX2_PALETTE[key];
+    const btn = document.createElement('button');
+    btn.className = 'elem-btn' + (key === demo.elem ? ' active' : '');
+    btn.dataset.elem = key;
+    const dotBg = key === 'rainbow'
+      ? 'conic-gradient(#ff5722, #f5c242, #38e59d, #4fd8ff, #8b3dff, #ff5722)'
+      : `radial-gradient(circle at 35% 35%, ${pal.core}, ${pal.glow} 60%, ${pal.spark})`;
+    btn.innerHTML = `<span class="elem-dot" style="background:${dotBg}"></span><span>${key}</span>`;
+    btn.addEventListener('click', () => {
+      demo.elem = key;
+      elemGrid.querySelectorAll('.elem-btn').forEach(b => b.classList.toggle('active', b.dataset.elem === key));
+      syncUI();
+      triggerPlay();
+    });
+    elemGrid.appendChild(btn);
+  });
+
+  // スライダー操作
+  powerSlider.addEventListener('input', () => {
+    demo.power = Number(powerSlider.value);
+    syncUI();
+  });
+  powerSlider.addEventListener('change', triggerPlay);
+
+  hitsSlider.addEventListener('input', () => {
+    demo.hits = Number(hitsSlider.value);
+    syncUI();
+  });
+  hitsSlider.addEventListener('change', triggerPlay);
+
+  // 速度切替
+  speedBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      demo.speed = Number(btn.dataset.speed);
+      demo.slow = false;
+      slowCheck.checked = false;
+      speedBtns.forEach(b => b.classList.toggle('active', b === btn));
+      syncUI();
+      triggerPlay();
+    });
+  });
+
+  slowCheck.addEventListener('change', () => {
+    demo.slow = slowCheck.checked;
+    syncUI();
+    triggerPlay();
+  });
+
+  reduceCheck.addEventListener('change', () => {
+    demo.reduced = reduceCheck.checked;
+    syncUI();
+    triggerPlay();
+  });
+
+  playBtn.addEventListener('click', triggerPlay);
+  arena.addEventListener('click', triggerPlay);
+
+  // 連打テスト（110ms間隔で3回呼び出し、前の演出が即座に消えることを確認）
+  rapidBtn.addEventListener('click', () => {
+    triggerPlay();
+    demo.timers.push(setTimeout(triggerPlay, 110));
+    demo.timers.push(setTimeout(triggerPlay, 220));
+  });
+
+  stopBtn.addEventListener('click', () => {
+    clearDemoTimers();
+    stopFx2(fxLayer);
+    updatePeakReadout();
+  });
+
+  // 簡易FPSモニタ
+  let fpsCount = 0;
+  let fpsLast = performance.now();
+  function fpsLoop(now) {
+    fpsCount++;
+    if (now - fpsLast >= 500) {
+      tFps.textContent = String(Math.round(fpsCount * 1000 / (now - fpsLast)));
+      fpsCount = 0;
+      fpsLast = now;
+    }
+    requestAnimationFrame(fpsLoop);
+  }
+  requestAnimationFrame(fpsLoop);
+
+  syncUI();
+  setTimeout(triggerPlay, 180);
+})();
+</script>
+</body>
+</html>

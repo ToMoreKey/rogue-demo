@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto(BASE_URL + '/dev/index.html')
     pg.wait_for_timeout(300)
-    pg.evaluate('() => { G.tutorial = { done: true }; const o = document.getElementById("tut-overlay"); if (o) o.hidden = true; window.__rogue.noTimer(true); }')
+    pg.evaluate('() => { G.tutorial = { done: true }; const o = document.getElementById("tut-overlay"); if (o) o.hidden = true; window.__rogue.noTimer(true); G._fxLegacy = true; }')
 
     # 基準1 & 基準2 & 基準3:
     # - 対象32スキル（斬撃6・魔法8・大技8・回復10）がそれぞれ固有の signature を持ち、生成されるDOM構造も32通りすべて一意である

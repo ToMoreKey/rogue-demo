@@ -145,6 +145,7 @@ with sync_playwright() as pw:
     # 基準3: 速度・激昂ON/OFF・激昂の瞬間・バフオーラ・敵切替・停止が動く & 連打しても要素が12個を超えない
     ctrl_res = pg.evaluate('''() => {
         const R = window.__rogue;
+        G._fxLegacy = true; // 旧演出の時間で確認する（新演出は test_fx_all.py）
         // 速度切替（G.opts.speed は 2 のまま変わらないこと）
         R.ACTS.fxDbgSpeed({ v: '1' });
         R.playSkillFx('cosmicNova', 1, R.fxDebugTarget());

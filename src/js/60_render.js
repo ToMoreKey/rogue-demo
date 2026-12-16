@@ -831,6 +831,7 @@ function clearSkillFxLayer(target) {
     if (t.timerHost && t.timerHost.cleanupTimer) { clearTimeout(t.timerHost.cleanupTimer); t.timerHost.cleanupTimer = null; }
     if (t.layer && typeof fx2Stop === 'function') fx2Stop(t.layer);
     if (t.layer && typeof fx3Stop === 'function') fx3Stop(t.layer);
+    if (t.layer && typeof fxAllStop === 'function') fxAllStop(t.layer);
     if (t.layer) t.layer.innerHTML = '';
     if (t.fe) t.fe.classList.remove('fx-hit-white', 'fx-shake-sm', 'fx-shake-big');
   } catch (e) {}
@@ -956,6 +957,11 @@ function playSkillFx(id, hitCount, target) {
       else if (mode === 'big') fe.classList.add('fx-shake-big');
     };
 
+    // 新しい演出（型方式・61_fx_all.js）。減らす設定のときと、旧演出の確認用フラグ G._fxLegacy のときは従来どおり
+    if (!red && !G._fxLegacy && typeof fxAllPlay === 'function' && fxAllPlay(t, id, hitCount)) {
+      if (cat === 'buff') { if (t.isDebug) { _fxDbgState.buff = spec.tone || 'all'; renderFxDebugControls(); } syncBuffAura(t); }
+      return;
+    }
     if (red) {
       // prefers-reduced-motion: 閃光・ぶれ・拡大を出さず、短いフェードの色表示のみ
       const side = (cat === 'heal' || cat === 'buff') ? 'fx-side-player' : 'fx-side-enemy';

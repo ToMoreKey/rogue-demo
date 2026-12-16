@@ -1539,3 +1539,8 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .fx2-ring{border-radius:50%;box-sizing:border-box;border-style:solid;background:radial-gradient(circle,rgba(255,255,255,0) 60%,rgba(255,224,140,.24) 100%)}
 .fx3-full{position:absolute;inset:0;width:100%;height:100%;overflow:visible;mix-blend-mode:screen;pointer-events:none}
 .fx-pray-pillar{position:absolute;top:0;transform-origin:top center;mix-blend-mode:screen;will-change:transform,opacity;pointer-events:none}
+.fxa-canvas,.fxb-canvas,.fxc-canvas,.fxa-svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.fxa-svg{mix-blend-mode:screen;overflow:visible}
+.fxa-bloom,.fxa-ring{position:absolute;left:0;top:0;border-radius:50%;mix-blend-mode:screen;pointer-events:none;opacity:0;will-change:transform,opacity}
+.fxa-bloom{width:120px;height:120px}.fxa-ring{width:100px;height:100px}
+.fxb-tint,.fxc-veil{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:0}
