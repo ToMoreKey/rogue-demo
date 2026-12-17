@@ -5746,7 +5746,7 @@ function load() {
     G.p = p;
     if (migrated || !s.ach) checkAchievements(null, true);
     if (p.ending && p.pendingAchCoins > 0) flushPendingAchCoins(p, true);
-    if (d.opts) { G.opts.auto = autoSanitize(d.opts.auto); G.opts.speed = [1, 2, 4].includes(d.opts.speed) ? d.opts.speed : 1; G.opts.skillMode = ['on', 'boss', 'off'].includes(d.opts.skillMode) ? d.opts.skillMode : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; G.opts.skipLaunchConfirm = d.opts.skipLaunchConfirm === true; G.opts.skipCg = d.opts.skipCg === true; G.opts.finisher = d.opts.finisher !== false; /* 旧「スキル自動」のOFFは戦闘に効いていなかったため、旧値は引き継がない */ G.opts.autoEquipV2 = d.opts.autoEquipV2 === true; G.opts.autoEquip = d.opts.autoEquipV2 === true && d.opts.autoEquip === true; /* 旧版は既定ONだったため、V2以前の保存値は手動装備(OFF)に移行 */ if (typeof d.opts.fx === 'boolean') G.opts.fx = d.opts.fx; else delete G.opts.fx; if (d.opts.fxLite === true) G.opts.fxLite = true; else delete G.opts.fxLite; if (typeof d.opts.se === 'boolean') G.opts.se = d.opts.se; else delete G.opts.se; if (typeof d.opts.bgm === 'boolean') G.opts.bgm = d.opts.bgm; else delete G.opts.bgm; for (const k of ['seVol', 'bgmVol']) { if ([0, 1, 2].includes(d.opts[k])) G.opts[k] = d.opts[k]; else delete G.opts[k]; } }
+    if (d.opts) { G.opts.auto = autoSanitize(d.opts.auto); G.opts.speed = [1, 2, 4].includes(d.opts.speed) ? d.opts.speed : 1; G.opts.skillMode = ['on', 'boss', 'off'].includes(d.opts.skillMode) ? d.opts.skillMode : 'on'; G.opts.autoSkill = G.opts.skillMode !== 'off'; G.opts.skipLaunchConfirm = d.opts.skipLaunchConfirm === true; G.opts.skipCg = d.opts.skipCg === true; G.opts.finisher = d.opts.finisher !== false; /* 旧「スキル自動」のOFFは戦闘に効いていなかったため、旧値は引き継がない */ G.opts.autoEquipV2 = d.opts.autoEquipV2 === true; G.opts.autoEquip = d.opts.autoEquipV2 === true && d.opts.autoEquip === true; /* 旧版は既定ONだったため、V2以前の保存値は手動装備(OFF)に移行 */ if (typeof d.opts.fx === 'boolean') G.opts.fx = d.opts.fx; else delete G.opts.fx; if (d.opts.fxLite === true) G.opts.fxLite = true; else delete G.opts.fxLite; if (d.opts.fxLiteAsked === true) G.opts.fxLiteAsked = true; else delete G.opts.fxLiteAsked; if (typeof d.opts.se === 'boolean') G.opts.se = d.opts.se; else delete G.opts.se; if (typeof d.opts.bgm === 'boolean') G.opts.bgm = d.opts.bgm; else delete G.opts.bgm; for (const k of ['seVol', 'bgmVol']) { if ([0, 1, 2].includes(d.opts[k])) G.opts[k] = d.opts[k]; else delete G.opts[k]; } }
     if (d.sel) for (const dg of DUNGEONS) {
       const df = diffOf(d.sel[dg.id]);
       if (df && isDiffUnlocked(p, dg, df)) G.sel[dg.id] = df.id;
@@ -6521,6 +6521,23 @@ const Sound = (() => {
     sell:     () => { tone(1320, 0.05, 'square', 0.25); tone(1760, 0.08, 'square', 0.25, 0, 0.05); },
     buy:      () => { tone(880, 0.05, 'square', 0.25); tone(660, 0.08, 'square', 0.25, 0, 0.05); },
     win:      () => [N.C5, N.E5, N.G5, N.C6, N.G5, N.C6].forEach((f, i) => tone(f, 0.22, 'triangle', 0.45, 0, i * 0.11)),
+    // ---- スキル・攻撃エフェクト用（エフェクトの型に合わせ、当たる瞬間に鳴らす。61_fx_se.js） ----
+    sk_slash:  () => { noise(0.08, 0.45, 2600); tone(1500, 0.07, 'sawtooth', 0.12, 420); tone(260, 0.06, 'triangle', 0.3, 110, 0.03); },
+    sk_slashH: () => { noise(0.16, 0.6, 1200); tone(900, 0.12, 'sawtooth', 0.22, 160); tone(140, 0.22, 'sine', 0.6, 45, 0.04); noise(0.18, 0.35, 300, 0.05); },
+    sk_thrust: () => { tone(1900, 0.05, 'square', 0.14, 700); noise(0.05, 0.4, 3200); tone(320, 0.06, 'triangle', 0.3, 140, 0.02); },
+    sk_smash:  () => { tone(130, 0.26, 'sine', 0.5, 38); noise(0.22, 0.4, 180); tone(70, 0.3, 'triangle', 0.3, 30, 0.02); },
+    sk_pop:    () => { tone(700, 0.12, 'triangle', 0.35, 160); noise(0.1, 0.35, 900); tone(N.E5, 0.08, 'sine', 0.18, 0, 0.03); },
+    sk_zap:    () => { [0, 0.03, 0.06, 0.1].forEach((d, i) => tone(1300 + i * 380, 0.04, 'square', 0.16, 600, d)); noise(0.16, 0.5, 2800); tone(90, 0.18, 'sawtooth', 0.35, 40, 0.02); },
+    sk_boom:   () => { noise(0.38, 0.55, 90); tone(95, 0.42, 'sine', 0.6, 28); tone(220, 0.16, 'sawtooth', 0.18, 60); },
+    sk_ice:    () => { tone(2093, 0.16, 'sine', 0.22, 0); tone(2637, 0.14, 'sine', 0.18, 0, 0.03); tone(3136, 0.12, 'sine', 0.14, 0, 0.06); noise(0.12, 0.35, 5000); },
+    sk_arrow:  () => { noise(0.04, 0.35, 4200); tone(340, 0.06, 'triangle', 0.35, 120); },
+    sk_bow:    () => { tone(240, 0.1, 'triangle', 0.3, 170); tone(1600, 0.07, 'sine', 0.1, 900, 0.01); },
+    sk_beam:   () => { tone(260, 0.34, 'sawtooth', 0.22, 620); tone(520, 0.3, 'sine', 0.2, 1240); noise(0.3, 0.3, 1500); },
+    sk_holy:   () => { tone(N.C6, 0.3, 'sine', 0.25); tone(N.E5 * 2, 0.28, 'sine', 0.2, 0, 0.04); tone(N.G5 * 2, 0.3, 'sine', 0.16, 0, 0.08); noise(0.1, 0.2, 4000); },
+    sk_dark:   () => { tone(180, 0.3, 'sawtooth', 0.35, 60); tone(90, 0.34, 'sine', 0.45, 40, 0.02); noise(0.2, 0.3, 400); },
+    sk_cast:   () => { tone(700, 0.14, 'triangle', 0.2, 1500); tone(1400, 0.1, 'sine', 0.1, 2400, 0.04); },
+    sk_charge: () => { tone(180, 0.5, 'sine', 0.35, 900); tone(360, 0.5, 'triangle', 0.15, 1800, 0.05); noise(0.45, 0.15, 2000); },
+    sk_awaken: () => { [N.C5, N.G5, N.C6].forEach((f, i) => tone(f, 0.4, 'triangle', 0.3, 0, i * 0.07)); tone(130, 0.5, 'sine', 0.35, 65); },
     lose:     () => [N.G4, N.E4, N.D4, N.C4].forEach((f, i) => tone(f, 0.3, 'sawtooth', 0.35, f * 0.9, i * 0.18)),
     retreat:  () => { tone(500, 0.12, 'triangle', 0.35, 300); tone(300, 0.2, 'triangle', 0.35, 200, 0.1); },
     error:    () => { tone(200, 0.1, 'square', 0.3); tone(150, 0.14, 'square', 0.3, 0, 0.1); }
@@ -10081,6 +10098,7 @@ function clearSkillFxLayer(target) {
     if (t.layer && typeof fx2Stop === 'function') fx2Stop(t.layer);
     if (t.layer && typeof fx3Stop === 'function') fx3Stop(t.layer);
     if (t.layer && typeof fxAllStop === 'function') fxAllStop(t.layer);
+    if (typeof fxSeClear === 'function' && !t.isDebug) fxSeClear();
     if (t.layer) t.layer.innerHTML = '';
     if (t.fe) t.fe.classList.remove('fx-hit-white', 'fx-shake-sm', 'fx-shake-big');
   } catch (e) {}
@@ -10728,7 +10746,7 @@ function addLog(msg, cls = 'l-hit') {
   el.scrollTop = el.scrollHeight;
 }
 function popDamage(who, text, cls) {
-  if (who === 'enemy') Sound.play(cls === 'crit' ? 'crit' : 'atk'); else Sound.play(cls === 'heal' ? 'heal' : 'hit');
+  if (who === 'enemy') { if (cls === 'crit' || !(Date.now() < (G._fxSeUntil || 0))) Sound.play(cls === 'crit' ? 'crit' : 'atk'); } else Sound.play(cls === 'heal' ? 'heal' : 'hit');
   if (G.headless) return;
   const f = $(who === 'player' ? '#f-player' : '#f-enemy'); if (!f) return;
   let tier = '';
@@ -13955,6 +13973,8 @@ function fx2Play(t, kind) {
     } catch (e) { fx2Stop(layer); }
   }
   st.raf = requestAnimationFrame(frame);
+  if (typeof fxSeSchedule === 'function' && !t.isDebug) fxSeSchedule(FX_SE_ATTACK[k], [impactMs], totalMs, -1);
+  if (typeof fxPerfWatch === 'function' && !t.isDebug) fxPerfWatch(totalMs);
   return { totalMs, nodes: st.nodes.length };
 }
 
@@ -14924,6 +14944,8 @@ function fx3PlayAttack(t, kind) {
     } catch (e) { fx3Stop(layer); }
   }
   st.raf = requestAnimationFrame(tick);
+  if (typeof fxSeSchedule === 'function' && !t.isDebug) fxSeSchedule(FX_SE_ATTACK[kind], triggers, totalMs, -1);
+  if (typeof fxPerfWatch === 'function' && !t.isDebug) fxPerfWatch(totalMs);
   return { totalMs: totalMs + hitstopMs, nodes: nodes.length, dom: layer.querySelectorAll('*').length, particles: fx.maxParticles };
 }
 /* ================= 全スキルのエフェクト（型方式）=================
@@ -23281,6 +23303,9 @@ function fxAllPlay(t, id, hitCount) {
   const hits = Math.max(1, Math.min(12, fixedHits || hitCount || (s && s.hits) || 1));
   const res = mod.play(layer, t.fe, t.fp, { arch, elem, power, hits, speed: Math.max(1, t.speed || 1), coords });
   layer.style.setProperty('--fx-dur', res.totalMs + 'ms');
+  // 型に合わせた効果音（当たる瞬間）と、重さの計測
+  if (typeof fxSeSchedule === 'function') fxSeSchedule(fxSePlanFor(arch, elem, power), res.hitTimes, res.totalMs, typeof res.heavyIndex === 'number' ? res.heavyIndex : -1);
+  if (typeof fxPerfWatch === 'function') fxPerfWatch(res.totalMs);
   layer.dataset.sig = 'v3:' + arch;
   // 攻撃は当たる瞬間ごとに敵を光らせて揺らす（回復・強化・弱体では敵を光らせない）
   const isAtk = mod !== FXC;
@@ -23295,6 +23320,110 @@ function fxAllPlay(t, id, hitCount) {
   }
   return true;
 }
+/* ================= エフェクトに合わせた効果音（通常版のエフェクトのときだけ） =================
+ * エフェクトの型ごとに音を選び、当たる瞬間（hitTimes）に鳴らす。発動の瞬間に鳴る音（ため・詠唱・弓を引く音）もある。
+ * 鳴らしている間は、ダメージ数字の「攻撃音（atk）」を止めて二重にならないようにする（会心の音はそのまま）。
+ * 軽量版・なし・動きを減らす設定では、従来どおりダメージ数字の音だけ。 */
+const _fxSeTimers = [];
+function fxSeClear() { _fxSeTimers.splice(0).forEach(clearTimeout); }
+// 型・属性・強さ → { start: 発動時の音, hit: 当たる音, heavy: 最後の大きな一撃の音 }
+function fxSePlanFor(arch, elem, power) {
+  const strong = (power || 1) >= 4;
+  const elemHit = { fire: 'sk_boom', ice: 'sk_ice', thunder: 'sk_zap', holy: 'sk_holy', dark: 'sk_dark' };
+  switch (arch) {
+    case 'slash': case 'slash_cross': return { hit: strong ? 'sk_slashH' : 'sk_slash' };
+    case 'slash_multi': case 'afterimage': case 'flurry': case 'poison_cut': return { hit: 'sk_slash' };
+    case 'thrust': return { hit: 'sk_thrust' };
+    case 'smash': case 'shield_bash': return { hit: 'sk_smash' };
+    case 'bolt': case 'drain': return { start: 'sk_cast', hit: elemHit[elem] === 'sk_boom' ? 'sk_pop' : (elemHit[elem] || 'sk_pop') };
+    case 'lightning': return { hit: 'sk_zap' };
+    case 'pillar': return { hit: elem === 'fire' ? 'sk_boom' : elem === 'dark' ? 'sk_dark' : 'sk_holy' };
+    case 'burst': case 'meteor': return { hit: elem === 'holy' ? 'sk_holy' : 'sk_boom' };
+    case 'freeze': return { hit: 'sk_ice' };
+    case 'beam': return { start: 'sk_beam', hit: 'sk_pop' };
+    case 'arrow': case 'arrow_multi': return { start: 'sk_bow', hit: 'sk_arrow' };
+    case 'arrow_rain': return { hit: 'sk_arrow' };
+    case 'arrow_pierce': return { start: 'sk_bow', hit: 'sk_thrust' };
+    // 大技: ためで鳴らし、最後の一撃を大きく
+    case 'ult_cleave': return { start: 'sk_charge', hit: 'sk_slashH', heavy: 'sk_boom' };
+    case 'ult_blades': return { start: 'sk_charge', hit: 'sk_thrust', heavy: 'sk_boom' };
+    case 'ult_storm': return { start: 'sk_charge', hit: 'sk_slash', heavy: 'sk_slashH' };
+    case 'ult_sigil': return { start: 'sk_charge', hit: elemHit[elem] || 'sk_holy', heavy: 'sk_boom' };
+    case 'ult_void': case 'ult_nova': case 'ult_meteor_swarm': return { start: 'sk_charge', hit: 'sk_boom', heavy: 'sk_boom' };
+    case 'ult_genesis': return { start: 'sk_charge', hit: 'sk_holy', heavy: 'sk_boom' };
+    case 'ult_arrow_storm': return { start: 'sk_charge', hit: 'sk_arrow', heavy: 'sk_boom' };
+    case 'ult_giant_hammer': return { start: 'sk_charge', hit: 'sk_smash', heavy: 'sk_boom' };
+    // 回復・強化は既存の音（heal / buff）に、上位のものだけ重ねる
+    case 'heal_revive': case 'heal_halo': case 'buff_awaken': return { start: 'sk_awaken', noHit: true };
+  }
+  return null;
+}
+// 通常攻撃（キャラの武器）と強撃
+const FX_SE_ATTACK = {
+  attack_sword: { hit: 'sk_slash' }, attack_wand: { start: 'sk_cast', hit: 'sk_pop' }, attack_pray: { hit: 'sk_holy' },
+  attack_dagger: { hit: 'sk_slash' }, attack_hammer: { hit: 'sk_smash' }, attack_bow: { start: 'sk_bow', hit: 'sk_arrow' },
+  strike: { hit: 'sk_slashH' }
+};
+// 計画どおりに鳴らす。hitTimes が多いとき（乱舞など）は最大8回に間引く（最後の一撃は必ず鳴らす）
+function fxSeSchedule(plan, hitTimes, totalMs, heavyIdx) {
+  if (!plan || (typeof G !== 'undefined' && G.headless)) return;
+  fxSeClear();
+  const ts = (hitTimes || []).slice(0, 12), n = ts.length;
+  if (!plan.noHit && n) G._fxSeUntil = Date.now() + (totalMs || 0) + 200;
+  if (plan.start) Sound.play(plan.start);
+  if (plan.noHit) return;
+  const step = n > 8 ? Math.ceil(n / 8) : 1;
+  ts.forEach((ms, i) => {
+    if (i % step && i !== n - 1) return;
+    const name = (plan.heavy && i === (heavyIdx >= 0 ? heavyIdx : n - 1)) ? plan.heavy : plan.hit;
+    _fxSeTimers.push(setTimeout(() => Sound.play(name), Math.max(0, ms)));
+  });
+}
+/* ================= 重い端末に「軽量版」を案内する =================
+ * 通常版のエフェクトを再生している間だけ、画面の描画間隔を測る。直近の平均が 30fps を下回ったら、
+ * 一度だけ「軽量版にしますか？」と聞く（答えはセーブに残り、二度と聞かない）。
+ * 戦闘中はモーダルを開くと戦闘が一時停止し、閉じると再開する。開けないときは次の機会に回す。 */
+const FX_PERF = { samples: [], effects: 0, raf: 0, until: 0, last: 0, pending: false, MIN_FRAMES: 180, MAX_FRAMES: 240, FPS_LIMIT: 30, MIN_EFFECTS: 3 };
+function fxPerfActive() { return !(G.headless || (G.opts && G.opts.fxLiteAsked) || !isFxEnabled() || isFxLite()); }
+// 通常版のエフェクトを再生したときに呼ぶ（ms = エフェクトの長さ）
+function fxPerfWatch(ms) {
+  if (!fxPerfActive()) return;
+  if (FX_PERF.pending) { fxPerfAsk(); return; }
+  FX_PERF.effects++;
+  const now = performance.now();
+  FX_PERF.until = Math.max(FX_PERF.until, now + (ms || 0));
+  if (!FX_PERF.raf) { FX_PERF.last = 0; FX_PERF.raf = requestAnimationFrame(fxPerfTick); }
+}
+function fxPerfTick(now) {
+  FX_PERF.raf = 0;
+  if (document.hidden) { FX_PERF.last = 0; return; }   // 裏に回っているときは測らない
+  if (FX_PERF.last) fxPerfFeed(now - FX_PERF.last);
+  FX_PERF.last = now;
+  if (now < FX_PERF.until) FX_PERF.raf = requestAnimationFrame(fxPerfTick); else FX_PERF.last = 0;
+}
+// 1フレームの間隔（ms）を記録して判定する
+function fxPerfFeed(dt) {
+  if (!(dt > 0) || dt > 1000) return;
+  const s = FX_PERF.samples; s.push(dt); if (s.length > FX_PERF.MAX_FRAMES) s.shift();
+  if (s.length < FX_PERF.MIN_FRAMES || FX_PERF.effects < FX_PERF.MIN_EFFECTS || !fxPerfActive()) return;
+  const avg = s.reduce((a, b) => a + b, 0) / s.length;
+  if (1000 / avg < FX_PERF.FPS_LIMIT) { FX_PERF.pending = true; fxPerfAsk(); }
+}
+function fxPerfAsk() {
+  if (!fxPerfActive()) { FX_PERF.pending = false; return; }
+  if (G.modalOpen || G._charSelectOpen || G._storyUp || !document.getElementById('modal')) return;   // 次の機会に
+  FX_PERF.pending = false; G.opts.fxLiteAsked = true; try { save(); } catch (e) {}
+  $('#m-sheet').innerHTML = `
+    <h2 id="m-title">エフェクトが重いようです</h2>
+    <p class="sub" style="margin:0 0 10px">この端末では、エフェクトの表示で動きが重くなっています。「軽量版」に切り替えると、動きが軽くなります。</p>
+    <p class="sub" style="margin:0 0 12px;font-size:11px">あとから「ステータス › データ › 表示」で変えられます。</p>
+    <div class="act" style="gap:8px"><button class="btn primary" data-act="fxPerfLite">軽量版にする</button><button class="btn" data-act="fxPerfKeep">このまま</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+Object.assign(ACTS, {
+  fxPerfLite() { closeModal(); ACTS.fxMode({ v: 'lite' }); toast('戦闘エフェクトを軽量版にしました'); },
+  fxPerfKeep() { closeModal(); }
+});
 /* ================= トドメ演出（ボス撃破の前に出る演出）=================
    仕様: docs/spec_finisher.md ／ データ: data/finishers.js
    playFinisher(def) → 演出の長さ(ms)。出さない場合は 0。 */
@@ -26056,7 +26185,7 @@ window.__rogue = {
   saveSignature,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
   maxHp, maxMp, playerAtk, playerDef, armorDef, skillMpCost, expNeed, renderAll, renderBattle, renderEnemy, save, load, equipBest, newPlayer, usePotion, scaleOf,
-  COS_SLOTS, RETIRED_DYE_IDS, smithRerollQuality, rerollQualityCost, showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, playAttackFx, fx2Play, fx2Stop, FX2_CONFIG, fx3PlayAttack, fx3Stop, FX3, fxAllPlay, fxAllStop, FX_ALL_MAP, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isFxLite, fxModeOf, isReducedMotion, openFxDebugModal, fxDebugTarget,
+  COS_SLOTS, RETIRED_DYE_IDS, smithRerollQuality, rerollQualityCost, showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, playAttackFx, fx2Play, fx2Stop, FX2_CONFIG, fx3PlayAttack, fx3Stop, FX3, fxAllPlay, fxAllStop, FX_ALL_MAP, fxSePlanFor, fxSeSchedule, fxSeClear, FX_SE_ATTACK, FX_PERF, fxPerfWatch, fxPerfFeed, fxPerfAsk, Sound, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isFxLite, fxModeOf, isReducedMotion, openFxDebugModal, fxDebugTarget,
   playerAct, enemyAct, useSkillEffect, genBuffMult, genBlocked, genConflictNames, canUse, renderSkillSlots, skillPickHtml, statSnap, playerPower, powerRank, powerVerdict, refPower, powerAfterimage, POWER_RANKS, openModal, dropsHtml, growthHtml, sceneUri, SCENE_ACCENT, weaponAtk,
   setHeadless(v) { G.headless = !!v; },
   setRng(f) { rng = f || Math.random; },

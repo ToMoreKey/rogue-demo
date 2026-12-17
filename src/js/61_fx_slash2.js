@@ -211,6 +211,8 @@ function fx2Play(t, kind) {
     } catch (e) { fx2Stop(layer); }
   }
   st.raf = requestAnimationFrame(frame);
+  if (typeof fxSeSchedule === 'function' && !t.isDebug) fxSeSchedule(FX_SE_ATTACK[k], [impactMs], totalMs, -1);
+  if (typeof fxPerfWatch === 'function' && !t.isDebug) fxPerfWatch(totalMs);
   return { totalMs, nodes: st.nodes.length };
 }
 

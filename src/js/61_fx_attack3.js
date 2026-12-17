@@ -951,5 +951,7 @@ function fx3PlayAttack(t, kind) {
     } catch (e) { fx3Stop(layer); }
   }
   st.raf = requestAnimationFrame(tick);
+  if (typeof fxSeSchedule === 'function' && !t.isDebug) fxSeSchedule(FX_SE_ATTACK[kind], triggers, totalMs, -1);
+  if (typeof fxPerfWatch === 'function' && !t.isDebug) fxPerfWatch(totalMs);
   return { totalMs: totalMs + hitstopMs, nodes: nodes.length, dom: layer.querySelectorAll('*').length, particles: fx.maxParticles };
 }

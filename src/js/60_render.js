@@ -835,6 +835,7 @@ function clearSkillFxLayer(target) {
     if (t.layer && typeof fx2Stop === 'function') fx2Stop(t.layer);
     if (t.layer && typeof fx3Stop === 'function') fx3Stop(t.layer);
     if (t.layer && typeof fxAllStop === 'function') fxAllStop(t.layer);
+    if (typeof fxSeClear === 'function' && !t.isDebug) fxSeClear();
     if (t.layer) t.layer.innerHTML = '';
     if (t.fe) t.fe.classList.remove('fx-hit-white', 'fx-shake-sm', 'fx-shake-big');
   } catch (e) {}
@@ -1482,7 +1483,7 @@ function addLog(msg, cls = 'l-hit') {
   el.scrollTop = el.scrollHeight;
 }
 function popDamage(who, text, cls) {
-  if (who === 'enemy') Sound.play(cls === 'crit' ? 'crit' : 'atk'); else Sound.play(cls === 'heal' ? 'heal' : 'hit');
+  if (who === 'enemy') { if (cls === 'crit' || !(Date.now() < (G._fxSeUntil || 0))) Sound.play(cls === 'crit' ? 'crit' : 'atk'); } else Sound.play(cls === 'heal' ? 'heal' : 'hit');
   if (G.headless) return;
   const f = $(who === 'player' ? '#f-player' : '#f-enemy'); if (!f) return;
   let tier = '';

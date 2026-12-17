@@ -44,6 +44,9 @@ function fxAllPlay(t, id, hitCount) {
   const hits = Math.max(1, Math.min(12, fixedHits || hitCount || (s && s.hits) || 1));
   const res = mod.play(layer, t.fe, t.fp, { arch, elem, power, hits, speed: Math.max(1, t.speed || 1), coords });
   layer.style.setProperty('--fx-dur', res.totalMs + 'ms');
+  // 型に合わせた効果音（当たる瞬間）と、重さの計測
+  if (typeof fxSeSchedule === 'function') fxSeSchedule(fxSePlanFor(arch, elem, power), res.hitTimes, res.totalMs, typeof res.heavyIndex === 'number' ? res.heavyIndex : -1);
+  if (typeof fxPerfWatch === 'function') fxPerfWatch(res.totalMs);
   layer.dataset.sig = 'v3:' + arch;
   // 攻撃は当たる瞬間ごとに敵を光らせて揺らす（回復・強化・弱体では敵を光らせない）
   const isAtk = mod !== FXC;

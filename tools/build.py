@@ -71,6 +71,8 @@ JS_ORDER = [
     'js/61_fx_slash2.js',
     'js/61_fx_attack3.js',
     'js/61_fx_all.js',
+    'js/61_fx_se.js',
+    'js/61_fx_perf.js',
     'js/61_finisher.js',
     'js/62_scenes.js',
     'js/63_charview.js',

@@ -43,7 +43,7 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(55)
         if 'kill' in ev("() => __rogue.Sound.calls"): break
     calls = ev("() => __rogue.Sound.calls")
-    check('戦闘で攻撃SEと撃破SEが鳴る', 'atk' in calls or 'crit' in calls, calls)
+    check('戦闘で攻撃SEと撃破SEが鳴る', 'atk' in calls or 'crit' in calls or any(str(x).startswith('sk_') for x in calls), calls)
     check('撃破SE', 'kill' in calls or 'bossKill' in calls, calls)
     # BGM: 5場面・フェード切替・停止
     ev("() => { G.headless = false; G.opts.bgm = true; G.opts.bgmVol = 1; }")
