@@ -3,3 +3,9 @@ native/node_modules/
 native/android/
 native/www/
 .tmp_test_*.html
+.env
+.env.*
+*.pem
+*.key
+*_debug.png
+.tmp_art/
