@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 import argparse, json, os
 
 BOT = r"""
-({seed, mode, blessMode, charId, route, slotMode, mults, potCap, growth2, growth2From, build, supply})=>{
+({seed, mode, blessMode, charId, route, slotMode, mults, potCap, growth2, growth2From, build, supply, sup})=>{
  const R=window.__rogue; R.SMITH_RULE.on=false; let s=seed; R.setRng(()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296});
  R.setHeadless(true); R.noTimer(true);
  const G=window.G; G.tutorial=null; G.opts.autoEquip=true; /* BOTは常に最強装備に切替える理想的プレイヤーとして動かす */ G._charSelectOpen=false; G.p=R.newPlayer();
@@ -197,6 +197,9 @@ BOT = r"""
            for(const m of R.MASTERY_LIST) for(let k=0;k<8;k++) R.ACTS.masteryUp({id:m.id});
            spPlan();
          }
+         // 援護枠（--sup）: ほかのキャラを育てきった前提で、指定のスキルをセット
+         if(sup){ for(const oc of R.CHAR_IDS){ if(oc===cid) continue; const c=p.chars[oc]; for(const t of R.getCharTrees(oc)) c.skillPts[t.id]=t.maxSp; }
+           if(R.abyssSupOptions(p).some(o=>o.id===sup)) p.chars[cid].abyssSup=sup; else throw new Error('sup not available: '+sup); }
          p.hp=R.maxHp(p); p.mp=R.maxMp(p);
          let t=0;
          R.startAbyssRun(lv);
@@ -318,6 +321,7 @@ ap.add_argument('--growth2', type=float, default=None, help='tower: 100階以降
 ap.add_argument('--supply', type=float, default=None, help='tower: 補給のBOT側の上乗せ（既定なし。ゲーム本体の補給とは別。通常は指定しない）')
 ap.add_argument('--from2', type=int, default=None, help='tower: growth2 を使い始める階（既定100）')
 ap.add_argument('--build', choices=['std','enh'], default='std', help='tower: 装備・SPの育成度')
+ap.add_argument('--sup', default='', help='abyss: 援護枠に入れるスキルID（ほかのキャラは育てきった前提）')
 ap.add_argument('--mults', default='', help='cycle: 倍率をカンマ区切りで指定')
 ap.add_argument('html', nargs='?', default=os.path.join(os.path.dirname(__file__), '..', 'index.html'))
 args = ap.parse_args()
@@ -329,7 +333,7 @@ with sync_playwright() as p:
     pg.goto('file://' + HTML); pg.wait_for_timeout(400)
     seeds = (1,) if args.mode == 'linear' else tuple(range(1, args.seeds + 1))
     for seed in seeds:
-        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char, 'route': args.route, 'slotMode': args.slots, 'potCap': args.potcap, 'growth2': args.growth2, 'growth2From': args.from2, 'build': args.build, 'supply': args.supply, 'mults': [float(x) for x in args.mults.split(',') if x]})
+        r = pg.evaluate(BOT, {'seed': seed, 'mode': args.mode, 'blessMode': args.bless, 'charId': args.char, 'route': args.route, 'slotMode': args.slots, 'potCap': args.potcap, 'sup': args.sup or None, 'growth2': args.growth2, 'growth2From': args.from2, 'build': args.build, 'supply': args.supply, 'mults': [float(x) for x in args.mults.split(',') if x]})
         print(json.dumps(r, ensure_ascii=False))
     print(errs)
     b.close()

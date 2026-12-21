@@ -1547,3 +1547,5 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .fxd-veil,.fxd-flash{position:absolute;inset:0;pointer-events:none}.fxd-flash{mix-blend-mode:screen}
 .fxd-canvas,.fxd-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.fxd-svg{overflow:visible;mix-blend-mode:screen}
 .fxd-ring{position:absolute;border-radius:50%;pointer-events:none;mix-blend-mode:screen;box-sizing:content-box}
+.skill.sup{border-color:#8a5cff;box-shadow:0 0 0 1px rgba(138,92,255,.45) inset}.sup-tag{display:inline-block;font-size:10px;line-height:1;padding:2px 4px;margin-right:3px;border-radius:4px;background:#5b3bb0;color:#fff;vertical-align:1px}
+.skill-row.sup4{grid-template-columns:repeat(4,57px);gap:4px}.skill-row.sup4 .skill{font-size:11px;padding:5px 2px;word-break:keep-all;overflow-wrap:anywhere}

@@ -312,6 +312,7 @@ function load() {
             if (sid && SK[sid]) p.chars[cid].equippedSkills[i] = sid;
           }
         }
+        if (typeof sc.abyssSup === 'string' && SK[sc.abyssSup]) p.chars[cid].abyssSup = sc.abyssSup;   // 深淵の援護スキル
       }
     }
     p.v9ResetNoticePending = !!s.v9ResetNoticePending;

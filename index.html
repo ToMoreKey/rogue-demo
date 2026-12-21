@@ -1561,6 +1561,8 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .fxd-veil,.fxd-flash{position:absolute;inset:0;pointer-events:none}.fxd-flash{mix-blend-mode:screen}
 .fxd-canvas,.fxd-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.fxd-svg{overflow:visible;mix-blend-mode:screen}
 .fxd-ring{position:absolute;border-radius:50%;pointer-events:none;mix-blend-mode:screen;box-sizing:content-box}
+.skill.sup{border-color:#8a5cff;box-shadow:0 0 0 1px rgba(138,92,255,.45) inset}.sup-tag{display:inline-block;font-size:10px;line-height:1;padding:2px 4px;margin-right:3px;border-radius:4px;background:#5b3bb0;color:#fff;vertical-align:1px}
+.skill-row.sup4{grid-template-columns:repeat(4,57px);gap:4px}.skill-row.sup4 .skill{font-size:11px;padding:5px 2px;word-break:keep-all;overflow-wrap:anywhere}
 </style>
 
 <div id="app" class="wrap">
@@ -5185,6 +5187,7 @@ function syncActiveCharState(p) {
     }
     { const c = p.chars[k]; if (typeof c.lv !== 'number' || !(c.lv >= 1)) c.lv = 1; if (typeof c.exp !== 'number') c.exp = 0; if (typeof c.sp !== 'number') c.sp = 0;
       if (!c.tower || typeof c.tower !== 'object') c.tower = { best: 0, coins: 0, totalCoins: 0 }; for (const q of ['best', 'coins', 'totalCoins']) if (typeof c.tower[q] !== 'number') c.tower[q] = 0; }
+    if (p.chars[k].abyssSup != null && !(typeof p.chars[k].abyssSup === 'string' && SK[p.chars[k].abyssSup])) delete p.chars[k].abyssSup;
     if (!Array.isArray(p.chars[k].equippedSkills) || p.chars[k].equippedSkills.length !== 3) {
       p.chars[k].equippedSkills = [null, null, null];
     }
@@ -5647,6 +5650,7 @@ function load() {
             if (sid && SK[sid]) p.chars[cid].equippedSkills[i] = sid;
           }
         }
+        if (typeof sc.abyssSup === 'string' && SK[sc.abyssSup]) p.chars[cid].abyssSup = sc.abyssSup;   // 深淵の援護スキル
       }
     }
     p.v9ResetNoticePending = !!s.v9ResetNoticePending;
@@ -7007,12 +7011,13 @@ function startAbyssRun(lv) {
     df: DIFFS[4], floors: ABYSS_CFG.floors, floor: 0, cleared: 0, phase: 'next', enemy: null, queued: null, guard: 0,
     gold: 0, sp: 0, items: [], potions: { hp: 0, mp: 0 }, kills: 0, startLv: G.p.lv, skKey: '',
     skillCt: {},
-    abyss: { lv: n, dfA, mythicDrops: [] }
+    abyss: { lv: n, dfA, mythicDrops: [], sup: (abyssSupOf(G.p) || {}).id || null }
   };
   G.run.snap = statSnap(G.p);
   G.view = 'dungeon';
   $('#log').innerHTML = '';
   addLog(`深淵（難度${n}・全${ABYSS_CFG.floors}階層）に突入した！（有効な呪い: ${n}個）`, 'l-sys');
+  if (G.run.abyss.sup) addLog(`援護スキル「${SK[G.run.abyss.sup].name}」を使える。`, 'l-sys');
   renderAll(); ensureLoop();
 }
 
@@ -7187,7 +7192,7 @@ function genConflictNames(p) {
 function canUse(id) {
   const p = G.p, run = G.run;
   if (id === 'attack') return true;
-  if (!p.skills[id]) return false;
+  if (!p.skills[id] && runSupId(run) !== id) return false;
   if (p.mp < skillMpCost(p, SK[id])) return false;
   if (run && (run.skillCt[id] || 0) > 0) return false;
   if (genBlocked(run, id)) return false;
@@ -7201,7 +7206,7 @@ function chooseAction() {
     const m = G.opts.skillMode;
     if (m === 'off' || (m === 'boss' && !(en && (en.boss || en.miniboss)))) return 'attack';
   }
-  const slots = p.equippedSkills || [null, null, null];
+  const slots = (p.equippedSkills || [null, null, null]).concat(runSupId(run) ? [runSupId(run)] : []);   // 深淵では援護枠も使う
   const hpRatio = p.hp / maxHp(p);
   // 優先度1: heal系 - HPが80%未満なら発動
   for (const id of slots) {
@@ -9261,6 +9266,69 @@ const ACTS = {
   }
 };
 
+/* ================= 深淵の援護枠 =================
+ * 深淵の中だけ、スキル枠が1つ増える。ほかの5人が今の育成で覚えているスキルから1つを選んでセットできる。
+ * 強さ・消費MPは今のキャラで計算する（案1）。CT は援護枠の分を別に数え、深淵の呪い（詠唱遅延）もかかる。
+ * 選んだスキルはキャラごとに p.chars[キャラ].abyssSup に保存。今のキャラ自身が覚えられるスキルは選べない。 */
+function charLearnedSkills(p, cid) {
+  const c = p && p.chars && p.chars[cid]; if (!c) return [];
+  const out = [];
+  for (const t of getCharTrees(cid)) {
+    const pts = Number(c.skillPts && c.skillPts[t.id]) || 0;
+    for (const ms of t.milestones) if (ms.id && SK[ms.id] && pts >= ms.sp && !out.includes(ms.id)) out.push(ms.id);
+  }
+  return out;
+}
+// 援護枠で選べるスキルの一覧 [{ id, from }]
+function abyssSupOptions(p) {
+  const cur = p.skin, own = new Set();
+  for (const t of getCharTrees(cur)) for (const ms of t.milestones) if (ms.id) own.add(ms.id);
+  const res = [];
+  for (const cid of CHAR_IDS) {
+    if (cid === cur) continue;
+    for (const id of charLearnedSkills(p, cid)) if (!own.has(id) && !res.some(r => r.id === id)) res.push({ id, from: cid });
+  }
+  return res;
+}
+// 今のキャラの援護スキル（選べなくなっていたら null）
+function abyssSupOf(p) {
+  const c = p && p.chars && p.chars[p.skin], id = c && c.abyssSup;
+  if (!id) return null;
+  return abyssSupOptions(p).find(x => x.id === id) || null;
+}
+function charNameOf(cid) { return (CHAR_CLASS_META[cid] && CHAR_CLASS_META[cid].name) || cid; }
+// 深淵の挑戦中に使える援護スキルのID
+function runSupId(run) { return (run && run.abyss && run.abyss.sup && SK[run.abyss.sup]) ? run.abyss.sup : null; }
+// 援護スキルを選ぶ画面
+function openAbyssSupPicker() {
+  const p = G.p, opts = abyssSupOptions(p), cur = abyssSupOf(p);
+  const TYPE = { atk: '⚔️', heal: '💚', buff: '✨' };
+  const groups = CHAR_IDS.filter(cid => cid !== p.skin).map(cid => {
+    const L = opts.filter(o => o.from === cid);
+    const body = L.length ? L.map(o => { const s = SK[o.id];
+      return `<button class="btn small ${cur && cur.id === o.id ? 'on' : ''}" style="display:block;width:100%;text-align:left;margin:4px 0" data-act="abyssSupSet" data-id="${o.id}">${TYPE[s.type] || ''} <b>${esc(s.name)}</b> <span class="sub" style="font-size:11px">MP${skillMpCost(p, s)}・CT${s.ct || 0}</span><br><span class="sub" style="font-size:11px">${esc(s.desc || '')}</span></button>`; }).join('')
+      : '<p class="sub" style="margin:4px 0;font-size:12px">まだ覚えているスキルがありません</p>';
+    return `<div style="margin:8px 0"><div style="font-weight:700">${esc(charNameOf(cid))}（Lv${(p.chars[cid] && p.chars[cid].lv) || 1}）</div>${body}</div>`;
+  }).join('');
+  $('#m-sheet').innerHTML = `
+    <h2 id="m-title">援護スキルを選ぶ</h2>
+    <p class="sub" style="margin:0 0 6px">深淵の中だけ、ほかのキャラが覚えているスキルを1つ使えます。強さと消費MPは${esc(charNameOf(p.skin))}で計算します。</p>
+    <div style="max-height:60vh;overflow:auto">${groups}</div>
+    <div class="act" style="gap:8px;margin-top:8px">${cur ? '<button class="btn" data-act="abyssSupSet" data-id="">外す</button>' : ''}<button class="btn primary" data-act="abyssSupClose">閉じる</button></div>`;
+  $('#modal').hidden = false; G.modalOpen = true;
+}
+Object.assign(ACTS, {
+  abyssSupPick() { openAbyssSupPicker(); },
+  abyssSupSet(d) {
+    const p = G.p, c = p.chars && p.chars[p.skin]; if (!c) return;
+    const id = d && d.id;
+    if (id && !abyssSupOptions(p).some(o => o.id === id)) return;
+    if (id) c.abyssSup = id; else delete c.abyssSup;
+    save(); closeModal(); if (typeof renderDungeonSelect === 'function') renderDungeonSelect();
+    toast(id ? `援護スキルに「${SK[id].name}」をセットしました` : '援護スキルを外しました');
+  },
+  abyssSupClose() { closeModal(); }
+});
 /* ================= render: HUD ================= */
 // 戦力が変わる操作（装備・鍛冶・スキル・極意）。操作直後のHUD更新で「戦力 A → B ▲」を表示する
 const POWER_ACTS = { unequipAcc: 1, equip: 1, equipBest: 1, autoEquipNow: 1, smithUpgrade: 1, smithReforge: 1, smithRerollQuality: 1, spAlloc: 1, spAllocReset: 1, resetAllTrees: 1, switchBuild: 1, masteryUp: 1, masteryReset: 1, mEquip: 1 };
@@ -9741,6 +9809,7 @@ function renderDungeonSelect() {
       <p class="dc-blurb">全50階固定。難度ごとに呪いが累積し、最奥の深淵の主から★9神話装備が狙えるエンドダンジョン。</p>
       ${abSt.ok ? `<div class="diffs">${pills}</div>
         <p class="dc-info">難度 <b>${abLv}</b>（最高クリア: <b>${best || 'なし'}</b>）　報酬: <b>${fmt(abDiff.clearGold)}G ＋ 🪙${abDiff.coins}枚</b><br>有効な呪い（${abLv}個）: ${curses}</p>
+        ${(() => { const sup = abyssSupOf(p0); return `<p class="dc-info ab-sup">援護スキル：${sup ? `<b>${esc(SK[sup.id].name)}</b>（${esc(charNameOf(sup.from))}）` : '<span class="sub">なし（ほかのキャラが覚えたスキルを1つ使えます）</span>'} <button class="btn small" data-act="abyssSupPick">${sup ? '変更' : '選ぶ'}</button></p>`; })()}
         <button class="btn primary wide" data-act="goAbyss" ${abOk ? '' : 'disabled'}>${abOk ? `難度${abLv}に挑戦` : '🔒 未解放'}</button>`
         : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}か所）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
     </div></article>`;
@@ -10718,11 +10787,13 @@ function renderBattle() {
   const bh = $('#btn-pot-hp'), bm = $('#btn-pot-mp');
   bh.textContent = `生命の薬 ×${potCount('hp')}`; bh.disabled = potCount('hp') <= 0;
   bm.textContent = `魔力の薬 ×${potCount('mp')}`; bm.disabled = potCount('mp') <= 0;
-  const slots = p.equippedSkills || [null, null, null];
+  const supId = runSupId(run);
+  const slots = (p.equippedSkills || [null, null, null]).concat(supId ? [supId] : []);
   const ctMap = run.skillCt || {};
   const key = slots.map(id => id + (id ? (ctMap[id] || 0) : 0) + (id && SK[id] && p.mp >= skillMpCost(p, SK[id]) ? 1 : 0) + (id && genBlocked(run, id) ? 'b' : '')).join(',') + '|' + (p.passiveSkills && p.passiveSkills.mage10 ? 1 : 0);
   if (key !== run.skKey) {
     run.skKey = key;
+    { const sr = $('#skill-row'); if (sr) sr.classList.toggle('sup4', !!supId); }
     const hasAny = slots.some(id => !!id);
     if (!hasAny) {
       $('#skill-row').innerHTML = '<span class="empty">ステータス画面の「スキル」タブで、スロットにスキルを装備しましょう。</span>';
@@ -10731,8 +10802,8 @@ function renderBattle() {
         if (!id || !SK[id]) return `<span class="skill" style="opacity:.35;cursor:default">─ S${i+1}<small>空き</small></span>`;
         const s = SK[id]; const ct = ctMap[id] || 0; const mpCost = skillMpCost(p, s);
         const blocked = genBlocked(run, id), usable = ct === 0 && p.mp >= mpCost && !blocked;
-        return `<span class="skill ${usable ? '' : 'disabled'}" style="opacity:${usable ? 1 : 0.5};cursor:default">
-          ${s.name}<small>${ct > 0 ? `CT:${ct}` : blocked ? '効果中' : `MP:${mpCost}`}</small>
+        return `<span class="skill ${usable ? '' : 'disabled'}${i === 3 ? ' sup' : ''}" style="opacity:${usable ? 1 : 0.5};cursor:default">
+          ${i === 3 ? '<b class="sup-tag">援</b>' : ''}${s.name}<small>${ct > 0 ? `CT:${ct}` : blocked ? '効果中' : `MP:${mpCost}`}</small>
         </span>`;
       }).join('');
     }
@@ -26185,7 +26256,7 @@ window.__rogue = {
   saveSignature,
   tutStep, tutSkillId: skin => getCharTutorialTarget(skin).skillId, openGearInfo, gearInfoHtml, recDungeonDrop, dgDropEntries, openDgDrops, accVal, accBonus, accList, allGear, accAutoSlot, equipBest, accText, ACC_KINDS, ACC_PROPS, smithCost, smithUpgrade, reforgeCost, smithReforge, SHOP_ITEMS, buyShopItem, bagExpandCost, expandBag, skillResetCost, markDexNew, dexNewCount, achBanner, openDexModal, NPCS, NPC_EXTRA, NPC_PNG, npcReact, renderEnemy, ENEMY_FLIP, enemyArt, GUIDE_LINES, npcSay, npcTalk, npcStage, npcTalkPool, Sound, popDamage, battleImpact, bossBanner, levelBand, killFx, lowHpWarn, buyBuildBook, switchBuild, FIRST_GOALS, goalState, checkGoals, goalsVisible, resetAllTrees, allResetInfo, buildCount, BUILD_BOOK_PRICES, syncActiveCharState, STONES, STONE_REQ,
   maxHp, maxMp, playerAtk, playerDef, armorDef, skillMpCost, expNeed, renderAll, renderBattle, renderEnemy, save, load, equipBest, newPlayer, usePotion, scaleOf,
-  COS_SLOTS, RETIRED_DYE_IDS, smithRerollQuality, rerollQualityCost, showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, playAttackFx, fx2Play, fx2Stop, FX2_CONFIG, fx3PlayAttack, fx3Stop, FX3, fxAllPlay, fxAllStop, FX_ALL_MAP, fxSePlanFor, fxSeSchedule, fxSeClear, FX_SE_ATTACK, FX_PERF, fxPerfWatch, fxPerfFeed, fxPerfAsk, Sound, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isFxLite, fxModeOf, isReducedMotion, openFxDebugModal, fxDebugTarget,
+  COS_SLOTS, RETIRED_DYE_IDS, smithRerollQuality, rerollQualityCost, showTitle, getTutMsg, tutRenderBubble, SK, openSkillPreviewModal, fxPreviewPlay, fxPreviewStop, _fxPv, SKILL_FX_MAP, getSkillFxSpec, playSkillFx, playAttackFx, fx2Play, fx2Stop, FX2_CONFIG, fx3PlayAttack, fx3Stop, FX3, fxAllPlay, fxAllStop, FX_ALL_MAP, abyssSupOptions, abyssSupOf, charLearnedSkills, runSupId, fxSePlanFor, fxSeSchedule, fxSeClear, FX_SE_ATTACK, FX_PERF, fxPerfWatch, fxPerfFeed, fxPerfAsk, Sound, triggerRageFx, clearRageFx, clearSkillFxLayer, clearAllBattleFx, syncBuffAura, isFxEnabled, isFxLite, fxModeOf, isReducedMotion, openFxDebugModal, fxDebugTarget,
   playerAct, enemyAct, useSkillEffect, genBuffMult, genBlocked, genConflictNames, canUse, renderSkillSlots, skillPickHtml, statSnap, playerPower, powerRank, powerVerdict, refPower, powerAfterimage, POWER_RANKS, openModal, dropsHtml, growthHtml, sceneUri, SCENE_ACCENT, weaponAtk,
   setHeadless(v) { G.headless = !!v; },
   setRng(f) { rng = f || Math.random; },

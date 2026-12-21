@@ -223,12 +223,13 @@ function startAbyssRun(lv) {
     df: DIFFS[4], floors: ABYSS_CFG.floors, floor: 0, cleared: 0, phase: 'next', enemy: null, queued: null, guard: 0,
     gold: 0, sp: 0, items: [], potions: { hp: 0, mp: 0 }, kills: 0, startLv: G.p.lv, skKey: '',
     skillCt: {},
-    abyss: { lv: n, dfA, mythicDrops: [] }
+    abyss: { lv: n, dfA, mythicDrops: [], sup: (abyssSupOf(G.p) || {}).id || null }
   };
   G.run.snap = statSnap(G.p);
   G.view = 'dungeon';
   $('#log').innerHTML = '';
   addLog(`深淵（難度${n}・全${ABYSS_CFG.floors}階層）に突入した！（有効な呪い: ${n}個）`, 'l-sys');
+  if (G.run.abyss.sup) addLog(`援護スキル「${SK[G.run.abyss.sup].name}」を使える。`, 'l-sys');
   renderAll(); ensureLoop();
 }
 
@@ -403,7 +404,7 @@ function genConflictNames(p) {
 function canUse(id) {
   const p = G.p, run = G.run;
   if (id === 'attack') return true;
-  if (!p.skills[id]) return false;
+  if (!p.skills[id] && runSupId(run) !== id) return false;
   if (p.mp < skillMpCost(p, SK[id])) return false;
   if (run && (run.skillCt[id] || 0) > 0) return false;
   if (genBlocked(run, id)) return false;
@@ -417,7 +418,7 @@ function chooseAction() {
     const m = G.opts.skillMode;
     if (m === 'off' || (m === 'boss' && !(en && (en.boss || en.miniboss)))) return 'attack';
   }
-  const slots = p.equippedSkills || [null, null, null];
+  const slots = (p.equippedSkills || [null, null, null]).concat(runSupId(run) ? [runSupId(run)] : []);   // 深淵では援護枠も使う
   const hpRatio = p.hp / maxHp(p);
   // 優先度1: heal系 - HPが80%未満なら発動
   for (const id of slots) {

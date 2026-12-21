@@ -332,6 +332,7 @@ function syncActiveCharState(p) {
     }
     { const c = p.chars[k]; if (typeof c.lv !== 'number' || !(c.lv >= 1)) c.lv = 1; if (typeof c.exp !== 'number') c.exp = 0; if (typeof c.sp !== 'number') c.sp = 0;
       if (!c.tower || typeof c.tower !== 'object') c.tower = { best: 0, coins: 0, totalCoins: 0 }; for (const q of ['best', 'coins', 'totalCoins']) if (typeof c.tower[q] !== 'number') c.tower[q] = 0; }
+    if (p.chars[k].abyssSup != null && !(typeof p.chars[k].abyssSup === 'string' && SK[p.chars[k].abyssSup])) delete p.chars[k].abyssSup;
     if (!Array.isArray(p.chars[k].equippedSkills) || p.chars[k].equippedSkills.length !== 3) {
       p.chars[k].equippedSkills = [null, null, null];
     }

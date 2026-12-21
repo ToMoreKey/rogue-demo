@@ -66,6 +66,7 @@ JS_ORDER = [
     'js/39_savesafe.js',
     'js/40_game.js',
     'js/50_acts.js',
+    'js/51_abyss_sup.js',
     'js/60_render.js',
     'js/61_fx_custom.js',
     'js/61_fx_slash2.js',

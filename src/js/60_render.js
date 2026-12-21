@@ -478,6 +478,7 @@ function renderDungeonSelect() {
       <p class="dc-blurb">全50階固定。難度ごとに呪いが累積し、最奥の深淵の主から★9神話装備が狙えるエンドダンジョン。</p>
       ${abSt.ok ? `<div class="diffs">${pills}</div>
         <p class="dc-info">難度 <b>${abLv}</b>（最高クリア: <b>${best || 'なし'}</b>）　報酬: <b>${fmt(abDiff.clearGold)}G ＋ 🪙${abDiff.coins}枚</b><br>有効な呪い（${abLv}個）: ${curses}</p>
+        ${(() => { const sup = abyssSupOf(p0); return `<p class="dc-info ab-sup">援護スキル：${sup ? `<b>${esc(SK[sup.id].name)}</b>（${esc(charNameOf(sup.from))}）` : '<span class="sub">なし（ほかのキャラが覚えたスキルを1つ使えます）</span>'} <button class="btn small" data-act="abyssSupPick">${sup ? '変更' : '選ぶ'}</button></p>`; })()}
         <button class="btn primary wide" data-act="goAbyss" ${abOk ? '' : 'disabled'}>${abOk ? `難度${abLv}に挑戦` : '🔒 未解放'}</button>`
         : `<p class="dc-info">🔒 深淵（全ダンジョンの極級をクリアで解放・残り ${abSt.remaining}か所）</p><button class="btn primary wide" disabled>🔒 未解放</button>`}
     </div></article>`;
@@ -1455,11 +1456,13 @@ function renderBattle() {
   const bh = $('#btn-pot-hp'), bm = $('#btn-pot-mp');
   bh.textContent = `生命の薬 ×${potCount('hp')}`; bh.disabled = potCount('hp') <= 0;
   bm.textContent = `魔力の薬 ×${potCount('mp')}`; bm.disabled = potCount('mp') <= 0;
-  const slots = p.equippedSkills || [null, null, null];
+  const supId = runSupId(run);
+  const slots = (p.equippedSkills || [null, null, null]).concat(supId ? [supId] : []);
   const ctMap = run.skillCt || {};
   const key = slots.map(id => id + (id ? (ctMap[id] || 0) : 0) + (id && SK[id] && p.mp >= skillMpCost(p, SK[id]) ? 1 : 0) + (id && genBlocked(run, id) ? 'b' : '')).join(',') + '|' + (p.passiveSkills && p.passiveSkills.mage10 ? 1 : 0);
   if (key !== run.skKey) {
     run.skKey = key;
+    { const sr = $('#skill-row'); if (sr) sr.classList.toggle('sup4', !!supId); }
     const hasAny = slots.some(id => !!id);
     if (!hasAny) {
       $('#skill-row').innerHTML = '<span class="empty">ステータス画面の「スキル」タブで、スロットにスキルを装備しましょう。</span>';
@@ -1468,8 +1471,8 @@ function renderBattle() {
         if (!id || !SK[id]) return `<span class="skill" style="opacity:.35;cursor:default">─ S${i+1}<small>空き</small></span>`;
         const s = SK[id]; const ct = ctMap[id] || 0; const mpCost = skillMpCost(p, s);
         const blocked = genBlocked(run, id), usable = ct === 0 && p.mp >= mpCost && !blocked;
-        return `<span class="skill ${usable ? '' : 'disabled'}" style="opacity:${usable ? 1 : 0.5};cursor:default">
-          ${s.name}<small>${ct > 0 ? `CT:${ct}` : blocked ? '効果中' : `MP:${mpCost}`}</small>
+        return `<span class="skill ${usable ? '' : 'disabled'}${i === 3 ? ' sup' : ''}" style="opacity:${usable ? 1 : 0.5};cursor:default">
+          ${i === 3 ? '<b class="sup-tag">援</b>' : ''}${s.name}<small>${ct > 0 ? `CT:${ct}` : blocked ? '効果中' : `MP:${mpCost}`}</small>
         </span>`;
       }).join('');
     }
