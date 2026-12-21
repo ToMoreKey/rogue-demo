@@ -315,8 +315,8 @@ function spawnEnemy(boss, miniboss = false) {
   const ease = (!run.tower && !run.abyss && !run.daily && run.d && run.df) ? earlyEase(run.d.id, run.df.id) : { hp: 1, atk: 1 };
   const Shp = run.tower ? Math.pow(S, 0.45) : S;
   const Sa = run.tower ? Math.pow(S, 0.98) : Math.pow(S, TUNE.atkExp);
-  const hpMult = run.tower ? (boss ? 1.85 : miniboss ? 1.3 : 1) : (boss ? (run.abyss ? run.abyss.dfA.bossMult * TUNE.bossHp : TUNE.bossHp) : miniboss ? 1.55 : 1) * (run.abyss && run.abyss.dfA.hpMult ? run.abyss.dfA.hpMult : 1);
-  const atkMult = run.tower ? (boss ? 0.90 : miniboss ? 1.02 : 1) : (boss ? (run.abyss ? run.abyss.dfA.bossMult * TUNE.bossAtk * ae.bossAtkMult : TUNE.bossAtk) : miniboss ? 1.15 : 1) * (run.abyss && run.abyss.dfA.atkMult ? run.abyss.dfA.atkMult : 1);
+  const hpMult = run.tower ? (boss ? 1.85 : miniboss ? 1.3 : 1) : (boss ? (run.abyss ? run.abyss.dfA.bossMult * TUNE.bossHp * (run.abyss.dfA.bossHp || 1) : TUNE.bossHp) : miniboss ? 1.55 : 1) * (run.abyss && run.abyss.dfA.hpMult ? run.abyss.dfA.hpMult : 1);
+  const atkMult = run.tower ? (boss ? 0.90 : miniboss ? 1.02 : 1) : (boss ? (run.abyss ? run.abyss.dfA.bossMult * TUNE.bossAtk * ae.bossAtkMult * (run.abyss.dfA.bossAtk || 1) : TUNE.bossAtk) : miniboss ? 1.15 : 1) * (run.abyss && run.abyss.dfA.atkMult ? run.abyss.dfA.atkMult : 1);
   const defMult = run.tower ? (boss ? 1.0 : 1) : (boss ? TUNE.bossDef : miniboss ? 1.1 : 1);
   const hp = Math.max(1, Math.round(base.hp * Shp * TUNE.hpScale * hpMult * (ae ? ae.enHpMult : 1) * ease.hp));
   run.enemy = {
@@ -733,6 +733,13 @@ function battleRound() {
     addLog('ニヒルの仮面が砕け散った！ 終焉神ニヒル・真へと姿を変え、攻撃力が激増した！', 'l-dmg');
     renderEnemy(true);
     if (typeof triggerRageFx === 'function') triggerRageFx();
+  }
+  // 深淵の主（難度6〜10）は戦いが長引くほど攻撃力が上がる（耐久だけで押し切れないように。dfA.bossRage = 1ターンごとの上がり幅）
+  if (run.abyss && en.boss && run.abyss.dfA.bossRage) {
+    if (!en.atk0) { en.atk0 = en.atk; addLog(`${en.name}は時間がたつほど攻撃が激しくなる…！`, 'l-bad'); }
+    en.rgT = (en.rgT || 0) + 1;
+    en.atk = Math.round(en.atk0 * (1 + run.abyss.dfA.bossRage * en.rgT));
+    if (en.rgT % 10 === 0) addLog(`${en.name}の攻撃がさらに激しくなった！`, 'l-dmg');
   }
   enemyAct();
   if (en.hp <= 0) { onKill(); return; }
