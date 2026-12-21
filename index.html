@@ -3562,8 +3562,8 @@ const ABYSS_CFG = {
     { maxFloor: 40, dIds: ['J', 'K', 'L'] },
     { maxFloor: 50, dIds: ['M', 'N', 'O'] }
   ],
-  // 難度1〜10の定義（powはBOTで調整）。難度6〜10の atkMult は「強化ビルド＋援護枠（回復）」で
-  // 難度6≒85%・7≒70%・8≒50%・9≒30%・10≒10%（ステラ基準）になるよう 2026-12-21 に調整（援護なしでは強化ビルドでもほぼ勝てない）
+  // 難度1〜10の定義（powはBOTで調整）。難度6〜10の atkMult は「強化ビルド＋援護枠（回復・消費MP0）」で
+  // 5キャラ平均が 難度6≒85%・7≒70%・8≒50%・9≒30%・10≒10% になるよう 2026-12-21 に調整（援護なしでは強化ビルドでもほぼ勝てない）
   diffs: [
     null,
     { lv: 1,  pow: 4.5,  hpMult: 1.0,  atkMult: 1.0,  bossKey: 'gula',   bossSuffix: '',    bossMult: 1.0,  coins: 10,  clearGold: 200,  mythicRate: 0.005 },
@@ -3571,11 +3571,11 @@ const ABYSS_CFG = {
     { lv: 3,  pow: 6.5,  hpMult: 1.0,  atkMult: 1.0,  bossKey: 'gula',   bossSuffix: '・極', bossMult: 1.15, coins: 30,  clearGold: 600,  mythicRate: 0.005 },
     { lv: 4,  pow: 9.78, hpMult: 1.0,  atkMult: 1.04, bossKey: 'mirror', bossSuffix: '',    bossMult: 1.0,  coins: 40,  clearGold: 800,  mythicRate: 0.008 },
     { lv: 5,  pow: 10.08, hpMult: 1.0, atkMult: 1.0,  bossKey: 'mirror', bossSuffix: '',    bossMult: 1.0,  coins: 50,  clearGold: 1000, mythicRate: 0.008 },
-    { lv: 6,  pow: 14.5, hpMult: 0.90, atkMult: 2.51, bossKey: 'mirror', bossSuffix: '・極', bossMult: 1.15, coins: 60,  clearGold: 1200, mythicRate: 0.010 },
-    { lv: 7,  pow: 16.0, hpMult: 0.85, atkMult: 2.92, bossKey: 'mirror', bossSuffix: '',    bossMult: 1.0,  coins: 70,  clearGold: 1400, mythicRate: 0.015 },
-    { lv: 8,  pow: 17.5, hpMult: 0.78, atkMult: 2.36, bossKey: 'deep',   bossSuffix: '',    bossMult: 1.0,  coins: 80,  clearGold: 1600, mythicRate: 0.015 },
-    { lv: 9,  pow: 18.5, hpMult: 0.70, atkMult: 2.40, bossKey: 'deep',   bossSuffix: '',    bossMult: 1.0,  coins: 90,  clearGold: 1800, mythicRate: 0.015 },
-    { lv: 10, pow: 19.2, hpMult: 0.65, atkMult: 1.85, bossKey: 'deep',   bossSuffix: '・極', bossMult: 1.09, coins: 100, clearGold: 2000, mythicRate: 0.020 }
+    { lv: 6,  pow: 14.5, hpMult: 0.90, atkMult: 3.50, bossKey: 'mirror', bossSuffix: '・極', bossMult: 1.15, coins: 60,  clearGold: 1200, mythicRate: 0.010 },
+    { lv: 7,  pow: 16.0, hpMult: 0.85, atkMult: 3.10, bossKey: 'mirror', bossSuffix: '',    bossMult: 1.0,  coins: 70,  clearGold: 1400, mythicRate: 0.015 },
+    { lv: 8,  pow: 17.5, hpMult: 0.78, atkMult: 2.60, bossKey: 'deep',   bossSuffix: '',    bossMult: 1.0,  coins: 80,  clearGold: 1600, mythicRate: 0.015 },
+    { lv: 9,  pow: 18.5, hpMult: 0.70, atkMult: 2.60, bossKey: 'deep',   bossSuffix: '',    bossMult: 1.0,  coins: 90,  clearGold: 1800, mythicRate: 0.015 },
+    { lv: 10, pow: 19.2, hpMult: 0.65, atkMult: 2.05, bossKey: 'deep',   bossSuffix: '・極', bossMult: 1.09, coins: 100, clearGold: 2000, mythicRate: 0.020 }
   ]
 };
 // ランキング設定（Googleフォームの送信先・質問ID。docs/ranking_setup.md の D を参照。空にすると送信のみ無効）
@@ -5015,7 +5015,8 @@ const bestGearItem = (p, slot) => {
   }
   return best;
 };
-const skillMpCost = (p, s) => (!s || !s.mp) ? 0 : Math.max(1, Math.round(s.mp * (p && p.passiveSkills ? passiveBonus(p).mpCostMult : 1) * (G.run && G.run.gen && G.run.gen.turns > 0 && G.run.gen.mpCostMult ? G.run.gen.mpCostMult : 1)));
+// 深淵の援護枠のスキルは消費MP0（G.run.abyss.sup）
+const skillMpCost = (p, s) => (!s || !s.mp || (G.run && G.run.abyss && G.run.abyss.sup === s.id)) ? 0 : Math.max(1, Math.round(s.mp * (p && p.passiveSkills ? passiveBonus(p).mpCostMult : 1) * (G.run && G.run.gen && G.run.gen.turns > 0 && G.run.gen.mpCostMult ? G.run.gen.mpCostMult : 1)));
 const playerAtk = p => Math.round((baseAtk(p) + weaponAtk(p.weapon)) * trainMult(p, 'atk') * (p.passiveSkills ? passiveBonus(p).atkMult : 1) * (p.mastery ? masteryBonus(p).atkMult : 1) * (G.run && G.run.tower ? towerEff(G.run).atkMult : 1));
 const playerDef = p => Math.round((baseDef(p) + armorDef(p.armor)) * trainMult(p, 'def') * (p.mastery ? masteryBonus(p).defMult : 1) * (G.run && G.run.tower ? towerEff(G.run).defMult : 1));
 // 総合戦力（UI表示用）: 攻撃力＋防御力＋最大HP/8＋最大MP/20。装備・Lv・スキル・極意の強化が一目でわかる指標（戦闘計算には使わない）
@@ -9269,7 +9270,7 @@ const ACTS = {
 
 /* ================= 深淵の援護枠 =================
  * 深淵の中だけ、スキル枠が1つ増える。ほかの5人が今の育成で覚えているスキルから1つを選んでセットできる。
- * 強さ・消費MPは今のキャラで計算する（案1）。CT は援護枠の分を別に数え、深淵の呪い（詠唱遅延）もかかる。
+ * 強さは今のキャラで計算する（案1）。消費MPは0（skillMpCost）。CT は援護枠の分を別に数え、深淵の呪い（詠唱遅延）もかかる。
  * 選んだスキルはキャラごとに p.chars[キャラ].abyssSup に保存。今のキャラ自身が覚えられるスキルは選べない。 */
 function charLearnedSkills(p, cid) {
   const c = p && p.chars && p.chars[cid]; if (!c) return [];
@@ -9307,13 +9308,13 @@ function openAbyssSupPicker() {
   const groups = CHAR_IDS.filter(cid => cid !== p.skin).map(cid => {
     const L = opts.filter(o => o.from === cid);
     const body = L.length ? L.map(o => { const s = SK[o.id];
-      return `<button class="btn small ${cur && cur.id === o.id ? 'on' : ''}" style="display:block;width:100%;text-align:left;margin:4px 0" data-act="abyssSupSet" data-id="${o.id}">${TYPE[s.type] || ''} <b>${esc(s.name)}</b> <span class="sub" style="font-size:11px">MP${skillMpCost(p, s)}・CT${s.ct || 0}</span><br><span class="sub" style="font-size:11px">${esc(s.desc || '')}</span></button>`; }).join('')
+      return `<button class="btn small ${cur && cur.id === o.id ? 'on' : ''}" style="display:block;width:100%;text-align:left;margin:4px 0" data-act="abyssSupSet" data-id="${o.id}">${TYPE[s.type] || ''} <b>${esc(s.name)}</b> <span class="sub" style="font-size:11px">CT${s.ct || 0}</span><br><span class="sub" style="font-size:11px">${esc(s.desc || '')}</span></button>`; }).join('')
       : '<p class="sub" style="margin:4px 0;font-size:12px">まだ覚えているスキルがありません</p>';
     return `<div style="margin:8px 0"><div style="font-weight:700">${esc(charNameOf(cid))}（Lv${(p.chars[cid] && p.chars[cid].lv) || 1}）</div>${body}</div>`;
   }).join('');
   $('#m-sheet').innerHTML = `
     <h2 id="m-title">援護スキルを選ぶ</h2>
-    <p class="sub" style="margin:0 0 6px">深淵の中だけ、ほかのキャラが覚えているスキルを1つ使えます。強さと消費MPは${esc(charNameOf(p.skin))}で計算します。</p>
+    <p class="sub" style="margin:0 0 6px">深淵の中だけ、ほかのキャラが覚えているスキルを1つ使えます。消費MPは0で、強さは${esc(charNameOf(p.skin))}で計算します。</p>
     <div style="max-height:60vh;overflow:auto">${groups}</div>
     <div class="act" style="gap:8px;margin-top:8px">${cur ? '<button class="btn" data-act="abyssSupSet" data-id="">外す</button>' : ''}<button class="btn primary" data-act="abyssSupClose">閉じる</button></div>`;
   $('#modal').hidden = false; G.modalOpen = true;
