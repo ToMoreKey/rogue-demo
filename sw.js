@@ -1,5 +1,5 @@
 // Service Worker: オフライン対応。更新したら CACHE のバージョンを上げる。
-const CACHE = 'rogue-v349';
+const CACHE = 'rogue-v350';
 // 絵のデータ（art/ のファイル。名前に内容のハッシュが付く）。tools/build.py が書き換える。版が変わっても、同じ名前のファイルは取り直さない
 const ART = ['./art/enemy_images.452b7c3c2e.js', './art/char_frames.e6c42b0104.js', './art/gif_motion.d09f62b3c1.js', './art/outfit_frames.0eeb715051.js', './art/outfit_images.b40d9724c6.js', './art/scene_images.87483baa04.js', './art/cg_images.5107286315.js', './art/finisher_art.deffe61e52.js'];
 const ART_CACHE = CACHE.replace(/v\d+$/, 'art');   // rogue-art（本番）／rogue-dev-art（テスト版）
