@@ -1563,6 +1563,13 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .fxd-ring{position:absolute;border-radius:50%;pointer-events:none;mix-blend-mode:screen;box-sizing:content-box}
 .skill.sup{border-color:#8a5cff;box-shadow:0 0 0 1px rgba(138,92,255,.45) inset}.sup-tag{display:inline-block;font-size:10px;line-height:1;padding:2px 4px;margin-right:3px;border-radius:4px;background:#5b3bb0;color:#fff;vertical-align:1px}
 .skill-row.sup4{grid-template-columns:repeat(4,57px);gap:4px}.skill-row.sup4 .skill{font-size:11px;padding:5px 2px;word-break:keep-all;overflow-wrap:anywhere}
+.news-btn{position:relative}
+.news-dot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#ff5a5a;box-shadow:0 0 0 2px #1a1a24}
+.news-item{margin:0 0 12px}
+.news-item .news-h{font-size:14px;margin:0 0 4px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.news-item .news-h small{opacity:.7;font-weight:400;font-size:11px}
+.news-item ul{margin:0;padding-left:1.2em;font-size:13px;line-height:1.55}
+.news-item li{margin:0 0 3px}
 </style>
 
 <div id="app" class="wrap">
@@ -3582,6 +3589,22 @@ const ABYSS_CFG = {
     { lv: 10, pow: 19.2, hpMult: 0.65, atkMult: 2.05, bossHp: 0.18, bossAtk: 0.4, bossRage: 0.1, bossKey: 'deep',   bossSuffix: '・極', bossMult: 1.09, coins: 100, clearGold: 2000, mythicRate: 0.020 }
   ]
 };
+/* ================= お知らせ（更新内容） =================
+   新しいものを先頭に足す。id は一度付けたら変えない（既読の判定に使う）。
+   「公開して」のたびに、その回の内容を短い箇条書きで足す。ラスボス・魔王城など本編のネタバレは書かない。 */
+const NEWS = [
+  {
+    id: 'n20261224', date: '2026-12-24', title: '深淵の援護枠・戦闘エフェクトの作り直し ほか',
+    items: [
+      '深淵に「援護枠」を追加しました。ほかのキャラで覚えたスキルを1つ、深淵の中だけ使えます（消費MPなし）。',
+      '深淵の難度6〜10の「深淵の主」を調整しました。回復で粘るだけでなく、火力で押し切っても勝てるようになりました（戦いが長引くほど攻撃が激しくなります）。',
+      '戦闘エフェクトを作り直しました。動きが重いときは、ステータス › データ › 表示 で「軽量版」や「なし」を選べます。',
+      'スキルに効果音を付けました。',
+      '同じ難易度なら、奥のダンジョンほど経験値とゴールドが多くもらえるようにしました。',
+      'アプリ版：新しいバージョンがあるときは、Google Play から更新できることをお知らせします。',
+    ],
+  },
+];
 // ランキング設定（Googleフォームの送信先・質問ID。docs/ranking_setup.md の D を参照。空にすると送信のみ無効）
 const RANKING_CFG = {
   formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSf07yvFY41jFlZud8H2KHnM9aZCk2dUNPDsOsF9dtmsQNeFYA/formResponse',
@@ -6508,6 +6531,47 @@ function registerShellActs() { Object.assign(ACTS, {
   playUpdOpen() { openPlayStore(); },
   playUpdLater() { try { localStorage.setItem(PLAY_SNOOZE_KEY, todayKey()); } catch (e) {} const b = document.getElementById('play-upd-banner'); if (b) b.remove(); toast('今日はもう表示しません'); }
 }); }
+/* ================= お知らせ（更新内容の表示） =================
+   街の広場の下の「📰 お知らせ」から一覧を開ける。未読があると赤い点。
+   新しいお知らせがあれば、起動後に1回だけ自動で開く（はじめたばかりの人には出さず、既読扱いにする）。
+   既読は端末ごと（localStorage）に、読んだ最新の id で覚える。 */
+const NEWS_SEEN_KEY = 'rogue_news_seen';
+function newsSeenId() { try { return localStorage.getItem(NEWS_SEEN_KEY) || ''; } catch (e) { return ''; } }
+function newsMarkSeen() { try { if (NEWS.length) localStorage.setItem(NEWS_SEEN_KEY, NEWS[0].id); } catch (e) {} }
+function newsUnread() { return NEWS.length > 0 && newsSeenId() !== NEWS[0].id; }
+function newsHtml() {
+  return `<h2 id="m-title">📰 お知らせ</h2>
+    <div class="news-list" style="max-height:60vh;overflow:auto">
+      ${NEWS.map((n, i) => `<section class="news-item${i === 0 ? ' latest' : ''}">
+        <h3 class="news-h">${esc(n.title)}<small>${esc(n.date.replace(/-/g, '/'))}</small></h3>
+        <ul>${n.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      </section>`).join('')}
+    </div>
+    <div class="act"><button class="btn primary" data-act="newsClose">閉じる</button></div>`;
+}
+function openNews() {
+  if (G.headless || !$('#modal')) return;
+  $('#m-sheet').innerHTML = newsHtml();
+  $('#modal').hidden = false; G.modalOpen = true;
+  newsMarkSeen();
+  const dot = document.querySelector('.news-dot'); if (dot) dot.remove();
+}
+// 起動後の自動表示。チュートリアル中・ほかの画面が開いているときは、少し待ってやり直す（最大1分）
+function maybeAutoNews(tries) {
+  if (G.headless || !newsUnread()) return;
+  const p = G.p;
+  if (!newsSeenId() && !(p && p.lv > 1)) { newsMarkSeen(); return; }   // はじめたばかり＝更新のお知らせは不要
+  const busy = G.modalOpen || G._charSelectOpen || (G.tutorial && !G.tutorial.done) || document.getElementById('title-screen');
+  if (busy) { if ((tries | 0) < 12) setTimeout(() => maybeAutoNews((tries | 0) + 1), 5000); return; }
+  openNews();
+}
+function initNews() {
+  Object.assign(ACTS, {
+    newsOpen() { openNews(); },
+    newsClose() { closeModal(); if (G.view === 'town') renderAll(); }
+  });
+  if (!navigator.webdriver) setTimeout(() => maybeAutoNews(0), 3000);   // 自動テスト中は勝手に開かない（テストは maybeAutoNews を直接呼ぶ）
+}
 /* ================= サウンド（WebAudio 合成・外部音源なし） =================
    - SE は既定ON（小音量）、BGM は既定ON。opts.se / seVol(0..2) / bgm / bgmVol(0..2)
    - 最初のユーザー操作後にだけ AudioContext を作成・resume（自動再生ポリシー対応）
@@ -9489,7 +9553,7 @@ function renderPlaza() {
     ${(() => { if (!goalsVisible(p)) return ''; const gs = goalState(p), done = gs.filter(x => x.ok).length;
       if (p.goalsHidden) return `<div class="panel goal-card mini"><span>🎯 はじめの目標 <small>${done}/${gs.length}</small></span><button class="btn small" data-act="showGoals" aria-label="はじめの目標を開く">開く ▼</button></div>`;
       return `<div class="panel goal-card"><h2 style="margin:0 0 6px">🎯 はじめの目標 <small>${done}/${gs.length}</small></h2>${gs.map(({ g, ok }) => `<div class="goal-row${ok ? ' ok' : ''}"><span class="goal-ck">${ok ? '✔' : '○'}</span><span class="goal-tx">${esc(g.text)}</span>${ok ? '' : `<button class="btn small" data-act="goalGo" data-g="${g.go}">行く</button>`}</div>`).join('')}<button class="btn small" style="margin-top:6px" data-act="hideGoals">最小化 ▲</button></div>`; })()}
-    <div class="plaza-foot"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
+    <div class="plaza-foot"><button class="btn small news-btn" data-act="newsOpen" aria-label="お知らせ${newsUnread() ? '（未読あり）' : ''}">📰 お知らせ${newsUnread() ? '<span class="news-dot"></span>' : ''}</button> <button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
 }
 
 // 強化の注意書き（失敗時に★が下がる可能性）
@@ -26315,7 +26379,7 @@ window.__rogue = {
   skinFrames, CHAR_FRAMES, OUTFIT_FRAMES, charModalHtml, openCharModal, openTitleModal, extraFrame, poseFlash, poseSync, poseIdle, gifIdleTick, playAttackMotion, hitFlash,
   NPC_ORDER, NPC_PROFILE, NPC_PNG, npcMet, openNpcViewer, npcSecretMaybe, playStory, openStoryList, initEpilogueReplay, CG_LIST, CG_IMG, GIF_MOTION, handleBack, openCgViewer, monetMode, speedLocked, monetAdsOn, adButtonHtml, monetReward, adLeft, monetBuy, ensureIap, ensureDaily, ensureGacha, dailyLeft, closeModal, save, shellStatus, checkShellUpdate,
   stashGear, switchGear, activeGear, starterGear, mkItem,
-  shareSaveFileNative, saveWhere, openCharViewer, chrFrames, chrOutfits, expScaleOf, TRAIN_CFG, LV_BREAK, trainLv, trainMult, lvBreakN, lvCapOf, checkForUpdate, parseSwVersion, isNewerVersion, checkPlayUpdate, isPlayBuild, PLAY_UPDATE, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, potCount, spendPotion, towerSupplyTick, redeemTry, redeemVerify, redeemTag, redeemEnabled, redeemLockLeft, REDEEM_CFG, sha256Bytes, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, REVIEW_CFG, reviewAsked, reviewEligible, reviewRequest, reviewTry, bugUserInfo, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
+  shareSaveFileNative, saveWhere, openCharViewer, chrFrames, chrOutfits, expScaleOf, TRAIN_CFG, LV_BREAK, trainLv, trainMult, lvBreakN, lvCapOf, checkForUpdate, NEWS, newsUnread, openNews, maybeAutoNews, parseSwVersion, isNewerVersion, checkPlayUpdate, isPlayBuild, PLAY_UPDATE, applyUpdate, autoCfg, autoSanitize, showOptions, refreshAuto, autoPanelHtml, autoPotions, potCount, spendPotion, towerSupplyTick, redeemTry, redeemVerify, redeemTag, redeemEnabled, redeemLockLeft, REDEEM_CFG, sha256Bytes, sacrificeOk, openAutoModal, usePotion, SK_ORDER, CHAR_SKINS, skinArt, chestFor, ARMOR_STAR5_NAMES, gearBaseName, gearDesc, POTION_CAP, launchWith, launchModalHtml, setSkillMode, chooseAction, openEnemyInfo, enemyMotion, MONSTER_DESC, ITEM_ICON_CHAR, ITEM_ICON, itemIcon, CHAR_WEAPON_NAMES, CHAR_ARMOR_NAMES, hairCached, hairUnsupported, startRunGuarded, dangerOf, startDailyRun, openGachaCollection, gcState, OUTFITS, OUTFIT_IMG, OUTFIT_SPECIAL, skinTier, skinSel, hairSrc, hairRecolorData, HAIR_CFG, HAIR_FIX, OUTFIT_IMG, cosHair, GACHA_GENRES, gachaRevealEnd, dailyScale, ensureDaily, dailyUsed, dailyLeft, dailyTheme, DAILY_CFG, DAILY_THEMES, DAILY_DIFFS, ensureGacha, gachaPull, addDrops, cosOverlayHtml, loginBonusPrompt, loginClaim, GACHA_CFG, GACHA_POOL, COSMETICS, DEX_FRAMES, GACHA_TITLES, LOGIN_REWARDS, todayStr, STORY, playStory, queueStory, storySeen, openStoryList, initEpilogueReplay, SMITH_RULE, smithChance, cycleOpen, cycleDone, cycleClear, cycleBuy, ensureCycle, CYCLE_CFG, CYCLE_SHOP, weekIndex, weeklyModOf, weeklyMod, ensureWeekly, weeklyLeft, weeklyStreakNow, startWeeklyRun, weeklyTowerCheck, WEEKLY_CFG, WEEKLY_MODS, WEEKLY_TOWER, charClearOf, ACHIEVEMENTS, DEX_FRAMES, claimDexReward, smithUpgrade, tierOf, itemIcon, idbReadHistory, openRecoveryModal, renderSaveWarn, saveSummaryOf, probeStorage, migrateSave, claimDexReward, ACH_CATS, ACHIEVEMENTS, checkAchievements, flushPendingAchCoins, SAVE_VERSION, SAVE_KEY, BACKUP_META_KEY, IDB_BACKUP_NAME, BUGREPORT_CFG, ANALYTICS_CFG, REVIEW_CFG, reviewAsked, reviewEligible, reviewRequest, reviewTry, bugUserInfo, APP_VERSION, IS_DEV_BUILD, buildBugDiag, isBugReportConfigured, bugReportWaitSec, readBugQueue, sendBugReport, flushBugQueue, pushBugError, openBugReportModal, getOrCreateAnonId, recordAnalyticsLaunch, flushAnalyticsPlayTime, isAnalyticsOptOut, setAnalyticsOptOut, buildAnalyticsLine, maybeSendAnalytics, buildSavePayload, encodeSaveCode, decodeAndValidateSaveInput, applyImportedSave, idbMirrorSave, idbReadSave, readBackupMeta, maybeShowBackupToast, migrations, isDungeonUnlocked, isDiffUnlocked, MAX_BAG_CAP, MAX_STAR, SMITH_MAX_STAR, gearPower, gearScore, bestGearItem, itemProps, hasProp, ARMOR_PROPS, genMythic9, runEvent, nextFloor, onKill, gainExp, battleRound, spawnEnemy, calcDmg, itemName, PROPS, RARITY, BAG_CAP, LV_CAP,
   rangeMeasure, rangeGoal, rangeBossStats, STORY, queueStory, queueStoryOnce, queueRouteStory, loginLuluLine, LOGIN_MILESTONE_BONUS, TUNE, BOSS_TELE, EARLY_EASE, earlyEase, G, ACTS, tick, startRun, startTowerRun, startAbyssRun, isAbyssUnlocked, isAbyssDiffUnlocked, abyssEff, ABYSS_CFG, ABYSS_CURSES, ABYSS_BOSSES, RANKING_CFG, validateRankingData, calcRankPosition, fetchRanking, cleanRankNick, submitTowerRank, isRankingSubmitConfigured, DEX_ITEM_HINTS, DEX_STARS, DEX_MYTHICS, dexItemKey, dexEnemyGroups, recordDexEnemy, recordDexItem, pickBlessing, towerEff, TOWER_CFG, TOWER_BLESSINGS, TOWER_SHOP, TOWER_PREP, TOWER_AMULETS, TOWER_TITLES, TOWER_LULU, TOWER_GOAL_FLOORS, towerNextGoal, finishRun, genItem, receiveItem, itemPower, weaponAtk, sellValue, spriteSVG, SHAPES, PAL, DUNGEONS, DIFFS, SK,
   SKILL_TREES, CHAR_IDS, CHAR_CLASS_META, CHAR_TREES, getCharTrees, getCharSkillPts, getCharTutorialTarget, makeDefaultChars, syncActiveCharState, openCharSelectModal, openV9ResetNoticeModal, MASTERY_LIST, MASTERY_MAX, masteryCost, passiveBonus, masteryBonus, CHAR_SKINS,
   saveSignature,
@@ -26393,6 +26457,7 @@ setTimeout(loadLazyArt, 400);
 initBackButton();
 initEpilogueReplay();
 initUpdateCheck();
+initNews();
 showTitle();
 if (!document.getElementById('title-screen')) setTimeout(() => { try { loginBonusPrompt(); } catch (e) {} }, 800);   // タイトルを出さない起動でもログインボーナスを出す
 // 「Now Loading...」を外す（タイトルが出ている時はタイトルが覆ってから／出さない時は即）

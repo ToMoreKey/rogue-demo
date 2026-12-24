@@ -1549,3 +1549,10 @@ body[data-run="1"] #arena .b-status{position:absolute;left:0;right:0;bottom:3px;
 .fxd-ring{position:absolute;border-radius:50%;pointer-events:none;mix-blend-mode:screen;box-sizing:content-box}
 .skill.sup{border-color:#8a5cff;box-shadow:0 0 0 1px rgba(138,92,255,.45) inset}.sup-tag{display:inline-block;font-size:10px;line-height:1;padding:2px 4px;margin-right:3px;border-radius:4px;background:#5b3bb0;color:#fff;vertical-align:1px}
 .skill-row.sup4{grid-template-columns:repeat(4,57px);gap:4px}.skill-row.sup4 .skill{font-size:11px;padding:5px 2px;word-break:keep-all;overflow-wrap:anywhere}
+.news-btn{position:relative}
+.news-dot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#ff5a5a;box-shadow:0 0 0 2px #1a1a24}
+.news-item{margin:0 0 12px}
+.news-item .news-h{font-size:14px;margin:0 0 4px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.news-item .news-h small{opacity:.7;font-weight:400;font-size:11px}
+.news-item ul{margin:0;padding-left:1.2em;font-size:13px;line-height:1.55}
+.news-item li{margin:0 0 3px}

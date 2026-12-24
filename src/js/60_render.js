@@ -93,7 +93,7 @@ function renderPlaza() {
     ${(() => { if (!goalsVisible(p)) return ''; const gs = goalState(p), done = gs.filter(x => x.ok).length;
       if (p.goalsHidden) return `<div class="panel goal-card mini"><span>🎯 はじめの目標 <small>${done}/${gs.length}</small></span><button class="btn small" data-act="showGoals" aria-label="はじめの目標を開く">開く ▼</button></div>`;
       return `<div class="panel goal-card"><h2 style="margin:0 0 6px">🎯 はじめの目標 <small>${done}/${gs.length}</small></h2>${gs.map(({ g, ok }) => `<div class="goal-row${ok ? ' ok' : ''}"><span class="goal-ck">${ok ? '✔' : '○'}</span><span class="goal-tx">${esc(g.text)}</span>${ok ? '' : `<button class="btn small" data-act="goalGo" data-g="${g.go}">行く</button>`}</div>`).join('')}<button class="btn small" style="margin-top:6px" data-act="hideGoals">最小化 ▲</button></div>`; })()}
-    <div class="plaza-foot"><button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
+    <div class="plaza-foot"><button class="btn small news-btn" data-act="newsOpen" aria-label="お知らせ${newsUnread() ? '（未読あり）' : ''}">📰 お知らせ${newsUnread() ? '<span class="news-dot"></span>' : ''}</button> <button class="btn small" data-act="toTitle">🏠 タイトルへもどる</button></div>`;
 }
 
 // 強化の注意書き（失敗時に★が下がる可能性）
